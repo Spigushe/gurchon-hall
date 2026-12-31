@@ -1,267 +1,267 @@
-# Brief Claude Design : Lot 12, consolidation
+# Claude Design brief: Lot 12, consolidation
 
-> Rangé ici le 2026-11-29. Les prototypes `.dc.html`, les captures (`screenshots/`) et le design system (`nocturne/`) qu'il cite sont dans [`docs/design/`](../../../design/README.md).
+> Filed here on 2026-11-29. The `.dc.html` prototypes, the screenshots (`screenshots/`) and the design system (`nocturne/`) it cites are in [`docs/design/`](../../../design/README.md).
 
-À transmettre à Claude Design avec le dossier `docs/design/` : les
-tokens `nocturne/`, les prototypes des Lots 5 à 8, du lot Chercher et de
-l'affichage des decks, et les captures de `screenshots/`. D'après la décision
-P9 du plan `docs/lots/12-consolidation/plan.md`, les écrans du Lot 12 attendent
-ce handoff avant d'être implémentés.
+To be passed to Claude Design with the `docs/design/` folder: the
+`nocturne/` tokens, the prototypes of Lots 5 to 8, of the Search lot and of
+the Deck display lot, and the screenshots in `screenshots/`. According to decision
+P9 of the plan `docs/lots/12-consolidation/plan.md`, the Lot 12 screens wait for
+this handoff before being implemented.
 
-## Le produit, en deux phrases
+## The product, in two sentences
 
-Gurchon Hall est une PWA personnelle pour suivre sa pratique de *Vampire: The
-Eternal Struggle* : collection, decks, parties et tournois. Elle est en ligne
-depuis la v1.0.0, fonctionne hors ligne et se synchronise au retour du réseau.
+Gurchon Hall is a personal PWA to track one's practice of *Vampire: The
+Eternal Struggle*: collection, decks, games and tournaments. It has been online
+since v1.0.0, works offline and synchronises when the network comes back.
 
-## Ce qu'on attend
+## What is expected
 
-On attend le même genre de livrable qu'aux Lots 7 et 8 :
+The same kind of deliverable as for Lots 7 and 8 is expected:
 
-- une section **mobile** (390 × 844, direction « 1b ») et une section
-  **bureau** (1440 × 900, direction « 3a », au-delà de 1024 px), dans le
-  design system Nocturne, sans nouveau token sauf nécessité ;
-- un prototype `.dc.html` par disposition (`Gurchon Hall Compte.dc.html`,
-  `Gurchon Hall Compte Bureau.dc.html`). Le bandeau, la légende et l'état du
-  catalogue peuvent être des pages ajoutées à ces prototypes ou aux
-  prototypes existants ;
-- des captures qui suivent les existantes : en mobile à partir de
-  `1b-59-…`, au bureau à partir de `d35-…` ;
-- un texte de handoff, `LOT12.md`, qui décrit chaque écran, ses états et sa
-  copie en français, sur le modèle de `LOT7.md` et `LOT8.md`.
+- a **mobile** section (390 × 844, direction “1b”) and a **desktop** section
+  (1440 × 900, direction “3a”, above 1024 px), in the
+  Nocturne design system, with no new token unless necessary;
+- one `.dc.html` prototype per layout (`Gurchon Hall Compte.dc.html`,
+  `Gurchon Hall Compte Bureau.dc.html`). The banner, the legend and the catalogue
+  state may be pages added to these prototypes or to the existing
+  prototypes;
+- screenshots that follow on from the existing ones: on mobile from
+  `1b-59-…`, on desktop from `d35-…`;
+- a handoff text, `LOT12.md`, which describes each screen, its states and its
+  French copy, on the model of `LOT7.md` and `LOT8.md`.
 
-Les contraintes de l'existant s'appliquent : application uniquement sombre,
-police Inter, icônes Phosphor, copie en français. Réutiliser les composants en
-place : feuille `Sheet`, lignes `.row`, `Pill`, boutons texte et
-`chip-action`, alerte `sync-alert` (celle du bandeau « Reconnexion
-nécessaire »), touches `Kbd`.
+The existing constraints apply: dark-only application,
+Inter font, Phosphor icons, copy in French. Reuse the components in
+place: `Sheet`, `.row` lines, `Pill`, text buttons and
+`chip-action`, `sync-alert` alert (the one of the “Sign in again”
+banner), `Kbd` keys.
 
-Ce lot n'ajoute **aucune fonctionnalité de jeu**. Il donne au compte ce qui
-lui manque en production et prépare les mises à jour de l'application. Les
-écrans doivent rester sobres : ce sont des écrans qu'on ouvre rarement, mais
-qui doivent être clairs le jour où on en a besoin, typiquement après avoir
-perdu un téléphone.
+This lot adds **no game feature**. It gives the account what
+it lacks in production and prepares application updates. The
+screens must remain restrained: they are screens one rarely opens, but
+which must be clear on the day they are needed, typically after having
+lost a phone.
 
-## Les moments d'usage
+## Moments of use
 
-**« J'ai perdu mon téléphone »**, depuis l'ordinateur : retrouver la session
-du téléphone parmi deux ou trois, la fermer, et si besoin changer le mot de
-passe. Ce geste doit se trouver sans chercher.
+**“I lost my phone”**, from the computer: find the phone's session
+among two or three, close it, and if need be change the
+password. This gesture must be found without searching.
 
-**« Une nouvelle version est sortie »**, sur le téléphone, parfois au club
-avec des parties saisies hors ligne qui attendent le réseau. L'application ne
-se met plus à jour d'elle-même : elle le propose, et elle attend que les
-saisies en attente soient envoyées avant de le faire.
+**“A new version is out”**, on the phone, sometimes at the club
+with games entered offline waiting for the network. The application no
+longer updates itself: it offers to, and it waits until the
+pending entries are sent before doing it.
 
-**« Je veux garder une copie de mes données »** : un fichier JSON téléchargé
-depuis l'écran Compte.
+**“I want to keep a copy of my data”**: a JSON file downloaded
+from the Account screen.
 
-**Au bureau, au clavier** : l'application a des raccourcis depuis le Lot 5bis,
-mais rien ne les liste. `?` doit les montrer.
+**On desktop, at the keyboard**: the application has had shortcuts since Lot 5bis,
+but nothing lists them. `?` must show them.
 
-## Vocabulaire et règles à connaître
+## Vocabulary and rules to know
 
-- **Session** : une connexion sur un appareil. Elle expire après **14 jours
-  sans utilisation** et, au plus tard, **90 jours après la connexion**. Tant
-  qu'on utilise l'appareil, elle se prolonge toute seule. Au bout des 90 jours,
-  on retape son mot de passe.
-- **Appareil** : un libellé tiré du navigateur, par exemple « Chrome sur
-  Android » ou « Firefox sur Windows ». Il aide à reconnaître une session, mais
-  ne prouve rien. Une session ouverte avant cette version s'affiche
-  « Appareil inconnu ».
-- **Cet appareil** : la session en cours. Elle ne se ferme pas depuis la liste :
-  la fermer revient à se déconnecter, ce qui vide les données locales et passe
-  par le bouton « Se déconnecter », avec l'avertissement qui existe déjà.
-- **Fermer une session** : l'appareil concerné est déconnecté à sa prochaine
-  requête. Ses saisies en attente ne sont pas perdues : il affiche le bandeau
-  « Reconnexion nécessaire pour reprendre l'envoi » et les envoie après
-  reconnexion.
-- **Changer le mot de passe** : il faut saisir le mot de passe actuel. Le
-  changement ferme toutes les **autres** sessions et garde celle-ci. Les
-  règles sont celles de l'inscription : de 12 à 128 caractères, avec une
-  minuscule, une majuscule, un chiffre et un symbole.
-- **Saisies en attente / refusées** : la file de synchronisation (écran
-  Synchronisation). « En attente » : pas encore envoyée. « Refusée » : le
-  serveur l'a refusée, et elle attend qu'on la corrige ou qu'on l'abandonne.
-- **Hors ligne** : les actions du compte demandent le réseau (changer le mot
-  de passe, lister ou fermer les sessions, exporter). Hors ligne, elles sont
-  désactivées et la raison est dite, comme « Déconnexion indisponible hors
-  ligne » aujourd'hui.
+- **Session**: a sign-in on a device. It expires after **14 days
+  without use** and, at the latest, **90 days after sign-in**. As long
+  as the device is used, it extends itself. At the end of the 90 days,
+  the password is typed again.
+- **Device**: a label derived from the browser, for example “Chrome on
+  Android” or “Firefox on Windows”. It helps to recognise a session, but
+  proves nothing. A session opened before this version is shown as
+  “Unknown device”.
+- **This device**: the current session. It is not closed from the list:
+  closing it amounts to signing out, which empties the local data and goes
+  through the “Sign out” button, with the warning that already exists.
+- **Closing a session**: the device concerned is signed out at its next
+  request. Its pending entries are not lost: it shows the banner
+  “Sign in again to resume sending” and sends them after
+  reconnecting.
+- **Changing the password**: the current password must be typed. The
+  change closes all the **other** sessions and keeps this one. The
+  rules are those of registration: 12 to 128 characters, with a
+  lowercase letter, an uppercase letter, a digit and a symbol.
+- **Pending / refused entries**: the synchronisation queue
+  (Synchronisation screen). “Pending”: not yet sent. “Refused”: the
+  server refused it, and it waits to be corrected or discarded.
+- **Offline**: account actions need the network (changing the
+  password, listing or closing sessions, exporting). Offline, they are
+  disabled and the reason is stated, like “Sign out unavailable
+  offline” today.
 
-## Écrans
+## Screens
 
-### 1. Compte (nouvel écran, `#/compte`)
+### 1. Account (new screen, `#/compte`)
 
-Aujourd'hui, la barre haute montre le nom du compte et « Se déconnecter »
-(`AccountMenu`, aux deux largeurs). Le nom devient l'entrée vers l'écran
-Compte. Le menu garde la déconnexion et gagne, au bureau seulement, un lien
-« Raccourcis » (écran 3). En mobile, l'écran s'ouvre depuis la barre haute,
-pas depuis un sixième onglet.
+Today, the top bar shows the account name and “Sign out”
+(`AccountMenu`, at both widths). The name becomes the entry to the
+Account screen. The menu keeps sign out and gains, on desktop only, a
+“Shortcuts” link (screen 3). On mobile, the screen opens from the top bar,
+not from a sixth tab.
 
-Contenu, de haut en bas :
+Content, from top to bottom:
 
-- **En-tête** : nom d'utilisateur, adresse e-mail, rôle s'il est
-  « Administrateur » (rien pour un compte ordinaire).
-- **Mot de passe** : une ligne « Changer le mot de passe » qui ouvre une
-  feuille avec trois champs (actuel, nouveau, confirmation), les règles
-  affichées sous le nouveau et cochées au fil de la saisie, et
-  « Enregistrer ». Messages : « Mot de passe actuel incorrect. » ; nouveau mot
-  de passe non conforme ; confirmation différente ; trop d'essais (« Réessayez
-  dans N secondes ») ; succès : « Mot de passe changé. Vos autres appareils
-  devront se reconnecter. »
-- **Sessions ouvertes** : une ligne par session, avec le libellé de
-  l'appareil, « Connecté le 3 novembre », « Utilisé aujourd'hui » ou
-  « Utilisé il y a 5 jours », et « Expire le 17 novembre » en texte
-  secondaire. La session en cours vient en tête, marquée « Cet appareil »,
-  sans bouton. Chaque autre ligne a « Fermer », sans confirmation ou avec une
-  confirmation légère (à proposer). En pied : « Fermer toutes les autres
-  sessions », avec confirmation (« 2 appareils seront déconnectés »). La liste
-  se lit en ligne seulement : hors ligne, un message la remplace.
-- **Mes données** : « Exporter mes données » télécharge un fichier JSON
-  (`gurchon-hall-<nom>-<date>.json`). Le texte dit ce qu'il contient :
-  collection, decks (supprimés compris), versions jouées, parties, tournois,
-  joueurs, lieux. Si des saisies attendent encore d'être envoyées, il prévient
-  qu'elles ne sont pas dans le fichier (« 3 saisies pas encore synchronisées
-  n'y seront pas »).
-- **Déconnexion** : le même bouton et les mêmes avertissements que dans le
-  menu (file non vide : « N opérations en attente ou refusées seront
-  perdues », « Se déconnecter quand même » / « Rester connecté » ; hors ligne :
-  désactivé).
-- **Pied** : « Application 1.1.0 · Serveur 1.1.0 », en petit. Si les deux
-  diffèrent, l'écart se voit sans alarmer : c'est le cas normal pendant
-  quelques minutes après une mise à jour du serveur.
+- **Header**: username, e-mail address, role if it is
+  “Administrator” (nothing for an ordinary account).
+- **Password**: a “Change password” row that opens a
+  sheet with three fields (current, new, confirmation), the rules
+  displayed under the new one and ticked as you type, and
+  “Save”. Messages: “Current password incorrect.”; new
+  password not compliant; different confirmation; too many attempts (“Try again
+  in N seconds”); success: “Password changed. Your other devices
+  will have to sign in again.”
+- **Open sessions**: one row per session, with the device
+  label, “Signed in on 3 November”, “Used today” or
+  “Used 5 days ago”, and “Expires on 17 November” as secondary
+  text. The current session comes first, marked “This device”,
+  without a button. Each other row has “Close”, without confirmation or with a
+  light confirmation (to be proposed). At the foot: “Close all other
+  sessions”, with confirmation (“2 devices will be signed out”). The list
+  can only be read online: offline, a message replaces it.
+- **My data**: “Export my data” downloads a JSON file
+  (`gurchon-hall-<nom>-<date>.json`). The text says what it contains:
+  collection, decks (deleted ones included), played versions, games, tournaments,
+  players, venues. If entries are still waiting to be sent, it warns
+  that they are not in the file (“3 entries not yet synchronised
+  will not be in it”).
+- **Sign out**: the same button and the same warnings as in the
+  menu (non-empty queue: “N pending or refused operations will be
+  lost”, “Sign out anyway” / “Stay signed in”; offline:
+  disabled).
+- **Footer**: “Application 1.1.0 · Server 1.1.0”, in small type. If the two
+  differ, the gap shows without alarming: that is the normal case for
+  a few minutes after a server update.
 
-Au bureau, l'écran peut tenir en une colonne centrée, ou en deux colonnes
-(compte et mot de passe à gauche, sessions et données à droite) : à proposer.
+On desktop, the screen may hold in one centred column, or in two columns
+(account and password on the left, sessions and data on the right): to be proposed.
 
-### 2. Bandeau « nouvelle version » (dans la coquille)
+### 2. “New version” banner (in the shell)
 
-Il s'affiche au-dessus du contenu, sur le patron du bandeau « Reconnexion
-nécessaire » (`sync-alert`), aux deux largeurs. Trois états :
+It is displayed above the content, on the pattern of the “Sign in again”
+banner (`sync-alert`), at both widths. Three states:
 
-- **File vide** : « Une nouvelle version est disponible. » avec « Mettre à
-  jour » (recharge l'application) et « Plus tard » (masque le bandeau jusqu'au
-  prochain démarrage).
-- **Saisies en attente** : « Nouvelle version prête. Elle s'installera une
-  fois vos 3 saisies synchronisées. » Pas de bouton « Mettre à jour », un lien
-  vers Synchronisation et « Plus tard ». Hors ligne, ajouter que l'envoi
-  reprendra au retour du réseau. Quand la file se vide, le bandeau passe de
-  lui-même à l'état « File vide ».
-- **Saisies refusées, rien en attente** : comme « File vide », avec une ligne
-  de plus : « 2 saisies refusées restent à régler ; elles seront conservées. »
-  Elles ne bloquent pas la mise à jour.
+- **Empty queue**: “A new version is available.” with “Update”
+  (reloads the application) and “Later” (hides the banner until the
+  next start).
+- **Pending entries**: “New version ready. It will be installed once
+  your 3 entries are synchronised.” No “Update” button, a link
+  to Synchronisation and “Later”. Offline, add that sending
+  will resume when the network comes back. When the queue empties, the banner switches
+  by itself to the “Empty queue” state.
+- **Refused entries, nothing pending**: like “Empty queue”, with one more
+  line: “2 refused entries remain to be settled; they will be kept.”
+  They do not block the update.
 
-S'il est affiché en même temps que le bandeau de reconnexion, celui de
-reconnexion passe en premier.
+If it is displayed at the same time as the reconnect banner, the
+reconnect one comes first.
 
-### 3. Légende des raccourcis (bureau seulement)
+### 3. Shortcut legend (desktop only)
 
-`?`, ou le lien « Raccourcis » du menu du compte, ouvre une feuille qui
-liste d'abord les raccourcis de **l'écran courant**, puis les raccourcis
-globaux. Elle se ferme par `Échap`. Rien en mobile : un téléphone n'a pas de
-clavier (décision du Lot 5c).
+`?`, or the “Shortcuts” link of the account menu, opens a sheet that
+lists first the shortcuts of **the current screen**, then the global
+shortcuts. It closes with `Esc`. Nothing on mobile: a phone has no
+keyboard (Lot 5c decision).
 
-Raccourcis existants, pour remplir la maquette :
+Existing shortcuts, to fill the mock-up:
 
-- globaux : `G A` Atelier, `G C` Collection, `G D` Decks, `G P` Parties,
-  `G S` Synchronisation ; `/` rechercher (champ de la barre haute, ou champ de
-  l'écran qui en a un) ; `?` cette légende ;
-- feuilles : `Échap` fermer, `Ctrl+Entrée` (`⌘+Entrée` sur Mac) valider ;
-- Decks : `N` nouveau deck, `Entrée` ouvrir le deck sélectionné ; dans un
-  deck : `R` recalculer la légalité ; picker : `/` chercher, `↑` `↓` naviguer,
-  `+` `−` copies, `Échap` changer de carte ;
-- Parties : `N` nouvelle partie ; détail d'une partie : `E` modifier, `T` la
-  table ; Tournois : `N` nouveau tournoi ; détail : `R` ajouter une ronde,
-  `F` la finale ;
-- Chercher : `F` les filtres, `↑` `↓` parcourir, `Entrée` la fiche, `N`
-  ajouter la carte ;
-- Atelier : `Entrée` nouvelle partie.
+- global: `G A` Workshop (Atelier), `G C` Collection, `G D` Decks, `G P` Games,
+  `G S` Synchronisation; `/` search (top bar field, or field of
+  the screen that has one); `?` this legend;
+- sheets: `Esc` close, `Ctrl+Enter` (`⌘+Enter` on Mac) confirm;
+- Decks: `N` new deck, `Enter` open the selected deck; in a
+  deck: `R` recalculate legality; picker: `/` search, `↑` `↓` navigate,
+  `+` `−` copies, `Esc` change card;
+- Games: `N` new game; game detail: `E` edit, `T` the
+  table; Tournaments: `N` new tournament; detail: `R` add a round,
+  `F` the final;
+- Search: `F` the filters, `↑` `↓` browse, `Enter` the card sheet, `N`
+  add the card;
+- Workshop: `Enter` new game.
 
-Les touches s'affichent avec le composant `Kbd` de la barre haute.
+Keys are displayed with the `Kbd` component of the top bar.
 
-### 4. Catalogue en cours de chargement
+### 4. Catalogue being loaded
 
-Juste après la première connexion d'un appareil, le catalogue (environ
-4200 cartes) met quelques secondes à s'écrire. Pendant ce temps, la liste des
-decks affiche « 0 / 0 » et l'aperçu « Hors catalogue local », ce qui
-inquiète. Il faut un état « Catalogue en cours de chargement » : sur chaque
-ligne de la liste des decks, à la place des comptes, et dans l'aperçu ou le
-détail d'un deck, à la place des tableaux. Il doit être discret, sans bloquer
-l'écran, et disparaître de lui-même.
+Just after a device's first sign-in, the catalogue (about
+4200 cards) takes a few seconds to be written. Meanwhile, the deck
+list shows “0 / 0” and the preview “Outside local catalogue”, which
+is worrying. A “Catalogue loading” state is needed: on each
+row of the deck list, in place of the counts, and in the preview or the
+detail of a deck, in place of the tables. It must be discreet, without blocking
+the screen, and disappear by itself.
 
-## Données de démonstration
+## Demonstration data
 
-À reprendre telles quelles pour que les captures se comparent.
+To be reused as is so that the screenshots can be compared.
 
-- Compte : **lea-v**, `lea@example.org`, compte ordinaire.
-- Sessions, au 18 novembre :
-  - Chrome sur Android, cet appareil, connecté le 2 novembre, utilisé
-    aujourd'hui, expire le 2 décembre ;
-  - Firefox sur Windows, connecté le 20 septembre, utilisé il y a 3 jours,
-    expire le 29 novembre ;
-  - Safari sur iPhone, connecté le 28 octobre, utilisé il y a 12 jours,
-    expire le 20 novembre ;
-  - Appareil inconnu, connecté le 10 novembre, jamais revu depuis, expire le
-    24 novembre.
-- File : 3 saisies en attente pour l'état « en attente », 2 refusées pour
-  l'état « refusées ».
-- Versions : application 1.1.0, serveur 1.1.0 ; pour l'état d'écart,
-  application 1.0.0 et serveur 1.1.0.
-- Decks pour l'état du catalogue : **Banu Princes** et **Toreador Mass
-  Vote**, comme au Lot 8.
+- Account: **lea-v**, `lea@example.org`, ordinary account.
+- Sessions, as of 18 November:
+  - Chrome on Android, this device, signed in on 2 November, used
+    today, expires on 2 December;
+  - Firefox on Windows, signed in on 20 September, used 3 days ago,
+    expires on 29 November;
+  - Safari on iPhone, signed in on 28 October, used 12 days ago,
+    expires on 20 November;
+  - Unknown device, signed in on 10 November, not seen since, expires on
+    24 November.
+- Queue: 3 pending entries for the “pending” state, 2 refused for
+  the “refused” state.
+- Versions: application 1.1.0, server 1.1.0; for the gap state,
+  application 1.0.0 and server 1.1.0.
+- Decks for the catalogue state: **Banu Princes** and **Toreador Mass
+  Vote**, as in Lot 8.
 
-## États à dessiner
+## States to draw
 
-- Compte hors ligne : sessions indisponibles, mot de passe et export
-  désactivés avec la raison.
-- Une seule session (pas de « Fermer toutes les autres »).
-- Feuille du mot de passe : vide, en cours de saisie avec les règles cochées,
-  erreur « actuel incorrect », trop d'essais, succès.
-- Session fermée : la ligne disparaît, avec un retour bref.
-- Export en cours, puis fait ; avertissement de saisies non synchronisées.
-- Bandeau : les trois états, hors ligne, et empilé sous le bandeau de
-  reconnexion.
-- Légende : sur Decks, sur Chercher, sur un écran sans raccourci propre (les
-  globaux seulement).
-- Catalogue en cours de chargement : liste des decks et aperçu bureau, détail
-  mobile.
+- Account offline: sessions unavailable, password and export
+  disabled with the reason.
+- A single session (no “Close all others”).
+- Password sheet: empty, while typing with the rules ticked,
+  “current one incorrect” error, too many attempts, success.
+- Session closed: the row disappears, with brief feedback.
+- Export in progress, then done; warning about unsynchronised entries.
+- Banner: the three states, offline, and stacked under the reconnect
+  banner.
+- Legend: on Decks, on Search, on a screen without shortcuts of its own (the
+  global ones only).
+- Catalogue being loaded: deck list and desktop preview, mobile
+  detail.
 
-## Corrections demandées
+## Requested fixes
 
-Deux défauts relevés dans `frontend/src/index.css` lors de l'extraction du
-design system « Nocturne — Gurchon Hall » (2026-11-18). Ils ne demandent aucun
-écran nouveau : les maquettes du lot les dessinent **dans leur état voulu**, et
-le handoff `LOT12.md` les reprend dans une section « Corrections » pour
-l'implémentation.
+Two defects noted in `frontend/src/index.css` when the
+“Nocturne — Gurchon Hall” design system was extracted (2026-11-18). They require no new
+screen: the mock-ups of the lot draw them **in their intended state**, and
+the `LOT12.md` handoff takes them up in a “Fixes” section for the
+implementation.
 
-1. Les champs soulignés gardent la bordure du navigateur.
-   `.underline-field` ne pose que `border-bottom`, et rien ne remet à zéro la
-   bordure des `input` : le navigateur garde sa bordure inset en haut, à gauche
-   et à droite. Constaté sur une capture de l'application
-   (`docs/qa-baselines/lot9-mobile-390x844/02-nouveau-deck.png`, champ « Nom du
-   deck »). Le handoff mobile veut un simple soulignement. Correction attendue :
-   `border: 0` avant `border-bottom` sur `.underline-field`, sans toucher aux
-   règles du panneau bureau (`.sheet .underline-field`), qui encadrent le champ
-   volontairement. Les feuilles du Lot 12 (mot de passe) en dépendent.
-2. Les boutons texte posés sur un `<button>` gardent le fond et la bordure
-   du navigateur. `.btn-ghost` et `.chip-action--text` ne remettent à zéro ni
-   `background` ni `border`. Sur un `<a>`, l'usage le plus courant, rien ne se
-   voit ; sur un `<button>`, le navigateur garde son fond clair et sa bordure.
-   Concernés : « Se reconnecter → » du bandeau de reconnexion
-   (`ReconnectBanner`), le bouton de `BilanFilters`, « Abandonner » de l'écran
-   Synchronisation (`RejectedOperations`). Relevé à la lecture du CSS, **pas vu
-   sur une capture** : à confirmer à l'écran avant de corriger. Correction
-   attendue : `background: transparent; border: 0` sur ces deux classes. Les
-   actions du bandeau « nouvelle version » (« Mettre à jour », « Plus tard »)
-   seront des `.btn-ghost` sur des `<button>` et en dépendent.
+1. Underlined fields keep the browser's border.
+   `.underline-field` only sets `border-bottom`, and nothing resets the
+   border of the `input` elements: the browser keeps its inset border at the top, left
+   and right. Observed on a screenshot of the application
+   (`docs/qa-baselines/lot9-mobile-390x844/02-nouveau-deck.png`, “Deck name”
+   field). The mobile handoff wants a simple underline. Expected fix:
+   `border: 0` before `border-bottom` on `.underline-field`, without touching the
+   rules of the desktop panel (`.sheet .underline-field`), which frame the field
+   deliberately. The Lot 12 sheets (password) depend on it.
+2. Text buttons placed on a `<button>` keep the browser's background and
+   border. `.btn-ghost` and `.chip-action--text` reset neither
+   `background` nor `border`. On an `<a>`, the most common use, nothing
+   shows; on a `<button>`, the browser keeps its light background and its border.
+   Concerned: “Sign in again →” of the reconnect banner
+   (`ReconnectBanner`), the button of `BilanFilters`, “Discard” on the
+   Synchronisation screen (`RejectedOperations`). Read from the CSS, **not seen
+   on a screenshot**: to be confirmed on screen before fixing. Expected
+   fix: `background: transparent; border: 0` on these two classes. The
+   actions of the “new version” banner (“Update”, “Later”)
+   will be `.btn-ghost` on `<button>` elements and depend on it.
 
-Le design system montre déjà les deux corrections, par deux règles signalées
-en fin de `components/bundle.css`.
+The design system already shows both fixes, through two rules flagged
+at the end of `components/bundle.css`.
 
-## Hors du brief
+## Outside the brief
 
-Réinitialisation du mot de passe par e-mail, suppression du compte,
-changement d'adresse ou de nom, import d'un export, double authentification,
-case « Rester connecté », adresse IP ou localisation des sessions, statistiques
-d'usage, mode clair, tout ce qui touche à la collection, aux decks et aux
-parties.
+Password reset by e-mail, account deletion,
+change of address or name, import of an export, two-factor authentication,
+“Stay signed in” checkbox, IP address or location of sessions, usage
+statistics, light mode, anything touching the collection, the decks and the
+games.

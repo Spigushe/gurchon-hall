@@ -1,1288 +1,1291 @@
-# Lot 9, Import de decks depuis VDB : plan d'implémentation
+# Lot 9, Deck import from VDB: implementation plan
 
-> Statut : clos le 2026-11-17
-> Lot : 9, Import de decks depuis VDB
-> Voir aussi : [../03-sync/brief.md](../03-sync/brief.md)
+> Status: closed on 2026-11-17
+> Lot: 9, Deck import from VDB
+> See also: [../03-sync/brief.md](../03-sync/brief.md)
 
-Statut : **A0 tranché le 2026-11-13 (P1 à P10) ; A1 livrée le 2026-11-13 ;
-B1, C1, D1, D2, D4 et D3 livrées le 2026-11-14 ; E et F le 2026-11-17, lot
-clos et vérifié sur téléphone** (cf.
-« Livré à A1 » à « Livré à F » après le découpage). Rédigé sur
-`main` à `745c0a5` (Lot 8 clos), proposé puis tranché le même jour. Les
-exports réels de VDB sont versés dans `frontend/tests/fixtures/vdb/` le même
-jour (liste en fin de découpage). Les décisions
-A1 à A8 sont des décisions de conception que les agents de couche reprendront
-ou amenderont dans ce fichier. La forme suit `docs/lots/08-analyse/plan.md`.
+Status: **A0 settled on 2026-11-13 (P1 to P10); A1 delivered on 2026-11-13;
+B1, C1, D1, D2, D4 and D3 delivered on 2026-11-14; E and F on 2026-11-17, lot
+closed and checked on a phone** (see
+“Delivered at A1” to “Delivered at F” after the breakdown). Written on
+`main` at `745c0a5` (Lot 8 closed), proposed then settled the same day. The
+real VDB exports are added to `frontend/tests/fixtures/vdb/` the same
+day (list at the end of the breakdown). Decisions
+A1 to A8 are design decisions that the layer agents will take up
+or amend in this file. The form follows `docs/lots/08-analyse/plan.md`.
 
-## Portée
+## Scope
 
-La feuille de route (`docs/roadmap.md`, point 12) donne au Lot 9 un objet :
-**importer une decklist venue de VDB** (`github.com/smeea/vdb`) et en faire un
-deck du compte, rattaché au modèle du Lot 4 (lignes carte × langue × extension,
-discriminant tiré par le serveur). Elle laissait deux questions ouvertes, que
-l'utilisateur a tranchées en P4 et P5 :
+The roadmap (`docs/roadmap.md`, item 12) gives Lot 9 one object:
+**to import a decklist coming from VDB** (`github.com/smeea/vdb`) and make it a
+deck of the account, attached to the Lot 4 model (lines card × language × set,
+discriminator drawn by the server). It left two open questions, which
+the user settled in P4 and P5:
 
-1. l'appariement d'une carte externe avec le catalogue (identifiant VEKN, ou
-   nom, groupe et *advanced*), à écrire en fonction réutilisable ;
-2. le sort d'une carte absente de la collection : pour ce lot, tout entre en
+1. the matching of an external card with the catalogue (VEKN identifier, or
+   name, group and *advanced*), to be written as a reusable function;
+2. the fate of a card missing from the collection: for this lot, everything goes in as
    proxy (P5).
 
-Le lot fait en plus, par décision de l'utilisateur à A0 :
+The lot also does, by the user's decision at A0:
 
-- **lire l'URL d'un deck VDB** (`vdb.im/decks/<id>`) par notre serveur (P1,
-  P3), et **garder ce lien sur le deck** pour pouvoir le **mettre à jour**
-  depuis VDB plus tard (P7, P8) ;
-- **exporter un deck** et une version jouée au format texte de VDB, en
-  fichier `.txt` (P9).
+- **read the URL of a VDB deck** (`vdb.im/decks/<id>`) through our server (P1,
+  P3), and **keep that link on the deck** so as to be able to **update it**
+  from VDB later (P7, P8);
+- **export a deck** and a played version in VDB's text format, as a
+  `.txt` file (P9).
 
-Ce que le lot ne fait pas :
+What the lot does not do:
 
-- synchroniser un tournoi depuis Archon (après la mise en production de la v1,
-  `docs/lots/a-venir/brief-archon.md`) ;
-- importer une collection ou un inventaire depuis VDB, ni charger la TWDA
-  (lot Inventaires) ;
-- prendre des exemplaires au stock, acheter ou laisser une carte hors du deck
-  à l'import (P5, après la mise en ligne et les premiers retours) ;
-- mettre à jour un deck depuis une liste texte, ni lier après coup à VDB un
-  deck créé autrement (P8) ;
-- publier un lien vers une decklist (piste « lien public », Lot 11 au plus
-  tôt).
+- synchronise a tournament from Archon (after v1 goes to production,
+  `docs/lots/a-venir/brief-archon.md`);
+- import a collection or an inventory from VDB, nor load the TWDA
+  (Inventories lot);
+- take copies from stock, buy or leave a card out of the deck
+  at import (P5, after going live and the first feedback);
+- update a deck from a text list, nor link afterwards to VDB a
+  deck created otherwise (P8);
+- publish a link to a decklist (“public link” avenue, Lot 11 at the
+  earliest).
 
-### Report du lot Inventaires (décision du 2026-11-13)
+### Postponement of the Inventories lot (decision of 2026-11-13)
 
-Le lot Inventaires, placé jusqu'ici juste après ce lot, passe **après la
-première mise en ligne** (Lot 11). Deux effets sur le Lot 9 :
+The Inventories lot, placed until now just after this lot, moves **after the
+first go-live** (Lot 11). Two effects on Lot 9:
 
-- le seul autre consommateur prévu de l'appariement par le nom, l'import d'un
-  inventaire VDB (A10 de `docs/lots/a-venir/inventaires-plan.md`), s'éloigne. Le Lot 9
-  écrit cet appariement là où il sert, dans le navigateur (P1), avec une table
-  de cas que le lot Inventaires reprendra, en TypeScript ou dans un jumeau
-  Python. La route serveur de ce lot ne fait que relayer des identifiants
-  VEKN : elle n'apparie aucun nom ;
-- un deck importé vit dans la collection unique d'aujourd'hui, comme tout
-  deck. La migration du lot Inventaires le rattachera à l'inventaire principal
-  avec les autres, cette fois sur la base de production.
+- the only other planned consumer of matching by name, the import of a
+  VDB inventory (A10 of `docs/lots/a-venir/inventaires-plan.md`), moves further off. Lot 9
+  writes this matching where it serves, in the browser (P1), with a case
+  table that the Inventories lot will take up, in TypeScript or in a Python
+  twin. The server route of this lot only relays VEKN
+  identifiers: it matches no name;
+- an imported deck lives in today's single collection, like any
+  deck. The migration of the Inventories lot will attach it to the main inventory
+  with the others, this time on the production database.
 
-### État de départ relevé le 2026-11-13
+### Starting state read on 2026-11-13
 
-Base de développement `backend/vtes.db`, lue en lecture seule : révision
-`ac6cda5ad252` (R13), 28 tables, 4212 cartes, données de recette.
+Development database `backend/vtes.db`, read read-only: revision
+`ac6cda5ad252` (R13), 28 tables, 4212 cards, acceptance test data.
 
-Catalogue, mesuré avec la normalisation de VDB décrite plus bas :
+Catalogue, measured with the VDB normalisation described below:
 
-- le triplet nom + groupe + *advanced* est unique (aucune collision) ;
-- aucun nom de bibliothèque ne se répète, et aucun nom n'est porté à la fois
-  par une carte de crypte et une carte de bibliothèque ;
-- **15 noms de crypte ont deux versions non *advanced***, un vampire
-  réimprimé dans un groupe récent. Les deux groupes sont toujours éloignés
-  d'au moins trois, ce qui sert à P4 :
-  - G1 et G6 : Gilbert Duane ;
-  - G2 et G6 : Aisling Sturbridge, Dónal O'Connor, François Villon, Hesha
+- the triplet name + group + *advanced* is unique (no collision);
+- no library name repeats, and no name is borne both
+  by a crypt card and a library card;
+- **15 crypt names have two non-*advanced* versions**, a vampire
+  reprinted in a recent group. The two groups are always at least three
+  apart, which serves P4:
+  - G1 and G6: Gilbert Duane;
+  - G2 and G6: Aisling Sturbridge, Dónal O'Connor, François Villon, Hesha
     Ruhadze, Kalinda, Nikolaus Vermeulen, Queen Anne, Tegyrius, Vizier,
-    Theo Bell ;
-  - G2 et G7 : Victoria Ash ;
-  - G3 et G6 : Annabelle Triabell, Evan Klein, Mithras ;
-  - G3 et G7 : Lucinde, Alastor ;
-- 93 noms contiennent une lettre non ASCII. La décomposition de `fold_text` en
-  ramène 88 à l'ASCII ; cinq restent : « Bang Nakh — Tiger's Claws »,
-  « Bolesław Gutowski », « Clara Hjortshøj », « Przemysław, War Beast »,
-  « Sacré-Cœur Cathedral, France » (A2).
+    Theo Bell;
+  - G2 and G7: Victoria Ash;
+  - G3 and G6: Annabelle Triabell, Evan Klein, Mithras;
+  - G3 and G7: Lucinde, Alastor;
+- 93 names contain a non-ASCII letter. The decomposition of `fold_text`
+  brings 88 of them back to ASCII; five remain: “Bang Nakh — Tiger's Claws”,
+  “Bolesław Gutowski”, “Clara Hjortshøj”, “Przemysław, War Beast”,
+  “Sacré-Cœur Cathedral, France” (A2).
 
-Code :
+Code:
 
-- le miroir Dexie (`CardRow`, `offline/vtes/db.ts`) porte `veknId`, `name`,
-  `foldedName`, `groupCode`, `advanced` et `latestCardSetId` : tout ce qu'il
-  faut pour apparier **hors ligne** ;
-- un deck se crée par `actions.createDeck` (une `client_ref`), puis une ligne
-  par `actions.saveDeckCard` ; chaque action range **une** opération dans
-  **sa propre** transaction (`Outbox.enqueue`, `offline/core/outbox.ts`) ;
-- un deck a `name`, `notes` (texte libre, sans borne au contrat),
-  `archetype` (un des six, Lot 8), `proxy_allowed` et `status` ; le
-  discriminant est tiré par le serveur ;
-- le `−` du deckbuilder baisse la quantité d'une ligne en gardant ses proxies
-  dans la limite de la nouvelle quantité (`DeckComposition.tsx`) : il rend
-  d'abord un exemplaire réel. À 1, il retire la ligne ;
-- les tableaux de composition (`DeckTables`, `deckTablesModel.ts`) groupent
-  déjà la bibliothèque par type, dans l'ordre que VDB utilise à l'export ;
-- le serveur ne fait aujourd'hui aucun appel sortant pendant une requête. Le
-  seul code qui lit le réseau est l'import du catalogue, par `urllib`
-  (`services/catalog_import.py`) ; `httpx` n'est qu'une dépendance de
-  développement.
+- the Dexie mirror (`CardRow`, `offline/vtes/db.ts`) carries `veknId`, `name`,
+  `foldedName`, `groupCode`, `advanced` and `latestCardSetId`: everything
+  needed to match **offline**;
+- a deck is created by `actions.createDeck` (one `client_ref`), then one line
+  by `actions.saveDeckCard`; each action stores **one** operation in
+  **its own** transaction (`Outbox.enqueue`, `offline/core/outbox.ts`);
+- a deck has `name`, `notes` (free text, unbounded in the contract),
+  `archetype` (one of six, Lot 8), `proxy_allowed` and `status`; the
+  discriminator is drawn by the server;
+- the deckbuilder's `−` lowers the quantity of a line keeping its proxies
+  within the limit of the new quantity (`DeckComposition.tsx`): it gives back
+  a real copy first. At 1, it removes the line;
+- the composition tables (`DeckTables`, `deckTablesModel.ts`) already group
+  the library by type, in the order VDB uses at export;
+- today the server makes no outgoing call during a request. The
+  only code that reads the network is the catalogue import, through `urllib`
+  (`services/catalog_import.py`); `httpx` is only a development
+  dependency.
 
-Chiffres de départ : 2680 tests backend (2 `xfail`), 1163 tests vitest sur 73
-fichiers, 82 e2e Playwright, 563 `data-testid` distincts, références CRAP
-vides des deux côtés, 51 opérations sur 31 chemins au contrat.
+Starting figures: 2680 backend tests (2 `xfail`), 1163 vitest tests over 73
+files, 82 Playwright e2e, 563 distinct `data-testid`, CRAP references
+empty on both sides, 51 operations on 31 paths in the contract.
 
-## Ce que VDB produit (relevé du 2026-11-13)
+## What VDB produces (read on 2026-11-13)
 
-Relevé dans le code source de VDB, branche `master` : côté client
+Read in VDB's source code, `master` branch: client side
 `frontend/src/utils/exportDeck.js`, `importDeck.js`, `getDeckInUrl.js`,
-`frontend/src/services/deckServices.js` et `frontend/.env` ; côté serveur
-`backend/api.py` et `backend/routes/decks_routes.py`. Les formats texte ne sont
-**pas** relevés sur de vrais fichiers : les exports réels demandés en fin de
-plan seront versés tels quels dans les fixtures.
+`frontend/src/services/deckServices.js` and `frontend/.env`; server side
+`backend/api.py` and `backend/routes/decks_routes.py`. The text formats are **not**
+read on real files: the real exports requested at the end of the
+plan will be added as they are to the fixtures.
 
-| Format VDB | Forme | Identifiant de carte |
+| VDB format | Form | Card identifier |
 | --- | --- | --- |
-| `TEXT` | en-tête `Deck Name:`, `Author:`, `Description:` ; `Crypt (12 cards, min=… max=… avg=…)` souligné de `=` ; lignes de crypte en colonnes (`2x  Nom  6 FOO BAR  Titre  Clan:3`) ; `Library (90 cards)` puis un titre par type (`Master (15; 3 trifle)`) et des lignes `3x Nom` | non |
-| `TWD`, `TWD_HINTS` | même corps que `TEXT`, précédé d'un en-tête d'événement entre crochets ou commenté par `#` | non |
-| `JOL` | une ligne par carte, `2xNom`, sans en-tête | non |
-| `LACKEY` | bibliothèque d'abord, une ligne `Crypt:`, puis la crypte ; quantité calée sur 8 caractères, nom en ASCII, `/` retirés des noms de bibliothèque | non |
-| `XLSX` | deux feuilles, Crypt et Library, colonnes Quantity, Card… | non |
-| URL avec la liste | `…/decks/deck?name=…&author=…&description=…#200001=2;100002=4` | **oui**, dans le fragment |
-| URL d'un deck | `https://vdb.im/decks/<id>`, l'adresse d'un deck enregistré chez VDB, d'un deck de la TWDA ou d'un précon | oui, lue à l'API de VDB |
+| `TEXT` | header `Deck Name:`, `Author:`, `Description:`; `Crypt (12 cards, min=… max=… avg=…)` underlined with `=`; crypt lines in columns (`2x  Name  6 FOO BAR  Title  Clan:3`); `Library (90 cards)` then a title per type (`Master (15; 3 trifle)`) and lines `3x Name` | no |
+| `TWD`, `TWD_HINTS` | same body as `TEXT`, preceded by an event header in square brackets or commented with `#` | no |
+| `JOL` | one line per card, `2xName`, without a header | no |
+| `LACKEY` | library first, a line `Crypt:`, then the crypt; quantity padded to 8 characters, name in ASCII, `/` removed from library names | no |
+| `XLSX` | two sheets, Crypt and Library, columns Quantity, Card… | no |
+| URL with the list | `…/decks/deck?name=…&author=…&description=…#200001=2;100002=4` | **yes**, in the fragment |
+| URL of a deck | `https://vdb.im/decks/<id>`, the address of a deck saved at VDB, of a TWDA deck or of a precon | yes, read from VDB's API |
 
-Dans tous les formats texte, un nom de crypte porte `(ADV)` pour un
-*advanced* et `(G<n>)` pour la version **nouvelle** d'un vampire réimprimé ;
-la version d'origine n'a aucune marque. `TEXT` et `TWD` donnent en plus le
-groupe en fin de ligne (`Clan:3`, `Clan:ANY`).
+In all the text formats, a crypt name carries `(ADV)` for an
+*advanced* and `(G<n>)` for the **new** version of a reprinted vampire;
+the original version has no mark. `TEXT` and `TWD` additionally give the
+group at the end of the line (`Clan:3`, `Clan:ANY`).
 
-L'import de VDB lui-même (`importDeck.js`) lit l'en-tête par préfixe, ignore
-sans le dire toute ligne vide ou qui ne commence pas par un chiffre, puis
-essaie quatre formes de ligne dans l'ordre : *advanced*, groupe entre
-parenthèses, groupe après deux-points, nom seul. Il compare des noms
-« minifiés » : translittération (`unidecode`), minuscules, « The » de tête
-passé en fin, coupure après `--`, retrait de tout caractère non alphanumérique.
-Les lignes non reconnues sont rendues à l'appelant, pas devinées. Ce plan
-reprend ce comportement, à deux écarts près (A1, A2).
+VDB's own import (`importDeck.js`) reads the header by prefix, silently
+ignores any line that is empty or does not start with a digit, then
+tries four line forms in order: *advanced*, group in
+brackets, group after a colon, name alone. It compares “minified”
+names: transliteration (`unidecode`), lowercase, leading “The” moved
+to the end, cut after `--`, removal of any non-alphanumeric character.
+Unrecognised lines are returned to the caller, not guessed. This plan
+takes over that behaviour, with two departures (A1, A2).
 
-### L'API d'un deck VDB (vérifiée pour P2 et P3)
+### The API of a VDB deck (checked for P2 and P3)
 
-- **Adresse** : `https://vdb.im/api/deck/<id>` (`VITE_API_URL` de VDB vaut
-  `https://vdb.im/api`). Le client de VDB ramène l'adresse d'un deck à
-  `/decks/<9 premiers caractères>` ; l'identifiant d'un précon a la forme
-  `extension:précon`, celui d'un deck de la TWDA est numérique.
-- **Disponibilité** : la route `GET /api/deck/<id>` n'exige aucune connexion
-  et ne regarde pas si le deck est caché ; elle répond **400** pour un
-  identifiant inconnu (vérifié en direct : `V5:Ma` rend 400). Aucune limite de
-  débit dans le code. API **non documentée** : rien ne promet qu'elle reste
+- **Address**: `https://vdb.im/api/deck/<id>` (VDB's `VITE_API_URL` is
+  `https://vdb.im/api`). VDB's client brings the address of a deck down to
+  `/decks/<first 9 characters>`; the identifier of a precon has the form
+  `set:precon`, that of a TWDA deck is numeric.
+- **Availability**: the route `GET /api/deck/<id>` requires no sign-in
+  and does not look at whether the deck is hidden; it answers **400** for an
+  unknown identifier (checked live: `V5:Ma` returns 400). No rate
+  limit in the code. **Undocumented** API: nothing promises that it will stay
   stable.
-- **CORS** : `CORS(app, supports_credentials=True)`, sans liste d'origines.
-  `flask-cors` renvoie alors l'origine de la requête : un navigateur peut
-  l'appeler depuis n'importe quel site. La lecture depuis le navigateur est
-  donc possible ; l'utilisateur a préféré le serveur (P3).
-- **Ce qu'elle rend** : `name`, `author`, `description`, `cards` (un
-  dictionnaire identifiant VEKN → quantité, crypte et bibliothèque mêlées),
-  `tags`, `timestamp`, `deckid`, et des champs propres à VDB
-  (`isNonEditable`, `publicParent`, `favorited`…). Pour un deck de la TWDA, la
-  description est composée de la date, du nombre de joueurs, de l'événement
-  et du lieu.
-- **Relevé sur de vrais decks le 2026-11-13** (fixtures de l'utilisateur et
-  lectures hors navigateur) : `cards` a pour clés des identifiants VEKN en
-  texte et pour valeurs des entiers ; `deckid` est l'identifiant de l'adresse
-  (9 caractères pour un deck d'utilisateur, `12761` pour la TWDA,
-  `SV5:PCaine` pour un précon). Les trois genres répondent à l'API lue hors
-  navigateur, précons compris. Un deck de la TWDA rend d'autres champs
-  (`creation_date`, `sect`, `v5_crypt`, `v5_library`, sans `timestamp`) :
-  `VdbDeckRead` ne lit que les champs communs. Ouverte **dans un onglet** du
-  navigateur, l'adresse de l'API rend un 404 pour un deck d'utilisateur ;
-  la réponse se relève alors dans l'onglet Réseau des outils de
-  développement. Sans effet sur la route, qui lit l'API depuis le serveur.
+- **CORS**: `CORS(app, supports_credentials=True)`, without a list of origins.
+  `flask-cors` then returns the origin of the request: a browser can
+  call it from any site. Reading from the browser is
+  therefore possible; the user preferred the server (P3).
+- **What it returns**: `name`, `author`, `description`, `cards` (a
+  dictionary VEKN identifier → quantity, crypt and library mixed),
+  `tags`, `timestamp`, `deckid`, and fields specific to VDB
+  (`isNonEditable`, `publicParent`, `favorited`…). For a TWDA deck, the
+  description is made up of the date, the number of players, the event
+  and the venue.
+- **Read on real decks on 2026-11-13** (the user's fixtures and
+  reads outside a browser): `cards` has VEKN identifiers as
+  text for keys and integers for values; `deckid` is the identifier of the address
+  (9 characters for a user deck, `12761` for the TWDA,
+  `SV5:PCaine` for a precon). All three kinds answer the API read outside
+  a browser, precons included. A TWDA deck returns other fields
+  (`creation_date`, `sect`, `v5_crypt`, `v5_library`, without `timestamp`):
+  `VdbDeckRead` reads only the common fields. Opened **in a tab** of the
+  browser, the API address returns a 404 for a user deck;
+  the response is then read in the Network tab of the developer
+  tools. Without effect on the route, which reads the API from the server.
 
-## Décisions de l'utilisateur (A0, 2026-11-13)
+## The user's decisions (A0, 2026-11-13)
 
-### P1. Où se fait l'import
+### P1. Where the import happens
 
-**Dans le navigateur pour une liste, sur le serveur pour un lien.**
+**In the browser for a list, on the server for a link.**
 
-- Un texte collé, un fichier `.txt` ou une URL avec la liste se lisent et
-  s'apparient dans le navigateur, contre le miroir du catalogue, **hors
-  ligne**. L'URL avec la liste est un lien, mais elle porte la liste
-  elle-même : rien n'est à aller chercher, elle reste côté navigateur
-  (interprétation à confirmer).
-- L'URL d'un deck VDB se lit **par notre serveur**, en ligne seulement (P3).
-  Hors ligne, l'écran d'import affiche un message d'information au lieu de
-  l'aperçu : « Un lien VDB se lit en ligne. Hors connexion, collez le texte
-  exporté depuis VDB (Exporter, puis Texte). »
-- Dans les deux cas, le deck s'écrit par la file `/sync`, comme toute saisie
-  (A4) : le serveur rend la liste, il ne crée pas le deck.
+- Pasted text, a `.txt` file or a URL with the list are read and
+  matched in the browser, against the catalogue mirror, **offline**.
+  The URL with the list is a link, but it carries the list
+  itself: nothing has to be fetched, it stays on the browser side
+  (interpretation to be confirmed).
+- The URL of a VDB deck is read **by our server**, online only (P3).
+  Offline, the import screen displays an information message instead of
+  the preview: “A VDB link is read online. When offline, paste the text
+  exported from VDB (Export, then Text).” (“Un lien VDB se lit en ligne. Hors
+  connexion, collez le texte exporté depuis VDB (Exporter, puis Texte).”)
+- In both cases, the deck is written through the `/sync` queue, like any entry
+  (A4): the server returns the list, it does not create the deck.
 
-### P2. Formats acceptés
+### P2. Accepted formats
 
-**Les trois entrées proposées, plus l'URL d'un deck VDB** :
+**The three entries proposed, plus the URL of a VDB deck**:
 
-- un texte collé, au format `TEXT`, `TWD`, `JOL` ou `LACKEY`, et plus
-  généralement toute ligne « quantité, puis nom » ;
-- un fichier `.txt`, lu par le même analyseur ;
-- une URL avec la liste (`vdb.im/decks/deck?…#…`) ;
-- **l'URL d'un deck** (`vdb.im/decks/<id>`), avec ou sans `https://`.
+- pasted text, in `TEXT`, `TWD`, `JOL` or `LACKEY` format, and more
+  generally any line “quantity, then name”;
+- a `.txt` file, read by the same parser;
+- a URL with the list (`vdb.im/decks/deck?…#…`);
+- **the URL of a deck** (`vdb.im/decks/<id>`), with or without `https://`.
 
-Informations disponibles, vérifiées : l'API rend le nom, l'auteur, la
-description et les cartes **par identifiant VEKN**, sans ambiguïté de version
-ni appariement par le nom ; ses étiquettes (`tags`) ne sont pas reprises,
-l'archétype se choisissant à l'import (P7). L'URL avec la liste porte nom,
-auteur, description et identifiants. Les formats texte ne portent que des
-noms. Écartés : l'`XLSX` et l'URL d'Amaranth.
+Available information, checked: the API returns the name, author,
+description and cards **by VEKN identifier**, with neither version ambiguity
+nor matching by name; its labels (`tags`) are not carried over,
+the archetype being chosen at import (P7). The URL with the list carries name,
+author, description and identifiers. The text formats carry only
+names. Ruled out: `XLSX` and the Amaranth URL.
 
-### P3. L'URL d'un deck VDB : par le serveur
+### P3. The URL of a VDB deck: through the server
 
-**Par notre serveur**, choix de l'utilisateur alors que le navigateur aurait
-pu l'appeler (CORS ouvert, relevé plus haut). Raisons retenues : un seul
-endroit à adapter si l'API de VDB change ; délai, erreurs et limite de débit
-gérés au même endroit ; et le lien gardé sur le deck (P7) est de toute façon
-une donnée du serveur. Route, garde-fous et erreurs en A7.
+**Through our server**, the user's choice although the browser could
+have called it (open CORS, noted above). Reasons retained: a single
+place to adapt if VDB's API changes; timeout, errors and rate limit
+handled in the same place; and the link kept on the deck (P7) is in any case
+a server piece of data. Route, safeguards and errors in A7.
 
-### P4. Comment une ligne devient une carte
+### P4. How a line becomes a card
 
-**Les règles 1 à 5 sont retenues telles quelles ; la règle 6 commence par
-déduire le groupe du reste de la crypte.**
+**Rules 1 to 5 are retained as they are; rule 6 begins by
+deducing the group from the rest of the crypt.**
 
-1. un identifiant (URL avec la liste, API) désigne la carte de même
-   `vekn_id` ;
-2. `(ADV)` désigne la version *advanced* du nom ;
-3. un groupe, entre parenthèses (`(G6)`) ou en fin de ligne (`Clan:6`),
-   désigne la version de ce groupe ;
-4. un nom seul de bibliothèque désigne la carte de ce nom, unique ;
-5. un nom seul de crypte qui n'a qu'une version non *advanced* la désigne ;
-6. un nom seul de crypte qui en a deux (les 15 vampires réimprimés) :
-   - **d'abord déduit** : on cherche les choix de version qui rendent la
-     crypte légale (au plus deux groupes adjacents, les groupes « Any »
-     neutres), avec les groupes des cartes déjà déterminées. Si toutes ces
-     combinaisons donnent la même version à la ligne, elle est retenue et
-     signalée « groupe déduit de la crypte » ;
-   - **sinon, convention de VDB** : aucune combinaison légale, ou plusieurs
-     qui se contredisent (une crypte faite seulement de vampires réimprimés,
-     par exemple). La ligne prend la version d'origine, le plus petit
-     identifiant VEKN, et le rapport dit « version supposée : G2 ; écrire
-     (G6) pour l'autre ».
+1. an identifier (URL with the list, API) designates the card with the same
+   `vekn_id`;
+2. `(ADV)` designates the *advanced* version of the name;
+3. a group, in brackets (`(G6)`) or at the end of the line (`Clan:6`),
+   designates the version of that group;
+4. a library name alone designates the card of that name, unique;
+5. a crypt name alone that has only one non-*advanced* version designates it;
+6. a crypt name alone that has two (the 15 reprinted vampires):
+   - **first deduced**: the version choices that make the
+     crypt legal are sought (at most two adjacent groups, “Any” groups
+     neutral), with the groups of the cards already determined. If all these
+     combinations give the same version to the line, it is retained and
+     flagged “group deduced from the crypt”;
+   - **otherwise, VDB convention**: no legal combination, or several
+     that contradict each other (a crypt made only of reprinted vampires,
+     for example). The line takes the original version, the smallest
+     VEKN identifier, and the report says “version assumed: G2; write
+     (G6) for the other one”.
 
-Le relevé du catalogue rend la déduction presque toujours concluante : les
-deux versions d'un même vampire sont éloignées d'au moins trois groupes, si
-bien qu'une seule des deux peut tenir avec n'importe quelle autre carte de
-groupe connu. Le calcul énumère au plus 2^k combinaisons pour k lignes
-ambiguës, k valant en pratique 0 à 2. Cette déduction ne vaut que pour les
-formats texte : un identifiant n'est jamais ambigu.
+The catalogue survey makes the deduction almost always conclusive: the
+two versions of one vampire are at least three groups apart, so
+that only one of the two can hold with any other card of
+known group. The computation enumerates at most 2^k combinations for k ambiguous
+lines, k being in practice 0 to 2. This deduction only applies to
+text formats: an identifier is never ambiguous.
 
-Toute autre ligne qui commence par un chiffre est **non reconnue** et listée
-avec son numéro et son texte, jamais devinée. Deux lignes qui désignent la
-même carte s'additionnent. Écart volontaire à VDB : une ligne mal formée finit
-au rapport, là où VDB lève une exception.
+Any other line that starts with a digit is **unrecognised** and listed
+with its number and text, never guessed. Two lines that designate the
+same card are added together. Deliberate departure from VDB: a malformed line ends up
+in the report, where VDB raises an exception.
 
-### P5. Une carte que je ne possède pas
+### P5. A card I do not own
 
-**Pour ce lot, tout entre en proxy.** Le deck importé reçoit `proxy_allowed`,
-et chaque carte une seule ligne entièrement jouée en proxy ; l'import ne prend
-rien au stock et n'achète rien. L'utilisateur convertit ensuite des proxies en
-exemplaires réels depuis le deckbuilder (conversion livrée au lot Affichage
-des decks). Interprétation à confirmer : « importer en proxy autorisé » est
-compris comme « toutes les lignes en proxy », ce que P6 et la règle de mise à
-jour de P7 (« en ajoutant en proxy les nouvelles cartes ») confirment.
+**For this lot, everything goes in as proxy.** The imported deck receives `proxy_allowed`,
+and each card a single line played entirely as proxy; the import takes
+nothing from stock and buys nothing. The user then converts proxies into
+real copies from the deckbuilder (conversion delivered in the Deck display
+lot). Interpretation to be confirmed: “import with proxies allowed” is
+understood as “all lines as proxy”, which P6 and the update rule
+of P7 (“adding the new cards as proxy”) confirm.
 
-Une seconde passe, après la mise en ligne et les premiers retours, dira s'il
-faut prendre au stock d'abord, acheter le manque ou laisser une carte hors du
-deck (réserve d'idées de `docs/roadmap.md`). Effet de bord utile : une ligne tout en
-proxy ne demande rien à la collection, donc **un import ne peut pas être
-refusé au rejeu pour exemplaires insuffisants**.
+A second pass, after going live and the first feedback, will say whether
+one must take from stock first, buy what is missing or leave a card out of
+the deck (reserve of ideas in `docs/roadmap.md`). Useful side effect: a line entirely in
+proxy asks nothing of the collection, so **an import cannot be
+refused at replay for insufficient copies**.
 
-### P6. Langue et extension
+### P6. Language and set
 
-**Anglais et dernière extension par défaut.** Chaque ligne prend la langue
-choisie dans l'aperçu (EN présélectionné, puces de langue du Lot 5) et la
-dernière version de la carte (`latest_card_set_id`, D2a du Lot 4), règle
-actuelle d'une carte jouée en proxy.
+**English and latest set by default.** Each line takes the language
+chosen in the preview (EN preselected, Lot 5 language chips) and the
+latest version of the card (`latest_card_set_id`, D2a of Lot 4), the current
+rule for a card played as proxy.
 
-### P7. Nom, notes, archétype, statut, lien gardé
+### P7. Name, notes, archetype, status, stored link
 
-- **nom** : la ligne `Deck Name:`, le paramètre `name` de l'URL ou le nom
-  rendu par l'API, modifiable dans l'aperçu ; « Deck importé » à défaut ;
-- **archétype** : choisi dans l'aperçu, parmi les six puces du Lot 8 ;
-  facultatif comme partout ;
-- **statut** : toujours brouillon ;
-- **notes** : la description, précédée de « Auteur : … » s'il y en a un, et
-  suivie de « Importé de VDB le 13 novembre 2026 ». **Pertinence à vérifier
-  sur les exports réels** (D2) : une description de VDB peut être longue ou
-  porter du Markdown, et celle d'un deck de la TWDA répète l'événement. La
-  mention de la date d'import est inutile pour un deck lié, dont le détail
-  montre le lien (A8) ;
-- **lien gardé** : un deck importé depuis l'URL d'un deck VDB garde
-  l'identifiant de ce deck **sur le serveur** (`deck.vdb_deck_id`, A6),
-  l'adresse se reconstruisant à partir de lui. Il permet de **mettre à jour le
-  deck depuis VDB** :
-  - le deck repasse en **brouillon** et garde `proxy_allowed` ;
-  - une carte nouvelle entre **en proxy**, en EN et dernière extension (P6) ;
-  - une carte dont la quantité augmente, sur une seule ligne : la hausse
-    s'ajoute en proxies sur cette ligne ;
-  - une carte dont la quantité baisse, sur une seule ligne (une seule langue
-    et extension, **pas de conflit**) : la ligne **diminue normalement**,
-    comme le `−` du deckbuilder (exemplaires réels rendus d'abord), et
-    disparaît à 0 ;
-  - une carte dont la quantité change alors que le deck la joue sur
-    **plusieurs lignes** (plusieurs langues ou extensions, **conflit**) : ses
-    lignes sont **retirées** et refaites en **une seule ligne en proxy** à la
-    nouvelle quantité, et un **message** le dit (« Theo Bell (G2) : 2 lignes
-    remplacées par 3 proxies, les exemplaires réels ont été rendus à la
-    collection ») ;
-  - une carte retirée chez VDB est retirée du deck ;
-  - une carte inchangée n'est pas touchée, quelle que soit sa répartition ;
-  - nom, notes et archétype ne bougent pas : ce sont des saisies locales.
+- **name**: the `Deck Name:` line, the `name` parameter of the URL or the name
+  returned by the API, editable in the preview; “Imported deck” (“Deck importé”) failing that;
+- **archetype**: chosen in the preview, among the six chips of Lot 8;
+  optional as everywhere;
+- **status**: always draft;
+- **notes**: the description, preceded by “Author: …” (“Auteur : …”) if there is one, and
+  followed by “Imported from VDB on 13 November 2026” (“Importé de VDB le 13 novembre
+  2026”). **Relevance to be checked
+  on the real exports** (D2): a VDB description may be long or
+  carry Markdown, and that of a TWDA deck repeats the event. The
+  mention of the import date is useless for a linked deck, whose detail
+  shows the link (A8);
+- **stored link**: a deck imported from the URL of a VDB deck keeps
+  the identifier of that deck **on the server** (`deck.vdb_deck_id`, A6),
+  the address being rebuilt from it. It allows **updating the
+  deck from VDB**:
+  - the deck goes back to **draft** and keeps `proxy_allowed`;
+  - a new card goes in **as proxy**, in EN and latest set (P6);
+  - a card whose quantity increases, on a single line: the increase
+    is added as proxies on that line;
+  - a card whose quantity decreases, on a single line (a single language
+    and set, **no conflict**): the line **decreases normally**,
+    like the deckbuilder's `−` (real copies given back first), and
+    disappears at 0;
+  - a card whose quantity changes while the deck plays it on
+    **several lines** (several languages or sets, **conflict**): its
+    lines are **removed** and rebuilt as **a single proxy line** at the
+    new quantity, and a **message** says so (“Theo Bell (G2): 2 lines
+    replaced by 3 proxies, the real copies have been returned to the
+    collection”);
+  - a card removed at VDB is removed from the deck;
+  - an unchanged card is not touched, whatever its distribution;
+  - name, notes and archetype do not move: they are local entries.
 
-  La mise à jour montre ce qui va changer avant d'écrire. Elle est refusée
-  pour un deck archivé (« Désarchivez le deck pour le mettre à jour ») et
-  n'existe pas pour un deck supprimé. Les versions jouées (Lot 8) ne bougent
-  pas : seule la liste vivante change, et la prochaine partie la figera.
+  The update shows what is going to change before writing. It is refused
+  for an archived deck (“Unarchive the deck to update it”) and
+  does not exist for a deleted deck. The played versions (Lot 8) do not
+  move: only the live list changes, and the next game will freeze it.
 
-### P8. Importer dans un deck existant
+### P8. Importing into an existing deck
 
-**Seulement par le lien gardé ; sinon, toujours un deck neuf.** Coller l'URL
-d'un deck VDB déjà lié à un deck vivant du compte propose de **mettre à jour**
-ce deck (P7), plutôt que d'en créer un second. Un texte ou une URL avec la
-liste crée toujours un deck neuf, non lié : ils ne portent aucun identifiant
-de deck VDB.
+**Only through the stored link; otherwise, always a new deck.** Pasting the URL
+of a VDB deck already linked to a live deck of the account offers to **update**
+that deck (P7), rather than create a second one. A text or a URL with the
+list always creates a new, unlinked deck: they carry no VDB deck
+identifier.
 
 ### P9. Export
 
-**Export texte seulement** : le format `TEXT` de VDB, que VDB relit et qu'un
-humain lit sans peine, avec **« Copier »** et **« Télécharger (.txt) »**
-(bouton Copier confirmé par l'utilisateur le 2026-11-13). Depuis le détail
-d'un deck et depuis la liste d'une version jouée
-(`#/decks/<clé>/versions/<n>`, Lot 8). Pas d'autre format (`TWD`, `JOL`,
+**Text export only**: VDB's `TEXT` format, which VDB reads back and a
+human reads without difficulty, with **“Copy”** and **“Download (.txt)”**
+(Copy button confirmed by the user on 2026-11-13). From the detail
+of a deck and from the list of a played version
+(`#/decks/<clé>/versions/<n>`, Lot 8). No other format (`TWD`, `JOL`,
 `LACKEY`).
 
-**Limite notée : le presse-papiers exige HTTPS.** `navigator.clipboard`
-n'existe que dans un contexte sécurisé ; en `http://` sur l'adresse du réseau
-local, comme pendant les vérifications sur téléphone jusqu'au Lot 11, le
-bouton se replie sur la sélection du texte et le téléchargement (A5). La
-copie ne se vérifiera vraiment sur téléphone qu'après la mise en ligne.
+**Noted limitation: the clipboard requires HTTPS.** `navigator.clipboard`
+only exists in a secure context; over `http://` on the local network
+address, as during the checks on a phone until Lot 11, the
+button falls back to selecting the text and downloading (A5). The
+copy will only really be checked on a phone after going live.
 
-L'aller-retour (exporter, réimporter, retrouver la même liste carte ×
-quantité) reste le meilleur test de l'import.
+The round trip (export, reimport, find the same list card ×
+quantity) remains the best test of the import.
 
 ### P10. Design
 
-**Pas de handoff Claude Design.** Les écrans se construisent avec les
-composants existants, en mobile et en bureau, et se valident sur captures à
-390 et 1440px.
+**No Claude Design handoff.** The screens are built with the
+existing components, on mobile and desktop, and are validated on screenshots at
+390 and 1440px.
 
-## Décisions de conception
+## Design decisions
 
-### A1. Analyseur pur
+### A1. Pure parser
 
-`frontend/src/features/decks/import/parseDecklist.ts` : un texte devient un
-en-tête (nom, auteur, description), une suite de lignes lues (numéro, texte
-d'origine, quantité, nom, *advanced*, groupe, section Crypt ou Library quand le
-texte en a une) et une liste de lignes ignorées. Chaque forme de ligne est une
-petite fonction d'une table essayée dans l'ordre de P4, sans `switch`, pour
-tenir les références CRAP vides.
+`frontend/src/features/decks/import/parseDecklist.ts`: a text becomes a
+header (name, author, description), a sequence of lines read (number, original
+text, quantity, name, *advanced*, group, Crypt or Library section when the
+text has one) and a list of ignored lines. Each line form is a
+small function of a table tried in the order of P4, without a `switch`, to
+keep the CRAP references empty.
 
-`parseVdbUrl` reconnaît les deux formes d'URL : avec la liste, il rend la même
-structure que l'analyseur, avec les identifiants ; pour l'URL d'un deck, il
-rend seulement l'identifiant, validé par le même motif que le serveur (A7). Le
-navigateur n'envoie jamais une URL entière au serveur.
+`parseVdbUrl` recognises the two URL forms: with the list, it returns the same
+structure as the parser, with the identifiers; for the URL of a deck, it
+returns only the identifier, validated by the same pattern as the server (A7). The
+browser never sends a whole URL to the server.
 
-Écart volontaire à VDB : une ligne qui commence par un chiffre et ne se lit
-pas est **rapportée**, pas ignorée ni fatale. Les lignes de titre (`Crypt (…)`,
-`Master (15; 3 trifle)`, soulignements, en-têtes `#` de `TWD_HINTS`) sont
-ignorées sans bruit.
+Deliberate departure from VDB: a line that starts with a digit and cannot be
+read is **reported**, neither ignored nor fatal. Title lines (`Crypt (…)`,
+`Master (15; 3 trifle)`, underlines, `#` headers of `TWD_HINTS`) are
+ignored silently.
 
-### A2. Appariement pur, sur une table de cas
+### A2. Pure matching, on a case table
 
-`matchDecklist(lines, index)`, avec `buildCardIndex(cards)` qui range le miroir
-par identifiant VEKN et par nom minifié, groupe et *advanced*. Rend des cartes
-appariées (carte, quantité, et comment : identifiant, nom, groupe déduit,
-version supposée) et des lignes non reconnues avec leur motif. La déduction de
-la règle 6 est une fonction à part, `resolveReprintedVampires(matched,
-ambiguous)`, qui réutilise le calcul des groupes de crypte de la légalité
-(jumeau client des fonctions de `vtes_rules.py`, à reprendre ou à écrire sur
-la même règle).
+`matchDecklist(lines, index)`, with `buildCardIndex(cards)` which files the mirror
+by VEKN identifier and by minified name, group and *advanced*. Returns matched
+cards (card, quantity, and how: identifier, name, deduced group,
+assumed version) and unrecognised lines with their reason. The deduction of
+rule 6 is a separate function, `resolveReprintedVampires(matched,
+ambiguous)`, which reuses the computation of the crypt groups of legality
+(client twin of the functions of `vtes_rules.py`, to be taken up or written on
+the same rule).
 
-La minification reprend celle de VDB sur `foldText` (A4 du lot Chercher), plus
-une petite table pour les lettres qui ne se décomposent pas (ł, ø, œ, tiret
-cadratin) : les cinq noms relevés plus haut sont des cas de la table. La
-coupure après `--` de VDB est reprise pour que « Bang Nakh -- Tiger's Claws »,
-forme ASCII probable des exports `LACKEY`, retrouve sa carte.
+The minification takes over VDB's on `foldText` (A4 of the Search lot), plus
+a small table for the letters that do not decompose (ł, ø, œ, em
+dash): the five names noted above are cases of the table. VDB's cut
+after `--` is taken over so that “Bang Nakh -- Tiger's Claws”,
+the likely ASCII form of `LACKEY` exports, finds its card.
 
-La table de cas vit dans `frontend/tests/fixtures/vdb-import-cases.json`, au
-format des tables communes du projet, pour qu'un jumeau Python puisse s'y
-tester au lot Inventaires. Les exports réels vont dans
-`frontend/tests/fixtures/vdb/`. La déduction et la version supposée (P4) sont
-des conventions, pas des règles VEKN : l'architecte-contrat relit la table
-(étape A1), comme pour toute règle de jeu.
+The case table lives in `frontend/tests/fixtures/vdb-import-cases.json`, in the
+format of the project's shared tables, so that a Python twin can test itself
+against it in the Inventories lot. The real exports go into
+`frontend/tests/fixtures/vdb/`. The deduction and the assumed version (P4) are
+conventions, not VEKN rules: the architecte-contrat reviews the table
+(step A1), as for any game rule.
 
-### A3. Plans purs : import et mise à jour
+### A3. Pure plans: import and update
 
-- `planDeckImport(matched, choices)` rend ce qui sera écrit : les champs du
-  deck (nom, notes, archétype, `proxy_allowed` à vrai, statut brouillon,
-  `vdb_deck_id` s'il y a lieu), une ligne tout en proxy par carte (langue
-  choisie, `latestCardSetId`) et un résumé (cartes, proxies, lignes non
-  reconnues, groupes déduits, versions supposées). Sans stock pris (P5), il
-  ne dépend d'aucune disponibilité.
-- `planDeckRefresh(deckLines, vdbCards, choices)` compare, carte par carte, la
-  liste vivante du deck à celle de VDB et rend les écritures (lignes à
-  modifier, à retirer, à refaire en proxy), le passage en brouillon et les
-  messages de conflit, selon les règles de P7. Chaque cas (nouvelle,
-  hausse, baisse sans conflit, conflit, retirée, inchangée) est une fonction
-  d'une table, couverte par une table de cas. La baisse sans conflit réutilise
-  le calcul du `−` du deckbuilder, sorti en fonction pure s'il ne l'est pas.
-  Le plan se recalcule au moment d'« Appliquer », sur la liste du deck à cet
+- `planDeckImport(matched, choices)` returns what will be written: the fields of the
+  deck (name, notes, archetype, `proxy_allowed` true, draft status,
+  `vdb_deck_id` if applicable), one all-proxy line per card (chosen
+  language, `latestCardSetId`) and a summary (cards, proxies, unrecognised
+  lines, deduced groups, assumed versions). With no stock taken (P5), it
+  depends on no availability.
+- `planDeckRefresh(deckLines, vdbCards, choices)` compares, card by card, the
+  live list of the deck with VDB's and returns the writes (lines to
+  modify, remove, rebuild as proxy), the return to draft and the
+  conflict messages, according to the rules of P7. Each case (new,
+  increase, decrease without conflict, conflict, removed, unchanged) is a function
+  of a table, covered by a case table. The decrease without conflict reuses
+  the computation of the deckbuilder's `−`, extracted as a pure function if it is not.
+  The plan is recomputed at the moment of “Apply”, on the deck's list at that
   instant.
 
-### A4. Une écriture, une transaction de la file
+### A4. One write, one queue transaction
 
-Créer un deck de 90 cartes, c'est une création et 40 à 70 lignes. Écrites
-action par action, une fermeture d'onglet au milieu laisserait un deck à
-moitié rangé dans la file. Même chose pour une mise à jour. Donc :
+Creating a 90-card deck is one creation and 40 to 70 lines. Written
+action by action, closing a tab in the middle would leave a deck
+half stored in the queue. Same for an update. Therefore:
 
-- le cœur générique gagne `Outbox.enqueueAll(operations)`, qui range
-  plusieurs opérations, dans l'ordre, en **une** transaction IndexedDB, avec
-  les mêmes contrôles qu'`enqueue` (clé déjà vue, `client_ref` déjà prise).
-  Rien n'y nomme un deck : c'est un geste générique, utile à Barrin dès qu'une
-  saisie produit plusieurs opérations (README du paquet offline à compléter) ;
-- l'adaptateur `vtes/` gagne `actions.importDeck(plan)` (un `deck.create`
-  puis les `deck_card.upsert`, reliés par la `client_ref`) et
-  `actions.refreshDeck(plan)` (un `deck.update` pour le statut, puis les
-  `deck_card.upsert` et `deck_card.delete`), rangés par `enqueueAll`.
+- the generic core gains `Outbox.enqueueAll(operations)`, which stores
+  several operations, in order, in **one** IndexedDB transaction, with
+  the same checks as `enqueue` (key already seen, `client_ref` already taken).
+  Nothing in it names a deck: it is a generic gesture, useful to Barrin as soon as one
+  entry produces several operations (README of the offline package to be completed);
+- the `vtes/` adapter gains `actions.importDeck(plan)` (one `deck.create`
+  then the `deck_card.upsert`, linked by the `client_ref`) and
+  `actions.refreshDeck(plan)` (one `deck.update` for the status, then the
+  `deck_card.upsert` and `deck_card.delete`), stored by `enqueueAll`.
 
-Aucun type d'opération `/sync` nouveau. Écarté : un `deck.import` ou un
-`deck.refresh` atomique côté serveur, qui doubleraient les opérations
-existantes pour un cas que la politique de conflit du Lot 3 couvre déjà.
+No new `/sync` operation type. Ruled out: an atomic `deck.import` or
+`deck.refresh` on the server side, which would duplicate the existing
+operations for a case that the Lot 3 conflict policy already covers.
 
-### A5. Export pur
+### A5. Pure export
 
-`exportVdbText(deck, lines, facts)` produit le format `TEXT` de VDB à partir
-des groupes de `deckTablesModel.ts` (crypte par capacité, bibliothèque par
-type, titres avec leurs comptes et les *trifles*). La version jouée s'exporte
-par la même fonction, depuis `deckVersionModel.ts`. Les colonnes de crypte
-suivent la mise en page de VDB, pour qu'un texte exporté chez nous et un texte
-exporté par VDB se ressemblent ligne à ligne. Le fichier se nomme d'après le
-deck (`Banu Princes#1234.txt`, caractères interdits remplacés), et la version
-d'après son numéro (`… v2.txt`).
+`exportVdbText(deck, lines, facts)` produces VDB's `TEXT` format from
+the groups of `deckTablesModel.ts` (crypt by capacity, library by
+type, titles with their counts and the *trifles*). The played version is exported
+by the same function, from `deckVersionModel.ts`. The crypt columns
+follow VDB's layout, so that a text exported by us and a text
+exported by VDB look alike line by line. The file is named after the
+deck (`Banu Princes#1234.txt`, forbidden characters replaced), and the version
+after its number (`… v2.txt`).
 
-**Copier** passe par `navigator.clipboard.writeText`. Hors contexte sécurisé
-(`window.isSecureContext` faux) ou en cas de refus, le bouton sélectionne le
-texte affiché et dit « Copie impossible sans HTTPS : texte sélectionné,
-copiez-le à la main ou téléchargez le fichier ». Le repli est une petite
-fonction testée sans navigateur.
+**Copy** goes through `navigator.clipboard.writeText`. Outside a secure context
+(`window.isSecureContext` false) or in case of refusal, the button selects the
+displayed text and says “Copying is impossible without HTTPS: text selected,
+copy it by hand or download the file” (“Copie impossible sans HTTPS : texte sélectionné,
+copiez-le à la main ou téléchargez le fichier”). The fallback is a small
+function tested without a browser.
 
-### A6. Le lien sur le deck : contrat et migration
+### A6. The link on the deck: contract and migration
 
-- **Modèle** : `deck.vdb_deck_id`, texte nullable de 64 caractères au plus.
-  Pas d'index ni d'unicité : le serveur ne cherche jamais un deck par ce
-  champ, et le client le retrouve dans son miroir. Deux decks liés au même
-  deck VDB restent possibles en théorie (deux appareils hors ligne) ; l'écran
-  d'import propose alors le plus récent.
-- **Révision R14** : un `ADD COLUMN` nullable sur `deck`, sans recréer la
-  table, sur le patron de R12. La montée se rend hors ligne (`--sql`). La
-  descente **refuse de tourner** (`RuntimeError`, valeurs citées) s'il existe
-  un deck lié : le lien est une donnée de l'utilisateur, contrairement à
-  l'exigence de R12 qu'un réimport rétablissait.
-- **Contrat** : `vdb_deck_id` dans `DeckCreate` (facultatif, même motif que la
-  route, 422 sinon) et dans `DeckRead` (obligatoire en sortie, nullable). Pas
-  dans `DeckUpdate` : ni lien après coup ni « délier » dans ce lot. Par
-  `/sync`, `deck.create` reprend le schéma de la route : le champ y est
-  facultatif, une opération écrite avant le lot se rejoue avec la même
-  empreinte (`exclude_unset`, comme au Lot 8).
-- **Miroir** : `DeckRow.vdbDeckId`, rempli par le rafraîchissement des decks.
-  Champ non indexé, donc **pas de version Dexie** : une ligne lue avant le lot
-  n'a pas le champ et se lit « non lié » jusqu'au rafraîchissement suivant.
+- **Model**: `deck.vdb_deck_id`, nullable text of at most 64 characters.
+  No index or uniqueness: the server never looks up a deck by this
+  field, and the client finds it again in its mirror. Two decks linked to the same
+  VDB deck remain theoretically possible (two offline devices); the import
+  screen then offers the most recent one.
+- **Revision R14**: a nullable `ADD COLUMN` on `deck`, without recreating the
+  table, on the pattern of R12. The upgrade renders offline (`--sql`). The
+  downgrade **refuses to run** (`RuntimeError`, values quoted) if there is
+  a linked deck: the link is user data, unlike
+  the requirement of R12, which a reimport restored.
+- **Contract**: `vdb_deck_id` in `DeckCreate` (optional, same pattern as the
+  route, 422 otherwise) and in `DeckRead` (required in output, nullable). Not
+  in `DeckUpdate`: neither linking afterwards nor “unlinking” in this lot. Through
+  `/sync`, `deck.create` takes the route's schema: the field is
+  optional there, an operation written before the lot replays with the same
+  digest (`exclude_unset`, as in Lot 8).
+- **Mirror**: `DeckRow.vdbDeckId`, filled by the deck refresh.
+  Non-indexed field, therefore **no Dexie version**: a row read before the lot
+  does not have the field and reads as “not linked” until the next refresh.
 
-### A7. La route de lecture d'un deck VDB
+### A7. The route that reads a VDB deck
 
-- **`GET /vdb/decks/{vdb_deck_id}`** (`readVdbDeck`), sous session comme toute
-  route métier. Elle va chercher `https://vdb.im/api/deck/{vdb_deck_id}` et
-  rend `VdbDeckRead` : `vdb_deck_id` (celui que rend VDB), `name`, `author`,
-  `description`, `cards` (liste de `{vekn_id, quantity}`, par identifiant
-  croissant) et `fetched_at`. Elle ne stocke rien et n'apparie rien : les
-  identifiants VEKN inconnus du catalogue sont rapportés par le navigateur
-  (A2, règle 1).
-- **Garde-fous** : hôte et chemin fixés dans le code, identifiant validé par
-  un motif fermé (lettres, chiffres, `:`, `-`, `_`, 64 au plus, à confirmer
-  sur de vrais identifiants à A1), si bien que la route ne peut pas servir à
-  joindre une autre adresse. Délai de 10 s. Limite de débit `slowapi`,
-  surchargeable (`VDB_RATE_LIMIT`, 20 par minute par défaut). Réponse de VDB
-  bornée en taille avant lecture du JSON.
-- **Erreurs** : 404 (`ErrorResponse`, « Deck VDB introuvable. ») quand VDB
-  répond 400 ou 404 ; **502** quand VDB est injoignable, dépasse le délai ou
-  rend une réponse inattendue (forme, type, quantité hors bornes) ; 429 avec
-  `Retry-After` au-delà de la limite. Aucun 5xx de VDB ne remonte tel quel.
-- **Client HTTP** : `urllib`, comme l'import du catalogue, derrière une
-  fonction de lecture injectable (`services/vdb_client.py`) que les tests
-  remplacent ; aucun test ne joint vdb.im. `httpx` reste une dépendance de
-  développement.
-- **Service worker** : `/vdb` rejoint `API_ROUTE_PREFIXES`, sans quoi le
-  service worker servirait la coquille à la place de la réponse (`docs/lots/09-import-vdb/decisions.md`,
-  Lot 0). Contrat à 52 opérations sur 32 chemins ; la matrice d'autorisation
-  gagne la route.
+- **`GET /vdb/decks/{vdb_deck_id}`** (`readVdbDeck`), under session like any
+  business route. It fetches `https://vdb.im/api/deck/{vdb_deck_id}` and
+  returns `VdbDeckRead`: `vdb_deck_id` (the one VDB returns), `name`, `author`,
+  `description`, `cards` (list of `{vekn_id, quantity}`, by increasing
+  identifier) and `fetched_at`. It stores nothing and matches nothing: the
+  VEKN identifiers unknown to the catalogue are reported by the browser
+  (A2, rule 1).
+- **Safeguards**: host and path fixed in the code, identifier validated by
+  a closed pattern (letters, digits, `:`, `-`, `_`, at most 64, to be confirmed
+  on real identifiers at A1), so that the route cannot be used to
+  reach another address. Timeout of 10 s. `slowapi` rate limit,
+  overridable (`VDB_RATE_LIMIT`, 20 per minute by default). VDB's response
+  bounded in size before the JSON is read.
+- **Errors**: 404 (`ErrorResponse`, “Deck VDB introuvable.”) when VDB
+  answers 400 or 404; **502** when VDB is unreachable, exceeds the timeout or
+  returns an unexpected response (shape, type, quantity out of bounds); 429 with
+  `Retry-After` beyond the limit. No 5xx from VDB is passed up as it is.
+- **HTTP client**: `urllib`, like the catalogue import, behind an
+  injectable read function (`services/vdb_client.py`) that the tests
+  replace; no test reaches vdb.im. `httpx` remains a development
+  dependency.
+- **Service worker**: `/vdb` joins `API_ROUTE_PREFIXES`, without which the
+  service worker would serve the shell instead of the response (`docs/lots/09-import-vdb/decisions.md`,
+  Lot 0). Contract at 52 operations on 32 paths; the authorisation matrix
+  gains the route.
 
-### A8. Ce qui ne change pas
+### A8. What does not change
 
-Aucun type d'opération `/sync`, aucune version Dexie, aucune règle de
-légalité. Les changements hors de `features/` sont `enqueueAll` dans
-`offline/core/`, `importDeck` et `refreshDeck` dans `offline/vtes/`, le champ
-`vdbDeckId` du miroir et le préfixe `/vdb` ; côté serveur, la route A7, le
-champ et la révision A6.
+No `/sync` operation type, no Dexie version, no legality
+rule. The changes outside `features/` are `enqueueAll` in
+`offline/core/`, `importDeck` and `refreshDeck` in `offline/vtes/`, the
+`vdbDeckId` field of the mirror and the `/vdb` prefix; on the server side, route A7, the
+field and revision A6.
 
-## Écrans (frontend-react)
+## Screens (frontend-react)
 
-En mobile puis en bureau :
+On mobile then on desktop:
 
-1. **Entrée** : « Importer depuis VDB » à côté de « Nouveau deck », dans la
-   liste des decks (bouton au bureau, feuille « Nouveau deck » au mobile), et
-   par l'intention de route `#/decks?action=importer`, sur le patron du Lot 5c.
-2. **Feuille d'import, étape 1** : un champ de texte où coller une liste ou une
-   URL, un bouton pour choisir un fichier `.txt`, et ce qui a été reconnu dit
-   en clair (« Format texte de VDB, 12 cartes de crypte, 90 de
-   bibliothèque », « Lien vers un deck VDB »). Pour un lien, hors ligne : le
-   message de P1 à la place de l'aperçu ; en ligne, la lecture par le serveur,
-   puis l'aperçu. Un lien déjà lié à un deck vivant mène à la mise à jour
-   (écran 4).
-3. **Feuille d'import, étape 2 (aperçu)** : nom, archétype, langue des
-   proxies, l'effet écrit (« 102 cartes en proxy : le deck autorisera les
-   proxies ») ; la composition dans `DeckTables` en lecture seule ; un rapport
-   replié des lignes non reconnues, des groupes déduits et des versions
-   supposées, avec leur numéro de ligne. « Créer le deck » ouvre le
-   deckbuilder du deck créé.
-4. **Mise à jour depuis VDB** : action « Mettre à jour depuis VDB » d'un deck
-   lié (actions du détail au mobile, en-tête du deckbuilder au bureau),
-   grisée hors connexion avec la même explication. Elle lit le deck VDB puis
-   montre les changements par carte (ajoutées, augmentées, diminuées,
-   retirées, refaites en proxy avec leur message) et le passage en brouillon ;
-   « Appliquer » écrit, « Rien à mettre à jour » si les listes sont
-   identiques. Le détail d'un deck lié montre le lien vers VDB.
-5. **Feuille d'export** : depuis les actions du deck (mobile), l'en-tête du
-   deckbuilder (bureau) et la liste d'une version : le texte, puis « Copier »
-   et « Télécharger (.txt) ».
+1. **Entry**: “Import from VDB” (“Importer depuis VDB”) next to “New deck”, in the
+   deck list (button on desktop, “New deck” sheet on mobile), and
+   through the route intent `#/decks?action=importer`, on the pattern of Lot 5c.
+2. **Import sheet, step 1**: a text field where a list or a
+   URL is pasted, a button to choose a `.txt` file, and what was recognised said
+   in plain words (“VDB text format, 12 crypt cards, 90 library
+   cards”, “Link to a VDB deck”). For a link, offline: the
+   message of P1 instead of the preview; online, the read by the server,
+   then the preview. A link already linked to a live deck leads to the update
+   (screen 4).
+3. **Import sheet, step 2 (preview)**: name, archetype, language of the
+   proxies, the effect written out (“102 cards as proxy: the deck will allow
+   proxies”); the composition in read-only `DeckTables`; a collapsed
+   report of unrecognised lines, deduced groups and assumed
+   versions, with their line number. “Create the deck” opens the
+   deckbuilder of the created deck.
+4. **Update from VDB**: action “Update from VDB” (“Mettre à jour depuis VDB”) of a linked
+   deck (detail actions on mobile, deckbuilder header on desktop),
+   greyed out offline with the same explanation. It reads the VDB deck then
+   shows the changes per card (added, increased, decreased,
+   removed, rebuilt as proxy with their message) and the return to draft;
+   “Apply” writes, “Nothing to update” if the lists are
+   identical. The detail of a linked deck shows the link to VDB.
+5. **Export sheet**: from the deck actions (mobile), the deckbuilder
+   header (desktop) and the list of a version: the text, then “Copy”
+   and “Download (.txt)”.
 
-## Découpage en étapes ordonnées
+## Breakdown into ordered steps
 
-| Étape | Agent | Contenu | Dépend de |
+| Step | Agent | Content | Depends on |
 | --- | --- | --- | --- |
-| A0 | utilisateur, orchestrateur | P1 à P10 tranchées (fait le 2026-11-13) ; exports réels fournis (voir ci-dessous) | rien |
-| A1 | architecte-contrat | contrat (route A7, `VdbDeckRead`, `vdb_deck_id` dans `DeckCreate`, `DeckRead` et `deck.create`), révision R14, motif de l'identifiant, relecture de la table de cas d'appariement (déduction et version supposée), `docs/lots/03-sync/brief.md` : **fait le 2026-11-13** (cf. « Livré à A1 ») | A0 |
-| B1 | backend-fastapi | `services/vdb_client.py`, route, limite de débit, erreurs, `vdb_deck_id` à la création et en lecture, tests (lecture simulée, matrice d'autorisation, rejeu d'une `deck.create` d'avant le lot) ; relevé de la réponse réelle sur un deck de l'utilisateur : **fait le 2026-11-14** (cf. « Livré à B1 ») | A1 |
-| C1 | pwa-offline | `Outbox.enqueueAll`, `actions.importDeck` et `refreshDeck`, `vdbDeckId` au miroir, préfixe `/vdb`, README du paquet offline : **fait le 2026-11-14** (cf. « Livré à C1 ») | A1 |
-| D1 | frontend-react | analyseur, appariement avec déduction, plans d'import et de mise à jour (A1 à A3), en fonctions pures sur les tables de cas : **fait le 2026-11-14** (cf. « Livré à D1 ») | A1 |
-| D2 | frontend-react | écrans d'import (texte, fichier, URL avec la liste, URL d'un deck), mobile et bureau ; pertinence des notes sur les exports réels : **fait le 2026-11-14** (cf. « Livré à D2 ») | B1, C1, D1 |
-| D3 | frontend-react | mise à jour depuis VDB, mobile et bureau : **fait le 2026-11-14** (cf. « Livré à D3 ») | D2 |
-| D4 | frontend-react | export (A5) et sa feuille, Copier et Télécharger, depuis un deck et depuis une version : **fait le 2026-11-14** (cf. « Livré à D4 ») | D1 |
-| E | qa-tests | tests, e2e aux deux largeurs, CRAP, recensement des `data-testid` : **fait le 2026-11-17** (cf. « Livré à E ») | D2, D3, D4 |
-| F | orchestrateur | vérification sur téléphone, CLAUDE.md, pistes : **fait le 2026-11-17** (cf. « Livré à F ») | E |
+| A0 | user, orchestrateur | P1 to P10 settled (done on 2026-11-13); real exports provided (see below) | nothing |
+| A1 | architecte-contrat | contract (route A7, `VdbDeckRead`, `vdb_deck_id` in `DeckCreate`, `DeckRead` and `deck.create`), revision R14, identifier pattern, review of the matching case table (deduction and assumed version), `docs/lots/03-sync/brief.md`: **done on 2026-11-13** (see “Delivered at A1”) | A0 |
+| B1 | backend-fastapi | `services/vdb_client.py`, route, rate limit, errors, `vdb_deck_id` at creation and on read, tests (simulated read, authorisation matrix, replay of a `deck.create` from before the lot); recording of the real response on one of the user's decks: **done on 2026-11-14** (see “Delivered at B1”) | A1 |
+| C1 | pwa-offline | `Outbox.enqueueAll`, `actions.importDeck` and `refreshDeck`, `vdbDeckId` in the mirror, `/vdb` prefix, README of the offline package: **done on 2026-11-14** (see “Delivered at C1”) | A1 |
+| D1 | frontend-react | parser, matching with deduction, import and update plans (A1 to A3), as pure functions on the case tables: **done on 2026-11-14** (see “Delivered at D1”) | A1 |
+| D2 | frontend-react | import screens (text, file, URL with the list, URL of a deck), mobile and desktop; relevance of the notes on the real exports: **done on 2026-11-14** (see “Delivered at D2”) | B1, C1, D1 |
+| D3 | frontend-react | update from VDB, mobile and desktop: **done on 2026-11-14** (see “Delivered at D3”) | D2 |
+| D4 | frontend-react | export (A5) and its sheet, Copy and Download, from a deck and from a version: **done on 2026-11-14** (see “Delivered at D4”) | D1 |
+| E | qa-tests | tests, e2e at both widths, CRAP, census of `data-testid`: **done on 2026-11-17** (see “Delivered at E”) | D2, D3, D4 |
+| F | orchestrateur | check on a phone, CLAUDE.md, avenues: **done on 2026-11-17** (see “Delivered at F”) | E |
 
-Exports à fournir avant D1, depuis le compte VDB de l'utilisateur, copiés
-tels quels (sans retouche, en UTF-8), un fichier par export, versés dans
-`frontend/tests/fixtures/vdb/`. Ces fichiers seront commités : nom d'auteur et
-description y figureront.
+Exports to be provided before D1, from the user's VDB account, copied
+as they are (without retouching, in UTF-8), one file per export, added to
+`frontend/tests/fixtures/vdb/`. These files will be committed: author name and
+description will appear in them.
 
-1. **Deck de référence**, un vrai deck complet (crypte d'au moins 12,
-   bibliothèque de 60 à 90, plusieurs types de bibliothèque dont des masters
-   *trifle*), avec un auteur et une description de plusieurs lignes :
+1. **Reference deck**, a real complete deck (crypt of at least 12,
+   library of 60 to 90, several library types including *trifle*
+   masters), with an author and a description of several lines:
    `ref-text.txt` (`TEXT`), `ref-twd.txt` (`TWD`), `ref-twd-hints.txt` (`TWD`
-   avec indications), `ref-jol.txt` (`JOL`), `ref-lackey.txt` (`LACKEY`),
-   `ref-urls.txt` (l'URL avec la liste, puis l'URL du deck), `ref-api.json`
-   (la page `https://vdb.im/api/deck/<id>` enregistrée telle quelle).
-2. **Deck des cas difficiles**, un deck de test sans souci de légalité, qui
-   contient : un vampire *advanced* ; un vampire réimprimé dans sa version
-   récente (VDB écrit `(G6)`) et un autre dans sa version d'origine (sans
-   marque), par exemple Theo Bell G6 et Dónal O'Connor G2 ; un vampire de
-   groupe « Any » ou un *imbued* ; une ou plusieurs cartes à lettre
-   spéciale (Bolesław Gutowski, Clara Hjortshøj, Przemysław, War Beast,
-   Sacré-Cœur Cathedral, France, Bang Nakh : Tiger's Claws) ; une carte dont
-   le nom commence par « The » ; une carte en plusieurs exemplaires. Mêmes
-   sept fichiers, préfixe `difficile-`.
-3. **Mise à jour** : le deck 2 lui-même, modifié dans VDB (`maj-url.txt`) :
-   sa réponse d'API avant modification (`maj-avant-api.json`, mêmes cartes
-   que `difficile-api.json`), puis après l'ajout de Theo Bell (G6) et de
-   Sacré-Cœur Cathedral, France, le retrait de Torn Signpost, Pursuit passé de
-   6 à 4 et Blur de 2 à 3 (`maj-apres-api.json`, différences vérifiées le
-   2026-11-13). Restent facultatifs `maj-apres-text.txt` et
-   `maj-apres-lackey.txt`, les exports texte de l'état « après », qui
-   montreraient comment VDB écrit un vampire réimprimé marqué et une lettre
-   spéciale, cas que le deck 2 n'a pas ; à défaut, la table de cas les écrit
-   d'après le code de VDB.
-4. **Identifiants** : l'URL et la réponse de l'API d'un deck de la TWDA et
-   d'un précon ouverts dans VDB : `twda-url.txt`, `twda-api.json`,
+   with hints), `ref-jol.txt` (`JOL`), `ref-lackey.txt` (`LACKEY`),
+   `ref-urls.txt` (the URL with the list, then the URL of the deck), `ref-api.json`
+   (the page `https://vdb.im/api/deck/<id>` saved as it is).
+2. **Deck of difficult cases**, a test deck without concern for legality, which
+   contains: an *advanced* vampire; a reprinted vampire in its recent
+   version (VDB writes `(G6)`) and another in its original version (without a
+   mark), for example Theo Bell G6 and Dónal O'Connor G2; a vampire of
+   group “Any” or an *imbued*; one or more cards with a special
+   letter (Bolesław Gutowski, Clara Hjortshøj, Przemysław, War Beast,
+   Sacré-Cœur Cathedral, France, Bang Nakh: Tiger's Claws); a card whose
+   name begins with “The”; a card in several copies. Same
+   seven files, prefix `difficile-`.
+3. **Update**: deck 2 itself, modified in VDB (`maj-url.txt`):
+   its API response before the change (`maj-avant-api.json`, same cards
+   as `difficile-api.json`), then after adding Theo Bell (G6) and
+   Sacré-Cœur Cathedral, France, removing Torn Signpost, Pursuit going from
+   6 to 4 and Blur from 2 to 3 (`maj-apres-api.json`, differences checked on
+   2026-11-13). `maj-apres-text.txt` and
+   `maj-apres-lackey.txt` remain optional, the text exports of the “after” state, which
+   would show how VDB writes a marked reprinted vampire and a special
+   letter, cases that deck 2 does not have; failing that, the case table writes them
+   from VDB's code.
+4. **Identifiers**: the URL and the API response of a TWDA deck and
+   of a precon opened in VDB: `twda-url.txt`, `twda-api.json`,
    `precon-url.txt`, `precon-api.json`.
-5. **Facultatif** : une liste venue d'ailleurs (export d'Amaranth, liste de
-   tournoi recopiée de vekn.net), pour l'analyseur tolérant :
+5. **Optional**: a list from elsewhere (Amaranth export, tournament
+   list copied from vekn.net), for the tolerant parser:
    `autre-source.txt`.
 
-B1, C1 et D1 avancent en parallèle après A1 ; D4 ne dépend que des fonctions
-pures.
+B1, C1 and D1 move forward in parallel after A1; D4 only depends on the pure
+functions.
 
-### Livré à A1 (2026-11-13)
+### Delivered at A1 (2026-11-13)
 
-- **Modèle et R14** : `deck.vdb_deck_id`, `VARCHAR(64)` nullable, sans index,
-  sans unicité ni CHECK (`app/models/collection.py`). Révision `5f2b8e9d0c41`
-  (`migrations/versions/20261113_5f2b8e9d0c41_lien_vdb_sur_le_deck.py`) : un
-  `ADD COLUMN` sur le patron de R12, sans conversion ; montée hors ligne
-  possible. Écart à A6 : le motif n'est pas un CHECK en base, qui aurait
-  obligé à recréer `deck` (quatre clés étrangères la visent) ; il est tenu par
-  le schéma, seul chemin d'entrée. La descente refuse de tourner dès qu'un deck
-  est lié, en citant les dix premiers (nom#discriminant, identifiant, deck
-  VDB) et le nombre des autres ; comme celles de R10 et R13, **elle ne se rend
-  pas hors ligne**, sa garde lisant la base. 28 tables, quatorze révisions.
-- **Motif de l'identifiant** : `^[A-Za-z0-9:_-]{1,64}$`
-  (`app/schemas/vdb.py`, `VDB_DECK_ID_PATTERN`), confirmé sur les identifiants
-  réels des fixtures (`4fc0ee5e9`, `b4a7ee6d5`, `31203cb9e`, `6cd179ff5`,
-  `12761`, `SV5:PCaine`). Ni rognage ni repli : `/`, `.`, `?`, `#`, `%`, une
-  espace ou une adresse entière sont refusés, si bien que la route ne peut
-  joindre que `https://vdb.im/api/deck/<id>`.
-- **Schémas et contrat** : `vdb_deck_id` facultatif dans `DeckCreate` (donc
-  dans `deck.create`), obligatoire et nullable dans `DeckRead`, absent de
-  `DeckUpdate` ; `VdbDeckRead` (`vdb_deck_id`, `name`, `author` et
-  `description` nullables, `cards` en `VdbDeckCardRead` : `vekn_id`,
-  `quantity` ≥ 1 —, `fetched_at`). Route `GET /vdb/decks/{vdb_deck_id}`
-  (`readVdbDeck`, `app/routers/vdb.py`) déclarée avec 401, 404, 422, 429
-  (`Retry-After`) et 502 (`BAD_GATEWAY`, `app/routers/common.py`). Contrat à
-  **52 opérations sur 32 chemins**, client TS régénéré. Comme `Deck(**data)`
-  recopie le schéma, le lien est déjà enregistré à la création et rendu en
-  lecture, en ligne comme par `/sync` : il ne reste à B1 que la lecture chez
-  VDB.
-- **Garde provisoire** : le corps de la route rend **501** (« Lecture d'un
-  deck VDB pas encore livrée (Lot 9, étape B1). »), après le contrôle de
-  session et du motif. **À retirer à B1**, avec son test
+- **Model and R14**: `deck.vdb_deck_id`, nullable `VARCHAR(64)`, without index,
+  uniqueness or CHECK (`app/models/collection.py`). Revision `5f2b8e9d0c41`
+  (`migrations/versions/20261113_5f2b8e9d0c41_lien_vdb_sur_le_deck.py`): an
+  `ADD COLUMN` on the pattern of R12, without conversion; offline upgrade
+  possible. Deviation from A6: the pattern is not a CHECK in the database, which would have
+  forced recreating `deck` (four foreign keys target it); it is held by
+  the schema, the only way in. The downgrade refuses to run as soon as a deck
+  is linked, quoting the first ten (name#discriminator, identifier, VDB
+  deck) and the number of the others; like those of R10 and R13, **it does not
+  render offline**, its guard reading the database. 28 tables, fourteen revisions.
+- **Identifier pattern**: `^[A-Za-z0-9:_-]{1,64}$`
+  (`app/schemas/vdb.py`, `VDB_DECK_ID_PATTERN`), confirmed on the real
+  identifiers of the fixtures (`4fc0ee5e9`, `b4a7ee6d5`, `31203cb9e`, `6cd179ff5`,
+  `12761`, `SV5:PCaine`). Neither trimming nor folding: `/`, `.`, `?`, `#`, `%`, a
+  space or a whole address are refused, so that the route can only
+  reach `https://vdb.im/api/deck/<id>`.
+- **Schemas and contract**: `vdb_deck_id` optional in `DeckCreate` (therefore
+  in `deck.create`), required and nullable in `DeckRead`, absent from
+  `DeckUpdate`; `VdbDeckRead` (`vdb_deck_id`, `name`, `author` and
+  `description` nullable, `cards` as `VdbDeckCardRead`: `vekn_id`,
+  `quantity` ≥ 1, `fetched_at`). Route `GET /vdb/decks/{vdb_deck_id}`
+  (`readVdbDeck`, `app/routers/vdb.py`) declared with 401, 404, 422, 429
+  (`Retry-After`) and 502 (`BAD_GATEWAY`, `app/routers/common.py`). Contract at
+  **52 operations on 32 paths**, TS client regenerated. Since `Deck(**data)`
+  copies the schema, the link is already saved at creation and returned on
+  read, online as through `/sync`: only the read at
+  VDB remains for B1.
+- **Temporary guard**: the body of the route returns **501** (“Lecture d'un
+  deck VDB pas encore livrée (Lot 9, étape B1).”), after the check of
+  session and pattern. **To be removed at B1**, with its test
   (`test_the_route_is_a_provisional_501_until_b1`).
-- **`/vdb` dans `API_ROUTE_PREFIXES`** (`frontend/src/offline/apiRoutes.ts`),
-  pris à C1 pour garder vert le test vitest qui compare la liste au contrat ;
-  le README du paquet offline reste à C1. `tsc` propre après régénération du
+- **`/vdb` in `API_ROUTE_PREFIXES`** (`frontend/src/offline/apiRoutes.ts`),
+  taken from C1 to keep green the vitest test that compares the list to the contract;
+  the README of the offline package stays with C1. `tsc` clean after regenerating the
   client.
-- **Table de cas d'appariement** : `frontend/tests/fixtures/vdb-import-cases.json`,
-  écrite à A1 plutôt que relue, faute d'exister encore. Elle fixe la forme
-  d'une ligne lue (`line`, `quantity`, puis `vekn_id`, ou `name`, `advanced`
-  et `group` en `G1`…`G7`/`Any`), la clé de nom (`minify`, 16 cas), et 30 cas
-  d'appariement : identifiant, *advanced*, groupe écrit, `Any`, « The » de
-  tête aux deux écritures, cinq noms à lettres spéciales sous leurs deux
-  écritures, casse, lignes doublées, motifs `unknown_vekn_id`,
-  `unknown_name`, `no_such_version`, et douze cas de la règle 6 (déduction
-  pour G2, G6, G1/G6, G3/G7, Any neutre, groupe écrit ou *advanced* qui fixe
-  la crypte, deux lignes ambiguës, un même vampire sur deux lignes ; version
-  supposée pour un vampire seul, une crypte de seuls réimprimés, une crypte
-  déjà illégale). Elle porte un extrait du catalogue avec toutes les versions
-  des noms employés.
-- **Relecture des conventions** (déduction et version supposée), tranchée
-  sur une implémentation de référence jetable, contre le catalogue complet de
-  la base de développement (4212 cartes) : les 30 cas donnent le même
-  résultat sur l'extrait et sur le catalogue ; la clé de nom ne fait **aucune
-  collision** (triplet clé + groupe + *advanced* unique en crypte, clé unique
-  en bibliothèque, aucune clé partagée entre crypte et bibliothèque), et la
-  table des lettres se réduit à ł, ø, œ et aux tirets longs, seul « Bang Nakh
-  — Tiger's Claws » portant un tiret. Précisions apportées à P4 : la
-  déduction se tranche **nom par nom** (un nom peut être déduit pendant qu'un
-  autre est supposé) ; les lignes d'un même nom ambigu partagent un choix ;
-  les lignes non reconnues et la bibliothèque n'entrent pas dans le calcul ;
-  un nom de bibliothèque qui porte *advanced* ou un groupe est
-  `no_such_version`. Les exports `JOL` et `LACKEY` des decks de référence et
-  difficile, lus sommairement, retrouvent **exactement** la liste de leur
-  `*-api.json`, sans ligne non reconnue : aucune divergence de nom entre VDB
-  et krcg sur ces deux decks (dont « Sargon Fragment, The » contre « The
-  Sargon Fragment » de krcg).
-- **Tests** : `backend/tests/test_lot9_contract.py` (motif sur les
-  identifiants réels et 13 refus, lien en ligne et par `/sync`, `PATCH`
-  refusé, lien partagé par deux decks, lot refusé en 422, empreinte et rejeu
-  d'une `deck.create` d'avant le lot, forme du contrat, garde provisoire) ;
-  section « Lot 9 » de `test_migrations.py` (colonne, ni table ni index,
-  base peuplée conservée, descente sans lien, descente refusée et message
-  borné à dix decks, aller-retour, rendu hors ligne de la montée seulement) ;
-  matrice d'autorisation, opérations attendues et compte du contrat portés à
-  52 ; `test_a_populated_lot6_database_crosses_r10_and_r11_without_loss`
-  compare désormais `deck` à la tête sans sa colonne nouvelle. **2732 tests
-  backend verts et les 2 `xfail` connus**, `ruff check` propre, aucune
-  régression CRAP ; `tsc`, lint et les vitest du contrat et des préfixes verts
-  (suite vitest complète et e2e non relancés : aucun code du front ne change
-  hors `apiRoutes.ts` et du client généré).
-- **Base de développement** : `backend/vtes.db` n'a pas été migrée. L'API
-  refuse de démarrer tant qu'elle n'est pas à `5f2b8e9d0c41`
-  (`schema_check.py`) : `uv run alembic upgrade head` depuis `backend/`, après
-  avoir vérifié `DATABASE_URL`.
+- **Matching case table**: `frontend/tests/fixtures/vdb-import-cases.json`,
+  written at A1 rather than reviewed, since it did not exist yet. It fixes the form
+  of a read line (`line`, `quantity`, then `vekn_id`, or `name`, `advanced`
+  and `group` as `G1`…`G7`/`Any`), the name key (`minify`, 16 cases), and 30
+  matching cases: identifier, *advanced*, written group, `Any`, leading
+  “The” in both spellings, five names with special letters in their two
+  spellings, case, duplicated lines, reasons `unknown_vekn_id`,
+  `unknown_name`, `no_such_version`, and twelve cases of rule 6 (deduction
+  for G2, G6, G1/G6, G3/G7, neutral Any, written group or *advanced* that fixes
+  the crypt, two ambiguous lines, one vampire on two lines; assumed
+  version for a lone vampire, a crypt of only reprints, an already
+  illegal crypt). It carries an extract of the catalogue with all the versions
+  of the names used.
+- **Review of the conventions** (deduction and assumed version), settled
+  on a throwaway reference implementation, against the full catalogue of
+  the development database (4212 cards): the 30 cases give the same
+  result on the extract and on the catalogue; the name key produces **no
+  collision** (triplet key + group + *advanced* unique in crypt, key unique
+  in library, no key shared between crypt and library), and the
+  table of letters comes down to ł, ø, œ and the long dashes, only “Bang Nakh
+  — Tiger's Claws” carrying a dash. Details added to P4: the
+  deduction is settled **name by name** (one name can be deduced while
+  another is assumed); the lines of one same ambiguous name share a choice;
+  unrecognised lines and the library do not enter the computation;
+  a library name that carries *advanced* or a group is
+  `no_such_version`. The `JOL` and `LACKEY` exports of the reference and
+  difficult decks, read cursorily, find **exactly** the list of their
+  `*-api.json`, without any unrecognised line: no name divergence between VDB
+  and krcg on these two decks (including “Sargon Fragment, The” against krcg's “The
+  Sargon Fragment”).
+- **Tests**: `backend/tests/test_lot9_contract.py` (pattern on the
+  real identifiers and 13 refusals, link online and through `/sync`, `PATCH`
+  refused, link shared by two decks, batch refused with 422, digest and replay
+  of a `deck.create` from before the lot, shape of the contract, temporary guard);
+  “Lot 9” section of `test_migrations.py` (column, neither table nor index,
+  populated database preserved, downgrade without a link, downgrade refused and message
+  bounded to ten decks, round trip, offline rendering of the upgrade only);
+  authorisation matrix, expected operations and contract count raised to
+  52; `test_a_populated_lot6_database_crosses_r10_and_r11_without_loss`
+  now compares `deck` at head without its new column. **2732 backend
+  tests green and the 2 known `xfail`**, `ruff check` clean, no
+  CRAP regression; `tsc`, lint and the vitest of the contract and of the prefixes green
+  (full vitest suite and e2e not rerun: no front end code changes
+  outside `apiRoutes.ts` and the generated client).
+- **Development database**: `backend/vtes.db` has not been migrated. The API
+  refuses to start as long as it is not at `5f2b8e9d0c41`
+  (`schema_check.py`): `uv run alembic upgrade head` from `backend/`, after
+  checking `DATABASE_URL`.
 
-### Livré à B1 (2026-11-14)
+### Delivered at B1 (2026-11-14)
 
-- **Client** (`app/services/vdb_client.py`) : `read_vdb_deck(id, fetch=…)`
-  lit `https://vdb.im/api/deck/<id>` et rend `VdbDeckRead`, ou lève
-  `VdbDeckNotFoundError` (VDB répond 400 ou 404) ou `VdbUnavailableError`
-  (tout le reste, avec un motif en français qui ne cite jamais le corps reçu).
-  Le motif de l'identifiant est revérifié avant tout appel (`ValueError`),
-  second filet derrière la route. La lecture réseau (`fetch_from_vdb`) passe
-  par `urllib`, délai de 10 s, réponse lue jusqu'à 256 Ko au plus (un deck en
-  pèse 1 à 2), et **aucune redirection suivie** : un 3xx est un statut
-  inattendu. Toute panne de transport (`URLError`, délai, `OSError`,
-  `http.client.HTTPException`) devient un 502.
-- **Forme vérifiée**, en petites fonctions : `deckid` au motif fermé (celui que
-  rend VDB est gardé, pas celui demandé), `name` texte (vide permis, le
-  navigateur met « Deck importé »), `author` et `description` texte ou nul,
-  un texte fait d'espaces valant nul, la description relayée telle quelle ;
-  `cards` objet dont les clés sont des identifiants VEKN écrits en chiffres
-  (sans zéro de tête, au plus `MAX_DB_INT`) et les valeurs des entiers
-  (`true`, `2.0` et `"2"` refusés), triés par identifiant. Les autres champs
-  sont ignorés quelle que soit leur forme (`tags` est une liste pour un deck
-  d'utilisateur, un objet pour la TWDA). **Écart à A7** : une quantité **nulle**
-  est omise au lieu de faire rendre 502, VDB pouvant laisser une carte retirée
-  à 0 dans son dictionnaire ; une quantité négative ou démesurée reste un 502.
-- **Route** : le corps provisoire 501 et son test sont retirés. 404 « Deck VDB
-  introuvable. », 502 avec le motif, 429 avec `Retry-After` au-delà de
-  `VDB_RATE_LIMIT` (20 par minute par défaut, par adresse IP, comme la
-  connexion). Ordre vérifié : 401 d'abord, puis 422 du motif, puis la limite ;
-  un 401 ou un 422 ne consomme pas la limite, un 404 ou un 502 si (VDB a été
-  joint). Une barre, même encodée (`%2F`), sort du chemin : 404 du routage,
-  sans appel. La lecture réseau est une dépendance (`get_vdb_fetcher`) que les
-  tests remplacent par `app.dependency_overrides`. Contrat inchangé.
-- **Lecture simulée pour les e2e** : `VDB_STUB_DIR` fait lire
-  `<dossier>/<id>.json` (`:` écrit `_`), un fichier absent valant un deck
-  inconnu. Pris à B1 pour que l'étape E n'ait qu'à poser la variable au
-  lancement du back (`frontend/tests/e2e-real/support/backend.ts`). Documenté
-  dans `backend/.env.example` avec `VDB_RATE_LIMIT`. Le dossier se remplit par
-  `uv run python scripts/vdb_stub.py <dossier> [--etat avant|apres]`, depuis
-  les réponses réelles des fixtures, chacune rangée sous son `deckid` et
-  relue par `parse_vdb_deck` : `4fc0ee5e9` (référence), `12761` (TWDA),
-  `SV5:PCaine` (précon) et `31203cb9e`, le deck des cas difficiles, dans
-  l'état `avant` (`maj-avant-api.json`, mêmes cartes que
-  `difficile-api.json`) ou `apres` (`maj-apres-api.json`). Relancer le script
-  avec `--etat apres` bascule le deck back en marche (écriture par
-  renommage, relue à chaque appel) : c'est le parcours de la mise à jour de
-  P7, à la main hors connexion comme dans l'e2e de E, qui pourra appeler le
-  script comme `backend.ts` appelle déjà Alembic. `backend/.vdb-stub/` est
-  ignoré par git. Tests dans `backend/tests/test_vdb_stub_script.py`.
-- **Relevé réel** (2026-11-14) : un appel de `read_vdb_deck("4fc0ee5e9")`
-  depuis le poste, avec l'en-tête `User-Agent` par défaut d'`urllib`, rend
-  exactement la liste de `ref-api.json` (30 cartes, 92 exemplaires) ; un
-  identifiant inconnu rend bien « introuvable ». Aucun test ne joint vdb.im.
-- **Tests** : `backend/tests/test_lot9_vdb_route.py` (les six réponses réelles
-  lues sans perte, tolérances, 25 réponses hors forme, statuts de VDB, lecture
-  réseau sur un faux `urllib` : adresse, en-tête, délai, borne de taille,
-  pannes, redirection refusée ; lecture simulée ; route : 200, 404, 502 sous
-  cinq formes, 401 et 422 sans appel, barre encodée, 429 et ordre des
-  contrôles), 109 tests ; `test_vdb_stub_script.py`, 8 tests. Suite complète
-  sous couverture : **2848 tests verts et les 2 `xfail` connus** (2840 au
-  passage complet, les 8 du script de stub ajoutés ensuite et passés à
-  part), `ruff check` propre, contrat inchangé (`export_openapi.py --check`),
-  `vdb_client.py` et `routers/vdb.py` couverts à 100 %, aucune régression
-  CRAP. Durée du passage complet : 21 min, contre 12 relevées au Lot 7.
+- **Client** (`app/services/vdb_client.py`): `read_vdb_deck(id, fetch=…)`
+  reads `https://vdb.im/api/deck/<id>` and returns `VdbDeckRead`, or raises
+  `VdbDeckNotFoundError` (VDB answers 400 or 404) or `VdbUnavailableError`
+  (everything else, with a reason in French that never quotes the body received).
+  The identifier pattern is checked again before any call (`ValueError`),
+  a second net behind the route. The network read (`fetch_from_vdb`) goes
+  through `urllib`, timeout of 10 s, response read up to 256 KB at most (a deck
+  weighs 1 to 2), and **no redirection followed**: a 3xx is an unexpected
+  status. Any transport failure (`URLError`, timeout, `OSError`,
+  `http.client.HTTPException`) becomes a 502.
+- **Shape checked**, in small functions: `deckid` against the closed pattern (the one
+  VDB returns is kept, not the one requested), `name` text (empty allowed, the
+  browser puts “Imported deck”), `author` and `description` text or null,
+  a text made of spaces counting as null, the description relayed as it is;
+  `cards` an object whose keys are VEKN identifiers written in digits
+  (without a leading zero, at most `MAX_DB_INT`) and whose values are integers
+  (`true`, `2.0` and `"2"` refused), sorted by identifier. The other fields
+  are ignored whatever their shape (`tags` is a list for a user
+  deck, an object for the TWDA). **Deviation from A7**: a **zero** quantity
+  is omitted instead of causing a 502, since VDB may leave a removed card
+  at 0 in its dictionary; a negative or outsized quantity remains a 502.
+- **Route**: the temporary 501 body and its test are removed. 404 “Deck VDB
+  introuvable.”, 502 with the reason, 429 with `Retry-After` beyond
+  `VDB_RATE_LIMIT` (20 per minute by default, per IP address, like
+  sign-in). Order checked: 401 first, then 422 of the pattern, then the limit;
+  a 401 or a 422 does not consume the limit, a 404 or a 502 does (VDB was
+  reached). A slash, even encoded (`%2F`), leaves the path: 404 from routing,
+  without a call. The network read is a dependency (`get_vdb_fetcher`) that the
+  tests replace through `app.dependency_overrides`. Contract unchanged.
+- **Simulated read for the e2e**: `VDB_STUB_DIR` makes it read
+  `<folder>/<id>.json` (`:` written `_`), a missing file counting as an unknown
+  deck. Taken at B1 so that step E only has to set the variable when
+  launching the back end (`frontend/tests/e2e-real/support/backend.ts`). Documented
+  in `backend/.env.example` with `VDB_RATE_LIMIT`. The folder is filled by
+  `uv run python scripts/vdb_stub.py <dossier> [--etat avant|apres]`, from
+  the real responses of the fixtures, each stored under its `deckid` and
+  read back by `parse_vdb_deck`: `4fc0ee5e9` (reference), `12761` (TWDA),
+  `SV5:PCaine` (precon) and `31203cb9e`, the deck of difficult cases, in
+  the `avant` state (`maj-avant-api.json`, same cards as
+  `difficile-api.json`) or `apres` (`maj-apres-api.json`). Running the script again
+  with `--etat apres` switches the deck while the back end is running (write by
+  renaming, read again on each call): it is the update path of
+  P7, by hand offline as in the e2e of E, which will be able to call the
+  script as `backend.ts` already calls Alembic. `backend/.vdb-stub/` is
+  ignored by git. Tests in `backend/tests/test_vdb_stub_script.py`.
+- **Real recording** (2026-11-14): a call of `read_vdb_deck("4fc0ee5e9")`
+  from the workstation, with `urllib`'s default `User-Agent` header, returns
+  exactly the list of `ref-api.json` (30 cards, 92 copies); an
+  unknown identifier does give “introuvable”. No test reaches vdb.im.
+- **Tests**: `backend/tests/test_lot9_vdb_route.py` (the six real responses
+  read without loss, tolerances, 25 malformed responses, VDB statuses, network
+  read on a fake `urllib`: address, header, timeout, size bound,
+  failures, refused redirection; simulated read; route: 200, 404, 502 in
+  five forms, 401 and 422 without a call, encoded slash, 429 and order of the
+  checks), 109 tests; `test_vdb_stub_script.py`, 8 tests. Full suite
+  under coverage: **2848 tests green and the 2 known `xfail`** (2840 in the
+  full run, the 8 of the stub script added afterwards and run
+  separately), `ruff check` clean, contract unchanged (`export_openapi.py --check`),
+  `vdb_client.py` and `routers/vdb.py` covered at 100%, no
+  CRAP regression. Duration of the full run: 21 min, against 12 noted in Lot 7.
 
-### Livré à C1 (2026-11-14)
+### Delivered at C1 (2026-11-14)
 
-- **`Outbox.enqueueAll(items)`** (`offline/core/outbox.ts`) : plusieurs
-  opérations, dans l'ordre donné, en **une** transaction IndexedDB (`bulkAdd`),
-  à la suite de la file. Mêmes contrôles qu'`enqueue`, étendus au lot : une clé
-  déjà en file **ou répétée dans le lot**, une référence réservée déjà prise
-  **ou réservée deux fois**, et rien n'est rangé. Une seule annonce, dans
-  l'onglet et aux autres ; un lot vide ne fait rien. `enqueue` n'est plus
-  qu'un lot d'une opération. Type `EnqueueItem` exporté par le cœur.
-- **`actions.importDeck({ deck, lines })`** : `deck.create` sous une
-  `client_ref` neuve, puis un `deck_card.upsert` par ligne qui la désigne,
-  langues résolues comme `saveDeckCard` ; rend `{ clientRef, key, entries }`.
-  **`actions.refreshDeck(deck, { deck, removed, saved })`** : `deck.update` si
-  le patch a un champ défini, puis les `deck_card.delete`, puis les
-  `deck_card.upsert`. **Écart à A4** : les retraits passent avant les
-  écritures, pour qu'une carte en conflit puisse être refaite sous la clé
-  d'une ligne retirée. Lève `DeckNotRefreshableError`, sans rien ranger, pour
-  un deck absent de l'appareil ou archivé (« Désarchivez le deck pour le
-  mettre à jour. ») ; ne range rien s'il n'y a rien à écrire. Types
-  `DeckImportInput`, `DeckRefreshInput` et `DeckCardKey` (`operations.ts`).
-- **Miroir** : `deckCreate` porte `vdb_deck_id` (omis s'il n'est pas
-  fourni) ; `DeckRow.vdbDeckId` facultatif, rempli par `refreshDecks` ;
-  `LocalDeck.vdbDeckId` toujours présent, nul pour une ligne lue avant le lot
-  ou un deck non lié, posé dès la saisie d'une création. Pas de version Dexie.
-- **README du paquet offline** : section « Plusieurs opérations pour une
-  saisie (Lot 9) », dont le rejeu qui reste opération par opération (la
-  transaction protège la saisie, pas l'application côté serveur), et `/vdb`
-  dans la section du service worker. Le préfixe lui-même était pris à A1.
-- **Serveur factice des tests** (`tests/unit/offline/fakeServer.ts`) : il
-  gère désormais `deck.update` et `deck_card.delete`, garde statut, notes et
-  `vdb_deck_id` d'un deck, refuse un proxy dans un deck qui ne les autorise
-  pas et accepte une ligne tout en proxy sans entrée de stock, comme le vrai
-  serveur depuis `f3a91c47b2de`. Quatre tests de l'écran Synchronisation se
-  servaient de son refus de `deck.update` pour obtenir un refus sans champ à
-  corriger : ils le demandent par `state.refusedTypes`.
-- **Tests** : `outboxEnqueueAll.test.ts` (ordre, rang, refus en bloc sur une
-  clé ou une référence déjà prise ou répétée, lot vide, une annonce dans
-  l'onglet et une dans l'autre, `enqueue` inchangé) et
-  `vtesDeckImport.test.ts` (lecture hors ligne aussitôt, `client_ref`
-  partagée, lien jusqu'au miroir, liste non liée, langue résolue ; mise à jour
-  dans l'ordre, ligne refaite sous la même clé, patch vide, deck créé hors
-  ligne, refus d'un deck archivé ou inconnu).
+- **`Outbox.enqueueAll(items)`** (`offline/core/outbox.ts`): several
+  operations, in the given order, in **one** IndexedDB transaction (`bulkAdd`),
+  appended to the queue. Same checks as `enqueue`, extended to the batch: a key
+  already queued **or repeated in the batch**, a reserved reference already taken
+  **or reserved twice**, and nothing is stored. A single announcement, in
+  the tab and to the others; an empty batch does nothing. `enqueue` is now just
+  a batch of one operation. Type `EnqueueItem` exported by the core.
+- **`actions.importDeck({ deck, lines })`**: `deck.create` under a new
+  `client_ref`, then one `deck_card.upsert` per line that designates it,
+  languages resolved like `saveDeckCard`; returns `{ clientRef, key, entries }`.
+  **`actions.refreshDeck(deck, { deck, removed, saved })`**: `deck.update` if
+  the patch has a defined field, then the `deck_card.delete`, then the
+  `deck_card.upsert`. **Deviation from A4**: removals go before
+  writes, so that a card in conflict can be rebuilt under the key
+  of a removed line. Raises `DeckNotRefreshableError`, without storing anything, for
+  a deck absent from the device or archived (“Désarchivez le deck pour le
+  mettre à jour.”); stores nothing if there is nothing to write. Types
+  `DeckImportInput`, `DeckRefreshInput` and `DeckCardKey` (`operations.ts`).
+- **Mirror**: `deckCreate` carries `vdb_deck_id` (omitted if not
+  provided); `DeckRow.vdbDeckId` optional, filled by `refreshDecks`;
+  `LocalDeck.vdbDeckId` always present, null for a row read before the lot
+  or an unlinked deck, set as soon as a creation is entered. No Dexie version.
+- **README of the offline package**: section “Plusieurs opérations pour une
+  saisie (Lot 9)”, including the replay which stays operation by operation (the
+  transaction protects the entry, not the application on the server side), and `/vdb`
+  in the service worker section. The prefix itself was taken at A1.
+- **Fake server of the tests** (`tests/unit/offline/fakeServer.ts`): it
+  now handles `deck.update` and `deck_card.delete`, keeps the status, notes and
+  `vdb_deck_id` of a deck, refuses a proxy in a deck that does not allow them
+  and accepts an all-proxy line without a stock entry, like the real
+  server since `f3a91c47b2de`. Four tests of the Synchronisation screen
+  used its refusal of `deck.update` to obtain a refusal without a field to
+  correct: they ask for it through `state.refusedTypes`.
+- **Tests**: `outboxEnqueueAll.test.ts` (order, rank, whole-batch refusal on a
+  key or reference already taken or repeated, empty batch, one announcement in
+  the tab and one in the other, `enqueue` unchanged) and
+  `vtesDeckImport.test.ts` (offline read at once, shared `client_ref`,
+  link down to the mirror, unlinked list, resolved language; update
+  in order, line rebuilt under the same key, empty patch, deck created
+  offline, refusal of an archived or unknown deck).
 
-### Livré à D1 (2026-11-14)
+### Delivered at D1 (2026-11-14)
 
-Module `frontend/src/features/decks/import/`, fonctions pures sans React ni
-réseau, exportées par `index.ts` :
+Module `frontend/src/features/decks/import/`, pure functions without React or
+network, exported by `index.ts`:
 
-- **`cardIndex.ts`** : `minifyName` (la clé de la table de cas, table des
-  lettres réduite à ł, ø, œ et aux tirets longs), `buildCardIndex` (par
-  identifiant VEKN, par clé de nom, par identifiant du catalogue),
-  `cryptGroup` et `cryptGroupsLegal`, jumeaux de `crypt_group` et
-  `group_issues`. Le libellé d'une carte reprend `cardLabel` de `labels.ts`
-  (qui écrit « (Any) », contrairement au serveur).
-- **`parseDecklist.ts`** : `parseDecklist(text)` rend un format (`text`,
-  `twd`, `jol`, `lackey`, `list`), l'en-tête, les lignes lues (numéro, texte
-  d'origine, quantité, nom, *advanced*, groupe, section) et les lignes
-  **illisibles** (`unreadable` : un chiffre en tête, mais quantité nulle ou
-  au-delà de 999, ou pas de nom). Les lignes qui précèdent le premier
-  `Crypt (` ou `Library (` forment l'en-tête et ne sont jamais lues comme des
-  cartes : « 13 players » et « 3R+F » de `TWD_HINTS` ne finissent pas au
-  rapport. La description y court sur plusieurs lignes ; les commentaires de
-  `TWD_HINTS` (`#` précédé de deux espaces), une ligne d'exemple entre
-  crochets (`[Description]` de `TWD`) et l'auteur d'exemple « Author Name »
-  sont retirés. Le `x` de la quantité n'est pris que collé aux chiffres ou
-  suivi d'une espace (« 1       Xaviar » de `LACKEY` garde son nom) ; le
-  groupe en fin de ligne (`Brujah:4`, `Caitiff:ANY`) n'est lu qu'après des
-  colonnes, si bien que « Trophy: Domain » reste un nom. `parseVdbUrl` lit
-  l'adresse avec la liste (en-tête et identifiants, entrée illisible
-  rapportée) et l'adresse d'un deck (identifiant décodé puis validé par le
-  motif du serveur), et rend « invalide » une autre adresse de VDB ;
-  `parseImportInput` aiguille un texte d'un seul mot vers les adresses ;
-  `decklistFromVdbDeck` met la réponse de `GET /vdb/decks/{id}` sous la même
-  forme. L'adresse avec la liste reste lue dans le navigateur (P1).
-- **`matchDecklist.ts`** : `matchDecklist(lines, index)` suit la table de cas
-  telle quelle, règles en table (`MATCHERS`) ; `resolveReprintedVampires`
-  énumère les combinaisons, nom par nom, plafonnées à 4096 (au-delà, tout est
-  supposé). Chaque ligne rendue garde son texte, et une ligne déduite ou
-  supposée porte les autres versions du nom, pour le rapport (« écrire (G6)
-  pour l'autre »).
-- **`deckImportPlan.ts`** : `planDeckImport({ header, unreadable, match },
-  choices)` rend le deck (nom saisi, sinon celui de la liste, sinon « Deck
-  importé » ; notes ; archétype ; brouillon ; proxies autorisés ;
-  `vdbDeckId` seulement pour un deck lié), une ligne tout en proxy par carte
-  (langue choisie, EN par défaut, `latestCardSetId`), un résumé (cartes,
-  crypte, bibliothèque, proxies) et le rapport (illisibles, non reconnues,
-  déduites, supposées). Le plan se passe tel quel à `actions.importDeck`.
-  Notes : « Auteur : … », la description, puis « Importé de VDB le 13
-  novembre 2026 » pour un deck non lié, en paragraphes ; leur pertinence sur
-  les exports réels reste à juger à D2.
-- **`deckRefreshPlan.ts`** : `planDeckRefresh(deckLines, vdbCards, choices)`
-  classe chaque carte par une table de règles (inchangée, ajoutée, retirée,
-  refaite, augmentée, diminuée) et écrit chaque cas par une table de
-  fonctions ; il rend le patch, les retraits, les écritures (à passer tels
-  quels à `actions.refreshDeck`), les changements par carte avec leur message
-  de conflit, le nombre de cartes inchangées et `empty`. Le passage en
-  brouillon n'a lieu que s'il y a quelque chose à écrire. **Écart à P7**
-  (« garde `proxy_allowed` ») : si le deck n'autorise plus les proxies (tous
-  convertis puis l'autorisation retirée) et que la mise à jour en écrit, le
-  patch la rend (`allowsProxies`), sans quoi le serveur refuserait les lignes
-  au rejeu ; l'écran de D3 devra le dire.
-- **`lowerLine`** (`deckTablesModel.ts`) : le calcul du `−` du deckbuilder,
-  sorti en fonction pure et repris par le stepper de `DeckComposition.tsx`
-  et par la baisse sans conflit.
-- **Fixture** : `frontend/tests/fixtures/vdb/catalog-extract.json`, 134
-  cartes lues en lecture seule dans la base de développement : toutes celles
-  que citent les `*-api.json`, avec toutes les versions de leurs noms.
-- **Tests** (`tests/unit/features/decks/import/`) : `matchDecklist.test.ts`
-  (les 16 clés et les 30 cas de la table commune, règle des groupes,
-  déduction nom par nom sur des cartes synthétiques, plafond),
-  `parseDecklist.test.ts` (les **dix exports texte réels**, `TEXT`, `TWD`,
-  `TWD_HINTS`, `JOL` et `LACKEY` des deux decks, lus sans ligne illisible et
-  appariés **exactement** à la liste de leur `*-api.json` ; en-têtes ; formes
-  de ligne ; les deux adresses de chaque `*-urls.txt`, la liste de
-  `difficile` retrouvant celle de l'API ; identifiants refusés ; réponses de
-  l'API) et `deckPlans.test.ts` (plan d'import, notes, `lowerLine`, un cas
-  par règle de P7, et la mise à jour réelle `maj-avant` → `maj-apres` : les
-  cinq changements relevés à A0, puis la liste de VDB retrouvée et une
-  seconde lecture vide). **1333 tests vitest verts sur 78 fichiers** sous
-  couverture, lint et `tsc` propres, aucune fonction au-dessus de 30 ni
-  régression CRAP.
+- **`cardIndex.ts`**: `minifyName` (the key of the case table, table of
+  letters reduced to ł, ø, œ and the long dashes), `buildCardIndex` (by
+  VEKN identifier, by name key, by catalogue identifier),
+  `cryptGroup` and `cryptGroupsLegal`, twins of `crypt_group` and
+  `group_issues`. The label of a card takes `cardLabel` from `labels.ts`
+  (which writes “(Any)”, unlike the server).
+- **`parseDecklist.ts`**: `parseDecklist(text)` returns a format (`text`,
+  `twd`, `jol`, `lackey`, `list`), the header, the lines read (number, original
+  text, quantity, name, *advanced*, group, section) and the
+  **unreadable** lines (`unreadable`: a leading digit, but a zero quantity or
+  above 999, or no name). The lines preceding the first
+  `Crypt (` or `Library (` form the header and are never read as
+  cards: “13 players” and “3R+F” of `TWD_HINTS` do not end up in the
+  report. The description runs over several lines there; the comments of
+  `TWD_HINTS` (`#` preceded by two spaces), an example line in square
+  brackets (`[Description]` of `TWD`) and the example author “Author Name”
+  are removed. The `x` of the quantity is only taken when stuck to the digits or
+  followed by a space (“1       Xaviar” of `LACKEY` keeps its name); the
+  group at the end of the line (`Brujah:4`, `Caitiff:ANY`) is only read after
+  columns, so that “Trophy: Domain” remains a name. `parseVdbUrl` reads
+  the address with the list (header and identifiers, unreadable entry
+  reported) and the address of a deck (identifier decoded then validated by the
+  server's pattern), and returns “invalid” for another VDB address;
+  `parseImportInput` routes a one-word text to the addresses;
+  `decklistFromVdbDeck` puts the response of `GET /vdb/decks/{id}` into the same
+  shape. The address with the list is still read in the browser (P1).
+- **`matchDecklist.ts`**: `matchDecklist(lines, index)` follows the case table
+  as it is, rules in a table (`MATCHERS`); `resolveReprintedVampires`
+  enumerates the combinations, name by name, capped at 4096 (beyond that, everything is
+  assumed). Each returned line keeps its text, and a deduced or
+  assumed line carries the other versions of the name, for the report (“write (G6)
+  for the other one”).
+- **`deckImportPlan.ts`**: `planDeckImport({ header, unreadable, match },
+  choices)` returns the deck (name entered, otherwise that of the list, otherwise “Deck
+  importé”; notes; archetype; draft; proxies allowed;
+  `vdbDeckId` only for a linked deck), one all-proxy line per card
+  (chosen language, EN by default, `latestCardSetId`), a summary (cards,
+  crypt, library, proxies) and the report (unreadable, unrecognised,
+  deduced, assumed). The plan is passed as it is to `actions.importDeck`.
+  Notes: “Auteur : …”, the description, then “Importé de VDB le 13
+  novembre 2026” for an unlinked deck, in paragraphs; their relevance on
+  the real exports remains to be judged at D2.
+- **`deckRefreshPlan.ts`**: `planDeckRefresh(deckLines, vdbCards, choices)`
+  classifies each card by a table of rules (unchanged, added, removed,
+  rebuilt, increased, decreased) and writes each case by a table of
+  functions; it returns the patch, the removals, the writes (to be passed as
+  they are to `actions.refreshDeck`), the changes per card with their conflict
+  message, the number of unchanged cards and `empty`. The return to
+  draft only happens if there is something to write. **Deviation from P7**
+  (“keeps `proxy_allowed`”): if the deck no longer allows proxies (all
+  converted then the authorisation removed) and the update writes some, the
+  patch gives it back (`allowsProxies`), without which the server would refuse the lines
+  at replay; the D3 screen will have to say so.
+- **`lowerLine`** (`deckTablesModel.ts`): the computation of the deckbuilder's `−`,
+  extracted as a pure function and taken up by the stepper of `DeckComposition.tsx`
+  and by the decrease without conflict.
+- **Fixture**: `frontend/tests/fixtures/vdb/catalog-extract.json`, 134
+  cards read read-only in the development database: all those
+  cited by the `*-api.json`, with all the versions of their names.
+- **Tests** (`tests/unit/features/decks/import/`): `matchDecklist.test.ts`
+  (the 16 keys and the 30 cases of the shared table, group rule,
+  name-by-name deduction on synthetic cards, cap),
+  `parseDecklist.test.ts` (the **ten real text exports**, `TEXT`, `TWD`,
+  `TWD_HINTS`, `JOL` and `LACKEY` of the two decks, read without any unreadable line and
+  matched **exactly** to the list of their `*-api.json`; headers; line
+  forms; the two addresses of each `*-urls.txt`, the list of
+  `difficile` finding that of the API again; refused identifiers; API
+  responses) and `deckPlans.test.ts` (import plan, notes, `lowerLine`, one case
+  per rule of P7, and the real update `maj-avant` → `maj-apres`: the
+  five changes noted at A0, then VDB's list found again and a
+  second read that is empty). **1333 vitest tests green over 78 files** under
+  coverage, lint and `tsc` clean, no function above 30 nor
+  CRAP regression.
 
-### Livré à D2 (2026-11-14)
+### Delivered at D2 (2026-11-14)
 
-Écrans dans `frontend/src/features/decks/vdb/`, libellés purs dans
-`import/importLabels.ts` et `vdb/importSheetModel.ts` :
+Screens in `frontend/src/features/decks/vdb/`, pure labels in
+`import/importLabels.ts` and `vdb/importSheetModel.ts`:
 
-- **Entrées** : « Importer depuis VDB » à côté de « Nouveau » dans l'en-tête de
-  la liste au bureau ; au mobile, un lien dans la feuille « Nouveau deck », qui
-  la ferme et ouvre l'import ; un second bouton dans l'état vide, aux deux
-  largeurs ; intention `#/decks?action=importer` (`DecksIntent` `import`),
-  consommée comme celles du Lot 5c. Pas de raccourci clavier.
-- **Étape 1** (`ImportInputStep`) : une zone de texte pour une liste ou une
-  adresse, un sélecteur de fichier `.txt` (512 Ko au plus) qui remplit la même
-  zone, et ce qui a été reconnu, dit en clair et apparié à la frappe contre le
-  catalogue en mémoire de Chercher (`useSearchCatalog`) : « Format texte de VDB
-  · 12 cartes de crypte, 80 de bibliothèque · 1 ligne non reconnue », « Lien
-  VDB qui porte la liste », « Lien vers un deck VDB (4fc0ee5e9), lu par le
-  serveur ». Hors ligne, un lien de deck montre le message de P1 et le bouton
-  est grisé ; en ligne, « Lire chez VDB » appelle `GET /vdb/decks/{id}`
-  (`useReadVdbDeck`), et chaque refus est dit selon son statut (404, 422, 429
-  avec son `Retry-After`, 502 avec le motif du serveur, 401, serveur
-  injoignable). Le texte saisi est gardé par la feuille : « changer la liste »
-  depuis l'aperçu le retrouve. Sans catalogue sur l'appareil, l'import attend
-  et le dit.
-- **Lien déjà lié (P8)** : un deck du compte, archivé compris, qui porte le
-  même `vdbDeckId` est signalé avant toute lecture (« Ce deck VDB est déjà lié
-  à « … » »), avec un lien vers lui, et rien ne s'importe. La vérification se
-  refait **après** la lecture, sur l'identifiant que rend VDB, relu dans la
-  base plutôt que dans la liste du rendu, qui pouvait être périmée (défaut
-  trouvé par les tests). S'il y en a deux, le plus récemment créé, un deck pas
-  encore synchronisé en tête (A6). La mise à jour reste à D3 : d'ici là, la
-  notice mène au deck.
-- **Étape 2** (`ImportPreviewStep`) : nom (celui de la liste, modifiable),
-  archétype (six puces), langue des proxies (puces du Lot 5, EN par défaut),
-  notes **modifiables**, l'effet écrit (« 92 cartes en proxy : le deck
-  autorisera les proxies. Il est créé en brouillon, sans rien prendre à la
-  collection. »), le rapport replié (`ImportReportDetails` : « Ligne 8 1x Theo
-  Bell — groupe déduit de la crypte : G6 », « version supposée : G2 ; écrire
-  (G6) pour l'autre », motif de chaque ligne non reconnue, « Entrée n » pour
-  une adresse), puis la composition dans `DeckTables` en lecture seule.
-  « Créer le deck » passe le plan à `actions.importDeck` et ouvre le
-  deckbuilder du deck créé ; il est grisé si aucune carte n'est reconnue.
-- **Pertinence des notes, jugée sur les exports réels** : la forme de D1 est
-  gardée (« Auteur : … », la description, la date d'import pour un deck non
-  lié). La description d'un deck de la TWDA (date, joueurs, événement, lieu)
-  est l'information utile du deck et non une répétition ; le Markdown reste
-  brut, l'application n'en affichant nulle part. Une description pouvant être
-  longue, les notes se **modifient dans l'aperçu** avant d'écrire, ce qui règle
-  le cas sans règle de coupe. Deux défauts corrigés en passant : le détail d'un
-  deck écrasait les sauts de ligne des notes (`.deck-notes`, `white-space:
-  pre-line`), et « Modifier le deck » éditait les notes dans un champ d'une
-  ligne, qui perdait ces sauts à la première frappe (zone de texte désormais).
-- **Lien vers VDB** (pris sur l'écran 4) : le détail d'un deck lié montre
-  « Importé de VDB : `vdb.im/decks/<id>` » (`vdbDeckUrl`, `import/vdbLinks.ts`).
-- **Banc d'essai de l'interface** : `tests/unit/ui/harness.tsx` sert
-  `GET /vdb/decks/{id}` depuis `ui.vdbDecks` (corps, réponse d'erreur avec
-  `Retry-After`, ou panne réseau).
-- **Tests** : `tests/unit/ui/deckImport.test.tsx` (liste collée hors ligne
-  jusqu'à la file, en une transaction, tout en proxy, langue choisie, dernière
-  extension ; groupe déduit et version supposée ; adresse qui porte la liste,
-  sans appel au serveur ; fichier ; adresse invalide ; lien hors ligne ; lien
-  lu en ligne puis deck lié ; deck déjà lié, avant et après la lecture ; six
-  refus ; entrées bureau, mobile et état vide ; catalogue absent),
-  `tests/unit/features/decks/import/importLabels.test.ts` (rapport, refus,
-  deck lié, bouton « Continuer ») et l'intention dans `routes.test.ts`.
+- **Entries**: “Import from VDB” next to “New” in the header of
+  the list on desktop; on mobile, a link in the “New deck” sheet, which
+  closes it and opens the import; a second button in the empty state, at both
+  widths; intent `#/decks?action=importer` (`DecksIntent` `import`),
+  consumed like those of Lot 5c. No keyboard shortcut.
+- **Step 1** (`ImportInputStep`): a text area for a list or an
+  address, a `.txt` file picker (512 KB at most) that fills the same
+  area, and what was recognised, said in plain words and matched as you type against the
+  in-memory catalogue of Search (`useSearchCatalog`): “VDB text format
+  · 12 crypt cards, 80 library cards · 1 unrecognised line”, “VDB
+  link that carries the list”, “Link to a VDB deck (4fc0ee5e9), read by the
+  server”. Offline, a deck link shows the message of P1 and the button
+  is greyed out; online, “Read from VDB” calls `GET /vdb/decks/{id}`
+  (`useReadVdbDeck`), and each refusal is stated according to its status (404, 422, 429
+  with its `Retry-After`, 502 with the server's reason, 401, server
+  unreachable). The entered text is kept by the sheet: “change the list”
+  from the preview finds it again. Without a catalogue on the device, the import waits
+  and says so.
+- **Already linked link (P8)**: a deck of the account, archived included, that carries the
+  same `vdbDeckId` is flagged before any read (“This VDB deck is already linked
+  to “…””), with a link to it, and nothing is imported. The check is
+  done again **after** the read, on the identifier that VDB returns, read again in the
+  database rather than in the rendered list, which could be stale (defect
+  found by the tests). If there are two, the most recently created, a deck not
+  yet synchronised coming first (A6). The update stays with D3: until then, the
+  notice leads to the deck.
+- **Step 2** (`ImportPreviewStep`): name (that of the list, editable),
+  archetype (six chips), language of the proxies (Lot 5 chips, EN by default),
+  **editable** notes, the effect written out (“92 cards as proxy: the deck
+  will allow proxies. It is created as a draft, without taking anything from the
+  collection.”), the collapsed report (`ImportReportDetails`: “Line 8 1x Theo
+  Bell — group deduced from the crypt: G6”, “version assumed: G2; write
+  (G6) for the other one”, reason for each unrecognised line, “Entry n” for
+  an address), then the composition in read-only `DeckTables`.
+  “Create the deck” passes the plan to `actions.importDeck` and opens the
+  deckbuilder of the created deck; it is greyed out if no card is recognised.
+- **Relevance of the notes, judged on the real exports**: the form of D1 is
+  kept (“Auteur : …”, the description, the import date for an unlinked
+  deck). The description of a TWDA deck (date, players, event, venue)
+  is the useful information of the deck and not a repetition; the Markdown stays
+  raw, the application displaying none anywhere. Since a description can be
+  long, the notes are **edited in the preview** before writing, which settles
+  the case without a truncation rule. Two defects fixed along the way: the detail of a
+  deck was crushing the line breaks of the notes (`.deck-notes`, `white-space:
+  pre-line`), and “Edit deck” edited the notes in a single-line
+  field, which lost those breaks at the first keystroke (now a text area).
+- **Link to VDB** (taken from screen 4): the detail of a linked deck shows
+  “Imported from VDB: `vdb.im/decks/<id>`” (`vdbDeckUrl`, `import/vdbLinks.ts`).
+- **Interface test bench**: `tests/unit/ui/harness.tsx` serves
+  `GET /vdb/decks/{id}` from `ui.vdbDecks` (body, error response with
+  `Retry-After`, or network failure).
+- **Tests**: `tests/unit/ui/deckImport.test.tsx` (list pasted offline
+  down to the queue, in one transaction, all as proxy, chosen language, latest
+  set; deduced group and assumed version; address that carries the list,
+  without a call to the server; file; invalid address; link offline; link
+  read online then linked deck; deck already linked, before and after the read; six
+  refusals; desktop, mobile and empty-state entries; missing catalogue),
+  `tests/unit/features/decks/import/importLabels.test.ts` (report, refusals,
+  linked deck, “Continue” button) and the intent in `routes.test.ts`.
 
-### Livré à D4 (2026-11-14)
+### Delivered at D4 (2026-11-14)
 
-Module `frontend/src/features/decks/export/` :
+Module `frontend/src/features/decks/export/`:
 
-- **`exportVdbText`** (pur) : le format `TEXT` de VDB, mis en page d'après les
-  exports réels. Vérifié **à l'octet près** contre `ref-text.txt`, ligne
-  d'auteur exceptée, et contre la crypte de `difficile-text.txt` (*advanced*,
-  titres, clan en deux mots, capacité à deux chiffres). Chaque colonne de
-  crypte a la largeur de sa plus longue valeur plus trois espaces, la capacité
-  calée à droite ; `Crypt (n cards, min=… max=… avg=…)` se calcule sur les
-  quatre plus faibles et les quatre plus fortes capacités, en exemplaires ;
-  disciplines supérieures en capitales d'abord ; titre en minuscules ;
-  `Clan:groupe`, `ANY` pour un groupe neutre ; `(ADV)`, et `(G6)` pour la
-  version récente d'un vampire réimprimé (`reprintedCardIds`, d'après les
-  autres versions du nom, lues par l'index `foldedName` du miroir), la version
-  d'origine restant sans marque ; « The X » écrit « X, The », comme VDB.
-  Bibliothèque par type **dans l'ordre de VDB**, relevé sur les exports réels
-  et différent de celui des tableaux (Reaction avant Combat, Action Modifier
-  après Retainer : `VDB_LIBRARY_TYPE_ORDER`), une combinaison de types
-  (`Action Modifier/Reaction`) au rang de son premier type, titres soulignés
-  d'un caractère de plus, *trifles* comptés comme dans les tableaux.
-- **Écarts** : pas de ligne `Author:`, le deck n'ayant pas d'auteur ; les
-  notes partent en `Description:` ; une crypte sans aucun titre garde une
-  colonne de titre de trois espaces (forme de VDB inconnue dans ce cas) ; une
-  carte sans détails au miroir s'exporte dans un groupe `Unknown`, que les deux
-  imports ignorent comme tout titre. Une version jouée s'exporte sous le nom
-  « Banu Princes v2 », sans les notes, qui décrivent la liste vivante.
-- **Aller-retour** : exporter puis réimporter retrouve exactement la liste des
-  cinq réponses d'API réelles (référence, cas difficiles, mise à jour, TWDA,
-  précon), sans ligne illisible, non reconnue ni version supposée.
-- **Feuille** (`DeckExportSheet`) : le texte en lecture seule, « Copier » et
-  « Télécharger (.txt) », le nom du fichier annoncé et le résultat dit dans une
-  zone `aria-live` (pas de `role="status"`, réservé à la coquille).
-  `copyText` (pur) se replie hors contexte sécurisé, sans presse-papiers ou sur
-  refus : le texte est alors sélectionné et le message de A5 s'affiche.
-  `exportFileName` : `Banu Princes#1234.txt`, `… v2.txt`, sans discriminant
-  avant la synchronisation, caractères interdits et de contrôle remplacés par
-  `_`. Le téléchargement passe par un lien `blob:` temporaire.
-- **Entrées** : « Exporter » dans les actions du deck (sous la composition au
-  mobile, dans l'en-tête du deckbuilder au bureau), y compris pour un deck
-  archivé ; « Exporter » sous le titre de la liste d'une version jouée, quand
-  la version est lue sur l'appareil. Tout se lit dans le miroir, hors ligne.
-  Les faits des cartes et les versions de noms se lisent en une requête
-  attachée aux identifiants demandés (`useDeckExportText`) : une première
-  écriture réutilisait un instant la lecture d'une liste précédente et montrait
-  des cartes « Unknown » (défaut trouvé par les tests).
-- **Tests** : `tests/unit/features/decks/export/exportVdbText.test.ts`
-  (exports réels, marques, combinaisons de types, en-tête de crypte,
-  `reprintedCardIds`, aller-retour sur cinq réponses réelles),
-  `exportFile.test.ts` (noms de fichier, trois replis de la copie) et
-  `tests/unit/ui/deckExport.test.tsx` (texte exact hors ligne, copie en
-  contexte sécurisé, repli avec sélection, téléchargement, deck archivé,
-  version jouée).
+- **`exportVdbText`** (pure): VDB's `TEXT` format, laid out after the
+  real exports. Checked **to the byte** against `ref-text.txt`, author
+  line excepted, and against the crypt of `difficile-text.txt` (*advanced*,
+  titles, two-word clan, two-digit capacity). Each crypt
+  column has the width of its longest value plus three spaces, the capacity
+  right-aligned; `Crypt (n cards, min=… max=… avg=…)` is computed on the
+  four lowest and the four highest capacities, in copies;
+  superior disciplines in capitals first; title in lowercase;
+  `Clan:group`, `ANY` for a neutral group; `(ADV)`, and `(G6)` for the
+  recent version of a reprinted vampire (`reprintedCardIds`, from the
+  other versions of the name, read through the `foldedName` index of the mirror), the original
+  version remaining without a mark; “The X” written “X, The”, like VDB.
+  Library by type **in VDB's order**, noted on the real exports
+  and different from that of the tables (Reaction before Combat, Action Modifier
+  after Retainer: `VDB_LIBRARY_TYPE_ORDER`), a combination of types
+  (`Action Modifier/Reaction`) at the rank of its first type, titles underlined
+  with one extra character, *trifles* counted as in the tables.
+- **Deviations**: no `Author:` line, the deck having no author; the
+  notes go into `Description:`; a crypt without any title keeps a
+  title column of three spaces (VDB's form unknown in this case); a
+  card without details in the mirror is exported in an `Unknown` group, which both
+  imports ignore like any title. A played version is exported under the name
+  “Banu Princes v2”, without the notes, which describe the live list.
+- **Round trip**: exporting then reimporting finds exactly the list of the
+  five real API responses (reference, difficult cases, update, TWDA,
+  precon), without any unreadable or unrecognised line or assumed version.
+- **Sheet** (`DeckExportSheet`): the text read-only, “Copy” and
+  “Download (.txt)”, the file name announced and the result stated in an
+  `aria-live` area (no `role="status"`, reserved for the shell).
+  `copyText` (pure) falls back outside a secure context, without a clipboard or on
+  refusal: the text is then selected and the message of A5 is displayed.
+  `exportFileName`: `Banu Princes#1234.txt`, `… v2.txt`, without a discriminator
+  before synchronisation, forbidden and control characters replaced by
+  `_`. The download goes through a temporary `blob:` link.
+- **Entries**: “Export” in the deck actions (under the composition on
+  mobile, in the deckbuilder header on desktop), including for an
+  archived deck; “Export” under the title of the list of a played version, when
+  the version is read on the device. Everything is read in the mirror, offline.
+  Card facts and name versions are read in one query
+  attached to the requested identifiers (`useDeckExportText`): a first
+  draft reused for an instant the read of a previous list and showed
+  “Unknown” cards (defect found by the tests).
+- **Tests**: `tests/unit/features/decks/export/exportVdbText.test.ts`
+  (real exports, marks, type combinations, crypt header,
+  `reprintedCardIds`, round trip on five real responses),
+  `exportFile.test.ts` (file names, three copy fallbacks) and
+  `tests/unit/ui/deckExport.test.tsx` (exact text offline, copy in
+  a secure context, fallback with selection, download, archived deck,
+  played version).
 
-État après D2 et D4 : **1402 tests vitest verts sur 84 fichiers** sous
-couverture, `tsc` et lint propres, aucune fonction au-dessus de 30 ni
-régression CRAP (`DeckView` monte à 27), aucun `data-testid` disparu par
-rapport à la référence de clôture du Lot 8.
+State after D2 and D4: **1402 vitest tests green over 84 files** under
+coverage, `tsc` and lint clean, no function above 30 nor
+CRAP regression (`DeckView` rises to 27), no `data-testid` gone compared
+with the closing reference of Lot 8.
 
-**Captures à 390 et 1440px (P10), le 2026-11-14**, sur le build `dist-real`
-contre un back lancé sur une copie de `backend/vtes.db` (catalogue complet,
-4212 cartes), avec un compte de capture et la lecture VDB simulée
-(`VDB_STUB_DIR`) : liste des decks, feuille « Nouveau deck », import d'un
-texte, aperçu, rapport, deck créé, export et copie, lien hors ligne au
-mobile ; liste, lien lu par le serveur, aperçu d'un deck lié, deckbuilder
-avec son lien VDB, export, lien déjà lié et rapport au bureau. Elles sont
-versées dans `docs/qa-baselines/lot9-mobile-390x844/` (11 captures, prises
-en densité 2, soit 780 × 1688 px) et `docs/qa-baselines/lot9-desktop-1440x900/`
-(8 captures), après les retouches ci-dessous. Trois retouches
-en sont sorties : le sélecteur de fichier natif (« Choose File », en anglais)
-devient un bouton « Choisir un fichier .txt » ; les deux étapes prennent le
-pied des autres feuilles (`ImportFooter` : pilule et légende au mobile,
-« Annuler » et l'action principale au bureau) ; l'en-tête de la liste des
-decks au bureau laisse ses deux boutons passer sous le titre, qu'ils
-écrasaient dans la colonne de 360px. Relevé hors du lot : juste après la
-première connexion d'un appareil, la liste et l'aperçu des decks montrent
-quelques secondes des comptes « 0 / 0 » et des cartes « Hors catalogue
-local », le temps que le catalogue finisse de s'écrire ; tout est juste
-ensuite.
+**Screenshots at 390 and 1440px (P10), on 2026-11-14**, on the `dist-real` build
+against a back end launched on a copy of `backend/vtes.db` (full catalogue,
+4212 cards), with a screenshot account and the simulated VDB read
+(`VDB_STUB_DIR`): deck list, “New deck” sheet, import of a
+text, preview, report, created deck, export and copy, link offline on
+mobile; list, link read by the server, preview of a linked deck, deckbuilder
+with its VDB link, export, already linked link and report on desktop. They are
+added to `docs/qa-baselines/lot9-mobile-390x844/` (11 screenshots, taken
+at density 2, that is 780 × 1688 px) and `docs/qa-baselines/lot9-desktop-1440x900/`
+(8 screenshots), after the touch-ups below. Three touch-ups
+came out of them: the native file picker (“Choose File”, in English)
+becomes a “Choose a .txt file” button; both steps take the
+footer of the other sheets (`ImportFooter`: pill and caption on mobile,
+“Cancel” and the main action on desktop); the header of the deck
+list on desktop lets its two buttons move below the title, which they
+were crushing in the 360px column. Noted outside the lot: just after a
+device's first sign-in, the deck list and preview show
+counts “0 / 0” and cards “Not in the local catalogue” for a few seconds,
+the time it takes for the catalogue to finish being written; everything is right
+afterwards.
 
-### Livré à D3 (2026-11-14)
+### Delivered at D3 (2026-11-14)
 
-Écran 4, dans `frontend/src/features/decks/vdb/` :
+Screen 4, in `frontend/src/features/decks/vdb/`:
 
-- **Entrées** : « Mettre à jour depuis VDB » dans les actions d'un deck lié
-  (sous la composition au mobile, dans l'en-tête du deckbuilder au bureau),
-  absente d'un deck non lié. Grisée pour un deck archivé (raison en
-  infobulle) et hors connexion, la raison écrite alors sous les actions (« La
-  mise à jour lit le deck chez VDB : elle se fait en ligne. »). Le bloc
-  d'actions sort de `DeckView` dans un composant `DeckActions`, ce qui fait
-  baisser la complexité de `DeckView` au lieu de la monter. Depuis l'import
-  (P8), la notice d'un lien déjà lié propose « Mettre à jour depuis VDB » à
-  côté de « Ouvrir le deck » et passe, dans la même feuille, à la mise à jour
-  de ce deck ; un deck lié archivé ne la propose pas et le dit. Quand l'écran
-  d'import a déjà lu le deck chez VDB (lien collé sous un autre identifiant),
-  la mise à jour reprend cette réponse sans relire.
-- **Feuille** (`DeckRefreshSheet`, étape `DeckRefreshStep`) : lecture chez VDB
-  une fois à l'ouverture, en ligne seulement ; un refus est dit avec le
-  message de D2, et « Réessayer » relit. Puis l'effet en clair
-  (`refreshEffectText` : cartes qui changent et inchangées, passage en
-  brouillon, autorisation de proxy rendue, ce qui ne bouge pas), les
-  changements carte par carte (« Augmentée Blur — 2 → 3, 1 proxy ajouté »,
-  « Refaite en proxy Theo Bell (G2) — 2 lignes remplacées par 3 proxies, les
-  exemplaires réels ont été rendus à la collection. »), et le rapport replié
-  s'il y a des identifiants inconnus du catalogue. « Appliquer » **recalcule
-  le plan sur le deck relu dans la base** (A3) puis le passe à
-  `actions.refreshDeck`, en une transaction de la file ; l'écriture ne
-  demande pas le réseau. Listes identiques : « Rien à mettre à jour », bouton
-  grisé. Après une mise à jour lancée depuis l'import, le deck s'ouvre.
-- **Écart de D1 rendu visible** : un deck qui n'autorise plus les proxies et
-  que la mise à jour en écrit les retrouve, et l'effet le dit (« Il
-  autorisera de nouveau les proxies, que la mise à jour ajoute. »).
-- **Langue** : une ligne nouvelle ou refaite part en EN, dernière extension
-  (P7) ; pas de choix de langue dans cet écran.
-- **Index d'appariement partagé** : `useImportCardIndex` sert l'import et la
-  mise à jour. Libellés purs dans `vdb/deckRefreshModel.ts`.
-- **Tests** : `tests/unit/features/decks/vdb/deckRefreshModel.test.ts`
-  (libellés de chaque changement, effet, raison du grisé) et
-  `tests/unit/ui/deckRefresh.test.tsx` (mise à jour complète en ligne puis
-  écrite hors ligne, cinq sortes de changement et une carte inconnue, ordre
-  des opérations en file ; listes identiques ; refus puis « Réessayer » ;
-  grisé hors ligne au mobile ; deck archivé ; deck non lié ; autorisation de
-  proxy rendue ; depuis l'import, avec et sans lecture déjà faite, et deck lié
-  archivé).
+- **Entries**: “Update from VDB” in the actions of a linked deck
+  (under the composition on mobile, in the deckbuilder header on desktop),
+  absent from an unlinked deck. Greyed out for an archived deck (reason in a
+  tooltip) and offline, the reason then written under the actions (“The
+  update reads the deck from VDB: it is done online.”). The block
+  of actions moves out of `DeckView` into a `DeckActions` component, which
+  lowers the complexity of `DeckView` instead of raising it. From the import
+  (P8), the notice of an already linked link offers “Update from VDB” next
+  to “Open the deck” and moves, in the same sheet, to the update
+  of that deck; a linked archived deck does not offer it and says so. When the
+  import screen has already read the deck from VDB (link pasted under another identifier),
+  the update reuses that response without reading again.
+- **Sheet** (`DeckRefreshSheet`, step `DeckRefreshStep`): read from VDB
+  once at opening, online only; a refusal is stated with the
+  message of D2, and “Retry” reads again. Then the effect in plain words
+  (`refreshEffectText`: cards that change and unchanged ones, return to
+  draft, proxy authorisation given back, what does not move), the
+  changes card by card (“Increased Blur — 2 → 3, 1 proxy added”,
+  “Rebuilt as proxy Theo Bell (G2) — 2 lines replaced by 3 proxies, the
+  real copies have been returned to the collection.”), and the collapsed report
+  if there are identifiers unknown to the catalogue. “Apply” **recomputes
+  the plan on the deck read again from the database** (A3) then passes it to
+  `actions.refreshDeck`, in one queue transaction; the write does not
+  require the network. Identical lists: “Nothing to update”, button
+  greyed out. After an update launched from the import, the deck opens.
+- **D1 deviation made visible**: a deck that no longer allows proxies and
+  in which the update writes some gets them back, and the effect says so (“It
+  will allow proxies again, which the update adds.”).
+- **Language**: a new or rebuilt line goes in EN, latest set
+  (P7); no language choice on this screen.
+- **Shared matching index**: `useImportCardIndex` serves the import and the
+  update. Pure labels in `vdb/deckRefreshModel.ts`.
+- **Tests**: `tests/unit/features/decks/vdb/deckRefreshModel.test.ts`
+  (labels of each change, effect, reason for greying out) and
+  `tests/unit/ui/deckRefresh.test.tsx` (complete update online then
+  written offline, five kinds of change and an unknown card, order
+  of the queued operations; identical lists; refusal then “Retry”;
+  greyed out offline on mobile; archived deck; unlinked deck; proxy
+  authorisation given back; from the import, with and without a read already done, and linked
+  archived deck).
 
-État après D3 : **1430 tests vitest verts sur 86 fichiers** sous couverture
-(lancés avec `--maxWorkers=1` : le poste manquait de mémoire, deux workers
-parallèles étant tués en cours de route sans qu'aucun test échoue), `tsc` et
-lint propres, aucune fonction au-dessus de 30 ni régression CRAP, aucun
-`data-testid` disparu par rapport à la référence de clôture du Lot 8. Ni
-e2e ni captures à cette étape : ils relèvent de E et de la vérification à
-390 et 1440px.
+State after D3: **1430 vitest tests green over 86 files** under coverage
+(run with `--maxWorkers=1`: the workstation was short of memory, two parallel
+workers being killed along the way without any test failing), `tsc` and
+lint clean, no function above 30 nor CRAP regression, no
+`data-testid` gone compared with the closing reference of Lot 8. Neither
+e2e nor screenshots at this step: they belong to E and to the check at
+390 and 1440px.
 
-### Livré à E (2026-11-17)
+### Delivered at E (2026-11-17)
 
-Revue des trous de couverture, e2e contre le vrai back aux deux largeurs, passes
-complètes. Aucun code applicatif touché, aucun défaut trouvé.
+Review of coverage gaps, e2e against the real back end at both widths, full
+runs. No application code touched, no defect found.
 
-- Revue, puce par puce. Back : rien à ajouter. La route (200, 404, 502 sur
-  quatre pannes de transport dont le délai, 24 réponses mal formées dont les
-  quantités hors bornes, statuts de VDB, 429 et l'ordre des contrôles, 422, 401),
-  `vdb_deck_id` en ligne et par `/sync`, le rejeu d'une `deck.create` d'avant le
-  lot, R14 en montée, descente et descente refusée, la matrice et le contrat à
-  52 opérations étaient déjà couverts par A1 et B1. Couche offline : `enqueueAll`,
-  `importDeck` et `refreshDeck` couverts à C1. Trois trous côté fonctions pures,
-  comblés ci-dessous.
-- **Aller-retour sur tous les types**
+- Review, bullet by bullet. Back end: nothing to add. The route (200, 404, 502 on
+  four transport failures including the timeout, 24 malformed responses including
+  out-of-bounds quantities, VDB statuses, 429 and the order of the checks, 422, 401),
+  `vdb_deck_id` online and through `/sync`, the replay of a `deck.create` from before the
+  lot, R14 on upgrade, downgrade and refused downgrade, the matrix and the contract at
+  52 operations were already covered by A1 and B1. Offline layer: `enqueueAll`,
+  `importDeck` and `refreshDeck` covered at C1. Three gaps on the pure functions side,
+  filled below.
+- **Round trip over all types**
   (`tests/unit/features/decks/export/exportRoundTripAllTypes.test.ts`, 6 tests).
-  Celui de D4 passait sans détails de carte : tout partait sous « Unknown », donc
-  il ne prouvait rien sur l'ordre ni sur les en-têtes de type. Celui-ci exporte,
-  avec les faits de carte, une liste de 15 vampires (deux versions de Theo Bell,
-  un *advanced*, un groupe « Any », un *imbued*, un titre) et de 20 cartes de
-  bibliothèque qui couvrent les treize types de `VDB_LIBRARY_TYPE_ORDER` et cinq
-  combinaisons, puis relit et réapparie : même liste, aucune ligne illisible, non
-  reconnue ni supposée, en-têtes dans l'ordre de VDB (combinaison au rang de son
-  premier type), `Master (5; 3 trifle)`, « X, The », lettres spéciales, et un
-  second tour qui rend le même texte.
-- **Plan de mise à jour, les règles combinées**
+  That of D4 passed without card details: everything went under “Unknown”, so
+  it proved nothing about the order or the type headers. This one exports,
+  with the card facts, a list of 15 vampires (two versions of Theo Bell,
+  an *advanced*, an “Any” group, an *imbued*, a title) and 20 library
+  cards that cover the thirteen types of `VDB_LIBRARY_TYPE_ORDER` and five
+  combinations, then reads and matches again: same list, no unreadable,
+  unrecognised or assumed line, headers in VDB's order (combination at the rank of its
+  first type), `Master (5; 3 trifle)`, “X, The”, special letters, and a
+  second round that returns the same text.
+- **Update plan, the combined rules**
   (`tests/unit/features/decks/import/deckRefreshCombinations.test.ts`, 9 tests).
-  `deckPlans.test.ts` avait un cas par règle et la mise à jour réelle, qui n'a
-  pas de carte refaite. Ici un deck où jouent en même temps une carte ajoutée,
-  augmentée, diminuée, refaite, retirée et deux inchangées (dont une sur deux
-  lignes) : ordre des changements, retraits avant écritures, aucune écriture des
-  inchangées, message du conflit, plan appliqué puis relu vide, brouillon et
-  autorisation de proxy rendue (avec et sans proxy écrit), deux conflits à la
-  fois, conflit dont le total ne bouge pas, liste de VDB vide.
-- **Déduction sur les quinze vampires** (`reprintedVampires.test.ts`, 124 tests,
-  relevé `tests/fixtures/vdb/reprinted-vampires.json`). Les quinze noms de crypte
-  non *advanced* à deux versions ont été relevés dans le catalogue de
-  développement le 2026-11-17 (copie lue en lecture seule, base non modifiée).
-  Pour chacun : aucune crypte légale ne réunit ses deux versions ; un groupe
-  écrit, entre parenthèses ou en fin de ligne, désigne exactement la sienne ;
-  avec une carte de chacun des sept groupes dans la crypte, la version est
-  déduite quand une seule tient et supposée d'origine sinon, avec l'autre
-  version au rapport ; seul, il est supposé d'origine. Les quinze ensemble
-  dépassent le plafond de 4096 combinaisons et sont tous supposés d'origine, ce
-  que dit le rapport ; douze restent énumérés.
-- **e2e contre le vrai back**, `tests/e2e-real/lot9-import-vdb.spec.ts` (390 px) et
-  `tests/e2e-desktop-real/lot9-import-vdb.spec.ts` (1440 px), corps partagé dans
-  `tests/e2e-real/support/lot9.ts`, quatre scénarios par largeur :
-  1. `ref-text.txt` collé **hors ligne** : reconnu (12 cartes de crypte, 80 de
-     bibliothèque), aperçu et effet (« 92 cartes en proxy »), deck créé ; 31
-     opérations en file (un deck, trente lignes) ; rechargement hors ligne, le
-     deck et la file sont là ; retour du réseau, tout part sans refus ; au
-     serveur un brouillon non lié, 30 lignes toutes en proxy (92 exemplaires),
-     aucune entrée de stock, légal (crypte 12, bibliothèque 80, groupes G5 et
-     G6) ; la légalité se lit à l'écran (pastille au bureau, panneau au mobile) ;
-  2. lien `vdb.im/decks/4fc0ee5e9` collé hors ligne : message affiché, « Lire
-     chez VDB » grisé, puis permis au retour du réseau sans rien refaire ;
-  3. mise à jour d'un deck lié, lecture de VDB simulée côté serveur : le deck
-     `31203cb9e` importé dans l'état `avant` (lien gardé, 35 lignes), une
-     seconde ligne de Pursuit (FR) posée au serveur, le stub basculé à `apres`,
-     page rechargée, « Mettre à jour depuis VDB » : cinq changements (Theo Bell
-     G6 et Sacré-Cœur ajoutées, Torn Signpost retirée, Blur 2 → 3, Pursuit
-     refaite en « 2 lignes remplacées par 4 proxies »), appliqués ; au serveur
-     36 lignes, 103 exemplaires comme l'état `apres` de VDB, Pursuit en une
-     ligne EN de 4 proxies ;
-  4. version jouée exportée : le deck de référence monté par l'API, joué une
-     fois, `#/decks/<id>/versions/1`, « Exporter », « Télécharger » : fichier
-     `Guns and shit (mostly guns)#<discriminant> v1.txt`, identique au texte de
-     la feuille, première ligne « Deck Name: … v1 » et, de `Crypt (` à la fin,
-     **le même texte que l'export réel `ref-text.txt` de VDB**.
-- Choix de support. `backend.ts` pose `VDB_STUB_DIR` (un dossier jetable à
-  côté de la base de chaque test, rempli par `scripts/vdb_stub.py` avant le
-  démarrage du back, supprimé à l'arrêt) et expose
-  `api.setVdbState("avant" | "apres")` ; aucun appel ne part vers vdb.im. Le
-  catalogue de la base modèle (dix cartes) ne connaît pas les cartes des
-  exports ; l'y ajouter aurait changé le décompte attendu par les autres
-  scénarios (`expectCatalogDownloaded`, recherches de Chercher).
-  `api.importVdbCatalog()` rejoue donc l'import du catalogue sur la base du
-  test, avec les 65 cartes de `tests/fixtures/vdb/e2e-krcg-extra.json`, avant
-  d'ouvrir l'application (75 cartes). Ce fichier a la forme de krcg et se déduit
-  des exports réels : types de bibliothèque lus dans les sections de
-  `ref-text.txt` et `difficile-text.txt`, crypte (clan, groupe, capacité,
-  disciplines, titre) lue dans leurs lignes de crypte, identifiants lus dans
-  `catalog-extract.json` ; fiches simplifiées (extension FN, texte vide, mot
-  « trifle » dans le texte de Villein et Vessel) ; Theo Bell G6, absent des
-  exports texte, a une fiche de fortune. Généré une fois par un script jetable,
-  non versionné.
-- Limite des e2e de mise à jour. Le deck de `31203cb9e` a 92 cartes de
-  bibliothèque pour un maximum de 90 : il est illégal et reste en brouillon, donc
-  le passage en brouillon par la mise à jour (règle de P7) n'est pas visible en
-  e2e ; il est couvert par les tests purs. Le message d'une carte refaite ne cite
-  les exemplaires réels rendus que si la ligne en portait : ici tout est en proxy
-  (comportement voulu, test pur de D1).
-- **Résultats.**
-  - Back : `ruff check` propre ; **2848 tests verts et les 2 `xfail` connus**,
-    sous couverture, en 14 min 47 s ; CRAP : 387 fonctions, aucune au-dessus de
-    30, pire 21,0 (`admissible_final_decks`), aucune régression, référence vide.
-  - Front : `npm run lint` et `tsc` propres ; **1569 tests vitest verts sur 89
-    fichiers** sous couverture, avec `--maxWorkers=1`, en 9 min 10 s (+139 tests
-    et +3 fichiers par rapport à D3) ; CRAP : 3107 fonctions, aucune au-dessus de
-    30, pire 30,0 (quatre fonctions de complexité 5 sans couverture, au seuil sans
-    le dépasser, déjà là avant l'étape), aucune régression, référence vide.
-  - Playwright : **90 tests verts** en 17 min 30 s, soit 82 + 8 : `chromium` 8,
+  `deckPlans.test.ts` had one case per rule and the real update, which has
+  no rebuilt card. Here a deck where at the same time a card is added,
+  increased, decreased, rebuilt, removed and two are unchanged (one of them on two
+  lines): order of the changes, removals before writes, no write for the
+  unchanged ones, conflict message, plan applied then read again empty, draft and
+  proxy authorisation given back (with and without a proxy written), two conflicts at
+  once, conflict whose total does not move, empty VDB list.
+- **Deduction on the fifteen vampires** (`reprintedVampires.test.ts`, 124 tests,
+  survey `tests/fixtures/vdb/reprinted-vampires.json`). The fifteen non-*advanced*
+  crypt names with two versions were surveyed in the development
+  catalogue on 2026-11-17 (copy read read-only, database not modified).
+  For each: no legal crypt brings together its two versions; a written
+  group, in brackets or at the end of the line, designates exactly its own;
+  with one card of each of the seven groups in the crypt, the version is
+  deduced when only one holds and assumed original otherwise, with the other
+  version in the report; alone, it is assumed original. The fifteen together
+  exceed the cap of 4096 combinations and are all assumed original, which
+  the report says; twelve are still enumerated.
+- **e2e against the real back end**, `tests/e2e-real/lot9-import-vdb.spec.ts` (390 px) and
+  `tests/e2e-desktop-real/lot9-import-vdb.spec.ts` (1440 px), body shared in
+  `tests/e2e-real/support/lot9.ts`, four scenarios per width:
+  1. `ref-text.txt` pasted **offline**: recognised (12 crypt cards, 80
+     library cards), preview and effect (“92 cards as proxy”), deck created; 31
+     operations in the queue (one deck, thirty lines); offline reload, the
+     deck and the queue are there; network return, everything goes without refusal; on the
+     server an unlinked draft, 30 lines all as proxy (92 copies),
+     no stock entry, legal (crypt 12, library 80, groups G5 and
+     G6); the legality is read on screen (badge on desktop, panel on mobile);
+  2. link `vdb.im/decks/4fc0ee5e9` pasted offline: message displayed, “Read
+     from VDB” greyed out, then allowed when the network returns without redoing anything;
+  3. update of a linked deck, VDB read simulated on the server side: deck
+     `31203cb9e` imported in the `avant` state (link kept, 35 lines), a
+     second line of Pursuit (FR) set on the server, the stub switched to `apres`,
+     page reloaded, “Update from VDB”: five changes (Theo Bell
+     G6 and Sacré-Cœur added, Torn Signpost removed, Blur 2 → 3, Pursuit
+     rebuilt as “2 lines replaced by 4 proxies”), applied; on the server
+     36 lines, 103 copies as VDB's `apres` state, Pursuit in one
+     EN line of 4 proxies;
+  4. played version exported: the reference deck set up through the API, played
+     once, `#/decks/<id>/versions/1`, “Export”, “Download”: file
+     `Guns and shit (mostly guns)#<discriminant> v1.txt`, identical to the text of
+     the sheet, first line “Deck Name: … v1” and, from `Crypt (` to the end,
+     **the same text as VDB's real export `ref-text.txt`**.
+- Support choice. `backend.ts` sets `VDB_STUB_DIR` (a throwaway folder
+  next to each test's database, filled by `scripts/vdb_stub.py` before the
+  back end starts, deleted at stop) and exposes
+  `api.setVdbState("avant" | "apres")`; no call goes to vdb.im. The
+  catalogue of the template database (ten cards) does not know the cards of the
+  exports; adding them there would have changed the count expected by the other
+  scenarios (`expectCatalogDownloaded`, Search searches).
+  `api.importVdbCatalog()` therefore replays the catalogue import on the test's
+  database, with the 65 cards of `tests/fixtures/vdb/e2e-krcg-extra.json`, before
+  opening the application (75 cards). That file has the shape of krcg and is deduced
+  from the real exports: library types read in the sections of
+  `ref-text.txt` and `difficile-text.txt`, crypt (clan, group, capacity,
+  disciplines, title) read in their crypt lines, identifiers read in
+  `catalog-extract.json`; simplified records (set FN, empty text, word
+  “trifle” in the text of Villein and Vessel); Theo Bell G6, absent from the
+  text exports, has a makeshift record. Generated once by a throwaway script,
+  not versioned.
+- Limitation of the update e2e. The deck of `31203cb9e` has 92 library
+  cards for a maximum of 90: it is illegal and stays a draft, so
+  the return to draft by the update (rule of P7) is not visible in
+  e2e; it is covered by the pure tests. The message of a rebuilt card only mentions
+  the real copies returned if the line held some: here everything is proxy
+  (intended behaviour, pure test of D1).
+- **Results.**
+  - Back end: `ruff check` clean; **2848 tests green and the 2 known `xfail`**,
+    under coverage, in 14 min 47 s; CRAP: 387 functions, none above
+    30, worst 21.0 (`admissible_final_decks`), no regression, empty reference.
+  - Front end: `npm run lint` and `tsc` clean; **1569 vitest tests green over 89
+    files** under coverage, with `--maxWorkers=1`, in 9 min 10 s (+139 tests
+    and +3 files compared with D3); CRAP: 3107 functions, none above
+    30, worst 30.0 (four functions of complexity 5 without coverage, at the threshold without
+    exceeding it, already there before the step), no regression, empty reference.
+  - Playwright: **90 tests green** in 17 min 30 s, that is 82 + 8: `chromium` 8,
     `real-backend` 47 (43 + 4), `desktop` 3, `desktop-real-backend` 32 (28 + 4).
-    Décompte vérifié sur la sortie. Aucun des deux échecs « Reconnexion
-    nécessaire » connus du projet `desktop` ne s'est produit.
-  - `data-testid` : aucun disparu par rapport à `testids-lot8-cloture.txt`.
-    Nouvelle référence de clôture `docs/qa-baselines/testids-lot9-cloture.txt` :
-    611 littéraux statiques distincts (563 à la clôture du Lot 8, +48), 709 lignes
-    avec les familles `prop` et `dynamic` (657 avant).
+    Count checked on the output. Neither of the two known “Reconnexion
+    nécessaire” failures of the `desktop` project occurred.
+  - `data-testid`: none gone compared with `testids-lot8-cloture.txt`.
+    New closing reference `docs/qa-baselines/testids-lot9-cloture.txt`:
+    611 distinct static literals (563 at the closing of Lot 8, +48), 709 lines
+    with the `prop` and `dynamic` families (657 before).
 
-### Livré à F (2026-11-17)
+### Delivered at F (2026-11-17)
 
-- **Mise en service** : rien à faire. `backend/vtes.db` est à la tête
-  (`5f2b8e9d0c41`, R14), relevé en lecture seule le 2026-11-17 : 4212 cartes,
-  deux comptes, trois decks. `backend/.env` ne pose pas `VDB_STUB_DIR` : le back
-  lancé par `run.ps1 preview` lit le vrai vdb.im.
-- **Vérification sur téléphone** par l'utilisateur le 2026-11-17, sur le build
-  de `scripts\run.ps1 preview` en Wifi (`http://` sur l'adresse du réseau
-  local), selon le critère de fin de lot : liste collée en mode avion, deck créé
-  puis synchronisé à la sortie du mode avion ; lien VDB d'un vrai deck lu par le
-  serveur (vdb.im, sans lecture simulée), importé, puis mis à jour après une
-  modification dans VDB ; liste exportée puis recollée dans VDB, qui retrouve la
-  même liste. Conforme, aucun défaut relevé. La copie par le presse-papiers ne
-  se vérifie pas sans HTTPS : elle reste à voir au Lot 11.
-- **Documentation** : CLAUDE.md (en-tête et commandes, §5, §6, §7, `docs/lots/09-import-vdb/decisions.md`, `docs/roadmap.md`) ;
-  la réserve d'idées de `docs/roadmap.md` : l'export texte livré devient une piste pour les
-  autres formats (`TWD`, `JOL`, `LACKEY`), « mettre à jour depuis une liste
-  texte » ajoutée (P8), stock ou achat à l'import et lier ou délier gardés tels
-  quels, et les comptes « 0 / 0 » juste après la première connexion versés aux
-  dettes connues.
-- **Vérifications** : aucun code touché depuis E ; suites non relancées.
+- **Commissioning**: nothing to do. `backend/vtes.db` is at head
+  (`5f2b8e9d0c41`, R14), read read-only on 2026-11-17: 4212 cards,
+  two accounts, three decks. `backend/.env` does not set `VDB_STUB_DIR`: the back end
+  launched by `run.ps1 preview` reads the real vdb.im.
+- **Check on a phone** by the user on 2026-11-17, on the build
+  of `scripts\run.ps1 preview` over Wi-Fi (`http://` on the local network
+  address), according to the end-of-lot criterion: list pasted in aeroplane mode, deck created
+  then synchronised on leaving aeroplane mode; VDB link of a real deck read by the
+  server (vdb.im, without a simulated read), imported, then updated after a
+  change in VDB; list exported then pasted back into VDB, which finds the
+  same list again. Compliant, no defect noted. The clipboard copy cannot
+  be checked without HTTPS: it remains to be seen in Lot 11.
+- **Documentation**: CLAUDE.md (header and commands, §5, §6, §7, `docs/lots/09-import-vdb/decisions.md`, `docs/roadmap.md`);
+  the reserve of ideas of `docs/roadmap.md`: the delivered text export becomes an avenue for the
+  other formats (`TWD`, `JOL`, `LACKEY`), “update from a text
+  list” added (P8), stock or purchase at import and linking or unlinking kept as
+  they are, and the “0 / 0” counts just after the first sign-in added to the
+  known debts.
+- **Checks**: no code touched since E; suites not rerun.
 
-## Tests attendus (E)
+## Expected tests (E)
 
-- **Fonctions pures** (vitest) : analyseur sur chaque export réel et sur la
-  table de cas (en-têtes, titres de section ignorés, lignes non reconnues
-  rapportées avec leur numéro, deux formes d'URL, identifiant refusé par le
-  motif) ; appariement (identifiant, *advanced*, groupe entre parenthèses et
-  après deux-points, groupe `ANY`, cinq noms à lettres spéciales, « The » de
-  tête, lignes doublées additionnées, carte inconnue) ; **déduction** sur les
-  15 vampires (crypte qui tranche pour G2, pour G6, crypte faite seulement de
-  vampires réimprimés, crypte déjà illégale, deux lignes ambiguës) ; plan
-  d'import (toutes les lignes en proxy, langue choisie, dernière extension,
-  `proxy_allowed`) ; **plan de mise à jour**, un cas par règle de P7 et leurs
-  combinaisons ; export (`TEXT` conforme, version jouée, nom de fichier,
-  repli de « Copier » hors contexte sécurisé) ;
-  **aller-retour** export puis import sur une liste qui couvre crypte,
-  *advanced* et tous les types de bibliothèque.
-- **Couche offline** : `enqueueAll` (ordre, une transaction, refus en bloc
-  sur une clé déjà vue, diffusion inter-onglets) ; `importDeck` et
-  `refreshDeck` (`client_ref` partagée, statut brouillon).
-- **Back** (pytest) : route (succès, 404, 502 sur délai, réponse mal formée
-  et quantité hors bornes, 429, motif refusé en 422, 401 sans session) avec
-  une lecture simulée ; `vdb_deck_id` à la création, en ligne et par `/sync`,
-  et rejeu à l'identique d'une `deck.create` d'avant le lot ; R14 en montée,
-  descente et descente refusée ; matrice d'autorisation à 52 opérations.
-- **e2e contre le vrai back, aux deux largeurs** : coller un export `TEXT`
-  hors ligne ; créer le deck en proxy ; recharger hors ligne ; revenir en
-  ligne, rejouer ; le deck est au serveur et sa légalité se lit. Lien VDB
-  hors ligne : le message s'affiche. Mise à jour d'un deck lié, avec la
-  lecture VDB simulée côté serveur (réglage de test, jamais vdb.im) : une
-  carte ajoutée en proxy, une ligne en conflit refaite avec son message.
-  Exporter la liste d'une version jouée et retrouver le fichier.
-- **Non-régression** : références CRAP vides, aucun `data-testid` disparu
-  (`testid-census.mjs`, nouvelle référence de clôture).
+- **Pure functions** (vitest): parser on each real export and on the
+  case table (headers, section titles ignored, unrecognised lines
+  reported with their number, two URL forms, identifier refused by the
+  pattern); matching (identifier, *advanced*, group in brackets and
+  after a colon, `ANY` group, five names with special letters, leading
+  “The”, duplicated lines added together, unknown card); **deduction** on the
+  15 vampires (crypt that decides for G2, for G6, crypt made only of
+  reprinted vampires, crypt already illegal, two ambiguous lines); import
+  plan (all lines as proxy, chosen language, latest set,
+  `proxy_allowed`); **update plan**, one case per rule of P7 and their
+  combinations; export (compliant `TEXT`, played version, file name,
+  fallback of “Copy” outside a secure context);
+  **round trip** export then import on a list that covers crypt,
+  *advanced* and all library types.
+- **Offline layer**: `enqueueAll` (order, one transaction, whole-batch refusal
+  on a key already seen, cross-tab broadcast); `importDeck` and
+  `refreshDeck` (shared `client_ref`, draft status).
+- **Back end** (pytest): route (success, 404, 502 on timeout, malformed response
+  and out-of-bounds quantity, 429, pattern refused with 422, 401 without a session) with
+  a simulated read; `vdb_deck_id` at creation, online and through `/sync`,
+  and identical replay of a `deck.create` from before the lot; R14 on upgrade,
+  downgrade and refused downgrade; authorisation matrix at 52 operations.
+- **e2e against the real back end, at both widths**: paste a `TEXT` export
+  offline; create the deck as proxy; reload offline; come back
+  online, replay; the deck is on the server and its legality can be read. VDB
+  link offline: the message is displayed. Update of a linked deck, with the
+  VDB read simulated on the server side (test setting, never vdb.im): a
+  card added as proxy, a line in conflict rebuilt with its message.
+  Export the list of a played version and find the file again.
+- **Non-regression**: empty CRAP references, no `data-testid` gone
+  (`testid-census.mjs`, new closing reference).
 
-## Risques et points d'attention
+## Risks and points of attention
 
-- L'API de VDB n'est pas documentée. Elle peut changer ou fermer sans
-  prévenir. Tout passe par `services/vdb_client.py`, une réponse inattendue
-  rend un 502 lisible, et l'import par le texte reste toujours possible.
-- Premier appel sortant pendant une requête. Délai, limite de débit et
-  motif fermé de l'identifiant (A7) ; l'appel bloque un fil d'uvicorn pendant
-  au plus 10 s, acceptable pour un usage rare.
-- Le format réel des exports. Les formats texte s'appuient sur le code de
-  VDB, pas sur des fichiers. Rien n'est codé avant les exports demandés plus
-  haut. L'analyseur tolérant (« quantité, puis nom ») limite la casse.
-- Noms divergents. VDB tire ses noms de vtescsv, le catalogue de krcg ;
-  l'import du lot Chercher a déjà vu des écarts. Toute ligne qui ne s'apparie
-  pas est rapportée, et chaque écart trouvé devient un cas de la table.
-- **La version supposée** (P4, règle 6) ne joue plus que si la crypte ne
-  tranche pas ; le rapport le dit, ligne à ligne.
-- **Une mise à jour en conflit rend des exemplaires réels** à la collection :
-  voulu (P7), dit par le message avant d'appliquer.
-- Deux appareils. Une mise à jour préparée sur un appareil pendant que
-  l'autre retouche le deck : la file fait foi, le dernier arrivé gagne ligne
-  par ligne. Le plan se recalcule à « Appliquer » sur le miroir de l'appareil.
-- **Le presse-papiers hors HTTPS** (P9) : « Copier » se replie sur la
-  sélection du texte tant que le téléphone ouvre l'application en `http://` ;
-  la copie réelle se vérifie après le Lot 11.
-- Decks tout en proxy. Un deck importé est jouable tout de suite dans un
-  tournoi qui accepte les proxies, et seulement là ; la conversion se fait à la
-  main. À revoir avec les retours après la mise en ligne (P5).
-- **Score CRAP.** Analyseur, appariement et plan de mise à jour sont des
-  tables de petites fonctions ; l'écran d'aperçu et celui de mise à jour sont
-  à découper en sous-composants dès le départ.
+- VDB's API is not documented. It can change or close without
+  warning. Everything goes through `services/vdb_client.py`, an unexpected response
+  returns a readable 502, and import by text always remains possible.
+- First outgoing call during a request. Timeout, rate limit and
+  closed identifier pattern (A7); the call blocks a uvicorn thread for
+  at most 10 s, acceptable for rare use.
+- The real format of the exports. The text formats rest on VDB's code,
+  not on files. Nothing is coded before the exports requested
+  above. The tolerant parser (“quantity, then name”) limits breakage.
+- Diverging names. VDB takes its names from vtescsv, the catalogue from krcg;
+  the import of the Search lot has already seen differences. Any line that does not match
+  is reported, and each difference found becomes a case of the table.
+- **The assumed version** (P4, rule 6) now only applies if the crypt does not
+  decide; the report says so, line by line.
+- **An update in conflict returns real copies** to the collection:
+  intended (P7), stated by the message before applying.
+- Two devices. An update prepared on one device while the
+  other touches the deck: the queue is authoritative, the last to arrive wins line
+  by line. The plan is recomputed at “Apply” on the device's mirror.
+- **The clipboard outside HTTPS** (P9): “Copy” falls back to selecting
+  the text as long as the phone opens the application over `http://`;
+  the real copy is checked after Lot 11.
+- All-proxy decks. An imported deck is playable right away in a
+  tournament that accepts proxies, and only there; the conversion is done by
+  hand. To be revisited with the feedback after going live (P5).
+- **CRAP score.** Parser, matching and update plan are
+  tables of small functions; the preview screen and the update screen are
+  to be split into sub-components from the start.
 
-## Critère de fin de lot
+## End-of-lot criterion
 
-- Exports réels versés dans les fixtures ; réponse réelle de l'API relevée.
-- Un deck s'importe depuis un texte VDB (`TEXT`, `TWD`, `JOL`, `LACKEY`), un
-  fichier `.txt` ou une URL avec la liste, hors ligne, et depuis l'URL d'un
-  deck VDB, en ligne ; en mobile et en bureau ; tout en proxy, avec un
-  rapport des lignes non reconnues, des groupes déduits et des versions
-  supposées.
-- Un deck importé par son URL se met à jour depuis VDB selon les règles de
-  P7 ; un deck s'exporte au format `TEXT`, copié ou téléchargé en `.txt`,
-  depuis le deck et depuis une version jouée.
-- Contrat à 52 opérations sur 32 chemins, R14 (28 tables, quatorze
-  révisions), aucun type `/sync` nouveau, aucune version Dexie ;
-  `enqueueAll` documenté dans le README du paquet offline.
-- `uv run pytest` vert hors les deux `xfail` connus, `ruff check` propre ;
-  `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json`, `npm run test` et la
-  suite Playwright verts ; références CRAP vides.
-- Vérification sur téléphone : coller une liste en mode avion, créer le deck,
-  sortir du mode avion, voir le deck synchronisé ; importer un lien VDB et le
-  mettre à jour ; exporter une liste et la recoller dans VDB.
-- CLAUDE.md mis à jour (en-tête, §6, §7, `docs/lots/09-import-vdb/decisions.md`, `docs/roadmap.md`) ; pistes mises à jour
-  (export, seconde passe de P5, lier et délier un deck VDB).
+- Real exports added to the fixtures; real API response recorded.
+- A deck is imported from a VDB text (`TEXT`, `TWD`, `JOL`, `LACKEY`), a
+  `.txt` file or a URL with the list, offline, and from the URL of a
+  VDB deck, online; on mobile and desktop; all as proxy, with a
+  report of unrecognised lines, deduced groups and assumed
+  versions.
+- A deck imported through its URL is updated from VDB according to the rules of
+  P7; a deck is exported in `TEXT` format, copied or downloaded as `.txt`,
+  from the deck and from a played version.
+- Contract at 52 operations on 32 paths, R14 (28 tables, fourteen
+  revisions), no new `/sync` type, no Dexie version;
+  `enqueueAll` documented in the README of the offline package.
+- `uv run pytest` green apart from the two known `xfail`, `ruff check` clean;
+  `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json`, `npm run test` and the
+  Playwright suite green; CRAP references empty.
+- Check on a phone: paste a list in aeroplane mode, create the deck,
+  leave aeroplane mode, see the deck synchronised; import a VDB link and
+  update it; export a list and paste it back into VDB.
+- CLAUDE.md updated (header, §6, §7, `docs/lots/09-import-vdb/decisions.md`, `docs/roadmap.md`); avenues updated
+  (export, second pass of P5, linking and unlinking a VDB deck).

@@ -1,10 +1,9 @@
-"""Schémas du catalogue de cartes.
+"""Schemas of the card catalogue.
 
-Le catalogue est **en lecture seule** côté API : il vient de l'import du JSON
-krcg (`docs/lots/00-02-socle/decisions.md` (décision 1)). Pas de `CardCreate` ni de
-`CardUpdate` — si une
-carte manque, c'est l'import qu'il faut rejouer, pas une saisie manuelle qui
-divergerait de la source.
+The catalogue is **read-only** on the API side: it comes from the import of the krcg
+JSON (`docs/lots/00-02-socle/decisions.md` (decision 1)). No `CardCreate` nor
+`CardUpdate`: if a card is missing, the import must be rerun, not entered by hand in
+a way that would diverge from the source.
 """
 
 from datetime import date
@@ -29,55 +28,54 @@ from app.schemas.reference import (
 
 
 class CardDisciplineRead(ReadModel):
-    """Discipline requise par une carte, avec son niveau."""
+    """Discipline required by a card, with its level."""
 
     discipline: DisciplineRead
     superior: bool = Field(
-        description="Niveau supérieur (code en majuscules chez krcg)."
+        description="Superior level (upper-case code at krcg)."
     )
 
 
 class CardPrintingOccurrenceRead(ReadModel):
-    """Comment une carte apparaît dans une extension.
+    """How a card appears in a set.
 
-    Les champs renseignés dépendent du type : fréquence et multiplicateur pour
-    un booster, produit et exemplaires pour un précon, date pour une promo.
+    The filled fields depend on the type: frequency and multiplier for a booster,
+    product and copies for a precon, date for a promo.
     """
 
     occurrence_type: PrintOccurrence
     frequency: str | None = Field(
         default=None,
-        description="Code de rareté en booster (C, U, R, V…).",
+        description="Booster rarity code (C, U, R, V…).",
     )
     multiplier: float | None = Field(
         default=None,
-        description="Nombre moyen d'exemplaires par booster (0,5 possible).",
+        description="Average number of copies per booster (0.5 possible).",
     )
     copies: int | None = Field(
         default=None,
-        description="Nombre d'exemplaires dans le produit, pour un précon.",
+        description="Number of copies in the product, for a precon.",
     )
     released_on: date | None = None
     bundle: BundleRead | None = None
 
 
 class CardPrintingRead(ReadModel):
-    """Présence d'une carte dans une extension, et par quels produits."""
+    """Presence of a card in a set, and through which products."""
 
     card_set: CardSetRead
     image_url: str | None = Field(
         default=None,
-        description="Scan de la carte telle qu'imprimée dans cette extension.",
+        description="Scan of the card as printed in this set.",
     )
     occurrences: list[CardPrintingOccurrenceRead] = []
 
 
 class CardTranslationRead(ReadModel):
-    """Libellés localisés d'une carte.
+    """Localised labels of a card.
 
-    Distinct de la collection : traduire une carte ne dit rien sur le fait de
-    la posséder, et posséder un exemplaire en français ne suppose pas qu'on
-    connaisse sa traduction officielle.
+    Distinct from the collection: translating a card says nothing about owning it,
+    and owning a copy in French does not imply knowing its official translation.
     """
 
     language_code: str
@@ -86,12 +84,12 @@ class CardTranslationRead(ReadModel):
     flavor_text: str | None = None
     image_url: str | None = Field(
         default=None,
-        description="Scan de la version localisée, quand il existe.",
+        description="Scan of the localised version, when it exists.",
     )
 
 
 class CardSummary(ReadModel):
-    """Vue courte d'une carte, pour les listes et l'autocomplétion."""
+    """Short view of a card, for lists and autocompletion."""
 
     id: int
     vekn_id: int
@@ -103,47 +101,46 @@ class CardSummary(ReadModel):
     advanced: bool = False
     image_url: str | None = Field(
         default=None,
-        description="Scan de la carte (version anglaise de référence).",
+        description="Scan of the card (English reference version).",
     )
 
 
 class CardListItem(CardSummary):
-    """Une carte du catalogue avec tout ce que la recherche filtre.
+    """A catalogue card with everything search filters on.
 
-    Base commune de la ligne de liste (`CardSearchItem`) et de la fiche
-    (`CardRead`). Deux familles de champs :
+    Common base of the list row (`CardSearchItem`) and of the sheet (`CardRead`). Two
+    families of fields:
 
-    * les impressions (Lot 4) : ce que le client hors ligne doit connaître pour
-      ranger un exemplaire sous une impression réelle sans rappeler l'API, les
-      extensions où la carte a été imprimée et celle qu'il faut prendre par
-      défaut quand rien ne désigne l'impression (une carte jouée en proxy,
-      décision D2a) ;
-    * depuis le lot Chercher (A1), ce que les filtres de l'écran Chercher
-      lisent dans le miroir local : secte, titre, voie, coût, prérequis,
-      disciplines, types, texte anglais, dates de légalité, et l'exigence
-      envers le vampire, lue par le serveur (A3).
+    * the printings (Lot 4): what the offline client must know to file a copy under a
+      real printing without calling the API again, the sets where the card was
+      printed and the one to take by default when nothing designates the printing (a
+      card played as proxy, decision D2a);
+    * since the Chercher lot (A1), what the filters of the Search screen read in the
+      local mirror: sect, title, path, cost, requirements, disciplines, types,
+      English text, legality dates, and the requirement towards the vampire, read by
+      the server (A3).
 
-    Distinct de `CardSummary`, qui reste la vue courte embarquée dans le
-    stock, les decks et les produits : ces champs n'y ont pas d'usage.
+    Distinct from `CardSummary`, which remains the short view embedded in stock,
+    decks and products: these fields have no use there.
     """
 
     card_set_ids: list[int] = Field(
         default=[],
         description=(
-            "Extensions où la carte a été imprimée (`GET /extensions`), triées "
-            "par identifiant. Jamais vide : toute carte a au moins une "
-            "impression, au besoin sous l'extension tampon."
+            "Sets where the card was printed (`GET /extensions`), sorted "
+            "by identifier. Never empty: every card has at least one "
+            "printing, if need be under the placeholder set."
         ),
     )
     latest_card_set_id: int = Field(
         description=(
-            "Extension de la dernière version de la carte, calculée par le "
-            "serveur : date la plus récente parmi les occurrences de "
-            "l'impression (à défaut, la date de l'extension) ; à date égale, "
-            "une extension datée passe avant une extension sans date, puis la "
-            "première abréviation par ordre alphabétique. L'extension tampon "
-            "ne compte que si elle est la seule. Impression par défaut quand "
-            "rien ne désigne laquelle jouer, une carte en proxy par exemple."
+            "Set of the latest version of the card, computed by the "
+            "server: most recent date among the occurrences of "
+            "the printing (failing that, the date of the set); at equal date, "
+            "a dated set comes before a set without a date, then the "
+            "first abbreviation in alphabetical order. The placeholder set "
+            "only counts if it is the only one. Default printing when "
+            "nothing designates which to play, a card as proxy for example."
         ),
     )
 
@@ -151,102 +148,102 @@ class CardListItem(CardSummary):
     sect: SectRead | None = Field(
         default=None,
         description=(
-            "Secte d'une carte de crypte, dérivée de son texte à l'import "
-            "(premier mot, ou second après « Advanced » ; « Imbued » pour un "
-            "imbued). Vide pour une carte de bibliothèque, et pour un vampire "
-            "dont le texte ne commence pas par une secte connue."
+            "Sect of a crypt card, derived from its text at import "
+            "(first word, or second after \"Advanced\"; \"Imbued\" for an "
+            "imbued). Empty for a library card, and for a vampire "
+            "whose text does not start with a known sect."
         ),
     )
     title: str | None = Field(
         default=None,
         description=(
-            "Titre d'un vampire, tel que krcg l'écrit (« Prince », « Inner "
-            "Circle », « 1 Vote »…) : celui de sa face, pas d'un texte fusionné."
+            "Title of a vampire, as krcg writes it (\"Prince\", \"Inner "
+            "Circle\", \"1 Vote\"…): that of its face, not of a merged text."
         ),
     )
     path: str | None = None
     cost_type: CostType | None = Field(
         default=None,
-        description="Nature du coût : une carte n'en a jamais qu'un seul.",
+        description="Nature of the cost: a card never has more than one.",
     )
     cost_value: str | None = Field(
         default=None,
         description=(
-            "Montant du coût. Chaîne et non entier : 25 cartes coûtent « X »."
+            "Amount of the cost. String and not integer: 25 cards cost \"X\"."
         ),
     )
     clan_requirement: str | None = Field(
         default=None,
         description=(
-            "Clan(s) exigé(s) par la carte, joints par « , » (virgule et "
-            "espace) ; aucun nom de clan ne contient de virgule."
+            "Clan(s) required by the card, joined by \", \" (comma and "
+            "space); no clan name contains a comma."
         ),
     )
     path_requirement: str | None = None
     discipline_requirement: DisciplineRequirement | None = Field(
         default=None,
         description=(
-            "Manière de combiner les disciplines listées : une seule, au choix, "
-            "ou toutes ensemble."
+            "How to combine the listed disciplines: a single one, a choice, "
+            "or all together."
         ),
     )
     library_requirement: str | None = Field(
         default=None,
         description=(
-            "Exigence envers le vampire qui joue la carte, brute, telle que "
-            "`vteslibmeta.csv` (vtescsv) l'écrit : valeurs séparées par une "
-            "virgule (« prince,justicar », « sabbat,titled »). Vide quand le "
-            "fichier n'a pas de ligne pour la carte. Les quatre champs "
-            "`required_*` et `other_requirements` en sont la lecture."
+            "Requirement towards the vampire who plays the card, raw, as "
+            "`vteslibmeta.csv` (vtescsv) writes it: values separated by a "
+            "comma (\"prince,justicar\", \"sabbat,titled\"). Empty when the "
+            "file has no row for the card. The four fields "
+            "`required_*` and `other_requirements` are its reading."
         ),
     )
     required_sects: list[str] = Field(
         default=[],
         description=(
-            "Sectes exigées, l'une ou l'autre, noms de la table des sectes "
-            "(Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued), celles "
-            "qu'un titre exigé implique comprises (un Prince exige la "
-            "Camarilla). Une exclusion se lit sur les sectes de vampire : "
-            "« non-anarch » exige Camarilla, Sabbat, Laibon ou Independent, et "
-            "« non-anarch,prince » la Camarilla. Vide : aucune secte exigée."
+            "Required sects, any one of them, names from the sect table "
+            "(Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued), including those "
+            "that a required title implies (a Prince requires the "
+            "Camarilla). An exclusion reads on vampire sects: "
+            "\"non-anarch\" requires Camarilla, Sabbat, Laibon or Independent, and "
+            "\"non-anarch,prince\" the Camarilla. Empty: no sect required."
         ),
     )
     required_titles: list[str] = Field(
         default=[],
         description=(
-            "Titres précis exigés, l'un ou l'autre, écrits comme le titre d'un "
-            "vampire (`title`) : « Prince », « Inner Circle », « 1 Vote »…"
+            "Precise titles required, any one of them, written like a "
+            "vampire's title (`title`): \"Prince\", \"Inner Circle\", \"1 Vote\"…"
         ),
     )
     requires_titled: bool = Field(
         default=False,
-        description="Exige un vampire titré, quel que soit son titre.",
+        description="Requires a titled vampire, whatever the title.",
     )
     requires_non_titled: bool = Field(
         default=False,
-        description="Exige un vampire sans titre.",
+        description="Requires a vampire without a title.",
     )
     other_requirements: list[str] = Field(
         default=[],
         description=(
-            "Le reste de l'exigence, tel qu'écrit dans le fichier : capacité "
-            "(« capacity 5 or more »), Gehenna, Black Hand, Seraph, "
-            "« non-sterile », « non-red list »… Non filtrable au lot Chercher."
+            "The rest of the requirement, as written in the file: capacity "
+            "(\"capacity 5 or more\"), Gehenna, Black Hand, Seraph, "
+            "\"non-sterile\", \"non-red list\"… Not filterable in the Chercher lot."
         ),
     )
     card_text: str | None = Field(
         default=None,
-        description="Texte anglais de la carte (icônes de discipline « [pot] »).",
+        description="English text of the card (discipline icons \"[pot]\").",
     )
     banned_on: date | None = Field(
         default=None,
-        description="Date de bannissement publiée par le VEKN, vide sinon.",
+        description="Ban date published by the VEKN, empty otherwise.",
     )
     legal_from: date | None = Field(
         default=None,
         description=(
-            "Date d'entrée en légalité en tournoi. Vide = aucune information, "
-            "donc légale : la liste paraît après la sortie commerciale."
+            "Date the card became tournament legal. Empty = no information, "
+            "hence legal: the list appears after the commercial release."
         ),
     )
     types: list[CardTypeRead] = []
@@ -254,31 +251,31 @@ class CardListItem(CardSummary):
 
 
 class CardTranslatedName(ReadModel):
-    """Nom d'une carte dans une langue de traduction (lot Chercher, A7)."""
+    """Name of a card in a translation language (Chercher lot, A7)."""
 
-    language_code: str = Field(description="Code de langue, en majuscules.")
+    language_code: str = Field(description="Language code, upper case.")
     name: str
 
 
 class CardSearchItem(CardListItem):
-    """Une carte dans les résultats de `GET /cartes` (lot Chercher, A7).
+    """A card in the results of `GET /cartes` (Chercher lot, A7).
 
-    Ajoute les noms traduits, que la recherche locale compare au texte saisi.
-    Propre à la liste : la fiche (`CardRead`) porte déjà les traductions
-    entières et n'en hérite pas.
+    Adds the translated names, which local search compares to the typed text.
+    Specific to the list: the sheet (`CardRead`) already carries the whole
+    translations and does not inherit them.
     """
 
     translated_names: list[CardTranslatedName] = Field(
         default=[],
         description=(
-            "Noms traduits connus (FR et ES aujourd'hui), triés par code de "
-            "langue. Sans le texte ni l'image, qui restent à la fiche."
+            "Known translated names (FR and ES today), sorted by language "
+            "code. Without the text or the image, which stay on the sheet."
         ),
     )
 
 
 class CardRead(CardListItem):
-    """Fiche complète d'une carte du catalogue."""
+    """Full sheet of a catalogue card."""
 
     burn_option: bool = False
     trifle: bool = False
@@ -289,24 +286,23 @@ class CardRead(CardListItem):
 
 
 class BundleCardRead(ReadModel):
-    """Une ligne du contenu d'un produit : une carte, en n exemplaires."""
+    """One line of a product's content: a card, in n copies."""
 
     card: CardSummary
     copies: int = Field(ge=1)
 
 
 class BundleContentRead(BundleRead):
-    """Contenu complet d'un produit.
+    """Full content of a product.
 
-    Réponse d'un futur `GET /bundles/{id}` (Lot 2). Deux usages la motivent :
-    savoir quel produit acheter pour compléter un deck, et verser ce contenu
-    dans la collection — `cards` a exactement la forme qu'attend une création
-    d'entrées de stock (carte + quantité), à laquelle il ne manque que la
-    langue de l'exemplaire acheté.
+    Response of a future `GET /bundles/{id}` (Lot 2). Two uses motivate it: knowing
+    which product to buy to complete a deck, and adding this content to the
+    collection; `cards` has exactly the shape expected by the creation of stock
+    entries (card + quantity), which only lacks the language of the copy bought.
 
-    Le service assemble ces lignes depuis les occurrences de type « precon »
-    du produit ; ce n'est pas une relation ORM directe, la carte se trouvant
-    un cran plus loin, derrière l'impression.
+    The service assembles these lines from the product's occurrences of type
+    "precon"; it is not a direct ORM relationship, the card being one notch further,
+    behind the printing.
     """
 
     cards: list[BundleCardRead] = []

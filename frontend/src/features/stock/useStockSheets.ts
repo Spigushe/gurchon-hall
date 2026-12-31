@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { consumeIntent, type StockInventoryParam, type StockIntent } from "../../app/routes";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
 import type { InventoryKey, LocalStockLine } from "../../offline/vtes";
+import { t } from "../../i18n";
 
 /** Les feuilles de la Collection (saisie, versement, filtres, rangements) et ce qui les ouvre. */
 export interface StockSheets {
@@ -72,9 +73,9 @@ export function useStockSheets(
 
   useKeyboardShortcuts(
     [
-      { keys: ["n"], onTrigger: openCreate, legend: "Ajouter une carte" },
-      { keys: ["v"], onTrigger: () => setBundleOpen(true), legend: "Verser un produit" },
-      { keys: ["f"], onTrigger: () => setFiltersOpen(true), legend: "Filtres" },
+      { keys: ["n"], onTrigger: openCreate, legend: t("stock.addCard") },
+      { keys: ["v"], onTrigger: () => setBundleOpen(true), legend: t("stock.addProduct") },
+      { keys: ["f"], onTrigger: () => setFiltersOpen(true), legend: t("stock.filters") },
     ],
     { enabled: shortcuts && mode === "closed" && !bundleOpen && !filtersOpen && !inventoriesOpen },
   );

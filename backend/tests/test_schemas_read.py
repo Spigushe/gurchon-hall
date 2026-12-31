@@ -1,9 +1,9 @@
-"""Schémas `*Read` : mapping `from_attributes` depuis des objets ORM.
+"""`*Read` schemas: `from_attributes` mapping from ORM objects.
 
-Les schémas ne sont branchés à aucune route au Lot 1. Ces tests vérifient donc
-ce que le Lot 2 supposera : qu'un objet SQLAlchemy chargé depuis la base se
-convertit sans perte en schéma de lecture, relations imbriquées comprises, et
-que les schémas restent alignés sur les colonnes du modèle.
+The schemas are plugged into no route at Lot 1. These tests therefore check what Lot
+2 will assume: that a SQLAlchemy object loaded from the database converts without
+loss into a read schema, nested relations included, and that the schemas stay aligned
+with the model's columns.
 """
 
 from datetime import UTC, date, datetime, timedelta, timezone
@@ -86,14 +86,14 @@ from tests.helpers import (
 
 
 def columns_and(obj, **computed) -> dict:
-    """Les colonnes d'une ligne, plus les champs que le service calcule
-    (compteurs du Carnet, bilan d'un tournoi) : ils ne sont pas des attributs
-    du modèle."""
+    """The columns of a row, plus the fields the service computes (address book
+    counters, tournament record): they are not attributes of the model.
+    """
     return {c.key: getattr(obj, c.key) for c in type(obj).__table__.c} | computed
 
 
 # --------------------------------------------------------------------------
-# Tables de référence
+# Reference tables
 # --------------------------------------------------------------------------
 
 
@@ -133,8 +133,9 @@ def test_reference_reads(db, world):
 
 
 def test_carnet_counters_are_required(db, world):
-    """Les compteurs du Carnet viennent du service : sans eux, la lecture
-    échoue au lieu de rendre un zéro faux."""
+    """The address book counters come from the service: without them, the read fails
+    instead of returning a false zero.
+    """
     with pytest.raises(ValidationError) as excinfo:
         VenueRead.model_validate(world.venue)
     assert {e["loc"] for e in excinfo.value.errors()} == {
@@ -244,10 +245,10 @@ def test_card_read_of_a_bare_library_card_uses_empty_collections(db):
         trifle=True,
     )
     db.commit()
-    # `latest_card_set_id` est calculé par `catalog.latest_card_set_id`, qui
-    # suppose au moins une impression (garantie D2b à l'import) ; ce test-ci ne
-    # porte que sur le mapping ORM -> schéma des collections vides, donc on
-    # pose la valeur à la main plutôt que de fabriquer une impression réelle.
+    # `latest_card_set_id` is computed by `catalog.latest_card_set_id`, which assumes at
+    # least one printing (D2b guarantee at import); this test only bears on the ORM ->
+    # schema mapping of empty collections, so the value is set by hand rather than
+    # building a real printing.
     card.latest_card_set_id = 0
     read = CardRead.model_validate(card)
     assert read.category is CardCategory.LIBRARY
@@ -265,11 +266,10 @@ def test_bundle_read_maps_the_product(db, world):
 
 
 def test_bundle_content_lists_cards_and_copies(db, world):
-    """La forme que le Lot 2 servira pour « contenu d'un produit ».
+    """The shape Lot 2 will serve for "content of a product".
 
-    Le service assemble les lignes depuis les occurrences de type précon du
-    produit ; on vérifie ici que le schéma accepte ce que ce parcours produit,
-    carte comprise.
+    The service assembles the lines from the precon-type occurrences of the product;
+    checked here is that the schema accepts what this path produces, card included.
     """
     lines = [
         BundleCardRead(
@@ -286,8 +286,8 @@ def test_bundle_content_lists_cards_and_copies(db, world):
     assert [(line.card.name, line.copies) for line in content.cards] == [
         ("Aabbt Kindred", 2)
     ]
-    # Une ligne de contenu a tout ce qu'il faut pour alimenter le stock : il
-    # n'y manque que la langue de l'exemplaire acheté.
+    # A content line has all it takes to feed the stock: only the language of the bought
+    # copy is missing.
     assert content.cards[0].card.id == world.card.id
 
 
@@ -323,7 +323,7 @@ def test_translation_read_from_orm(db, world):
 
 
 # --------------------------------------------------------------------------
-# Collection et decks
+# Collection and decks
 # --------------------------------------------------------------------------
 
 
@@ -335,10 +335,10 @@ def test_card_copy_read_with_nested_card(db, world):
 
 
 def test_card_copy_read_of_a_proxy_only_entry(db, world):
-    """0 possédé se lit tel quel : c'est ainsi qu'une carte jouée uniquement
-    en proxy entre en collection (`docs/lots/00-02-socle/decisions.md` (décision 2)).
-    L'autorisation de proxy elle-même
-    n'est plus portée par l'entrée (Lot 4) : elle vit sur le deck.
+    """0 owned reads as is: this is how a card only played as proxy enters the
+    collection (`docs/lots/00-02-socle/decisions.md` (decision 2)). The proxy
+    permission itself is no longer carried by the entry (Lot 4): it lives on the
+    deck.
     """
     read = CardCopyRead.model_validate(world.copy_fr)
     assert (read.language_code, read.quantity_owned) == ("FR", 0)
@@ -359,14 +359,14 @@ def test_deck_read_maps_columns_and_timestamps(db, world):
 
 
 def test_deck_read_exposes_the_deletion_instant(db, world):
-    """Un deck supprimé reste lisible par identifiant : le front doit le savoir."""
+    """A deleted deck stays readable by identifier: the front end must know it."""
     assert DeckRead.model_validate(world.deck).deleted_at is None
 
     world.deck.deleted_at = datetime(2026, 3, 1, 12, 0)
-    world.deck.inventory_id = None  # un deck supprimé ne puise nulle part (Lot 14)
+    world.deck.inventory_id = None  # a deleted deck draws from nowhere (Lot 14)
     db.commit()
     read = DeckRead.model_validate(world.deck)
-    # Stocké naïf, relu comme un instant UTC explicite (cf. `ReadModel`).
+    # Stored naive, read back as an explicit UTC instant (see `ReadModel`).
     assert read.deleted_at == datetime(2026, 3, 1, 12, 0, tzinfo=UTC)
 
 
@@ -386,7 +386,7 @@ def test_deck_detail_read_maps_lines_with_their_card(db, world):
 
 
 def test_deck_detail_read_keeps_one_line_per_language(db, world):
-    """Le contrat expose la même carte en deux langues comme deux lignes."""
+    """The contract exposes the same card in two languages as two lines."""
     db.add(
         DeckCard(
             deck_id=world.deck.id,
@@ -411,7 +411,7 @@ def test_empty_deck_detail_has_no_cards(db):
     add_languages(db)
     deck = make_deck(db, "Vide")
     db.commit()
-    deck.status = DeckStatus.DRAFT  # calculé par le service (Lot 17, P11)
+    deck.status = DeckStatus.DRAFT  # computed by the service (Lot 17, P11)
     assert DeckDetailRead.model_validate(deck).cards == []
 
 
@@ -429,7 +429,9 @@ LEGALITY = {
 
 
 def test_deck_legality_is_a_plain_output_schema():
-    """`DeckLegality` porte les seuils pour que le front ne les redéfinisse pas."""
+    """`DeckLegality` carries the thresholds so that the front end does not redefine
+    them.
+    """
     read = DeckLegality.model_validate(LEGALITY)
     assert read.is_legal is False
     assert read.issues == ["crypt trop petite"]
@@ -438,14 +440,14 @@ def test_deck_legality_is_a_plain_output_schema():
 
 
 def test_deck_legality_names_the_groups_the_way_the_cards_do():
-    """« G2 » et non 2 : le front affiche ce qu'il reçoit, sans reformater."""
+    """"G2" and not 2: the front end displays what it receives, without reformatting."""
     read = DeckLegality.model_validate(LEGALITY | {"crypt_groups": ["G2", "G3"]})
     assert read.crypt_groups == ["G2", "G3"]
     assert read.model_dump(mode="json")["crypt_groups"] == ["G2", "G3"]
 
 
 def test_deck_legality_carries_whole_cards_not_names(db, world):
-    """Un vampire ne se désigne pas par son nom seul : la réponse porte la carte."""
+    """A vampire is not designated by its name alone: the response carries the card."""
     summary = CardSummary.model_validate(world.card)
     read = DeckLegality.model_validate(
         LEGALITY | {"banned_cards": [summary], "not_yet_legal_cards": [summary]}
@@ -465,7 +467,7 @@ def test_deck_legality_lists_default_to_empty():
 
 
 # --------------------------------------------------------------------------
-# Parties, tournois, participations
+# Games, tournaments, participations
 # --------------------------------------------------------------------------
 
 
@@ -486,8 +488,9 @@ def test_participation_read_of_my_result(db, world):
 
 
 def test_participation_read_of_an_adversary_is_mostly_empty(db, world):
-    """`docs/lots/00-02-socle/decisions.md` (décision 3) et A13 : un adversaire n'a pas
-    de résultat."""
+    """`docs/lots/00-02-socle/decisions.md` (decision 3) and A13: an opponent has no
+    result.
+    """
     read = ParticipationRead.model_validate(world.theirs)
     assert read.is_me is False
     assert read.seat == 1
@@ -510,7 +513,7 @@ def test_game_read_maps_columns(db, world):
 
 
 def test_game_read_carries_my_line_and_the_tournament_name(db, world):
-    """Une liste de parties se lit sans un appel par ligne (Lot 7)."""
+    """A list of games reads without one call per row (Lot 7)."""
     read = GameRead.model_validate(world.game)
     assert read.tournament_name == "Tournoi de test"
     assert read.me == ParticipationSummary(
@@ -544,8 +547,9 @@ SUMMARY = TournamentSummary(
 
 
 def tournament_payload(tournament: Tournament) -> dict:
-    """Les colonnes d'un tournoi plus le bilan, que le service calcule (A12) :
-    `my_summary` n'est pas un attribut du modèle."""
+    """The columns of a tournament plus the record, which the service computes (A12):
+    `my_summary` is not an attribute of the model.
+    """
     columns = {c.key: getattr(tournament, c.key) for c in Tournament.__table__.c}
     return columns | {"my_summary": SUMMARY}
 
@@ -563,7 +567,7 @@ def test_tournament_read_maps_columns(db, world):
 
 
 def test_tournament_read_requires_the_summary(db, world):
-    """Le bilan n'a pas de valeur par défaut : un service qui l'oublie échoue."""
+    """The record has no default value: a service that forgets it fails."""
     with pytest.raises(ValidationError) as excinfo:
         TournamentRead.model_validate(world.tournament)
     assert {e["loc"] for e in excinfo.value.errors()} == {("my_summary",)}
@@ -597,11 +601,11 @@ def test_tournament_json_dump_uses_enum_values(db, world):
 
 
 # --------------------------------------------------------------------------
-# Date-heures : un seul format de sortie
+# Date-times: a single output format
 # --------------------------------------------------------------------------
 
 INSTANT = datetime(2026, 9, 19, 17, 47, 27)
-"""Le même instant, écrit naïf ; l'UTC est la convention de stockage."""
+"""The same instant, written naive; UTC is the storage convention."""
 
 SAME_INSTANT_AWARE = [
     pytest.param(INSTANT.replace(tzinfo=UTC), id="utc"),
@@ -628,13 +632,12 @@ def _deck_read(**instants) -> DeckRead:
 
 @pytest.mark.parametrize("aware", SAME_INSTANT_AWARE)
 def test_deck_read_serializes_every_instant_the_same_way(aware):
-    """Naïf ou *aware*, le même instant donne la même chaîne JSON, avec « Z ».
+    """Naive or *aware*, the same instant gives the same JSON string, with "Z".
 
-    C'est le défaut corrigé au Lot 2 passe 2 bis : `PATCH /decks` renvoyait
-    « …Z » (valeur posée par `utcnow()`, *aware*) et `GET /decks` la même
-    valeur sans « Z » (relue depuis SQLite, naïve). Un client offline qui
-    compare deux horodatages pour décider d'un rejeu ne peut pas vivre avec
-    deux écritures du même instant.
+    This is the defect fixed at Lot 2 pass 2 bis: `PATCH /decks` returned "…Z" (value
+    set by `utcnow()`, *aware*) and `GET /decks` the same value without "Z" (read
+    back from SQLite, naive). An offline client that compares two timestamps to
+    decide on a replay cannot live with two writings of the same instant.
     """
     fields = ("created_at", "updated_at", "archived_at", "deleted_at")
     naive_json = _deck_read(**dict.fromkeys(fields, INSTANT)).model_dump_json()
@@ -647,7 +650,7 @@ def test_deck_read_serializes_every_instant_the_same_way(aware):
 
 
 def test_deck_read_keeps_a_null_instant_null():
-    """Le « Z » ne doit pas inventer une date là où il n'y en a pas."""
+    """The "Z" must not invent a date where there is none."""
     dumped = _deck_read(
         created_at=INSTANT,
         updated_at=INSTANT,
@@ -661,7 +664,7 @@ def test_deck_read_keeps_a_null_instant_null():
 
 @pytest.mark.parametrize("aware", SAME_INSTANT_AWARE)
 def test_game_read_serializes_played_at_as_an_explicit_utc_instant(aware):
-    """`played_at` sort comme il entre : un instant, jamais une heure locale."""
+    """`played_at` comes out as it goes in: an instant, never a local time."""
 
     def dumped(value):
         return GameRead(
@@ -684,10 +687,10 @@ def test_game_read_serializes_played_at_as_an_explicit_utc_instant(aware):
 
 
 def test_read_of_a_persisted_deck_carries_the_utc_suffix(db, world):
-    """Bout en bout : une ligne relue de la base sort en UTC explicite.
+    """End to end: a row read back from the database comes out in explicit UTC.
 
-    Le chemin par lequel la valeur est arrivée en base (défaut Python *aware*,
-    `CURRENT_TIMESTAMP`, ou écriture explicite) ne doit plus se voir.
+    The path by which the value arrived in the database (Python *aware* default,
+    `CURRENT_TIMESTAMP`, or explicit write) must no longer show.
     """
     world.deck.archived_at = datetime(2026, 3, 1, 12, 0, tzinfo=UTC)
     db.commit()
@@ -700,16 +703,15 @@ def test_read_of_a_persisted_deck_carries_the_utc_suffix(db, world):
 
 
 # --------------------------------------------------------------------------
-# Propriétés communes des schémas de lecture
+# Common properties of the read schemas
 # --------------------------------------------------------------------------
 
 READ_PAIRS = [
-    # Lot 4 : `card_set_ids`/`latest_card_set_id` sont calculés (D2a, D5), pas
-    # des colonnes ni des relations du modèle — `computed` les excuse dans la
-    # réciproque ci-dessous, sans les dispenser d'être testés ailleurs
-    # (`test_catalog.py` côté service).
-    # Lot Chercher (A3) : la lecture de `library_requirement` en sectes,
-    # titres et autres valeurs est calculée par le service, pas une colonne.
+    # Lot 4: `card_set_ids`/`latest_card_set_id` are computed (D2a, D5), not columns nor
+    # relations of the model; `computed` excuses them in the converse below, without
+    # exempting them from being tested elsewhere (`test_catalog.py` on the service
+    # side). Chercher lot (A3): the reading of `library_requirement` into sects, titles
+    # and other values is computed by the service, not a column.
     pytest.param(
         Card,
         CardRead,
@@ -725,22 +727,22 @@ READ_PAIRS = [
         },
         id="Card",
     ),
-    # `user_id` (Lot 6) : le compte vient de la session, jamais du client ni
-    # d'une réponse — omis de toutes les lectures de données privées.
+    # `user_id` (Lot 6): the account comes from the session, never from the client nor
+    # from a response: omitted from all reads of private data.
     pytest.param(CardCopy, CardCopyRead, {"user_id"}, set(), id="CardCopy"),
-    # `deleted_at` compris : un deck supprimé reste lisible par identifiant, et
-    # c'est ce champ qui dit au front qu'il est en lecture seule.
-    # `status` est calculé à la lecture par le service (Lot 17, P11), pas lu en base.
+    # `deleted_at` included: a deleted deck stays readable by identifier, and it is this
+    # field that tells the front end it is read-only. `status` is computed at read time
+    # by the service (Lot 17, P11), not read from the database.
     pytest.param(Deck, DeckRead, {"user_id"}, {"status"}, id="Deck"),
-    # `deck_id` est porté par le deck parent dans `DeckDetailRead.cards`.
+    # `deck_id` is carried by the parent deck in `DeckDetailRead.cards`.
     pytest.param(
         DeckCard, DeckCardRead, {"deck_id", "user_id"}, set(), id="DeckCard"
     ),
     pytest.param(
         Player, PlayerRead, {"user_id"}, {"game_count", "loan_count"}, id="Player"
     ),
-    # Lot 7 : `me` et `tournament_name` sont des propriétés de navigation du
-    # modèle, `is_me` aussi ; `my_summary` est calculé par le service (A12).
+    # Lot 7: `me` and `tournament_name` are navigation properties of the model, `is_me`
+    # too; `my_summary` is computed by the service (A12).
     pytest.param(
         Game, GameRead, {"user_id"}, {"me", "tournament_name"}, id="Game"
     ),
@@ -767,7 +769,7 @@ READ_PAIRS = [
         {"game_count", "tournament_count"},
         id="Venue",
     ),
-    # `card_id` est porté par la carte parente dans `CardRead.translations`.
+    # `card_id` is carried by the parent card in `CardRead.translations`.
     pytest.param(
         CardTranslation,
         CardTranslationRead,
@@ -782,11 +784,11 @@ READ_PAIRS = [
 def test_read_schema_exposes_every_column_of_its_model(
     model, schema, omitted, computed
 ):
-    """Garde-fou de dérive : une colonne ajoutée au modèle doit être décidée.
+    """Drift safeguard: a column added to the model must be decided.
 
-    Une colonne `xxx_id` peut être remplacée par la relation imbriquée `xxx`
-    (ex. `Card.clan_id` -> `CardRead.clan`). Toute autre absence doit figurer
-    explicitement dans `omitted`.
+    An `xxx_id` column may be replaced by the nested relation `xxx` (e.g.
+    `Card.clan_id` -> `CardRead.clan`). Any other absence must appear explicitly in
+    `omitted`.
     """
     fields = set(schema.model_fields)
     missing = {
@@ -802,9 +804,9 @@ def test_read_schema_exposes_every_column_of_its_model(
 def test_read_schema_has_no_field_unknown_to_the_model(
     model, schema, omitted, computed
 ):
-    """Réciproque : chaque champ de lecture vient du modèle (colonne ou
-    relation), à l'exception des champs `computed` (calculés par le service,
-    par exemple `latest_card_set_id`)."""
+    """Converse: every read field comes from the model (column or relation), except the
+    `computed` fields (computed by the service, for example `latest_card_set_id`).
+    """
     attributes = set(model.__mapper__.attrs.keys())
     assert set(schema.model_fields) - computed <= attributes
 
@@ -823,12 +825,12 @@ def test_every_read_schema_reads_from_attributes():
 
 
 def test_read_schema_defaults_are_required_in_the_response_contract():
-    """Ce que la réponse contient toujours doit être obligatoire au contrat.
+    """What the response always contains must be required in the contract.
 
-    Un champ à valeur par défaut est facultatif *à l'entrée*, mais la réponse le
-    porte toujours : sans cette bascule, le client TypeScript généré rendrait
-    `cards`, `issues` ou `archived_at` optionnels, et le front écrirait des
-    gardes pour des champs qui ne manquent jamais.
+    A field with a default value is optional *on input*, but the response always
+    carries it: without this switch, the generated TypeScript client would make
+    `cards`, `issues` or `archived_at` optional, and the front end would write guards
+    for fields that are never missing.
     """
     serialized = DeckDetailRead.model_json_schema(mode="serialization")
     assert {"cards", "archived_at", "deleted_at", "created_on", "notes"} <= set(
@@ -860,7 +862,7 @@ def test_every_read_schema_requires_all_of_its_fields_in_a_response():
 
 
 def test_the_required_bascule_does_not_leak_into_the_write_schemas():
-    """Contre-épreuve : une création garde ses champs facultatifs facultatifs."""
+    """Counter-test: a creation keeps its optional fields optional."""
     from app.schemas.collection import DeckCreate
 
     required = set(DeckCreate.model_json_schema()["required"])
@@ -869,9 +871,9 @@ def test_the_required_bascule_does_not_leak_into_the_write_schemas():
 
 
 def test_read_schemas_ignore_orm_attributes_they_do_not_declare(db, world):
-    """Contrairement aux schémas d'écriture, la lecture n'est pas `forbid`."""
+    """Unlike write schemas, reading is not `forbid`."""
     assert ReadModel.model_config.get("extra") != "forbid"
-    # `user_id` est une colonne du modèle que la lecture ne déclare pas.
+    # `user_id` is a column of the model that the read does not declare.
     dumped = PlayerRead.model_validate(
         columns_and(world.me, game_count=0)
     ).model_dump()
@@ -889,10 +891,10 @@ def test_read_schema_fails_loudly_when_a_required_attribute_is_missing():
 
 
 def test_read_schema_rejects_an_unflushed_object_with_unset_defaults():
-    """Un objet jamais inséré n'a pas encore ses défauts (`advanced` = None).
+    """An object never inserted does not have its defaults yet (`advanced` = None).
 
-    Les schémas de lecture sont faits pour des objets chargés depuis la base ;
-    le service doit faire un `flush`/`refresh` avant de sérialiser une création.
+    Read schemas are made for objects loaded from the database; the service must
+    `flush`/`refresh` before serialising a creation.
     """
     card = Card(vekn_id=1, name="Neuve", category=CardCategory.CRYPT)
     with pytest.raises(ValidationError):
@@ -900,7 +902,7 @@ def test_read_schema_rejects_an_unflushed_object_with_unset_defaults():
 
 
 def test_all_schemas_produce_a_json_schema():
-    """Le Lot 2 les branchera à l'OpenAPI : aucune ne doit casser la génération."""
+    """Lot 2 will plug them into OpenAPI: none must break generation."""
     import app.schemas.catalog as catalog
     import app.schemas.collection as collection
     import app.schemas.play as play
@@ -920,7 +922,7 @@ def test_all_schemas_produce_a_json_schema():
 
 
 def test_read_of_copies_and_lines_survives_a_second_language(db):
-    """Même carte, deux langues : deux `CardCopyRead` distincts, clé composite."""
+    """Same card, two languages: two distinct `CardCopyRead`, composite key."""
     add_languages(db)
     card = make_card(db)
     make_copy(db, card, "EN", quantity_owned=1)

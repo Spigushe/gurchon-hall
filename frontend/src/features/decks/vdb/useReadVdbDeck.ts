@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { components } from "../../../api-client/schema";
 import { useApiClient } from "../../../app/apiClientContext";
+import { describeErrorBody } from "../../../offline/vtes/transport";
 import { vdbReadError } from "../import/importLabels";
 
 export type VdbDeckRead = components["schemas"]["VdbDeckRead"];
@@ -8,7 +9,9 @@ export type VdbDeckRead = components["schemas"]["VdbDeckRead"];
 export type VdbReadState = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message: string };
 
 const detailOf = (error: unknown): string | null =>
-  error && typeof error === "object" && "detail" in error && typeof error.detail === "string" ? error.detail : null;
+  error && typeof error === "object" && "detail" in error && typeof error.detail === "string"
+    ? describeErrorBody(error)
+    : null;
 
 /**
  * Lecture d'un deck VDB **par notre serveur** (`GET /vdb/decks/{id}`, P3, A7),

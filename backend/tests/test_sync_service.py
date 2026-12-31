@@ -1,18 +1,18 @@
-"""`POST /sync` : ce que le service fait d'un lot.
+"""`POST /sync`: what the service does with a batch.
 
-Le contrat (formes, empreinte, OpenAPI) est figé dans `test_sync_contract.py` ;
-ici on vérifie la **sémantique** posée par `docs/reference/sync.md` :
+The contract (shapes, fingerprint, OpenAPI) is frozen in `test_sync_contract.py`;
+here the **semantics** set by `docs/reference/sync.md` are checked:
 
-* idempotence par `operation_id`, rejeu, `mismatched_replay` ;
-* trois issues (`applied`, `replayed`, `rejected`), le conflit étant un motif ;
-* un refus n'arrête pas le lot et n'écrit rien de partiel ;
-* les références client (`client_ref`) se résolvent au journal, sur les seules
-  créations appliquées ;
-* l'ordre du lot est significatif, l'horloge du client ne l'est pas ;
-* aucune règle métier n'est redéfinie : les refus sont ceux des services en
-  ligne, message compris.
+* idempotence by `operation_id`, replay, `mismatched_replay`;
+* three outcomes (`applied`, `replayed`, `rejected`), conflict being a reason;
+* a refusal does not stop the batch and writes nothing partial;
+* client references (`client_ref`) are resolved in the journal, on applied creations
+  only;
+* the order of the batch is meaningful, the client's clock is not;
+* no business rule is redefined: the refusals are those of the online services,
+  message included.
 
-La sérialisation des écritures a sa propre suite (`test_sync_concurrency.py`).
+Serialisation of writes has its own suite (`test_sync_concurrency.py`).
 """
 
 from datetime import datetime
@@ -25,7 +25,7 @@ from app.models import Card, CardCategory, CardCopy, Deck, DeckCard, SyncOperati
 from app.models.enums import SyncOperationStatus
 from app.schemas.sync import SyncRequest
 from app.services import decks, stock, sync
-from app.services.errors import ConflictError, InvalidRequestError
+from app.services.errors import InvalidRequestError
 from tests.helpers import (
     login_default_account,
     make_card,
@@ -39,13 +39,14 @@ RECORDED_AT = "2026-09-20T20:00:00+02:00"
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste la sémantique de
-    `/sync`, pas l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests the semantics of
+    `/sync`, not authentication itself.
+    """
     return login_default_account(api, db)
 
 
 def op(type_: str, **fields) -> dict:
-    """Une opération de lot, avec sa clé d'idempotence neuve."""
+    """A batch operation, with its new idempotency key."""
     return {
         "type": type_,
         "operation_id": str(uuid4()),
@@ -69,10 +70,11 @@ def upsert_stock(
     recorded_at: str | None = None,
     **data,
 ) -> dict:
-    """`card_set_id` vaut 1 par défaut : suffisant pour les cartes inconnues des
-    tests d'erreur (le refus porte sur la carte, pas sur l'extension) ; les
-    écritures censées réussir doivent passer l'extension réelle de la carte
-    visée (`spare.card_set_id`, `world.printing.card_set_id`)."""
+    """`card_set_id` is 1 by default: enough for the unknown cards of the error tests
+    (the refusal bears on the card, not on the set); writes meant to succeed must
+    pass the real set of the targeted card (`spare.card_set_id`,
+    `world.printing.card_set_id`).
+    """
     envelope = {}
     if operation_id is not None:
         envelope["operation_id"] = operation_id
@@ -110,11 +112,10 @@ def journal(db) -> list[SyncOperation]:
 
 @pytest.fixture
 def spare(db, world) -> Card:
-    """Une carte de library possédée en trois exemplaires EN, sans proxy.
+    """A library card owned in three EN copies, without proxy.
 
-    `card_set_id` est posé comme attribut dynamique (pas une colonne du
-    modèle) : un raccourci pour les tests, qui doivent tous désigner une
-    impression réelle depuis le Lot 4.
+    `card_set_id` is set as a dynamic attribute (not a column of the model): a
+    shortcut for the tests, which must all designate a real printing since Lot 4.
     """
     card = make_card(db, "Spare Part", CardCategory.LIBRARY)
     copy = make_copy(db, card, "EN", quantity_owned=3)
@@ -124,7 +125,7 @@ def spare(db, world) -> Card:
 
 
 # --------------------------------------------------------------------------
-# Issues et compteurs
+# Outcomes and counters
 # --------------------------------------------------------------------------
 
 
@@ -152,7 +153,7 @@ def test_an_applied_operation_answers_with_its_verdict(api, db, world, spare):
         "venue_id": None,
         "tournament_id": None,
         "game_id": None,
-        "inventory_id": unsorted_inventory_id(db),  # sans rangement : « Non rangé »
+        "inventory_id": unsorted_inventory_id(db),  # without storage: "Non rangé"
         "loan_id": None,  # Lot 14b
     }
     assert result["processed_at"].endswith("Z")
@@ -174,11 +175,13 @@ def test_the_results_follow_the_order_of_the_request(api, world, spare):
 def test_a_rejection_does_not_stop_the_batch_and_writes_nothing_partial(
     api, db, world, spare
 ):
-    """[bon, refusé, bon] : les deux bons passent, le refus laisse la base intacte."""
+    """[good, refused, good]: the two good ones pass, the refusal leaves the database
+    intact.
+    """
     body = sync_batch(
         api,
         upsert_stock(spare.id, 5, card_set_id=spare.card_set_id),
-        # 4 exemplaires alloués à un deck : descendre à 1 est refusé.
+        # 4 copies allocated to a deck: going down to 1 is refused.
         upsert_stock(world.card.id, 1, card_set_id=world.printing.card_set_id),
         upsert_stock(spare.id, 6, card_set_id=spare.card_set_id),
     )
@@ -187,14 +190,14 @@ def test_a_rejection_does_not_stop_the_batch_and_writes_nothing_partial(
     assert (body["applied"], body["replayed"], body["rejected"]) == (2, 0, 1)
     refused = body["results"][1]
     assert refused["error"]["code"] == "conflict"
-    assert "alloués à des decks" in refused["error"]["message"]
+    assert "allocated to decks" in refused["error"]["message"]
     assert refused["resource"] is None
-    assert owned(db, world.card.id) == 4  # inchangé
-    assert owned(db, spare.id) == 6  # la dernière écriture de la file gagne
+    assert owned(db, world.card.id) == 4  # unchanged
+    assert owned(db, spare.id) == 6  # the last write of the queue wins
 
 
 def test_the_error_message_is_the_one_the_online_route_gives(api, world):
-    """Le service refuse, `/sync` ne fait que rapporter son texte."""
+    """The service refuses, `/sync` only reports its text."""
     card_set_id = world.printing.card_set_id
     online = api.patch(
         f"/stock/{world.card.id}/EN/{card_set_id}", json={"quantity_owned": 1}
@@ -218,7 +221,7 @@ def test_the_journal_records_every_verdict_with_the_batch_and_the_client_clock(
     assert applied.status is SyncOperationStatus.APPLIED
     assert applied.error_code is None
     assert applied.card_id == spare.id
-    # 20:00 à +02:00, journalisé en UTC naïf.
+    # 20:00 at +02:00, journalled in naive UTC.
     assert applied.recorded_at == datetime(2026, 9, 20, 18, 0)
     assert rejected.status is SyncOperationStatus.REJECTED
     assert rejected.error_code.value == "conflict"
@@ -241,12 +244,12 @@ def test_a_malformed_batch_is_refused_before_anything_is_journaled(api, db, worl
 
 
 # --------------------------------------------------------------------------
-# Idempotence, rejeu, collision de clé
+# Idempotence, replay, key collision
 # --------------------------------------------------------------------------
 
 
 def test_replaying_a_bundle_deposit_does_not_count_it_twice(api, db, world):
-    """Le cas qui justifie le journal : `POST /bundles/{id}/stock` additionne."""
+    """The case that justifies the journal: `POST /bundles/{id}/stock` adds up."""
     deposit = op(
         "bundle.deposit",
         bundle_id=world.bundle.id,
@@ -254,15 +257,15 @@ def test_replaying_a_bundle_deposit_does_not_count_it_twice(api, db, world):
     )
     first = sync_batch(api, deposit)
     assert first["results"][0]["outcome"] == "applied"
-    assert owned(db, world.card.id, "FR") == 2  # 0 possédé + 2 par produit
+    assert owned(db, world.card.id, "FR") == 2  # 0 owned + 2 per product
 
     again = sync_batch(api, deposit)
     [result] = again["results"]
     assert result["outcome"] == "replayed"
     assert (again["applied"], again["replayed"], again["rejected"]) == (0, 1, 0)
-    assert owned(db, world.card.id, "FR") == 2  # pas 4
+    assert owned(db, world.card.id, "FR") == 2  # not 4
 
-    # Et autant de fois qu'on veut : la clé a tranché une fois pour toutes.
+    # And as many times as wanted: the key decided once and for all.
     for _ in range(3):
         sync_batch(api, deposit)
     assert owned(db, world.card.id, "FR") == 2
@@ -275,12 +278,12 @@ def test_a_replay_returns_the_original_verdict_untouched(api, world, spare):
     replay = sync_batch(api, upsert)["results"][0]
 
     assert replay["outcome"] == "replayed"
-    # Le verdict d'origine, y compris son horodatage : rien n'est refait.
+    # The original verdict, timestamp included: nothing is redone.
     assert replay | {"outcome": "applied"} == original
 
 
 def test_a_replayed_rejection_stays_a_rejection(api, world):
-    """Une opération `replayed` peut porter une erreur : le refus mémorisé."""
+    """A `replayed` operation may carry an error: the memorised refusal."""
     refused = upsert_stock(world.card.id, 1, card_set_id=world.printing.card_set_id)
     first = sync_batch(api, refused)["results"][0]
     assert first["outcome"] == "rejected"
@@ -288,16 +291,16 @@ def test_a_replayed_rejection_stays_a_rejection(api, world):
     replay = sync_batch(api, refused)
     assert replay["results"][0]["outcome"] == "replayed"
     assert replay["results"][0]["error"] == first["error"]
-    assert replay["rejected"] == 0  # « rejeté » compte les refus d'aujourd'hui
+    assert replay["rejected"] == 0  # "rejected" counts today's refusals
 
 
 def test_a_rejected_key_is_not_retried_even_once_the_cause_is_gone(api, db, world):
-    """Même clé, même refus, à jamais : corriger, c'est une nouvelle opération."""
-    sync_batch(api, op("deck.delete", deck={"deck_id": world.deck.id}))  # refus
+    """Same key, same refusal, forever: correcting is a new operation."""
+    sync_batch(api, op("deck.delete", deck={"deck_id": world.deck.id}))  # refusal
     refused = journal(db)[0]
     assert refused.status is SyncOperationStatus.REJECTED
 
-    # La cause disparaît (le deck est archivé) : la même clé ne se rejoue pas.
+    # The cause disappears (the deck is archived): the same key is not replayed.
     api.patch(f"/decks/{world.deck.id}", json={"archived": True})
     replay = sync_batch(
         api,
@@ -329,9 +332,9 @@ def test_the_same_key_with_another_body_is_a_mismatched_replay(api, db, world, s
     assert result["error"]["code"] == "mismatched_replay"
     assert key in result["error"]["message"]
     assert (body["applied"], body["replayed"], body["rejected"]) == (0, 0, 1)
-    assert owned(db, spare.id) == 5  # rien n'a été appliqué
+    assert owned(db, spare.id) == 5  # nothing was applied
 
-    # Le journal garde le verdict d'origine : l'opération d'origine se rejoue.
+    # The journal keeps the original verdict: the original operation replays.
     assert len(journal(db)) == 1
     original = sync_batch(
         api,
@@ -341,7 +344,7 @@ def test_the_same_key_with_another_body_is_a_mismatched_replay(api, db, world, s
 
 
 def test_omitting_a_field_and_sending_null_are_two_different_bodies(api, world):
-    """L'empreinte suit `exclude_unset` : « efface » n'est pas « ne touche pas »."""
+    """The fingerprint follows `exclude_unset`: "clears" is not "does not touch"."""
     key = str(uuid4())
     silent = {
         "type": "deck.update",
@@ -372,7 +375,7 @@ def test_a_replay_within_a_mixed_batch_does_not_disturb_the_new_operations(
 
 
 # --------------------------------------------------------------------------
-# Ordre d'application
+# Order of application
 # --------------------------------------------------------------------------
 
 
@@ -393,7 +396,7 @@ def test_the_last_write_of_the_queue_wins(api, db, world, spare):
 
 
 def test_the_client_clock_arbitrates_nothing(api, db, world, spare):
-    """Un `recorded_at` plus ancien, reçu après, n'est pas écarté ni réordonné."""
+    """An older `recorded_at`, received later, is neither discarded nor reordered."""
     late = upsert_stock(
         spare.id,
         7,
@@ -407,11 +410,11 @@ def test_the_client_clock_arbitrates_nothing(api, db, world, spare):
         recorded_at="2026-01-01T00:00:00+00:00",
     )
     sync_batch(api, late, early)
-    assert owned(db, spare.id) == 2  # l'ordre de la file, pas celui des horloges
+    assert owned(db, spare.id) == 2  # the order of the queue, not that of the clocks
 
 
 def test_an_operation_needing_a_later_creation_is_refused(api, world, spare):
-    """L'ordre est significatif : une carte ne s'ajoute qu'à un deck déjà créé."""
+    """The order is meaningful: a card is only added to an already created deck."""
     add = op(
         "deck_card.upsert",
         deck={"client_ref": "deck-1"},
@@ -430,7 +433,7 @@ def test_an_operation_needing_a_later_creation_is_refused(api, world, spare):
 
 
 # --------------------------------------------------------------------------
-# Upsert : l'état complet voulu
+# Upsert: the full wanted state
 # --------------------------------------------------------------------------
 
 
@@ -448,7 +451,7 @@ def test_a_stock_upsert_creates_then_replaces_with_the_full_state(api, db, world
     entry = api.get(f"/stock/{card.id}/FR/{printing.card_set_id}").json()
     assert (entry["quantity_owned"], entry["notes"]) == (4, "reçue")
 
-    # Champs omis : ils reprennent leur défaut, ils ne conservent rien.
+    # Omitted fields: they take back their default, they keep nothing.
     sync_batch(
         api,
         op(
@@ -487,7 +490,7 @@ def test_a_deck_card_upsert_creates_then_replaces_the_line(api, db, world, spare
 
     [line] = api.get(f"/decks/{deck_id}").json()["cards"]
     assert line["quantity"] == 3
-    # 3 exemplaires possédés, 3 alloués : un 4e n'existe pas, le remplacement non plus.
+    # 3 copies owned, 3 allocated: a 4th does not exist, nor does the replacement.
     assert sync_batch(api, upsert(4))["results"][0]["error"]["code"] == "conflict"
     [line] = api.get(f"/decks/{deck_id}").json()["cards"]
     assert line["quantity"] == 3
@@ -511,7 +514,7 @@ def test_a_line_removal_and_a_stock_removal_apply(api, db, world, spare):
         ),
     )
 
-    # Encore utilisée par un deck : refusé, comme `DELETE /stock/...`.
+    # Still used by a deck: refused, like `DELETE /stock/...`.
     refused = sync_batch(
         api,
         op(
@@ -545,7 +548,7 @@ def test_a_line_removal_and_a_stock_removal_apply(api, db, world, spare):
 
 
 # --------------------------------------------------------------------------
-# Références client
+# Client references
 # --------------------------------------------------------------------------
 
 
@@ -577,12 +580,12 @@ def test_a_deck_created_offline_is_designated_by_its_reference_in_the_same_batch
     deck = api.get(f"/decks/{deck_id}").json()
     assert deck["archetype"] == "bleed"
     assert [line["quantity"] for line in deck["cards"]] == [2]
-    # Le discriminant est tiré par le serveur, jamais fourni.
+    # The discriminator is drawn by the server, never provided.
     assert len(deck["discriminator"]) == 4
 
 
 def test_the_reference_still_resolves_in_a_later_batch(api, world, spare):
-    """Même si le client a perdu la réponse qui lui donnait l'identifiant."""
+    """Even if the client lost the response that gave it the identifier."""
     deck_id = sync_batch(
         api, op("deck.create", client_ref="ref-B", data={"name": "Mémorisé"})
     )["results"][0]["resource"]["deck_id"]
@@ -602,17 +605,18 @@ def test_the_reference_still_resolves_in_a_later_batch(api, world, spare):
     )
     assert body["results"][0]["outcome"] == "applied"
     assert body["results"][0]["resource"]["deck_id"] == deck_id
-    assert body["results"][0]["client_ref"] is None  # seule la création la porte
+    assert body["results"][0]["client_ref"] is None  # only the creation carries it
 
 
 def refuse_deck_commit(monkeypatch):
-    """Fait refuser l'écriture d'un deck par la base (409), comme le ferait une
-    course sur le discriminant : le statut étant calculé (Lot 17, P11), aucune
-    donnée de création ne suffit plus à provoquer un refus."""
+    """Makes the database refuse a deck write (409), as a race on the discriminator
+    would: the status being computed (Lot 17, P11), no creation data is enough any
+    more to provoke a refusal.
+    """
 
-    def refuse(db, message):
+    def refuse(db, refusal):
         db.rollback()
-        raise ConflictError(message)
+        raise refusal
 
     monkeypatch.setattr(decks, "commit_or_conflict", refuse)
 
@@ -620,7 +624,7 @@ def refuse_deck_commit(monkeypatch):
 def test_a_refused_creation_makes_its_followers_unresolved_and_frees_the_reference(
     api, db, world, spare, monkeypatch
 ):
-    """Une référence n'est réservée que par une création **appliquée**."""
+    """A reference is only reserved by an **applied** creation."""
     add = {
         "deck": {"client_ref": "ref-C"},
         "data": {
@@ -651,14 +655,14 @@ def test_a_refused_creation_makes_its_followers_unresolved_and_frees_the_referen
     assert other["error"]["code"] == "unresolved_client_ref"
     assert deck_count(db, "Trop tôt") == 0
 
-    # Le client corrige, et rejoue avec une nouvelle clé et la même référence.
+    # The client corrects, and replays with a new key and the same reference.
     fixed = sync_batch(
         api,
         op("deck.create", client_ref="ref-C", data={"name": "Corrigé"}),
         op("deck_card.upsert", **add),
     )
     assert [r["outcome"] for r in fixed["results"]] == ["applied", "applied"]
-    # Deux créations au journal pour la même référence, une seule appliquée.
+    # Two creations in the journal for the same reference, only one applied.
     creations = [e for e in journal(db) if e.client_ref == "ref-C"]
     assert [e.status for e in creations] == [
         SyncOperationStatus.REJECTED,
@@ -680,7 +684,7 @@ def test_an_applied_reference_is_never_reused(api, db, world):
 
 
 def test_a_taken_reference_refuses_the_creation_without_any_write(api, db, world):
-    """Ni deck, ni exemplaire touché : seul le refus est journalisé."""
+    """Neither deck nor copy touched: only the refusal is journalled."""
     sync_batch(api, op("deck.create", client_ref="ref-E", data={"name": "Premier"}))
     decks_before = db.scalar(select(func.count()).select_from(Deck))
     applied_before = [e for e in journal(db) if e.status is SyncOperationStatus.APPLIED]
@@ -699,7 +703,7 @@ def test_a_taken_reference_refuses_the_creation_without_any_write(api, db, world
     )
     assert entries[-1].status is SyncOperationStatus.REJECTED
     assert entries[-1].deck_id is None
-    # La référence désigne toujours le premier deck.
+    # The reference still designates the first deck.
     followers = sync_batch(
         api, op("deck.update", deck={"client_ref": "ref-E"}, data={"notes": "ok"})
     )["results"][0]
@@ -708,7 +712,7 @@ def test_a_taken_reference_refuses_the_creation_without_any_write(api, db, world
 
 
 # --------------------------------------------------------------------------
-# Rejeu d'un `deck.create` : le client s'y appuie pour retrouver son deck
+# Replay of a `deck.create`: the client relies on it to find its deck again
 # --------------------------------------------------------------------------
 
 
@@ -721,7 +725,7 @@ def _assert_same_identity(replay: dict, original: dict) -> None:
     assert replay["client_ref"] == original["client_ref"]
     assert replay["resource"] == original["resource"]
     assert replay["resource"]["deck_id"] == original["resource"]["deck_id"]
-    # Le verdict d'origine, tel quel, horodatage compris.
+    # The original verdict, as is, timestamp included.
     assert replay | {"outcome": "applied"} == original
 
 
@@ -742,7 +746,7 @@ def test_a_deck_creation_replayed_in_another_batch_keeps_its_identity(
     original = sync_batch(api, creation)["results"][0]
     decks_before = db.scalar(select(func.count()).select_from(Deck))
 
-    # Le rejeu est mêlé à d'autres opérations, neuves, dans un lot différent.
+    # The replay is mixed with other, new operations, in a different batch.
     body = sync_batch(
         api,
         upsert_stock(spare.id, 2, card_set_id=spare.card_set_id),
@@ -777,7 +781,7 @@ def test_a_replayed_creation_ignores_the_deck_being_renamed(api, db, world):
     assert renamed.status_code == 200
     _assert_same_identity(sync_batch(api, creation)["results"][0], original)
     assert deck_count(db, "Nom d'origine") == 0
-    assert deck_count(db, "Nom changé") == 1  # le rejeu n'a pas recréé l'ancien nom
+    assert deck_count(db, "Nom changé") == 1  # the replay did not recreate the old name
 
 
 def test_a_replayed_creation_ignores_the_deck_being_archived(api, world):
@@ -787,7 +791,7 @@ def test_a_replayed_creation_ignores_the_deck_being_archived(api, world):
 
     assert api.patch(f"/decks/{deck_id}", json={"archived": True}).status_code == 200
     _assert_same_identity(sync_batch(api, creation)["results"][0], original)
-    # Le rejeu ne désarchive rien.
+    # The replay unarchives nothing.
     assert api.get(f"/decks/{deck_id}").json()["archived_at"] is not None
 
 
@@ -815,7 +819,7 @@ def test_a_reference_that_never_existed_is_unresolved(api, world):
 
 
 # --------------------------------------------------------------------------
-# Les invariants font loi : refus des services, mêmes motifs qu'en ligne
+# Invariants are the law: refusals of the services, same reasons as online
 # --------------------------------------------------------------------------
 
 
@@ -840,10 +844,10 @@ def test_not_found_covers_unknown_cards_decks_and_languages(api, world, spare):
 def test_stock_and_deck_card_upserts_reject_a_real_but_unrelated_card_set(
     api, db, world
 ):
-    """Distinct de `test_not_found_covers_unknown_cards_decks_and_languages` :
-    ici l'extension existe bien au catalogue (une autre carte y est
-    imprimée), mais pas celle visée par l'opération (Lot 4, D2), en ligne
-    comme par `/sync`."""
+    """Distinct from `test_not_found_covers_unknown_cards_decks_and_languages`: here the
+    set does exist in the catalogue (another card is printed in it), but not the one
+    targeted by the operation (Lot 4, D2), online as through `/sync`.
+    """
     other_card = make_card(db, "Autre carte /sync")
     other_printing = make_printing(db, other_card)
     db.commit()
@@ -869,7 +873,7 @@ def test_stock_and_deck_card_upserts_reject_a_real_but_unrelated_card_set(
 
 
 def test_an_unknown_language_is_not_replaced_by_the_server(api, db, world, spare):
-    """Le repli sur `XX` est l'affaire de la file cliente (document de contrat)."""
+    """The fallback to `XX` is the business of the client queue (contract document)."""
     result = sync_batch(api, upsert_stock(spare.id, 1, language="ZZ"))["results"][0]
     assert result["error"]["code"] == "not_found"
     assert "ZZ" in result["error"]["message"]
@@ -895,9 +899,9 @@ def test_deck_composition_rules_are_the_ones_of_the_service(api, world, spare):
 
     body = sync_batch(
         api,
-        add(quantity=4),  # 3 possédés
-        add(quantity=2, proxy_quantity=1),  # proxy non autorisé
-        op(  # carte absente de la collection dans cette langue
+        add(quantity=4),  # 3 owned
+        add(quantity=2, proxy_quantity=1),  # proxy not allowed
+        op(  # card absent from the collection in this language
             "deck_card.upsert",
             deck={"deck_id": deck_id},
             data={
@@ -909,13 +913,13 @@ def test_deck_composition_rules_are_the_ones_of_the_service(api, world, spare):
         ),
     )
     assert [r["error"]["code"] for r in body["results"]] == ["conflict"] * 3
-    assert "insuffisants" in body["results"][0]["error"]["message"]
+    assert "Not enough" in body["results"][0]["error"]["message"]
     assert "proxy" in body["results"][1]["error"]["message"]
     assert api.get(f"/decks/{deck_id}").json()["cards"] == []
 
 
 def test_disabling_proxy_on_a_deck_that_plays_one_is_refused(api, world):
-    """Refus déplacé sur le deck (Lot 4) : même motif qu'en ligne, par `/sync`."""
+    """Refusal moved to the deck (Lot 4): same reason as online, through `/sync`."""
     body = sync_batch(
         api,
         op(
@@ -949,8 +953,9 @@ def test_disabling_proxy_on_a_deck_that_plays_one_is_refused(api, world):
 
 
 def test_a_status_in_a_deck_update_is_applied_without_effect(api, world):
-    """Le statut est calculé (Lot 17, P11) : une file d'avant la v2.3 qui porte
-    `status` se rejoue sans refus, et le deck illégal reste « En préparation »."""
+    """The status is computed (Lot 17, P11): a queue from before v2.3 that carries
+    `status` replays without refusal, and the illegal deck stays "En préparation".
+    """
     result = sync_batch(
         api,
         op("deck.update", deck={"deck_id": world.deck.id}, data={"status": "draft"}),
@@ -961,7 +966,7 @@ def test_a_status_in_a_deck_update_is_applied_without_effect(api, world):
 
 
 def test_a_refused_creation_leaves_no_deck_behind(api, db, world, monkeypatch):
-    """Le deck est inséré puis l'écriture est refusée : tout doit être défait."""
+    """The deck is inserted then the write is refused: everything must be undone."""
     before = db.scalar(select(func.count()).select_from(Deck))
     refuse_deck_commit(monkeypatch)
     sync_batch(
@@ -979,11 +984,11 @@ def test_the_deck_lifecycle_goes_through_the_queue(api, db, world):
     deck = {"deck_id": world.deck.id}
     body = sync_batch(
         api,
-        op("deck.delete", deck=deck),  # pas archivé : refusé
+        op("deck.delete", deck=deck),  # not archived: refused
         op("deck.update", deck=deck, data={"archived": True}),
-        op("deck.update", deck=deck, data={"notes": "rangé"}),  # archivé : refusé
+        op("deck.update", deck=deck, data={"notes": "rangé"}),  # archived: refused
         op("deck.delete", deck=deck),
-        op(  # supprimé : plus rien ne s'écrit
+        op(  # deleted: nothing is written any more
             "deck_card.upsert",
             deck=deck,
             data={
@@ -1001,10 +1006,10 @@ def test_the_deck_lifecycle_goes_through_the_queue(api, db, world):
         "applied",
         "rejected",
     ]
-    assert "archivé" in body["results"][2]["error"]["message"]
-    assert "supprimé" in body["results"][4]["error"]["message"]
+    assert "is archived" in body["results"][2]["error"]["message"]
+    assert "is deleted" in body["results"][4]["error"]["message"]
     assert api.get(f"/decks/{world.deck.id}").json()["deleted_at"] is not None
-    # Le deck supprimé a rendu ses exemplaires : le stock n'est plus retenu.
+    # The deleted deck gave its copies back: the stock is no longer held.
     assert (
         stock.allocated_real(
             db,
@@ -1037,11 +1042,11 @@ def test_a_bundle_deposit_goes_through_the_queue_and_respects_the_ceiling(
     )
     refused = sync_batch(api, huge)["results"][0]
     assert refused["error"]["code"] == "conflict"
-    assert owned(db, world.card.id) == 4 + 2 * 3  # rien d'écrit
+    assert owned(db, world.card.id) == 4 + 2 * 3  # nothing written
 
 
 # --------------------------------------------------------------------------
-# Atomicité
+# Atomicity
 # --------------------------------------------------------------------------
 
 
@@ -1052,11 +1057,11 @@ def _valid_request(*operations: dict) -> SyncRequest:
 def test_an_unexpected_error_cancels_the_whole_batch_and_its_journal(
     db_engine, db, world, spare, monkeypatch
 ):
-    """Pas un verdict : rien n'est journalisé, tout est défait, le lot se rejoue."""
+    """Not a verdict: nothing is journalled, everything is undone, the batch replays."""
     real = stock.deposit_bundle
 
     def deposit_then_crash(session, user_id, inventory_id, bundle_id, payload):
-        real(session, user_id, inventory_id, bundle_id, payload)  # écrit, puis…
+        real(session, user_id, inventory_id, bundle_id, payload)  # written, then…
         raise RuntimeError("panne")
 
     monkeypatch.setattr(stock, "deposit_bundle", deposit_then_crash)
@@ -1075,7 +1080,7 @@ def test_an_unexpected_error_cancels_the_whole_batch_and_its_journal(
     assert owned(db, world.card.id, "FR") == 0
     assert journal(db) == []
 
-    # Le même lot, renvoyé une fois la panne passée, s'applique entièrement.
+    # The same batch, sent again once the failure is over, applies entirely.
     monkeypatch.setattr(stock, "deposit_bundle", real)
     result = sync.apply_batch(db_engine, request, world.user_id)
     assert (result.applied, result.replayed, result.rejected) == (2, 0, 0)
@@ -1088,12 +1093,12 @@ def test_every_operation_of_a_batch_is_journaled_exactly_once(api, db, world, sp
         upsert_stock(spare.id, 5, card_set_id=spare.card_set_id),
         upsert_stock(
             world.card.id, 1, card_set_id=world.printing.card_set_id
-        ),  # refusé
+        ),  # refused
         op("deck.create", client_ref="r", data={"name": "Journal"}),
-        op("deck.delete", deck={"client_ref": "inconnue"}),  # irrésolu
+        op("deck.delete", deck={"client_ref": "inconnue"}),  # unresolved
     ]
     sync_batch(api, *operations)
-    sync_batch(api, *operations)  # rejeu complet
+    sync_batch(api, *operations)  # full replay
 
     entries = journal(db)
     assert [e.operation_id for e in entries] == [o["operation_id"] for o in operations]
@@ -1116,13 +1121,14 @@ def test_the_journal_error_columns_match_the_verdict(api, db, world):
 
 
 def test_a_service_invalid_request_is_mapped_to_invalid():
-    """Le motif `invalid` reprend `InvalidRequestError` (jamais levé par un upsert
-    complet, qui envoie les deux quantités : la table de correspondance suffit)."""
+    """The `invalid` reason takes up `InvalidRequestError` (never raised by a full
+    upsert, which sends both quantities: the mapping table is enough).
+    """
     assert sync._error_code(InvalidRequestError("x")).value == "invalid"
 
 
 def test_no_operation_leaves_a_deck_card_without_its_stock(api, db, world, spare):
-    """Filet global : quoi qu'on file, la comptabilité du stock tient."""
+    """Global net: whatever is filed, the stock accounting holds."""
     deck_ids = [
         sync_batch(api, op("deck.create", client_ref=f"r{n}", data={"name": f"D{n}"}))[
             "results"
@@ -1148,7 +1154,7 @@ def test_no_operation_leaves_a_deck_card_without_its_stock(api, db, world, spare
     lines = db.scalar(
         select(func.count()).select_from(DeckCard).where(DeckCard.card_id == spare.id)
     )
-    assert lines == 3  # 3 exemplaires possédés : le 4e deck est refusé
+    assert lines == 3  # 3 copies owned: the 4th deck is refused
     allocated = stock.allocated_real(
         db,
         world.user_id,

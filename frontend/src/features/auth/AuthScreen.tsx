@@ -1,7 +1,9 @@
 import { useId, useState } from "react";
+import { LocaleSelect } from "../../components/LocaleSelect";
 import { LoginForm } from "./LoginForm";
 import { SignUpForm } from "./SignUpForm";
 import type { UserRead } from "./authApi";
+import { t } from "../../i18n";
 
 type Tab = "login" | "signup";
 
@@ -30,23 +32,24 @@ export function AuthScreen({
   return (
     <div className="auth-screen" data-testid="auth-screen" data-mode={mode}>
       <div className="auth-card">
+        {/* i18n-ignore: product name */}
         <p className="kicker">Gurchon Hall</p>
         {mode === "locked" ? (
           <>
-            <h1 className="page-title">Reconnexion nécessaire</h1>
+            <h1 className="page-title">{t("auth.reconnectRequired")}</h1>
             <p className="page-meta" data-testid="auth-locked-hint">
               {lockedAccountLabel
-                ? `La session de ${lockedAccountLabel} a expiré. Reconnectez-vous pour continuer.`
-                : "Votre session a expiré. Reconnectez-vous pour continuer."}
+                ? t("auth.lockedNamed", { name: lockedAccountLabel })
+                : t("auth.locked")}
             </p>
-            <LoginForm onSuccess={onSuccess} submitLabel="Se reconnecter" />
+            <LoginForm onSuccess={onSuccess} submitLabel={t("auth.signInAgain")} />
           </>
         ) : (
           <>
-            <h1 className="page-title">Bienvenue</h1>
-            <p className="page-meta">Connectez-vous ou créez un compte pour accéder à votre collection.</p>
+            <h1 className="page-title">{t("auth.welcome")}</h1>
+            <p className="page-meta">{t("auth.welcomeHint")}</p>
 
-            <fieldset className="tabs tabs--fieldset auth-screen__tabs" aria-label="Connexion ou inscription">
+            <fieldset className="tabs tabs--fieldset auth-screen__tabs" aria-label={t("auth.tabsLabel")}>
               <label className="tab-option">
                 <input
                   type="radio"
@@ -56,7 +59,7 @@ export function AuthScreen({
                   onChange={() => setTab("login")}
                   data-testid="auth-tab-login"
                 />
-                <span className="tab-option__label">Connexion</span>
+                <span className="tab-option__label">{t("auth.tabLogin")}</span>
               </label>
               <label className="tab-option">
                 <input
@@ -67,11 +70,13 @@ export function AuthScreen({
                   onChange={() => setTab("signup")}
                   data-testid="auth-tab-signup"
                 />
-                <span className="tab-option__label">Inscription</span>
+                <span className="tab-option__label">{t("auth.tabSignUp")}</span>
               </label>
             </fieldset>
 
             {tab === "login" ? <LoginForm onSuccess={onSuccess} /> : <SignUpForm onSuccess={onSuccess} />}
+            {/* Signed out: the device only. */}
+            <LocaleSelect />
           </>
         )}
       </div>

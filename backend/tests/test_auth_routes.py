@@ -1,8 +1,8 @@
-"""Tests des routes d'authentification (Lot 6, étape A2).
+"""Tests of the authentication routes (Lot 6, step A2).
 
-`api` (cf. `tests/conftest.py`) est un `TestClient` qui garde son pot de
-cookies d'une requête à l'autre, comme un navigateur : une connexion réussie
-y laisse le cookie de session, que les requêtes suivantes renvoient seules.
+`api` (see `tests/conftest.py`) is a `TestClient` that keeps its cookie jar from one
+request to the next, like a browser: a successful sign-in leaves there the session
+cookie, which the following requests send back on their own.
 """
 
 from app.models.account import AuthSession, UserAccount
@@ -12,10 +12,10 @@ from app.schemas.account import PASSWORD_MAX_LENGTH
 from app.services import auth as auth_service
 from tests.auth_helpers import DEFAULT_PASSWORD, authenticated_api, log_in, make_account
 
-# Toujours `api` (base jetable, cf. `tests/conftest.py`) et jamais `client`
-# (base réelle `backend/vtes.db`, cf. `test_health.py`) dès qu'une route
-# touche la base — ici, c'est le cas de toutes : même « 204 sans cookie »
-# ouvre une session SQLAlchemy sur la base de la dépendance injectée.
+# Always `api` (throwaway database, see `tests/conftest.py`) and never `client` (real
+# database `backend/vtes.db`, see `test_health.py`) as soon as a route touches the
+# database; here all of them do: even "204 without a cookie" opens a SQLAlchemy session
+# on the database of the injected dependency.
 
 _SIGN_UP_BODY = {
     "email": "Alice@Example.com",
@@ -29,14 +29,14 @@ def test_sign_up_creates_an_active_account_and_opens_a_session(api):
 
     assert response.status_code == 201
     body = response.json()
-    assert body["email"] == "alice@example.com"  # normalisée en minuscules
+    assert body["email"] == "alice@example.com"  # normalised to lowercase
     assert body["username"] == "alice"
     assert body["role"] == "user"
     assert "password" not in body
     assert "password_hash" not in body
     assert ACTIVE_SESSION_COOKIE_NAME in response.cookies
 
-    # La session ouverte à l'inscription fonctionne tout de suite.
+    # The session opened at sign-up works right away.
     me = api.get("/moi")
     assert me.status_code == 200
     assert me.json()["email"] == "alice@example.com"
@@ -53,18 +53,18 @@ def test_sign_up_rejects_a_password_below_the_complexity_rule(api):
 
 
 def test_sign_up_rejects_an_oversized_password_before_hashing(api, monkeypatch):
-    """Un mot de passe de plusieurs mégaoctets doit être refusé par la borne de
-    longueur de Pydantic (§ « Bornes ») avant d'atteindre le hachage Argon2 :
-    sinon, l'entrée démesurée ferait tourner Argon2 sur plusieurs Mo, un moyen
-    de dépenser son temps de calcul (DoS). `hash_password` est espionné pour
-    s'assurer qu'il n'est jamais appelé."""
+    """A password of several megabytes must be refused by Pydantic's length bound
+    (bounds section) before reaching the Argon2 hashing: otherwise the oversized
+    input would run Argon2 on several MB, a way to spend its computing time (DoS).
+    `hash_password` is spied on to make sure it is never called.
+    """
     calls: list[str] = []
     monkeypatch.setattr(
         auth_service,
         "hash_password",
         lambda plain: calls.append(plain) or "unreachable",
     )
-    huge_password = "Aa1!" * (2 * 1024 * 1024 // 4)  # ~2 Mio, motif valide
+    huge_password = "Aa1!" * (2 * 1024 * 1024 // 4)  # ~2 MiB, valid pattern
     assert len(huge_password) > PASSWORD_MAX_LENGTH
 
     response = api.post(
@@ -133,7 +133,7 @@ def test_log_out_clears_the_cookie_and_the_session(api, db):
     response = api.post("/deconnexion")
     assert response.status_code == 204
 
-    # Le cookie renvoyé par le serveur a expiré : le client ne l'envoie plus.
+    # The cookie returned by the server has expired: the client no longer sends it.
     me = api.get("/moi")
     assert me.status_code == 401
 
@@ -141,7 +141,7 @@ def test_log_out_clears_the_cookie_and_the_session(api, db):
 def test_read_current_user_requires_a_session(api):
     response = api.get("/moi")
     assert response.status_code == 401
-    assert response.json() == {"detail": "Authentification requise."}
+    assert response.json()["detail"] == "Authentication required."
 
 
 def test_read_current_user_returns_the_account_of_the_session(api, db):
@@ -184,7 +184,7 @@ def test_only_the_token_hash_is_stored_never_the_raw_token(api, db):
 
 
 # ---------------------------------------------------------------------------
-# Origine (403), rôles (403), débit (429)
+# Origin (403), roles (403), rate (429)
 # ---------------------------------------------------------------------------
 
 
@@ -245,11 +245,16 @@ def test_sign_up_is_rate_limited_after_the_configured_threshold(monkeypatch, api
     assert first.status_code == 201
     assert second.status_code == 429
     assert "Retry-After" in second.headers
-    assert second.json() == {"detail": "Trop de tentatives ; réessayer plus tard."}
+    assert second.json() == {
+        "detail": "Too many attempts; try again later.",
+        "code": "rate_limited",
+        "params": {},
+    }
 
 
 def test_account_historique_is_untouched_by_this_module(db):
-    """Garde-fou : ce module de tests ne doit jamais dépendre du compte
-    historique (`id = 1`, D6) — il est créé par une migration, pas par ces
-    fixtures (base vierge, cf. `tests/conftest.py`)."""
+    """Safeguard: this test module must never depend on the legacy account (`id = 1`,
+    D6): it is created by a migration, not by these fixtures (blank database, see
+    `tests/conftest.py`).
+    """
     assert db.get(UserAccount, 1) is None

@@ -22,7 +22,7 @@ import {
   type LocalInventory,
   type StockMover,
 } from "./overlayInventory";
-import { createLoanProjector, deckLineKey, type DeckFloor, type LocalLoan } from "./overlayLoan";
+import { createLoanProjector, deckLineKey, isLoanOp, type DeckFloor, type LocalLoan } from "./overlayLoan";
 import { createStockProjector, pairKey, type LocalStockEntry } from "./overlayStock";
 import {
   createPlayProjector,
@@ -509,6 +509,7 @@ export function project(
   const apply = (operation: VtesOperation, pending: boolean) => {
     if (isTutorialOp(operation)) return tutorials.apply(operation, pending);
     if (isInventoryOp(operation)) return inventories.apply(operation, pending, stockAndLoans);
+    if (isLoanOp(operation)) return loanProjector.apply(operation, pending);
     switch (operation.type) {
       case "stock.upsert":
         return stock.upsert(operation, pending);
@@ -526,13 +527,11 @@ export function project(
       case "deck_card.delete":
       case "deck_card.reprint":
         return applyDeckLine(operation, pending);
-      case "loan.create":
-      case "loan.update":
-      case "loan.return":
-      case "loan.delete":
-        return loanProjector.apply(operation, pending);
       case "bundle.deposit":
         return; // non projeté, cf. la documentation de la fonction
+      case "account.set_locale":
+      case "account.set_card_language":
+        return; // the local account copy (`account.ts`) is written with the entry
       case "player.create":
       case "player.update":
       case "player.delete":
@@ -547,7 +546,7 @@ export function project(
       case "game.delete":
         return play.apply(operation, pending);
       default:
-        assertNever(operation, "Type d'opération non projeté");
+        assertNever(operation, "Operation type not projected");
     }
   };
 

@@ -1,15 +1,14 @@
-"""Rangements de la collection : `/inventaires` (Lot 14, A6).
+"""Storages of the collection: `/inventaires` (Lot 14, A6).
 
-Sous session et scopé au compte, sur le patron de `/lieux` : le rangement d'un
-autre compte rend 404, avec le message d'un identifiant inconnu. « Non rangé »,
-le rangement réservé, figure dans la liste et se lit comme les autres ; il ne
-se crée pas par l'API, ne se renomme pas et ne se supprime pas (409).
+With a session and scoped to the account, on the pattern of `/lieux`: the storage of
+another account returns 404, with the message of an unknown identifier. “Non rangé”, the
+reserved storage, appears in the list and is read like the others; it is not created
+through the API, is not renamed and is not deleted (409).
 
-**Étapes B1 et B2** : les cinq routes sont servies par `app.services.inventories`.
-`POST /stock/transferts` et le rangement facultatif des routes de collection
-(`app.routers.stock`, `app.routers.catalog`) le sont par `app.services.stock`.
-`/sync` (`app.routers.sync`) rejoue les mêmes services pour les quatre types du
-Lot 14.
+**Steps B1 and B2**: the five routes are served by `app.services.inventories`. `POST
+/stock/transferts` and the optional storage of the collection routes
+(`app.routers.stock`, `app.routers.catalog`) are served by `app.services.stock`. `/sync`
+(`app.routers.sync`) replays the same services for the four types of Lot 14.
 """
 
 from fastapi import APIRouter
@@ -40,12 +39,11 @@ router = APIRouter(
     "",
     response_model=list[InventoryRead],
     operation_id="listInventories",
-    summary="Liste les rangements",
+    summary="List the storages",
     description=(
-        "Tous les rangements du compte, « Non rangé » en tête, puis par genre "
-        "(classeur, boîte, tiroir, autre) et par nom, casse et accents ignorés. "
-        "`entry_count`, `copy_count` et `deck_count` sont calculés par le "
-        "serveur."
+        "All the storages of the account, “Non rangé” first, then by kind (binder, "
+        "box, drawer, other) and by name, ignoring case and accents. `entry_count`, "
+        "`copy_count` and `deck_count` are computed by the server."
     ),
 )
 def list_inventories(db: DbSession, user: CurrentUser):
@@ -57,11 +55,11 @@ def list_inventories(db: DbSession, user: CurrentUser):
     response_model=InventoryRead,
     status_code=201,
     operation_id="createInventory",
-    summary="Crée un rangement",
+    summary="Create a storage",
     description=(
-        "Pictogramme et couleur omis : ceux du genre, et `violet`. 409 si un "
-        "rangement du compte porte déjà ce nom, casse et accents ignorés, "
-        "« Non rangé » compris. 422 pour le genre réservé `unsorted`."
+        "Icon and colour omitted: those of the kind, and `violet`. 409 if a storage "
+        "of the account already has this name, ignoring case and accents, “Non rangé” "
+        "included. 422 for the reserved kind `unsorted`."
     ),
     responses={**CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -73,7 +71,7 @@ def create_inventory(payload: InventoryCreate, db: DbSession, user: CurrentUser)
     "/{inventory_id}",
     response_model=InventoryRead,
     operation_id="getInventory",
-    summary="Lit un rangement",
+    summary="Read a storage",
     responses={**NOT_FOUND},
 )
 def get_inventory(inventory_id: PathId, db: DbSession, user: CurrentUser):
@@ -84,11 +82,11 @@ def get_inventory(inventory_id: PathId, db: DbSession, user: CurrentUser):
     "/{inventory_id}",
     response_model=InventoryRead,
     operation_id="updateInventory",
-    summary="Modifie un rangement",
+    summary="Change a storage",
     description=(
-        "Modification partielle ; `notes` accepte `null` pour effacer. 409 si le "
-        "nouveau nom est celui d'un autre rangement, casse et accents ignorés, "
-        "et pour « Non rangé » dès qu'un autre champ que `notes` est fourni."
+        "Partial update; `notes` accepts `null` to clear. 409 if the new name is that "
+        "of another storage, ignoring case and accents, and for “Non rangé” as soon "
+        "as a field other than `notes` is given."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -102,13 +100,12 @@ def update_inventory(
     "/{inventory_id}",
     response_model=InventoryDeleteResult,
     operation_id="deleteInventory",
-    summary="Supprime un rangement et verse son contenu dans « Non rangé »",
+    summary="Delete a storage and pour its contents into “Non rangé”",
     description=(
-        "Chaque entrée du rangement rejoint « Non rangé », quantités additionnées "
-        "sous la même clé et notes rapprochées, puis le rangement est supprimé, "
-        "en une transaction. Les decks qui y puisaient passent à « Non rangé » "
-        "(Lot 15 ; au Lot 14, tous y puisent déjà). Rend ce qui a été versé. "
-        "409 pour « Non rangé »."
+        "Each entry of the storage joins “Non rangé”, quantities added up under the "
+        "same key and notes brought together, then the storage is deleted, in one "
+        "transaction. The decks that drew from it move to “Non rangé” (Lot 15; at Lot "
+        "14, all already draw from it). Returns what was poured. 409 for “Non rangé”."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

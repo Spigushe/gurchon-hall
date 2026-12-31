@@ -45,7 +45,19 @@ export type RejectionCode =
   | "mismatched_replay"
   | "invalid_request";
 
-export interface Rejection {
+/** Values of a refusal sentence: flat, as the server gives them. */
+export type RefusalParams = Readonly<Record<string, string | number | boolean | null>>;
+
+/** Optional details of a refusal, so that it can be translated when displayed. */
+export interface RefusalDetails {
+  /** Stable identifier of the refusal (`venue_name_taken`). */
+  reason?: string | null;
+  params?: RefusalParams | null;
+  /** The reasons of a refusal that has several, in order. */
+  causes?: ReadonlyArray<{ code?: string | null; params?: RefusalParams | null; message: string }> | null;
+}
+
+export interface Rejection extends RefusalDetails {
   code: RejectionCode;
   /** Texte du service, fait pour être affiché. */
   message: string;
@@ -111,7 +123,7 @@ export type SyncOutcome = "applied" | "replayed" | "rejected";
 export interface SyncVerdict {
   operationId: string;
   outcome: SyncOutcome;
-  error: { code: RejectionCode; message: string } | null;
+  error: ({ code: RejectionCode; message: string } & RefusalDetails) | null;
   /**
    * Correspondances à mémoriser (ex. `client_ref` -> `deck_id`). `kind` est le
    * genre opaque de `RefBinding`, absent pour le genre historique.

@@ -1,38 +1,36 @@
-"""Fixtures partagées pour les tests backend.
+"""Shared fixtures for the backend tests.
 
-`client` instancie un `TestClient` sur l'application FastAPI complète.
+`client` instantiates a `TestClient` on the full FastAPI application.
 
-Depuis le Lot 1, la base de test est isolée par test (cf. skill tests-backend,
-"Base de test") :
+Since Lot 1, the test database is isolated per test (see the tests-backend skill,
+test database section):
 
-* `db_engine` — un fichier SQLite jetable dans `tmp_path`, schéma créé depuis
-  les métadonnées. Un fichier plutôt que `:memory:` : chaque connexion du pool
-  voit la même base, comme en usage réel. Le moteur passe par
-  `create_app_engine`, donc hérite du `PRAGMA foreign_keys = ON` ; sans lui
-  SQLite ignorerait les clés étrangères et les tests de contraintes ne
-  prouveraient rien.
-* `db` — une session sur ce moteur.
-* `world` — un jeu de données minimal mais complet (une ligne dans chaque
-  table), pour les tests qui ont besoin d'un graphe d'objets déjà relié.
+* `db_engine`: a throwaway SQLite file in `tmp_path`, schema created from the
+  metadata. A file rather than `:memory:`: each connection of the pool sees the same
+  database, as in real use. The engine goes through `create_app_engine`, so inherits
+  `PRAGMA foreign_keys = ON`; without it SQLite would ignore foreign keys and the
+  constraint tests would prove nothing.
+* `db`: a session on this engine.
+* `world`: a minimal but complete data set (one row in each table), for tests that
+  need an already linked object graph.
 
-Jamais la vraie base (`backend/vtes.db`) : `DATABASE_URL` n'est pas consulté.
+Never the real database (`backend/vtes.db`): `DATABASE_URL` is not read.
 
-Lot 6 : `SESSION_COOKIE_SECURE` est forcée à faux **avant** tout import de
-`app.*`, donc avant que `app.routers.common` ne lise la variable (une fois, au
-chargement du module, cf. `_session_cookie_secure`). `TestClient` parle en
-`http://testserver`, jamais en HTTPS : un cookie `Secure` ne serait réémis par
-le pot de cookies d'`httpx` sur aucune requête suivante, et toute route
-protégée semblerait rendre 401 juste après une connexion réussie. Même choix
-qu'en développement (repli documenté dans `app.routers.common`), pour la même
-raison.
+Lot 6: `SESSION_COOKIE_SECURE` is forced to false **before** any import of `app.*`,
+hence before `app.routers.common` reads the variable (once, when the module loads,
+see `_session_cookie_secure`). `TestClient` talks `http://testserver`, never HTTPS: a
+`Secure` cookie would not be sent back by `httpx`'s cookie jar on any following
+request, and every protected route would seem to return 401 right after a successful
+sign-in. Same choice as in development (fallback documented in `app.routers.common`),
+for the same reason.
 """
 
 import os
 
 os.environ.setdefault("SESSION_COOKIE_SECURE", "false")
-# Le lifespan contrôlerait la révision de `app.db.session.engine`, c'est-à-dire
-# `backend/vtes.db` (jamais touchée par les tests, et volontairement en retard
-# pendant le Lot 7). Les tests de ce contrôle le réactivent explicitement.
+# The lifespan would check the revision of `app.db.session.engine`, that is
+# `backend/vtes.db` (never touched by the tests, and deliberately behind during Lot 7).
+# The tests of this check turn it back on explicitly.
 os.environ.setdefault("SCHEMA_REVISION_CHECK", "false")
 
 import shutil  # noqa: E402
@@ -50,12 +48,12 @@ from tests.helpers import populate_world  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def _reset_rate_limiter() -> None:
-    """Vide les compteurs en mémoire de `slowapi` entre deux tests (Lot 6).
+    """Empties `slowapi`'s in-memory counters between two tests (Lot 6).
 
-    Sans cette remise à zéro, des tests sans rapport entre eux qui appellent
-    `POST /connexion` ou `POST /inscription` partageraient la même fenêtre de
-    débit (même adresse cliente sous `TestClient`) et finiraient par recevoir
-    un 429 à cause du cumul des appels précédents.
+    Without this reset, unrelated tests that call `POST /connexion` or `POST
+    /inscription` would share the same rate window (same client address under
+    `TestClient`) and would end up receiving a 429 because of the accumulation of
+    previous calls.
     """
     limiter.reset()
 
@@ -68,10 +66,10 @@ def client() -> TestClient:
 
 @pytest.fixture(scope="session")
 def schema_template(tmp_path_factory):
-    """Fichier SQLite au schéma vierge, créé une fois pour toute la session.
+    """SQLite file with a blank schema, created once for the whole session.
 
-    Le copier est bien plus rapide que de rejouer `create_all` (et son fsync)
-    avant chaque test, et laisse chaque test travailler sur son propre fichier.
+    Copying it is much faster than replaying `create_all` (and its fsync) before each
+    test, and lets each test work on its own file.
     """
     path = tmp_path_factory.mktemp("schema") / "template.db"
     engine = create_app_engine(f"sqlite+pysqlite:///{path.as_posix()}")
@@ -97,12 +95,12 @@ def db(db_engine):
 
 @pytest.fixture
 def api(db_engine):
-    """`TestClient` branché sur la base jetable du test (Lot 2).
+    """`TestClient` plugged on the test's throwaway database (Lot 2).
 
-    Remplace la dépendance `get_session` : chaque requête ouvre sa propre
-    session sur `db_engine`, avec les mêmes réglages que `SessionLocal`. Les
-    tests peuvent donc préparer des données via `db` / `world` puis les lire
-    par l'API, et inversement.
+    Replaces the `get_session` dependency: each request opens its own session on
+    `db_engine`, with the same settings as `SessionLocal`. Tests can therefore
+    prepare data through `db` / `world` then read them through the API, and vice
+    versa.
     """
 
     def override_session():
@@ -117,22 +115,21 @@ def api(db_engine):
 
 @pytest.fixture
 def world(db):
-    """Graphe d'objets déjà persisté, cf. `tests.helpers.populate_world`."""
+    """Already persisted object graph, see `tests.helpers.populate_world`."""
     return populate_world(db)
 
 
 @pytest.fixture
 def api_client_factory(db_engine):
-    """Fabrique de `TestClient` indépendants, sur la **même** base jetable
-    que `db` / `api` (Lot 6).
+    """Factory of independent `TestClient`s, on the **same** throwaway database as `db`
+    / `api` (Lot 6).
 
-    `api` suffit à un test à un seul compte : son `TestClient` garde le
-    cookie de session posé par `POST /connexion` d'un appel à l'autre, comme
-    un navigateur. Un test d'**isolation entre deux comptes** (étape A3,
-    `docs/lots/06-comptes/plan.md`) a besoin de deux pots de cookies distincts
-    sur la même base ; `api_client_factory()` en crée un nouveau à chaque
-    appel, sans toucher à `app.dependency_overrides` une deuxième fois (déjà
-    posé par cette fixture, idempotent).
+    `api` is enough for a single-account test: its `TestClient` keeps the session
+    cookie set by `POST /connexion` from one call to the next, like a browser. An
+    **isolation test between two accounts** (step A3, `docs/lots/06-comptes/plan.md`)
+    needs two distinct cookie jars on the same database; `api_client_factory()`
+    creates a new one at each call, without touching `app.dependency_overrides` a
+    second time (already set by this fixture, idempotent).
     """
 
     def override_session():

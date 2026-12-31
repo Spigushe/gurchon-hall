@@ -8,6 +8,7 @@ import {
   type Group,
   type PositionGrouping,
 } from "./bilanModel";
+import { t } from "../../i18n/translate";
 
 /**
  * Ce que les composants du bilan partagent sans être des composants
@@ -50,16 +51,17 @@ export function positionDecoration(grouping: PositionGrouping): Decorate {
 export function filtersSummary(filters: BilanFilters, deckName: (key: DeckKey) => string): string {
   const types =
     filters.roundTypes.length === 0
-      ? "Tous types"
+      ? t("analysis.allTypes")
       : filters.roundTypes.map((type) => ROUND_TYPE_LABELS[type]).join(", ");
-  const deck = filters.deckKey === null ? "Tous les decks" : deckName(filters.deckKey);
+  const deck = filters.deckKey === null ? t("analysis.allDecks") : deckName(filters.deckKey);
   return [PERIOD_LABELS[filters.period], types, deck].join(" · ");
 }
 
 /** « Amicale », « Open de Lyon · ronde 2 », « Open de Lyon · finale ». */
 export function gameContext(fact: GameFact): string {
-  if (fact.roundType === "casual") return "Amicale";
-  const round = fact.roundType === "final" ? "finale" : `ronde ${fact.roundNumber ?? "?"}`;
-  return `${fact.tournamentName ?? "Tournoi"} · ${round}`;
+  if (fact.roundType === "casual") return t("analysis.casualContext");
+  const tournament = fact.tournamentName ?? t("analysis.tournamentFallback");
+  if (fact.roundType === "final") return t("analysis.contextFinal", { tournament });
+  return t("analysis.contextRound", { tournament, number: fact.roundNumber ?? "?" });
 }
 

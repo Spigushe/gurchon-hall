@@ -1,22 +1,20 @@
-"""Export complet d'un compte (Lot 12, étape B2, P3 et A4).
+"""Full export of an account (Lot 12, step B2, P3 and A4).
 
-Une fonction par domaine, chacune une lecture **du seul compte** : `user_id`
-est un paramètre obligatoire, sans valeur par défaut, comme dans la
-comptabilité du stock (`services/stock.py`), pour qu'un oubli échoue au typage
-au lieu de lire toute la base. Chaque lecture joint le catalogue une fois, par
-une requête à colonnes, plutôt que de charger les relations ligne à ligne :
-une collection de quelques centaines d'entrées reste une poignée de requêtes.
+One function per domain, each a read **of that account only**: `user_id` is a mandatory
+parameter, without a default value, as in the stock accounting (`services/stock.py`), so
+that forgetting it fails type checking instead of reading the whole database. Each read
+joins the catalogue once, through a column query, rather than loading relationships row
+by row: a collection of a few hundred entries stays a handful of queries.
 
-La forme du fichier et ses choix (une carte par `vekn_id` et nom, une
-extension par abréviation, des identifiants privés qui ne valent que dans le
-fichier) sont décrits dans `app.schemas.account_export`.
+The shape of the file and its choices (a card by `vekn_id` and name, a set by
+abbreviation, private identifiers that are only valid in the file) are described in
+`app.schemas.account_export`.
 
-Ordre des listes, pour qu'un fichier se relise et se compare d'un export à
-l'autre : la collection par nom de carte (replié, puis brut, comme les
-listes de l'API depuis le Lot 12, A7) puis identifiant VEKN, langue et
-extension ; les ressources privées par identifiant, sauf les tournois (date de
-début) et les parties (date de jeu), dans l'ordre où l'on les cherche ; une
-table de partie par siège, les sans-siège en dernier, comme `GET /parties/{id}`.
+Order of the lists, so that a file can be re-read and compared from one export to the
+next: the collection by card name (folded, then raw, like the API lists since Lot 12,
+A7) then VEKN identifier, language and set; private resources by identifier, except
+tournaments (start date) and games (date played), in the order one looks for them; a
+game's table by seat, lines without a seat last, like `GET /parties/{id}`.
 """
 
 from collections import defaultdict
@@ -78,27 +76,30 @@ from app.services import decks as decks_service
 from app.services.text_search import folded_order
 
 UNKNOWN_REVISION = "inconnue"
-"""Révision écrite quand la base n'a pas de table `alembic_version` : base de
-test créée par `create_all`, ou contrôle de révision coupé. En service, l'API
-refuse de démarrer sans elle (`app.db.schema_check`)."""
+"""Revision written when the database has no `alembic_version` table: a test database
+created by `create_all`, or the revision check switched off. In service, the API
+refuses to start without it (`app.db.schema_check`).
+"""
 
 
 def _scalar_fields(obj, schema: type[BaseModel], *nested: str) -> dict:
-    """Les champs de `schema` lus sur l'objet ORM, sauf les listes imbriquées
-    `nested`, que l'appelant remplit depuis ses propres lectures : les laisser
-    à `model_validate` chargerait les relations ORM du même nom, ligne à
-    ligne et dans une forme qui n'est pas celle du fichier."""
+    """The fields of `schema` read on the ORM object, except the `nested` lists, which
+    the caller fills from its own reads: leaving them to `model_validate` would load
+    the ORM relationships of the same name, row by row and in a shape that is not
+    that of the file.
+    """
     return {
         name: getattr(obj, name) for name in schema.model_fields if name not in nested
     }
 
 
 def schema_revision(db: Session) -> str:
-    """Révision Alembic de la base, lue sur la connexion de la requête.
+    """Alembic revision of the database, read on the request's connection.
 
-    Lue et non supposée égale à la tête des scripts : le fichier dit ce que
-    la base était, et `SCHEMA_REVISION_CHECK=false` laisse démarrer l'API sur
-    une base en retard."""
+    Read and not assumed equal to the head of the scripts: the file says what the
+    database was, and `SCHEMA_REVISION_CHECK=false` lets the API start on a database
+    that is behind.
+    """
     heads = MigrationContext.configure(db.connection()).get_current_heads()
     return ", ".join(sorted(heads)) or UNKNOWN_REVISION
 
@@ -107,8 +108,7 @@ def schema_revision(db: Session) -> str:
 
 
 def export_inventories(db: Session, *, user_id: int) -> list[ExportedInventory]:
-    """Les rangements du compte, « Non rangé » compris (Lot 14, A9), dans
-    l'ordre de création."""
+    """The account's storages, “Non rangé” included (Lot 14, A9), in creation order."""
     rows = db.scalars(
         select(Inventory).where(Inventory.user_id == user_id).order_by(Inventory.id)
     )
@@ -158,7 +158,7 @@ def export_collection(db: Session, *, user_id: int) -> list[ExportedCollectionEn
     ]
 
 
-# --- Decks, leurs lignes et leurs versions -----------------------------------
+# --- Decks, their lines and their versions -----------------------------------
 
 
 def _line(row: DeckCard | DeletedDeckCard, vekn_id: int, name: str, abbrev: str):
@@ -173,8 +173,9 @@ def _line(row: DeckCard | DeletedDeckCard, vekn_id: int, name: str, abbrev: str)
 
 
 def _lines_by_deck(db: Session, model, owned) -> dict[int, list[ExportedDeckLine]]:
-    """Lignes de `model` (`DeckCard` ou `DeletedDeckCard`) rangées par deck,
-    restreintes au compte par la condition `owned`."""
+    """Rows of `model` (`DeckCard` or `DeletedDeckCard`) grouped by deck, restricted to
+    the account by the `owned` condition.
+    """
     rows = db.execute(
         select(model, Card.vekn_id, Card.name, CardSet.abbrev)
         .join(Card, Card.id == model.card_id)
@@ -199,7 +200,7 @@ def _live_lines(db: Session, *, user_id: int) -> dict[int, list[ExportedDeckLine
 
 
 def _frozen_lines(db: Session, *, user_id: int) -> dict[int, list[ExportedDeckLine]]:
-    # `deleted_deck_card` n'a pas de `user_id` : elle se lit par son deck.
+    # `deleted_deck_card` has no `user_id`: it is read through its deck.
     owned_decks = select(Deck.id).where(Deck.user_id == user_id)
     return _lines_by_deck(db, DeletedDeckCard, DeletedDeckCard.deck_id.in_(owned_decks))
 
@@ -239,17 +240,18 @@ def _versions_by_deck(
 
 
 def export_decks(db: Session, *, user_id: int) -> list[ExportedDeck]:
-    """Tous les decks du compte, archivés et supprimés compris.
+    """All the decks of the account, archived and deleted included.
 
-    Un deck vivant porte ses lignes ; un deck supprimé, sa liste figée à la
-    suppression (il n'a plus de ligne vivante)."""
+    A live deck carries its lines; a deleted deck, its list frozen at deletion (it has
+    no live line any more).
+    """
     live = _live_lines(db, user_id=user_id)
     frozen = _frozen_lines(db, user_id=user_id)
     versions = _versions_by_deck(db, user_id=user_id)
     decks = list(
         db.scalars(select(Deck).where(Deck.user_id == user_id).order_by(Deck.id))
     )
-    decks_service.attach_status(db, decks)  # statut calculé (Lot 17, P11)
+    decks_service.attach_status(db, decks)  # computed status (Lot 17, P11)
     exported = []
     for deck in decks:
         lines = frozen if deck.deleted_at is not None else live
@@ -263,7 +265,7 @@ def export_decks(db: Session, *, user_id: int) -> list[ExportedDeck]:
     return exported
 
 
-# --- Carnet : joueurs et lieux -----------------------------------------------
+# --- Address book: players and venues ----------------------------------------
 
 
 def export_players(db: Session, *, user_id: int) -> list[ExportedPlayer]:
@@ -280,7 +282,7 @@ def export_venues(db: Session, *, user_id: int) -> list[ExportedVenue]:
     return [ExportedVenue.model_validate(venue) for venue in venues]
 
 
-# --- Tournois et parties -----------------------------------------------------
+# --- Tournaments and games ---------------------------------------------------
 
 
 def _tournament_versions(
@@ -346,9 +348,9 @@ def _participation(
 def _tables_by_game(
     db: Session, *, user_id: int
 ) -> dict[int, list[ExportedParticipation]]:
-    # Les relations de `Participation` chargent joueur et version d'office
-    # (`lazy="joined"`) ; `lazyload("*")` les coupe, les trois colonnes utiles
-    # venant des jointures explicites.
+    # The relationships of `Participation` load player and version automatically
+    # (`lazy="joined"`); `lazyload("*")` cuts them, the three useful columns coming from
+    # the explicit joins.
     player = aliased(Player)
     rows = db.execute(
         select(Participation, player.is_me, DeckVersion.number, Clan.name)
@@ -394,9 +396,10 @@ def export_games(db: Session, *, user_id: int) -> list[ExportedGame]:
 
 
 def export_shares(db: Session, *, user_id: int) -> list[ExportedDeckShare]:
-    """Les liens du compte, supprimés compris, **sans leur jeton** : un jeton
-    suffit à lire la liste, et le fichier peut traîner. `deck_share_card` n'a
-    pas de `user_id` : elle se lit par son lien."""
+    """The account's links, deleted ones included, **without their token**: a token is
+    enough to read the list, and the file may lie around. `deck_share_card` has no
+    `user_id`: it is read through its link.
+    """
     cards: dict[int, list[ExportedDeckShareCard]] = defaultdict(list)
     rows = db.execute(
         select(DeckShareCard, Card.vekn_id, Card.name)
@@ -442,9 +445,9 @@ def export_shares(db: Session, *, user_id: int) -> list[ExportedDeckShare]:
 def export_tournament_reports(
     db: Session, *, user_id: int
 ) -> list[ExportedTournamentReport]:
-    """Les comptes-rendus du compte et toutes leurs versions, **sans le jeton**.
-    `tournament_report_version` n'a pas de `user_id` : elle se lit par son
-    compte-rendu."""
+    """The account's reports and all their versions, **without the token**.
+    `tournament_report_version` has no `user_id`: it is read through its report.
+    """
     reports = db.scalars(
         select(TournamentReport)
         .where(TournamentReport.user_id == user_id)
@@ -472,7 +475,7 @@ def export_tournament_reports(
     ]
 
 
-# --- Prêts (forme 5) ---------------------------------------------------------
+# --- Loans (shape 5) ---------------------------------------------------------
 
 
 def _loan_line(row: LoanLine, vekn_id: int, name: str, abbrev: str, inventory):
@@ -492,9 +495,10 @@ def _loan_line(row: LoanLine, vekn_id: int, name: str, abbrev: str, inventory):
 
 
 def export_loans(db: Session, *, user_id: int) -> list[ExportedLoan]:
-    """Les prêts du compte, en cours et rendus (Lot 14b, D10), par identifiant ;
-    les lignes dans l'ordre de leur création. Une ligne nomme son rangement
-    source par son nom et son deck par son identifiant dans le fichier."""
+    """The account's loans, running and returned (Lot 14b, D10), by identifier; the
+    lines in the order of their creation. A line names its source storage by its name
+    and its deck by its identifier in the file.
+    """
     rows = db.execute(
         select(LoanLine, Card.vekn_id, Card.name, CardSet.abbrev, Inventory.name)
         .join(Card, Card.id == LoanLine.card_id)
@@ -527,7 +531,7 @@ def export_loans(db: Session, *, user_id: int) -> list[ExportedLoan]:
 def export_account(
     db: Session, account: UserAccount, *, now: datetime | None = None
 ) -> AccountExport:
-    """Le fichier entier, pour le compte `account` seul."""
+    """The whole file, for the account `account` only."""
     user_id = account.id
     return AccountExport(
         format_version=ACCOUNT_EXPORT_FORMAT_VERSION,
@@ -548,9 +552,10 @@ def export_account(
 
 
 def export_filename(username: str, exported_at: datetime) -> str:
-    """`gurchon-hall-<username>-<AAAA-MM-JJ>.json`, date UTC de l'export.
+    """`gurchon-hall-<username>-<YYYY-MM-DD>.json`, UTC date of the export.
 
-    Le nom d'utilisateur suit `^[A-Za-z0-9_-]{3,32}$` (Lot 6) : rien à
-    échapper dans l'en-tête `Content-Disposition`."""
+    The username follows `^[A-Za-z0-9_-]{3,32}$` (Lot 6): nothing to escape in the
+    `Content-Disposition` header.
+    """
     day = exported_at.astimezone(UTC).date().isoformat()
     return f"gurchon-hall-{username}-{day}.json"

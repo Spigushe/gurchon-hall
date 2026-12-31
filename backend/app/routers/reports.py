@@ -1,33 +1,28 @@
-"""Comptes-rendus de tournoi (lot Compte-rendu, A1 de
-`docs/lots/13b-compte-rendu/plan.md`).
+"""Tournament reports (Report lot, A1 of `docs/lots/13b-compte-rendu/plan.md`).
 
-Huit opérations. Couper une version et supprimer le compte-rendu passent par
-`PATCH /tournois/{id}` et `tournament.update` (champ `report`), pas par ce
-module : ce sont des saisies hors ligne, rangées dans la file.
+Eight operations. Cutting a version and deleting the report go through `PATCH
+/tournois/{id}` and `tournament.update` (field `report`), not through this module: these
+are offline entries, stored in the queue.
 
-Sous session, en ligne seulement (P7) :
+With a session, online only (P7):
 
-* `GET /tournois/{id}/compte-rendu` — réglages, lien, versions ;
-* `GET /tournois/{id}/compte-rendu/versions/{number}` — une version et son
-  instantané ;
-* `PATCH /tournois/{id}/compte-rendu` — versions antérieures visibles ou non
-  par le lien (P9) ;
-* `POST` et `DELETE /tournois/{id}/compte-rendu/lien` — créer le lien, le
-  purger (P8) ;
-* `GET /moi/comptes-rendus` — les comptes-rendus du compte (écran Compte).
+* `GET /tournois/{id}/compte-rendu`: settings, link, versions;
+* `GET /tournois/{id}/compte-rendu/versions/{number}`: a version and its snapshot;
+* `PATCH /tournois/{id}/compte-rendu`: earlier versions visible or not through the link
+  (P9);
+* `POST` and `DELETE /tournois/{id}/compte-rendu/lien`: create the link, revoke it (P8);
+* `GET /moi/comptes-rendus`: the reports of the account (Account screen).
 
-Publiques, sans session ni cookie, ordre 422, 429, 404 comme
-`GET /listes/{token}` :
+Public, without session or cookie, order 422, 429, 404 like `GET /listes/{token}`:
 
-* `GET /comptes-rendus/{token}` — la dernière version ;
-* `GET /comptes-rendus/{token}/versions/{number}` — une version antérieure, si
-  le propriétaire l'autorise. Jamais de paramètre de requête : aucune adresse
-  ne porte `?v=<n>` (P9).
+* `GET /comptes-rendus/{token}`: the latest version;
+* `GET /comptes-rendus/{token}/versions/{number}`: an earlier version, if the owner
+  allows it. Never a query parameter: no address carries `?v=<n>` (P9).
 """
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Request, Response
+from fastapi import APIRouter, Path, Request, Response
 
 from app.models.share import SHARE_TOKEN_LENGTH
 from app.routers.common import (
@@ -49,7 +44,6 @@ from app.schemas.report import (
 )
 from app.schemas.share import SHARE_TOKEN_PATTERN
 from app.services import tournament_reports
-from app.services.errors import NotFoundError
 from app.services.rate_limit import limiter, report_rate_limit
 
 router = APIRouter(tags=["comptes-rendus"])
@@ -61,9 +55,9 @@ ReportTokenPath = Annotated[
         min_length=SHARE_TOKEN_LENGTH,
         max_length=SHARE_TOKEN_LENGTH,
         description=(
-            "Jeton du lien, huit caractères parmi les lettres des deux casses, les "
-            "chiffres et `_`. La casse compte. Adresse publique du compte-rendu "
-            "(`#/compte-rendu/<jeton>` côté client)."
+            "Link token, eight characters among letters of both cases, digits and "
+            "`_`. Case matters. Public address of the report "
+            "(`#/compte-rendu/<token>` on the client side)."
         ),
     ),
 ]
@@ -71,12 +65,12 @@ ReportTokenPath = Annotated[
 _PUBLIC_HEADERS = {
     "Cache-Control": {
         "description": (
-            "`public, max-age=60` : une purge prend effet en une minute au plus."
+            "`public, max-age=60`: a revocation takes effect within a minute at most."
         ),
         "schema": {"type": "string"},
     },
     "X-Robots-Tag": {
-        "description": "`noindex` : un compte-rendu ne s'indexe pas.",
+        "description": "`noindex`: a report is not indexed.",
         "schema": {"type": "string"},
     },
 }
@@ -86,10 +80,10 @@ _PUBLIC_HEADERS = {
     "/tournois/{tournament_id}/compte-rendu",
     response_model=TournamentReportRead,
     operation_id="readTournamentReport",
-    summary="Compte-rendu d'un tournoi",
+    summary="Report of a tournament",
     description=(
-        "Réglages, lien et versions (sans leurs instantanés). 404 pour un tournoi "
-        "inconnu ou d'un autre compte, et pour un tournoi sans compte-rendu."
+        "Settings, link and versions (without their snapshots). 404 for an unknown or "
+        "another account's tournament, and for a tournament without a report."
     ),
     responses={**UNAUTHENTICATED, **NOT_FOUND},
 )
@@ -101,10 +95,10 @@ def read_tournament_report(tournament_id: PathId, db: DbSession, user: CurrentUs
     "/tournois/{tournament_id}/compte-rendu/versions/{number}",
     response_model=TournamentReportVersionRead,
     operation_id="readTournamentReportVersion",
-    summary="Une version d'un compte-rendu",
+    summary="One version of a report",
     description=(
-        "La version `number` et son instantané, figé par le serveur. Une version "
-        "ne change jamais. 404 pour un numéro que le compte-rendu n'a pas."
+        "Version `number` and its snapshot, frozen by the server. A version never "
+        "changes. 404 for a number the report does not have."
     ),
     responses={**UNAUTHENTICATED, **NOT_FOUND},
 )
@@ -118,12 +112,11 @@ def read_tournament_report_version(
     "/tournois/{tournament_id}/compte-rendu",
     response_model=TournamentReportRead,
     operation_id="updateTournamentReportSettings",
-    summary="Réglages en ligne d'un compte-rendu",
+    summary="Online settings of a report",
     description=(
-        "Dit si les versions antérieures se lisent par le lien public (P9). En "
-        "ligne seulement. L'inclusion des notes sur les adversaires, elle, "
-        "voyage avec la demande de mise à jour (`PATCH /tournois/{id}`, champ "
-        "`report`)."
+        "Says whether earlier versions can be read through the public link (P9). "
+        "Online only. The inclusion of notes about opponents travels with the update "
+        "request (`PATCH /tournois/{id}`, field `report`)."
     ),
     responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **NOT_FOUND, **CONFLICT},
 )
@@ -140,11 +133,11 @@ def update_tournament_report_settings(
     "/tournois/{tournament_id}/compte-rendu/lien",
     response_model=TournamentReportRead,
     operation_id="shareTournamentReport",
-    summary="Crée le lien public d'un compte-rendu",
+    summary="Create the public link of a report",
     description=(
-        "Tire un jeton de huit caractères et rend le compte-rendu avec son "
-        "`token` ; rend le lien existant s'il y en a déjà un. Le lien montre "
-        "toujours la dernière version. 409 tant qu'aucune version n'est coupée."
+        "Draws an eight-character token and returns the report with its `token`; "
+        "returns the existing link if there is one already. The link always shows the "
+        "latest version. 409 as long as no version is cut."
     ),
     responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **NOT_FOUND, **CONFLICT},
 )
@@ -156,11 +149,10 @@ def share_tournament_report(tournament_id: PathId, db: DbSession, user: CurrentU
     "/tournois/{tournament_id}/compte-rendu/lien",
     response_model=TournamentReportRead,
     operation_id="revokeTournamentReportLink",
-    summary="Purge le lien public d'un compte-rendu",
+    summary="Revoke the public link of a report",
     description=(
-        "Seul moyen de révoquer le lien (P8) : il rend 404 à sa lecture publique, "
-        "dans la minute (cache). Idempotente. Un nouveau partage tire un jeton "
-        "neuf."
+        "The only way to revoke the link (P8): its public reading returns 404, within "
+        "a minute (cache). Idempotent. A new share draws a new token."
     ),
     responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **NOT_FOUND, **CONFLICT},
 )
@@ -174,10 +166,10 @@ def revoke_tournament_report_link(
     "/moi/comptes-rendus",
     response_model=list[MyTournamentReportRead],
     operation_id="listMyTournamentReports",
-    summary="Comptes-rendus du compte",
+    summary="Reports of the account",
     description=(
-        "Les comptes-rendus du compte, du tournoi le plus récent au plus ancien, "
-        "avec leur lien et leur dernière version (écran Compte, « Partages »)."
+        "The reports of the account, from the most recent tournament to the oldest, "
+        "with their link and latest version (Account screen, “Shares”)."
     ),
     responses={**UNAUTHENTICATED},
 )
@@ -186,22 +178,18 @@ def list_my_tournament_reports(db: DbSession, user: CurrentUser):
 
 
 def _public(response: Response, read):
-    try:
-        report = read()
-    except NotFoundError as error:
-        raise HTTPException(status_code=404, detail=error.message) from error
+    report = read()
     response.headers["Cache-Control"] = "public, max-age=60"
     response.headers["X-Robots-Tag"] = "noindex"
     return report
 
 
 _PUBLIC_DESCRIPTION = (
-    "**Publique** : ni session ni cookie. Nom d'utilisateur de l'auteur, "
-    "instantané de la version (noms des adversaires et decks joués compris, "
-    "notes sur les adversaires seulement si l'auteur les inclut) et faits des "
-    "cartes des listes jouées. 422 pour un jeton hors motif ; 429 au-delà de la "
-    "limite de débit par adresse IP ; 404 « Compte-rendu introuvable. », le même "
-    "pour un jeton inconnu ou purgé{extra}."
+    "**Public**: no session and no cookie. Username of the author, snapshot of the "
+    "version (names of opponents and played decks included, notes on opponents only "
+    "if the author includes them) and facts of the cards of the played lists. 422 for "
+    "a token outside the pattern; 429 beyond the rate limit per IP address; 404 "
+    "“Report not found.”, the same for an unknown or purged token{extra}."
 )
 
 
@@ -209,10 +197,10 @@ _PUBLIC_DESCRIPTION = (
     "/comptes-rendus/{token}",
     response_model=PublicTournamentReportRead,
     operation_id="readPublicTournamentReport",
-    summary="Lit un compte-rendu partagé (publique)",
+    summary="Read a shared report (public)",
     description=_PUBLIC_DESCRIPTION.format(extra=""),
     responses={
-        200: {"description": "La dernière version.", "headers": _PUBLIC_HEADERS},
+        200: {"description": "The latest version.", "headers": _PUBLIC_HEADERS},
         **NOT_FOUND,
         **TOO_MANY_REQUESTS,
     },
@@ -228,14 +216,12 @@ def read_public_tournament_report(
     "/comptes-rendus/{token}/versions/{number}",
     response_model=PublicTournamentReportRead,
     operation_id="readPublicTournamentReportVersion",
-    summary="Lit une version d'un compte-rendu partagé (publique)",
+    summary="Read a version of a shared report (public)",
     description=_PUBLIC_DESCRIPTION.format(
-        extra=(
-            ", et pour une version antérieure quand l'auteur ne les montre pas (P9)"
-        )
+        extra=", and for an earlier version when the author does not show them (P9)"
     ),
     responses={
-        200: {"description": "La version demandée.", "headers": _PUBLIC_HEADERS},
+        200: {"description": "The requested version.", "headers": _PUBLIC_HEADERS},
         **NOT_FOUND,
         **TOO_MANY_REQUESTS,
     },

@@ -1,60 +1,53 @@
-"""Prêts de cartes
+"""Card loans
 
-Vingt-deuxième révision, seule du Lot 14b (v2.5,
-`docs/lots/14b-prets/plan.md`, A1). Elle crée trois tables et élargit le
-journal de `/sync`, sans convertir aucune donnée :
+Twenty-second revision, only one of Lot 14b (v2.5, `docs/lots/14b-prets/plan.md`,
+A1). It creates three tables and widens the `/sync` journal, without converting any
+data:
 
-* `loan` (nouvelle) — un prêt d'un compte : `direction` (`out`, je prête ;
-  `in`, on me prête, CHECK `ck_loan_loan_direction`), la personne
-  (`player_id`, clé composite (`player_id`, `user_id`) vers `player`),
-  `lent_on`, `due_on` (facultative, pas avant `lent_on` :
-  `ck_loan_due_on_not_before_lent_on`), `notes`, horodatages ; unicité
-  (`id`, `user_id`, `direction`), cible de `loan_line` ; index sur le compte ;
-  identifiant jamais réattribué (`AUTOINCREMENT`, comme R11) ;
-* `loan_line` (nouvelle) — une impression prêtée et sa quantité (≥ 1), avec
-  `user_id` et `direction` recopiés du prêt par la clé composite (`loan_id`,
-  `user_id`, `direction`) vers `loan` (`ON DELETE CASCADE`) ; la source d'une
-  ligne sortante, `inventory_id` (clé composite vers `inventory`) ou
-  `deck_id` (clé composite vers `deck`), exactement l'une des deux pour un
-  prêt sortant ; pour un emprunt, jamais de rangement et au plus le deck que
-  la carte empruntée sert (D19, CHECK revu à l'étape A2 du lot, le
-  2026-12-21, sur cette même révision, qui n'était pas en production)
-  (`ck_loan_line_one_source`, `ck_loan_line_source_by_direction`) ;
-  impression et langue par clés étrangères,
-  comme `deck_card` ; trois index (le prêt, le deck source, et le compte avec
-  l'impression pour les sommes de prélèvement) ;
-* `loan_return` (nouvelle) — un retour d'une ligne : clé (`loan_line_id`,
-  `returned_on`), quantité ≥ 1, supprimé avec sa ligne (`ON DELETE CASCADE`) ;
-* `sync_operation` — colonne `loan_id` (identifiant, sans clé étrangère, comme
-  `inventory_id` à R20) ; les CHECK de type et de genre gagnent `loan.create`,
-  `loan.update`, `loan.return`, `loan.delete` et le genre `loan`.
+* `loan` (new): a loan of an account: `direction` (`out`, I lend; `in`, I am lent to,
+  CHECK `ck_loan_loan_direction`), the person (`player_id`, composite key
+  (`player_id`, `user_id`) to `player`), `lent_on`, `due_on` (optional, not before
+  `lent_on`: `ck_loan_due_on_not_before_lent_on`), `notes`, timestamps; uniqueness
+  (`id`, `user_id`, `direction`), target of `loan_line`; index on the account;
+  identifier never reassigned (`AUTOINCREMENT`, like R11);
+* `loan_line` (new): a lent printing and its quantity (≥ 1), with `user_id` and
+  `direction` copied from the loan by the composite key (`loan_id`, `user_id`,
+  `direction`) to `loan` (`ON DELETE CASCADE`); the source of an outgoing line,
+  `inventory_id` (composite key to `inventory`) or `deck_id` (composite key to
+  `deck`), exactly one of the two for an outgoing loan; for a borrowing, never a
+  storage and at most the deck the borrowed card serves (D19, CHECK revised at step
+  A2 of the lot, on 2026-12-21, on this same revision, which was not in production)
+  (`ck_loan_line_one_source`, `ck_loan_line_source_by_direction`); printing and
+  language by foreign keys, like `deck_card`; three indexes (the loan, the source
+  deck, and the account with the printing for the sums of takes);
+* `loan_return` (new): a return of a line: key (`loan_line_id`, `returned_on`),
+  quantity ≥ 1, deleted with its line (`ON DELETE CASCADE`);
+* `sync_operation`: column `loan_id` (identifier, without foreign key, like
+  `inventory_id` at R20); the type and kind CHECKs gain `loan.create`, `loan.update`,
+  `loan.return`, `loan.delete` and the kind `loan`.
 
-Le modèle passe à 36 tables et vingt-deux révisions.
+The model goes to 36 tables and twenty-two revisions.
 
-**Recréation du journal à la main, pas de mode batch**, comme R7 à R21 :
-supprimer les deux index nommés, renommer la table
-(`sync_operation_avant_d4b7e2a9c615`), créer la nouvelle avec le DDL fixe de
-R21 augmenté de `loan_id` et des nouvelles valeurs, recopier les lignes
-(`INSERT … SELECT` des colonnes de R21, `loan_id` à NULL), supprimer
-l'ancienne. Aucune table ne vise `sync_operation` : le renommage ne réécrit
-rien ailleurs. Les trois tables nouvelles ne visent que des tables qui ne sont
-pas recréées ici.
+**Recreation of the journal by hand, no batch mode**, like R7 to R21: drop the two
+named indexes, rename the table (`sync_operation_avant_d4b7e2a9c615`), create the new
+one with the fixed DDL of R21 extended with `loan_id` and the new values, copy the
+rows (`INSERT … SELECT` of the R21 columns, `loan_id` NULL), drop the old one. No
+table targets `sync_operation`: the rename rewrites nothing elsewhere. The three new
+tables only target tables that are not recreated here.
 
-**Hors ligne.** La montée n'a pas de garde et ne lit rien : elle se rend hors
-ligne (`upgrade c18e5a7d3f20:d4b7e2a9c615 --sql`).
+**Offline.** The upgrade has no guard and reads nothing: it renders offline (`upgrade
+c18e5a7d3f20:d4b7e2a9c615 --sql`).
 
-**Descente** : refusée (`RuntimeError`, avant toute modification, chiffres à
-l'appui) dès qu'un prêt existe ou qu'une opération de prêt figure au journal
-(type `loan.*`, genre `loan` ou `loan_id` renseigné) : le schéma de R21 ne sait
-pas les représenter, et retirer une opération du journal ferait d'un rejeu une
-seconde application (un retour est un delta). Sinon, le journal est recréé sous
-sa forme de R21, au caractère près, et les trois tables supprimées. Elle ne se
-rend pas hors ligne : sa garde lit les données.
+**Downgrade**: refused (`RuntimeError`, before any change, with figures) as soon as a
+loan exists or a loan operation appears in the journal (type `loan.*`, kind `loan` or
+`loan_id` filled in): the R21 schema cannot represent them, and removing an operation
+from the journal would turn a replay into a second application (a return is a delta).
+Otherwise, the journal is recreated in its R21 shape, to the character, and the three
+tables dropped. It does not render offline: its guard reads the data.
 
 Revision ID: d4b7e2a9c615
 Revises: c18e5a7d3f20
 Create Date: 2026-12-17 10:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -62,7 +55,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'd4b7e2a9c615'
 down_revision: str | Sequence[str] | None = 'c18e5a7d3f20'
 branch_labels: str | Sequence[str] | None = None
@@ -74,8 +67,8 @@ APPLIED_CLIENT_REF = sa.text("client_ref IS NOT NULL AND status = 'applied'")
 
 LOAN_DIRECTIONS = ('out', 'in')
 
-# Valeurs d'énumération, dans l'ordre de `SyncOperationType` et de
-# `SyncResourceKind` (`app.models.enums`), que reproduit le texte des CHECK.
+# Enumeration values, in the order of `SyncOperationType` and `SyncResourceKind`
+# (`app.models.enums`), which the text of the CHECKs reproduces.
 SYNC_OPERATION_TYPES_R21 = (
     'stock.upsert',
     'stock.delete',
@@ -129,7 +122,7 @@ SYNC_ERROR_CODES = (
     'mismatched_replay',
 )
 
-# Colonnes du journal à R21 : recopiées telles quelles dans les deux sens.
+# Columns of the journal at R21: copied as is in both directions.
 SYNC_OPERATION_COLUMNS_R21 = (
     'id',
     'user_id',
@@ -179,7 +172,7 @@ def _timestamps() -> list[sa.Column]:
 
 
 # --------------------------------------------------------------------------
-# Les trois tables des prêts
+# The three loan tables
 # --------------------------------------------------------------------------
 
 
@@ -328,8 +321,9 @@ def _drop_the_loan_tables() -> None:
 
 
 def _create_sync_operation(*, lot14b: bool) -> None:
-    """Le journal sous sa forme de R21, augmentée au Lot 14b de `loan_id`, des
-    quatre types de prêt et du genre `loan`."""
+    """The journal in its R21 shape, extended at Lot 14b with `loan_id`, the four loan
+    types and the kind `loan`.
+    """
     operation_types = SYNC_OPERATION_TYPES_R21 + (
         SYNC_OPERATION_TYPES_LOT14B if lot14b else ()
     )
@@ -408,8 +402,9 @@ def _create_sync_operation(*, lot14b: bool) -> None:
 
 
 def _rebuild_sync_operation(*, to_lot14b: bool) -> None:
-    """Recrée le journal, lignes recopiées à l'identique (`loan_id` à NULL à la
-    montée, abandonné à la descente, où la garde l'a vu nul partout)."""
+    """Recreates the journal, rows copied identically (`loan_id` NULL on upgrade,
+    abandoned on downgrade, where the guard found it null everywhere).
+    """
     op.drop_index('ux_sync_operation_client_ref', table_name='sync_operation')
     op.drop_index('ix_sync_operation_batch_id', table_name='sync_operation')
     old = f'sync_operation{OLD_SUFFIX}'
@@ -421,16 +416,16 @@ def _rebuild_sync_operation(*, to_lot14b: bool) -> None:
 
 
 # --------------------------------------------------------------------------
-# Garde de descente
+# Downgrade guard
 # --------------------------------------------------------------------------
 
 _IN_LOT14B_TYPES = ', '.join(f"'{value}'" for value in SYNC_OPERATION_TYPES_LOT14B)
 _IN_LOT14B_KINDS = ', '.join(f"'{value}'" for value in SYNC_RESOURCE_KINDS_LOT14B)
 
-# Ce que le schéma de R21 ne sait pas représenter.
+# What the R21 schema cannot represent.
 LOT14B_DATA = {
-    'prêt(s)': 'SELECT COUNT(*) FROM loan',
-    'opération(s) de prêt au journal': (
+    'loan(s)': 'SELECT COUNT(*) FROM loan',
+    'loan operation(s) in the journal': (
         'SELECT COUNT(*) FROM sync_operation'
         f' WHERE operation_type IN ({_IN_LOT14B_TYPES})'
         f' OR resource_kind IN ({_IN_LOT14B_KINDS})'
@@ -440,20 +435,20 @@ LOT14B_DATA = {
 
 
 def _require_no_loan() -> None:
-    """Refuse la descente dès que les prêts ont servi.
+    """Refuses the downgrade as soon as loans have been used.
 
-    Un prêt, ses lignes et ses retours n'ont pas de place sous R21 ; une
-    opération de prêt retirée du journal serait réappliquée à son rejeu (un
-    retour est un delta). On ne redescend donc pas sous le Lot 14b une fois les
-    prêts utilisés ; la sauvegarde d'avant la mise en service est alors le seul
-    chemin arrière. La garde précède toute modification.
+    A loan, its lines and its returns have no place under R21; a loan operation
+    removed from the journal would be applied again at its replay (a return is a
+    delta). One therefore does not go back below Lot 14b once loans have been used;
+    the backup from before going live is then the only way back. The guard precedes
+    any change.
     """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration d4b7e2a9c615 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il doit d'abord vérifier qu'aucun prêt n'existe ni "
-            "n'est journalisé. Redescendez sur une connexion réelle. La montée, "
-            'elle, se rend hors ligne.'
+            'Migration d4b7e2a9c615 (downgrade): this direction does not render '
+            "offline (`--sql`). It must first check that no loan exists or "
+            "is journalled. Downgrade on a real connection. The upgrade "
+            'does render offline.'
         )
     bind = op.get_bind()
     found = {}
@@ -463,12 +458,12 @@ def _require_no_loan() -> None:
             found[label] = count
     if not found:
         return
-    detail = ', '.join(f'{label} : {count}' for label, count in found.items())
+    detail = ', '.join(f'{label}: {count}' for label, count in found.items())
     raise RuntimeError(
-        'Migration d4b7e2a9c615 (downgrade) interrompue avant toute '
-        f'modification : la base utilise les prêts ({detail}). Le schéma '
-        "d'avant le Lot 14b ne sait pas les représenter, et retirer une "
-        'opération du journal ferait réappliquer son rejeu.'
+        'Migration d4b7e2a9c615 (downgrade) aborted before any '
+        f'change: the database uses loans ({detail}). The schema '
+        "from before Lot 14b cannot represent them, and removing an "
+        'operation from the journal would make its replay apply again.'
     )
 
 

@@ -1,169 +1,159 @@
-# Décisions : Lot 12, Consolidation (v1.1.0)
+# Decisions: Lot 12, Consolidation (v1.1.0)
 
-> Statut : clos le 2026-11-21, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Lot 12, Consolidation (v1.1.0)
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed on 2026-11-21, text copied on 2026-11-28 from the “Décisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation touched up on 2026-11-29
+> Lot: Lot 12, Consolidation (v1.1.0)
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+The substance of this text is frozen: only its punctuation (em dashes, bold in
+bullets) was touched up on 2026-11-29. A decision replaced since then stays here, with its
+“*Amended*” or “*Settled*” note from the time. What holds today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it stood at commit `5376a8c`.
 
-Tranchées pendant le Lot 12 (P1 à P10 tranchées par l'utilisateur le 2026-11-18,
-décisions A1 à A11 de conception, filtres des decks ajoutés le 2026-11-20 ; plan,
-livraisons par étape et écarts dans `docs/lots/12-consolidation/plan.md`, qui fait foi
-pour le détail, handoff dans `docs/lots/12-consolidation/handoff/LOT12.md`) :
+Settled during Lot 12 (P1 to P10 settled by the user on 2026-11-18, design decisions
+A1 to A11, deck filters added on 2026-11-20; plan, step-by-step deliveries and
+deviations in `docs/lots/12-consolidation/plan.md`, which is authoritative for the
+detail, handoff in `docs/lots/12-consolidation/handoff/LOT12.md`):
 
-- Pas de v1.0.1 (P7). La v1.1.0 réaligne tag et release ; elle cumule le premier
-  passage du playbook sur une release ordinaire, la première migration en production
-  (R15) et le passage du service worker en mode `prompt`. D'où, à F, le staging du
-  lot complet sur `main` et l'essai de R15 sur une copie de la base servie.
-- Sessions glissantes (P10, A10). 14 jours sans usage, 90 jours au plus après la
-  connexion (`SESSION_IDLE_DAYS`, `SESSION_MAX_DAYS`), contre 14 jours fixes au
-  Lot 6 ; le cookie reste le transport. `current_session` renouvelle une session dont
-  la dernière utilisation date d'au moins 24 heures, dans une écriture courte à part,
-  sous un `busy_timeout` abaissé à 250 ms : un verrou occupé fait sauter le
-  renouvellement, jamais la requête, et l'écriture est commitée avant le
-  `BEGIN IMMEDIATE` d'un lot `/sync`. Le jeton ne change pas (une rotation aurait
-  compliqué deux onglets et une file rejouée au même moment). Un réglage où la durée
-  sans usage dépasse le plafond fait refuser le démarrage. Une session de la v1.0 se
-  renouvelle à sa première requête.
-- Liste des sessions (P1, R15). Appareil noté à la connexion (`user_agent`, sans
-  adresse IP) et dernière utilisation au jour près ; le client en tire un libellé
-  (« Chrome sur Android », `deviceLabel.ts`), « Appareil inconnu » à défaut. Fermer
-  une session se fait sans confirmation, « Fermer toutes les autres » confirme ; la
-  session courante ne se ferme que par la déconnexion, seule à purger la base locale
-  (409 sinon).
-- Mot de passe (P2). Changer son mot de passe ferme les autres sessions et garde
-  la courante ; l'actuel faux rend 422 et jamais 401, qu'un client lirait comme une
-  session perdue. `manage_accounts.py set-password` ferme toujours tout.
-- Export par le serveur (P3, A4). `GET /moi/export`, en ligne seulement : la base
-  a les decks supprimés et toutes les versions jouées, que le miroir n'a pas. Une
-  fonction par domaine, chacune avec `user_id` obligatoire ; un test échoue sur toute
-  table à `user_id` qui n'est ni exportée ni exclue par décision (`auth_session`,
-  `sync_operation`). Une saisie encore en file n'y est pas, et l'écran le dit. Pas
-  d'import d'un export : c'est une sauvegarde lisible.
-- Observabilité (P4, A5). Une ligne JSON par requête (`http.request` : méthode,
-  gabarit de route, statut, durée, compte) et par lot `/sync` (`sync.batch` : issues,
-  refus par code et par type), écrite par un middleware ASGI pur et par `apply_batch`
-  après le `COMMIT` (`app/observability.py`). Jamais de chemin brut, de corps,
-  d'adresse, de mot de passe, de jeton, de texte de recherche ni de nom de deck.
-  `LOG_LEVEL`, `LOG_FORMAT` (`json`, `text` en développement). Journal d'accès
-  d'uvicorn coupé dans l'unité par `UVICORN_ACCESS_LOG=false`, sans toucher au rôle
-  copié. `scripts/sync_report.py` lit `sync_operation` en lecture seule. Ni route
-  d'administration ni collecteur externe.
-- Service worker en mode `prompt` (P5, A6). Le bandeau « nouvelle version »
-  attend les opérations en attente (« Elle s'installera une fois vos 3 saisies
-  synchronisées », sans bouton), et prévient seulement pour les refusées, qui peuvent
-  rester des semaines ; « Plus tard » le masque jusqu'au prochain démarrage. Store
-  générique `AppUpdateStore` et hook `useAppUpdate` dans `offline/`, sans logique
-  dans le bandeau ; filet qui recharge d'office 10 s après l'installation si le
-  service worker n'a pas pris la main. Transition : un appareil en v1.0 est en
-  `autoUpdate` et installe la v1.1 seul, une dernière fois.
-- Tris repliés (A7). Nom replié, puis nom brut, puis les clés d'avant, côté API
-  (`folded_order`) et côté miroir (`compareFolded`, `offline/core/foldText.ts`), sur
-  une table de cas commune (`backend/tests/fixtures/folded_sort_cases.json`). Coût
-  mesuré : la page de 200 cartes passe de 65 à 126 ms ; accepté, un index sur
-  `fold_text(name)` exigeant la fonction sur toute connexion qui écrit `card`.
-- Catalogue en cours de chargement (A8, amendé). Suivi pendant la lecture du
-  catalogue (`useCatalog().loading`, `isCatalogLoading`), et non pendant la
-  transaction Dexie, qui ne laisse voir que l'avant ou l'après.
-- Légende des raccourcis (P8). `?` au bureau, ou « Raccourcis » du menu du
-  compte ; aucune liste écrite à la main : chaque `useKeyboardShortcuts` publie ses
-  raccourcis libellés, montés et actifs, dans un registre, si bien que la légende ne
-  montre que ce qui marche. Les autres raccourcis sont suspendus pendant qu'elle est
-  ouverte.
-- **Synchronisation depuis l'écran Compte (A11)**, demandé par l'utilisateur : plus
-  d'onglet dans la barre haute ni de lien dans l'alerte de l'Atelier (revient sur le
-  Lot 5c), une ligne « Synchronisation » dans Compte avec l'état de la file, un retour
-  « ← Compte » ; `G S` et l'alerte de la barre haute restent.
-- **Écran Compte (P9)**, sur un handoff Claude Design : deux colonnes au bureau ; au
-  mobile, la déconnexion quitte la barre haute pour l'écran Compte, au bureau le menu
-  du compte monte dans la barre haute (écarts 1 et 2 du handoff, retenus) ; version de
-  la coquille (`__APP_VERSION__`, injectée au build) et de l'API en pied.
-- Sauvegardes tirées depuis le poste (P6). `ops/fetch_backups.sh`, dans WSL, sans
-  rien installer sur le VPS ; rien n'est jamais supprimé ; copie sous un nom caché
-  puis renommée, des deux côtés (`compare_db.py backup` écrit aussi en `.part`).
-- **Deux corrections CSS du brief (D4)** : `.underline-field` sans la bordure du
-  navigateur, `.btn-ghost` et `.chip-action--text` sans son fond ni sa bordure.
-- **Contrôle de types des tests** (`tsconfig.test.json`, `npm run typecheck:tests`,
-  dans `run.ps1 test` et la CI) : 65 erreurs au premier passage, dont deux tests qui
-  ne vérifiaient rien.
-- **Onglets de la liste des decks** (ajoutés hors plan le 2026-11-20) : Joués (non
-  archivés, l'ancien « En cours »), Actifs, Brouillons, Archivés, Tous ; l'onglet
-  reste dans l'adresse (`#/decks?filtre=…`), réécrit sans entrée d'historique et non
-  consommé comme une intention ; les compteurs de l'Atelier ouvrent l'onglet
-  correspondant. « Joués » entre en collision avec le vocabulaire du Lot 8 (« deck
-  jamais joué »), choix de l'utilisateur. Le renommage des statuts est reporté au
-  Lot 17 (`docs/roadmap.md`).
-- **`data-testid`** : référence de clôture `docs/qa-baselines/testids-lot12-cloture.txt`
-  (674 littéraux statiques distincts, 611 à la clôture du Lot 9) ; disparus et
-  justifiés, `topnav-sync` et `sync-alert-link` (A11).
+- No v1.0.1 (P7). v1.1.0 realigns tag and release; it combines the first run of the
+  playbook on an ordinary release, the first migration in production (R15) and the
+  service worker's switch to `prompt` mode. Hence, at F, the staging of the whole lot
+  on `main` and the trial of R15 on a copy of the served database.
+- Sliding sessions (P10, A10). 14 days without use, 90 days at most after sign-in
+  (`SESSION_IDLE_DAYS`, `SESSION_MAX_DAYS`), against a fixed 14 days in Lot 6; the
+  cookie remains the transport. `current_session` renews a session whose last use is at
+  least 24 hours old, in a short separate write, under a `busy_timeout` lowered to
+  250 ms: a busy lock skips the renewal, never the request, and the write is committed
+  before the `BEGIN IMMEDIATE` of a `/sync` batch. The token does not change (a
+  rotation would have complicated two tabs and a queue replayed at the same moment). A
+  setting where the idle duration exceeds the cap makes startup refuse. A v1.0 session
+  is renewed on its first request.
+- Session list (P1, R15). Device noted at sign-in (`user_agent`, without IP address)
+  and last use to the day; the client derives a label from it (“Chrome on Android”,
+  `deviceLabel.ts`), “Unknown device” failing that. Closing a session happens without
+  confirmation, “Close all others” asks for one; the current session is only closed by
+  signing out, the only action that purges the local database (409 otherwise).
+- Password (P2). Changing your password closes the other sessions and keeps the current
+  one; a wrong current password returns 422 and never 401, which a client would read as
+  a lost session. `manage_accounts.py set-password` still closes everything.
+- Export by the server (P3, A4). `GET /moi/export`, online only: the database has the
+  deleted decks and all the played versions, which the mirror does not. One function
+  per domain, each with a mandatory `user_id`; a test fails on any table with `user_id`
+  that is neither exported nor excluded by decision (`auth_session`, `sync_operation`).
+  An entry still in the queue is not in it, and the screen says so. No import of an
+  export: it is a readable backup.
+- Observability (P4, A5). One JSON line per request (`http.request`: method, route
+  template, status, duration, account) and per `/sync` batch (`sync.batch`: outcomes,
+  refusals by code and by type), written by a pure ASGI middleware and by `apply_batch`
+  after the `COMMIT` (`app/observability.py`). Never a raw path, a body, an address, a
+  password, a token, a search text or a deck name. `LOG_LEVEL`, `LOG_FORMAT` (`json`,
+  `text` in development). uvicorn access log turned off in the unit by
+  `UVICORN_ACCESS_LOG=false`, without touching the copied role. `scripts/sync_report.py`
+  reads `sync_operation` read-only. No admin route and no external collector.
+- Service worker in `prompt` mode (P5, A6). The “new version” banner waits for pending
+  operations (“It will be installed once your 3 entries are synchronised”, without a
+  button), and only warns for refused ones, which can stay for weeks; “Later” hides it
+  until the next start. Generic store `AppUpdateStore` and hook `useAppUpdate` in
+  `offline/`, with no logic in the banner; a safety net that forces a reload 10 s after
+  installation if the service worker has not taken over. Transition: a v1.0 device is
+  in `autoUpdate` and installs v1.1 on its own, one last time.
+- Folded sorts (A7). Folded name, then raw name, then the previous keys, on the API
+  side (`folded_order`) and on the mirror side (`compareFolded`,
+  `offline/core/foldText.ts`), on a shared case table
+  (`backend/tests/fixtures/folded_sort_cases.json`). Measured cost: the page of 200
+  cards goes from 65 to 126 ms; accepted, an index on `fold_text(name)` requiring the
+  function on every connection that writes `card`.
+- Catalogue being loaded (A8, amended). Tracked while the catalogue is being read
+  (`useCatalog().loading`, `isCatalogLoading`), and not during the Dexie transaction,
+  which only lets you see the before or the after.
+- Shortcut legend (P8). `?` on desktop, or “Shortcuts” in the account menu; no
+  hand-written list: each `useKeyboardShortcuts` publishes its labelled shortcuts,
+  mounted and active, in a registry, so that the legend only shows what works. The
+  other shortcuts are suspended while it is open.
+- **Synchronisation from the Account screen (A11)**, requested by the user: no more tab
+  in the top bar or link in the Workshop alert (reverses Lot 5c), a “Synchronisation”
+  row in Account with the queue state, a “← Account” back link; `G S` and the top bar
+  alert remain.
+- **Account screen (P9)**, on a Claude Design handoff: two columns on desktop; on
+  mobile, sign out leaves the top bar for the Account screen, on desktop the account
+  menu moves up into the top bar (deviations 1 and 2 from the handoff, kept); version of
+  the shell (`__APP_VERSION__`, injected at build time) and of the API in the footer.
+- Backups pulled from the workstation (P6). `ops/fetch_backups.sh`, in WSL, without
+  installing anything on the VPS; nothing is ever deleted; copied under a hidden name
+  then renamed, on both sides (`compare_db.py backup` also writes to `.part`).
+- **Two CSS fixes from the brief (D4)**: `.underline-field` without the browser's
+  border, `.btn-ghost` and `.chip-action--text` without its background or border.
+- **Type checking of the tests** (`tsconfig.test.json`, `npm run typecheck:tests`,
+  in `run.ps1 test` and the CI): 65 errors on the first run, including two tests that
+  checked nothing.
+- **Deck list tabs** (added outside the plan on 2026-11-20): Played (not archived, the
+  former “In progress”), Active, Drafts, Archived, All; the tab stays in the address
+  (`#/decks?filtre=…`), rewritten without a history entry and not consumed as an
+  intent; the Workshop counters open the matching tab. “Played” collides with the Lot 8
+  vocabulary (“never-played deck”), the user's choice. Renaming the statuses is put off
+  to Lot 17 (`docs/roadmap.md`).
+- **`data-testid`**: closing reference `docs/qa-baselines/testids-lot12-cloture.txt`
+  (674 distinct static literals, 611 at the close of Lot 9); gone and justified,
+  `topnav-sync` and `sync-alert-link` (A11).
 
-Appliqué le 2026-11-20 (mise en service de la v1.1.0, étape F ; checklist et
-relevés complets dans « Avancement de F » de `docs/lots/12-consolidation/plan.md`) :
+Applied on 2026-11-20 (release of v1.1.0, step F; checklist and full readings in
+“Progress on F” of `docs/lots/12-consolidation/plan.md`):
 
-- **Staging d'abord** : R15 appliquée sur `gurchon-staging.spigushe.com`, écran
-  Compte, Synchronisation, légende `?` et onglets de Decks parcourus, bandeau du mode
-  `prompt` vu après un second passage du playbook.
-- **R15 essayée sur une copie de la base servie** (sauvegarde de la nuit,
-  `compare_db.py`) : les 27 autres tables identiques ligne à ligne, seule
-  `auth_session` gagne ses deux colonnes, `integrity_check` à `ok` et
-  `foreign_key_check` vide. C'est la première révision appliquée en production.
-- **Avant le tag**, les deux mises à jour Dependabot du jour, dont jsdom 31, avec un
-  correctif (PR #66) : le champ « Ex. » du tableau de la collection passe de
-  `disabled` à `readOnly` pendant l'enregistrement, faute de quoi le `blur` envoyé
-  par jsdom 31 et les navigateurs récents rendait le focus à `<body>`.
-- **Tag `v1.1.0` sur `ddb2cf3`**, release complète « On the Qui Vive v1.1.0 »,
-  `--tags backend` puis `--tags frontend` ; sauvegarde d'avant déploiement présente
-  et recopiée sur le poste.
-- **Sur le téléphone** : la v1.1 s'installe sans bandeau (dernier passage en
-  `autoUpdate`), la saisie laissée en file exprès se rejoue sans refus ni perte, la
-  base IndexedDB en service monte sans perte, l'écran Compte liste « Chrome sur
-  Windows » et « Chrome sur Android », pied « Application 1.1.0 · Serveur 1.1.0 ».
-- **Renouvellement relevé le 2026-11-21** : la session ouverte le 2026-11-20 à 12:29
-  UTC sur Chrome Windows, rouverte à 14:31 UTC, a `last_used_at` à 14:31 et
-  `expires_at` au 2026-12-05 14:31, soit 14 jours plus tard ; aucune session de la
-  v1.0 ne restait pour le relevé prévu (limite ci-dessous).
-- **Sur le VPS** : unité avec `UVICORN_ACCESS_LOG=false` et `LOG_LEVEL=INFO`,
-  `journalctl` en lignes JSON seulement (un `sync.batch` avant chaque `POST /sync`,
-  gabarits de route, `user_id` sur les seules routes sous session) ;
-  `sync_report.py` à 375 opérations, toutes appliquées, aucun refus ;
-  `ops/fetch_backups.sh` recopie la sauvegarde de la nuit du 2026-11-21 sans laisser
-  de `.part`.
+- **Staging first**: R15 applied on `gurchon-staging.spigushe.com`, Account screen,
+  Synchronisation, `?` legend and Decks tabs gone through, `prompt` mode banner seen
+  after a second run of the playbook.
+- **R15 tried on a copy of the served database** (the night's backup, `compare_db.py`):
+  the 27 other tables identical row by row, only `auth_session` gains its two columns,
+  `integrity_check` at `ok` and `foreign_key_check` empty. This is the first revision
+  applied in production.
+- **Before the tag**, the day's two Dependabot updates, including jsdom 31, with a fix
+  (PR #66): the “Copies” field («Ex.») of the collection table goes from `disabled` to
+  `readOnly` while saving, failing which the `blur` sent by jsdom 31 and recent browsers
+  gave the focus back to `<body>`.
+- **Tag `v1.1.0` on `ddb2cf3`**, full release “On the Qui Vive v1.1.0”,
+  `--tags backend` then `--tags frontend`; pre-deployment backup present and copied to
+  the workstation.
+- **On the phone**: v1.1 installs without a banner (last pass in `autoUpdate`), the
+  entry deliberately left in the queue is replayed without refusal or loss, the
+  IndexedDB database in service upgrades without loss, the Account screen lists “Chrome
+  on Windows” and “Chrome on Android”, footer “Application 1.1.0 · Server 1.1.0”.
+- **Renewal read on 2026-11-21**: the session opened on 2026-11-20 at 12:29 UTC on
+  Chrome Windows, reopened at 14:31 UTC, has `last_used_at` at 14:31 and `expires_at`
+  at 2026-12-05 14:31, that is 14 days later; no v1.0 session remained for the planned
+  reading (limit below).
+- **On the VPS**: unit with `UVICORN_ACCESS_LOG=false` and `LOG_LEVEL=INFO`,
+  `journalctl` in JSON lines only (a `sync.batch` before each `POST /sync`, route
+  templates, `user_id` on routes under session only); `sync_report.py` at 375
+  operations, all applied, no refusal; `ops/fetch_backups.sh` copies the backup of the
+  night of 2026-11-21 without leaving a `.part`.
 
-Limites connues à la clôture du Lot 12 :
+Known limits at the close of Lot 12:
 
-- **Le libellé d'appareil ment parfois** : un `User-Agent` se falsifie et certains
-  navigateurs le réduisent ; il aide à reconnaître, il ne prouve rien.
-- **Une session plus longue est un cookie volé plus longtemps utilisable**, borné par
-  le plafond de 90 jours, l'expiration à 14 jours sans usage et la fermeture depuis
-  l'écran Compte.
-- **Le mode `prompt` ne se vérifie en production qu'à la mise à jour suivante** : la
-  v1.0 a installé la v1.1 en `autoUpdate`, sans bandeau, comme prévu. Le bandeau a
-  été vu sur le staging, après un second passage du playbook, et un e2e le couvre
-  sur une vraie mise à jour du service worker. *Vérifié en production à la v1.2.0
-  (2026-11-22)* : sur le téléphone, le bandeau a attendu la saisie en file, puis
-  proposé la mise à jour une fois la saisie synchronisée.
-- **Renouvellement d'une session de la v1.0 jamais observé en production** : il n'en
-  restait aucune au déploiement. Celui d'une session de la v1.1 passe par le même
-  code et a été relevé ; les tests couvrent le cas d'une session sans
-  `last_used_at`.
-- **`persist()` non lu sur le téléphone** (il faudrait le débogage USB) : `persisted`
-  sur le poste Windows, en production comme sur le staging.
-- **Tri replié plus lent** côté serveur (environ une seconde de plus pour une lecture
-  complète du catalogue).
-- **Instabilités e2e** relevées au dernier passage, sans lien avec le lot et non
-  reproduites en trois passages : `chercher-ajout` (clic parti pendant un
-  rechargement) et `lot9-import-vdb` (processus de Playwright tombé). La flakiness
-  vitest des Lots 5c et 6 n'est pas revenue en cinq passages complets.
-- **Tests de référence** : `backend/tests/test_lot12_contract.py`,
+- **The device label sometimes lies**: a `User-Agent` can be forged and some browsers
+  reduce it; it helps to recognise, it proves nothing.
+- **A longer session is a stolen cookie usable for longer**, bounded by the 90-day cap,
+  expiry after 14 days without use and closing from the Account screen.
+- **`prompt` mode can only be checked in production at the next update**: v1.0
+  installed v1.1 in `autoUpdate`, without a banner, as expected. The banner was seen on
+  staging, after a second run of the playbook, and an e2e covers it on a real service
+  worker update. *Checked in production at v1.2.0 (2026-11-22)*: on the phone, the
+  banner waited for the queued entry, then offered the update once the entry was
+  synchronised.
+- **Renewal of a v1.0 session never observed in production**: none remained at
+  deployment. The renewal of a v1.1 session goes through the same code and was read;
+  the tests cover the case of a session without `last_used_at`.
+- **`persist()` not read on the phone** (USB debugging would be needed): `persisted`
+  on the Windows workstation, in production as on staging.
+- **Folded sort slower** on the server side (about one second more for a full read of
+  the catalogue).
+- **e2e instabilities** noted on the last run, unrelated to the lot and not reproduced
+  in three runs: `chercher-ajout` (click sent during a reload) and `lot9-import-vdb`
+  (Playwright process crashed). The vitest flakiness of Lots 5c and 6 did not come back
+  in five full runs.
+- **Reference tests**: `backend/tests/test_lot12_contract.py`,
   `test_lot12_account_sessions.py`, `test_lot12_account_export.py`,
-  `test_lot12_observability.py`, `test_lot12_folded_sort.py`, section « Lot 12 » de
-  `test_migrations.py` ; côté client `accountPure.test.ts`, `foldedSort.test.ts`,
+  `test_lot12_observability.py`, `test_lot12_folded_sort.py`, “Lot 12” section of
+  `test_migrations.py`; client side `accountPure.test.ts`, `foldedSort.test.ts`,
   `appUpdate.test.tsx`, `registerServiceWorker.test.ts`, `shortcutLegend.test.ts`,
-  `tests/unit/ui/account.test.tsx` et `lot12Shell.test.tsx` ; e2e `lot12-compte` aux
-  deux largeurs contre le vrai back (session fermée depuis un autre appareil, mot de
-  passe changé ailleurs, export, mise à jour en mode `prompt` bloquée par une saisie
-  hors ligne).
+  `tests/unit/ui/account.test.tsx` and `lot12Shell.test.tsx`; e2e `lot12-compte` at
+  both widths against the real back end (session closed from another device, password
+  changed elsewhere, export, `prompt` mode update blocked by an offline entry).

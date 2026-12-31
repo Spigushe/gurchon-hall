@@ -1,15 +1,15 @@
-"""Contrat de `POST /sync` : schémas, empreinte, OpenAPI, validation de la route.
+"""Contract of `POST /sync`: schemas, fingerprint, OpenAPI, route validation.
 
-Le service est testé à part (`test_sync_service.py`, `test_sync_concurrency.py`) ;
-ce qui est figé ici, c'est **ce que le back doit respecter** et ce que le front
-génère :
+The service is tested separately (`test_sync_service.py`,
+`test_sync_concurrency.py`); what is frozen here is **what the back end must
+respect** and what the front end generates:
 
-* la forme d'un lot et de ses opérations, union discriminée par `type` ;
-* les contrôles qui valent 422 *avant* toute écriture (clé dupliquée,
-  désignation de deck ambiguë, bornes) ;
-* la recette de l'empreinte, qui doit rester stable dans le temps — la changer
-  ferait passer d'anciennes opérations journalisées pour incohérentes ;
-* les conventions du §7 appliquées à une ressource neuve.
+* the shape of a batch and of its operations, union discriminated by `type`;
+* the checks that are worth a 422 *before* any write (duplicate key, ambiguous deck
+  designation, bounds);
+* the recipe of the fingerprint, which must stay stable over time: changing it would
+  make old journalled operations look inconsistent;
+* the conventions of §7 applied to a new resource.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -39,13 +39,14 @@ RECORDED_AT = "2026-09-20T20:00:00+02:00"
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste la forme du
-    contrat, pas l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests the shape of the
+    contract, not authentication itself.
+    """
     return login_default_account(api, db)
 
 
 def operation(**overrides) -> dict:
-    """Une opération valide, à dériver."""
+    """A valid operation, to derive from."""
     return {
         "type": "stock.upsert",
         "operation_id": str(uuid4()),
@@ -64,12 +65,14 @@ def batch(*operations: dict) -> dict:
 
 
 # --------------------------------------------------------------------------
-# Forme d'un lot
+# Shape of a batch
 # --------------------------------------------------------------------------
 
 
 def test_a_batch_parses_each_operation_into_its_own_type():
-    """L'union est discriminée : `type` suffit à trancher, sans essai-erreur."""
+    """The union is discriminated: `type` is enough to decide, without trial and
+    error.
+    """
     request = SyncRequest.model_validate(
         batch(
             operation(),
@@ -99,7 +102,7 @@ def test_a_batch_parses_each_operation_into_its_own_type():
         DeckCardUpsertOperation,
         BundleDepositOperation,
     ]
-    # La charge utile est celle de la route en ligne, réutilisée telle quelle.
+    # The payload is that of the online route, reused as is.
     assert request.operations[0].data.quantity_owned == 3
     assert request.operations[1].data.name == "Malkavien 2022"
 
@@ -111,10 +114,10 @@ def test_an_unknown_operation_type_is_refused():
 
 
 def test_an_unknown_field_is_refused_rather_than_ignored():
-    """`extra="forbid"` : une file écrite par un front plus récent ne passe pas.
+    """`extra="forbid"`: a queue written by a newer front end does not get through.
 
-    Mieux vaut un 422 franc qu'une opération à demi appliquée dont un champ
-    aurait été avalé en silence.
+    Better a frank 422 than a half-applied operation of which one field would have
+    been swallowed in silence.
     """
     with pytest.raises(ValidationError):
         SyncRequest.model_validate(batch(operation(priority="haute")))
@@ -126,7 +129,7 @@ def test_an_empty_batch_is_refused():
 
 
 def test_a_batch_is_bounded():
-    """Un lot est traité en une passe : sa taille est plafonnée, pas libre."""
+    """A batch is processed in one pass: its size is capped, not free."""
     too_many = [operation() for _ in range(MAX_SYNC_OPERATIONS + 1)]
     with pytest.raises(ValidationError):
         SyncRequest.model_validate({"operations": too_many})
@@ -138,7 +141,7 @@ def test_a_batch_is_bounded():
 
 
 # --------------------------------------------------------------------------
-# Clés d'idempotence et références client
+# Idempotency keys and client references
 # --------------------------------------------------------------------------
 
 
@@ -148,13 +151,13 @@ def test_the_idempotency_key_is_a_uuid():
 
 
 def test_a_batch_refuses_two_operations_sharing_an_idempotency_key():
-    """Le client a dupliqué une entrée de sa file : indécidable, donc 422."""
+    """The client duplicated an entry of its queue: undecidable, hence 422."""
     key = str(uuid4())
     with pytest.raises(ValidationError) as error:
         SyncRequest.model_validate(
             batch(operation(operation_id=key), operation(operation_id=key))
         )
-    assert "deux fois" in str(error.value)
+    assert "appears twice" in str(error.value)
 
 
 def test_a_batch_refuses_two_creations_sharing_a_client_reference():
@@ -165,11 +168,11 @@ def test_a_batch_refuses_two_creations_sharing_a_client_reference():
                 operation(type="deck.create", client_ref="ref", data={"name": "B"}),
             )
         )
-    assert "référence client" in str(error.value)
+    assert "client reference" in str(error.value)
 
 
 def test_a_creation_must_carry_its_client_reference():
-    """Sans elle, rien de la suite de la file ne peut désigner le deck créé."""
+    """Without it, nothing in the rest of the queue can designate the created deck."""
     with pytest.raises(ValidationError):
         SyncRequest.model_validate(
             batch(operation(type="deck.create", data={"name": "Sans référence"}))
@@ -183,7 +186,7 @@ def test_a_deck_is_designated_by_its_identifier_or_its_reference_but_not_both():
     for ambiguous in ({}, {"deck_id": 3, "client_ref": "ref"}):
         with pytest.raises(ValidationError) as error:
             DeckRef.model_validate(ambiguous)
-        assert "pas les deux ni aucun des deux" in str(error.value)
+        assert "both nor neither" in str(error.value)
 
 
 def test_a_client_reference_is_trimmed_and_never_blank():
@@ -193,7 +196,7 @@ def test_a_client_reference_is_trimmed_and_never_blank():
 
 
 def test_a_client_reference_fits_the_column_that_stores_it():
-    """Le contrat et la colonne doivent s'accorder, sinon c'est un 500 à l'insert."""
+    """The contract and the column must agree, otherwise it is a 500 at insert."""
     longest = "r" * CLIENT_REF_LENGTH
     assert DeckRef.model_validate({"client_ref": longest}).client_ref == longest
     with pytest.raises(ValidationError):
@@ -201,7 +204,7 @@ def test_a_client_reference_fits_the_column_that_stores_it():
 
 
 def test_the_client_never_provides_a_deck_discriminator():
-    """Hors ligne comme en ligne, l'identité d'affichage vient du serveur."""
+    """Offline as online, the display identity comes from the server."""
     with pytest.raises(ValidationError):
         SyncRequest.model_validate(
             batch(
@@ -215,14 +218,14 @@ def test_the_client_never_provides_a_deck_discriminator():
 
 
 # --------------------------------------------------------------------------
-# Conventions du §7 : fuseau obligatoire, bornes, textes non vides
+# Conventions of §7: mandatory time zone, bounds, non-empty texts
 # --------------------------------------------------------------------------
 
 
 def test_the_capture_instant_requires_a_timezone_and_lands_in_utc():
     with pytest.raises(ValidationError) as naive:
         SyncRequest.model_validate(batch(operation(recorded_at="2026-09-20T20:00:00")))
-    assert "fuseau" in str(naive.value)
+    assert "time zone" in str(naive.value)
 
     request = SyncRequest.model_validate(batch(operation()))
     assert request.operations[0].recorded_at == datetime(
@@ -231,10 +234,10 @@ def test_the_capture_instant_requires_a_timezone_and_lands_in_utc():
 
 
 def test_a_clock_ahead_of_the_server_is_accepted_and_arbitrates_nothing():
-    """L'horloge du client n'est pas une autorité : elle est journalisée, point.
+    """The client's clock is not an authority: it is journalled, full stop.
 
-    Refuser un `recorded_at` dans le futur reviendrait à perdre une saisie
-    parce que le téléphone du joueur avance de deux minutes.
+    Refusing a `recorded_at` in the future would amount to losing an entry because
+    the player's phone is two minutes ahead.
     """
     ahead = (datetime.now(UTC) + timedelta(days=1)).isoformat()
     request = SyncRequest.model_validate(batch(operation(recorded_at=ahead)))
@@ -261,7 +264,7 @@ def test_a_language_code_is_never_blank():
 
 
 def test_a_deck_update_keeps_the_semantics_of_the_online_patch():
-    """Seuls les champs fournis comptent — archivage compris."""
+    """Only the fields provided count, archiving included."""
     request = SyncRequest.model_validate(
         batch(
             operation(
@@ -276,7 +279,7 @@ def test_a_deck_update_keeps_the_semantics_of_the_online_patch():
 
 
 # --------------------------------------------------------------------------
-# Empreinte du corps
+# Fingerprint of the body
 # --------------------------------------------------------------------------
 
 
@@ -320,10 +323,10 @@ def test_a_different_body_gives_a_different_fingerprint():
 
 
 def test_an_explicit_null_is_not_the_same_request_as_an_omitted_field():
-    """« Efface les notes » et « ne touche pas aux notes » sont deux requêtes.
+    """"Clear the notes" and "do not touch the notes" are two requests.
 
-    C'est tout l'intérêt d'`exclude_unset` dans la recette : sans lui, les deux
-    donneraient la même empreinte et un rejeu rendrait le mauvais verdict.
+    This is the whole point of `exclude_unset` in the recipe: without it, both would
+    give the same fingerprint and a replay would return the wrong verdict.
     """
     key = str(uuid4())
     silent = SyncRequest.model_validate(
@@ -338,7 +341,7 @@ def test_an_explicit_null_is_not_the_same_request_as_an_omitted_field():
 
 
 # --------------------------------------------------------------------------
-# Journal (modèle)
+# Journal (model)
 # --------------------------------------------------------------------------
 
 
@@ -362,7 +365,7 @@ def test_the_journal_records_a_verdict_and_dates_it_itself(db):
 
     assert entry.id is not None
     assert entry.error_code is None
-    # Stocké en UTC naïf, comme toute date-heure du modèle.
+    # Stored in naive UTC, like any date-time of the model.
     assert entry.recorded_at == recorded.replace(tzinfo=None)
     assert entry.processed_at is not None
 
@@ -373,12 +376,12 @@ def test_the_journal_columns_hold_a_uuid_and_a_sha256():
     assert columns["batch_id"].type.length == UUID_LENGTH
     assert columns["request_hash"].type.length == HASH_LENGTH
     assert columns["client_ref"].type.length == CLIENT_REF_LENGTH
-    # Un journal ne retient rien : aucune clé étrangère (cf. `app.models.sync`).
+    # A journal holds nothing back: no foreign key (see `app.models.sync`).
     assert SyncOperation.__table__.foreign_keys == set()
 
 
 # --------------------------------------------------------------------------
-# Contrat OpenAPI
+# OpenAPI contract
 # --------------------------------------------------------------------------
 
 SCHEMAS = app.openapi()["components"]["schemas"]
@@ -386,7 +389,7 @@ SYNC_POST = app.openapi()["paths"]["/sync"]["post"]
 
 
 def test_the_batch_is_a_discriminated_union_usable_from_typescript():
-    """`oneOf` + `mapping` : `op.type === "deck.create"` suffit côté client."""
+    """`oneOf` + `mapping`: `op.type === "deck.create"` is enough on the client side."""
     items = SCHEMAS["SyncRequest"]["properties"]["operations"]["items"]
 
     assert items["discriminator"]["propertyName"] == "type"
@@ -399,7 +402,7 @@ def test_the_batch_is_a_discriminated_union_usable_from_typescript():
         "deck_card.upsert",
         "deck_card.delete",
         "bundle.deposit",
-        # Lot 7 (étape B3)
+        # Lot 7 (step B3)
         "player.create",
         "player.update",
         "player.delete",
@@ -412,26 +415,28 @@ def test_the_batch_is_a_discriminated_union_usable_from_typescript():
         "game.create",
         "game.update",
         "game.delete",
-        # Lot 14 (étape A1, appliqués à B2)
+        # Lot 14 (step A1, applied at B2)
         "inventory.create",
         "inventory.update",
         "inventory.delete",
         "stock.transfer",
-        # Lot 18 (étape A1, appliqué à B1)
+        # Lot 18 (step A1, applied at B1)
         "deck_card.reprint",
-        # Lot 14b (étape A1, appliqués à B1)
+        # Lot 14b (step A1, applied at B1)
         "loan.create",
         "loan.update",
         "loan.return",
         "loan.delete",
         # Lot 19 (A7)
         "tutorial.record",
+        "account.set_locale",
+        "account.set_card_language",
     }
-    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 30
+    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 32
 
 
 def test_the_batch_reuses_the_payloads_of_the_online_routes():
-    """Le client n'écrit qu'une forme de charge utile, en ligne comme hors ligne."""
+    """The client writes only one shape of payload, online as offline."""
     reused = {
         "StockUpsertOperation": "CardCopyCreate",
         "DeckCreateOperation": "DeckCreate",
@@ -447,7 +452,7 @@ def test_the_batch_reuses_the_payloads_of_the_online_routes():
 
 
 def test_the_outcome_and_the_reason_are_two_separate_fields():
-    """Le conflit est un motif de refus, pas une quatrième issue."""
+    """The conflict is a refusal reason, not a fourth outcome."""
     assert SCHEMAS["SyncOutcome"]["enum"] == ["applied", "replayed", "rejected"]
     assert SCHEMAS["SyncErrorCode"]["enum"] == [
         "not_found",
@@ -460,7 +465,7 @@ def test_the_outcome_and_the_reason_are_two_separate_fields():
 
 
 def test_every_field_of_a_result_is_present_in_the_response():
-    """Convention §7 : un champ de lecture à défaut est obligatoire en sortie."""
+    """Convention §7: a read field with a default is required on output."""
     for name in ("SyncResult", "SyncOperationResult", "SyncResourceRef"):
         schema = SCHEMAS[name]
         assert set(schema["required"]) == set(schema["properties"]), name
@@ -483,12 +488,11 @@ def test_the_capture_instant_is_required_on_every_operation():
 
 
 def test_the_batch_never_fails_as_a_whole():
-    """Ni 404 ni 409 sur `/sync` : un refus vit dans le corps de la réponse 200.
+    """Neither 404 nor 409 on `/sync`: a refusal lives in the body of the 200 response.
 
-    Les autres codes ne portent pas de verdict : le 422 refuse un lot mal formé
-    avant toute écriture, le 503 dit que le lot n'a pas pu être traité du tout,
-    le 401 (Lot 6) dit que rien n'a été appliqué faute de session, le 403 dit
-    qu'`Origin` ne correspond à aucune origine autorisée.
+    The other codes carry no verdict: 422 refuses a malformed batch before any write,
+    503 says the batch could not be processed at all, 401 (Lot 6) says nothing was
+    applied for lack of a session, 403 says that `Origin` matches no allowed origin.
     """
     assert set(SYNC_POST["responses"]) == {"200", "401", "403", "422", "503"}
     assert SYNC_POST["responses"]["200"]["content"]["application/json"]["schema"] == {
@@ -497,12 +501,12 @@ def test_the_batch_never_fails_as_a_whole():
 
 
 def test_a_busy_write_lock_is_declared_as_a_transient_503():
-    """Le client doit pouvoir distinguer « pas maintenant » de « non ».
+    """The client must be able to tell "not now" from "no".
 
-    Sans cette déclaration, le 503 serait une réponse inconnue du contrat, donc
-    du client généré, qui la traiterait comme un échec quelconque — et pourrait
-    croire le lot tranché. Il ne l'est pas : rien n'a été appliqué, et le même
-    lot se renvoie tel quel, ses clés d'idempotence le rendant sûr.
+    Without this declaration, 503 would be a response unknown to the contract, hence
+    to the generated client, which would treat it as any failure, and might believe
+    the batch decided. It is not: nothing was applied, and the same batch is sent
+    back as is, its idempotency keys making it safe.
     """
     unavailable = SYNC_POST["responses"]["503"]
 
@@ -512,15 +516,15 @@ def test_a_busy_write_lock_is_declared_as_a_transient_503():
     retry_after = unavailable["headers"]["Retry-After"]
     assert retry_after["required"] is True
     assert retry_after["schema"]["type"] == "integer"
-    assert "transitoire" in unavailable["description"]
+    assert "transient" in unavailable["description"]
 
 
 # --------------------------------------------------------------------------
-# Validation de la route
+# Route validation
 # --------------------------------------------------------------------------
 
 
 def test_a_malformed_batch_is_refused_with_a_422(api):
-    """La validation précède tout traitement : 422, rien n'est écrit."""
+    """Validation precedes any processing: 422, nothing is written."""
     response = api.post("/sync", json={"operations": []})
     assert response.status_code == 422

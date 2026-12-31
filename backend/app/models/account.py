@@ -1,29 +1,26 @@
-"""Comptes et sessions (Lot 6, `docs/lots/06-comptes/plan.md`).
+"""Accounts and sessions (Lot 6, `docs/lots/06-comptes/plan.md`).
 
-Deux tables, et c'est tout ce que le pilote demande pour sortir du
-mono-utilisateur :
+Two tables, which is all the pilot needs to leave single-user mode:
 
-1. `UserAccount` — un compte. L'adresse e-mail est l'identifiant de connexion,
-   le nom d'utilisateur un handle public ; l'un et l'autre sont uniques. Aucune
-   vérification d'adresse ni désactivation : il n'y a pas d'envoi d'e-mail
-   (P2), et la suppression ou la suspension de compte sont hors lot.
-2. `AuthSession` — une session ouverte par une connexion. Le navigateur tient
-   le jeton dans un cookie `HttpOnly` ; la base n'en garde que l'empreinte
-   SHA-256. Révoquer, c'est supprimer la ligne (D1).
+1. `UserAccount` — an account. The email address is the sign-in identifier, the
+   username a public handle; both are unique. No address verification and no
+   deactivation: no email is ever sent (P2), and deleting or suspending an account is
+   out of the lot.
+2. `AuthSession` — a session opened by a sign-in. The browser holds the token in an
+   `HttpOnly` cookie; the database only keeps its SHA-256 hash. Revoking means
+   deleting the row (D1).
 
-Toutes les données privées portent un `user_id` qui pointe `user_account.id`
-(cf. `collection`, `play`, `reference.Venue`, `sync`). Ces clés étrangères n'ont
-**pas** de `ON DELETE` : supprimer un compte, quand ce sera possible, passera
-par un service explicite, pas par une cascade qui viderait une collection en
-silence. Seules les sessions suivent leur compte en cascade — elles ne valent
-rien sans lui.
+All private data carries a `user_id` pointing to `user_account.id` (see `collection`,
+`play`, `reference.Venue`, `sync`). These foreign keys have **no** `ON DELETE`:
+deleting an account, once possible, will go through an explicit service, not through
+a cascade that would silently empty a collection. Only sessions follow their account
+by cascade: they are worth nothing without it.
 
-**Le compte historique** (D6) a l'identifiant `LEGACY_ACCOUNT_ID` : la révision
-qui crée ces tables l'insère, et la suivante lui rattache toutes les données
-d'avant le Lot 6. Son mot de passe stocké, `UNUSABLE_PASSWORD_HASH`, n'est pas
-une empreinte Argon2 : la vérification échoue toujours, et personne ne peut s'y
-connecter tant que le script `manage_accounts.py claim-legacy` n'a pas posé un
-vrai secret.
+**The legacy account** (D6) has the identifier `LEGACY_ACCOUNT_ID`: the revision that
+creates these tables inserts it, and the next one attaches to it all the data from
+before Lot 6. Its stored password, `UNUSABLE_PASSWORD_HASH`, is not an Argon2 hash:
+verification always fails, and nobody can sign in to it until the script
+`manage_accounts.py claim-legacy` has set a real secret.
 """
 
 from datetime import datetime, timedelta
@@ -32,72 +29,73 @@ from sqlalchemy import CheckConstraint, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, utcnow
-from app.models.enums import UserRole, enum_column
+from app.models.enums import Locale, UserRole, enum_column
 from app.models.types import UtcDateTime
 
 LEGACY_ACCOUNT_ID = 1
-"""Identifiant du compte historique, propriétaire des données d'avant le Lot 6."""
+"""Identifier of the legacy account, owner of the data from before Lot 6."""
 
 LEGACY_USERNAME = "compte-historique"
 LEGACY_EMAIL = "compte-historique@gurchon-hall.invalid"
-"""Adresse provisoire du compte historique. Le domaine `.invalid` est réservé
-(RFC 2606) : il ne peut appartenir à personne, et `email-validator` le refuse à
-l'inscription — l'adresse ne peut donc être ni prise ni saisie par l'API."""
+"""Temporary address of the legacy account. The `.invalid` domain is reserved (RFC
+2606): it cannot belong to anyone, and `email-validator` rejects it at sign-up, so
+the address can be neither taken nor typed through the API.
+"""
 
 UNUSABLE_PASSWORD_HASH = "!"
-"""Valeur d'un mot de passe inutilisable : n'est pas une chaîne PHC Argon2, donc
-aucune vérification ne réussit contre elle (`verify_password` rend `False`)."""
+"""Value of an unusable password: not an Argon2 PHC string, so no verification succeeds
+against it (`verify_password` returns `False`).
+"""
 
 EMAIL_MAX_LENGTH = 320
-"""Plafond d'une adresse : 64 caractères de partie locale, `@`, 255 de domaine.
-`email-validator` est plus strict (254 au total) ; la colonne garde la borne
-historique, la plus large."""
+"""Cap of an address: 64 characters of local part, `@`, 255 of domain. `email-validator`
+is stricter (254 in total); the column keeps the historical bound, the wider one.
+"""
 
 USERNAME_MAX_LENGTH = 32
 PASSWORD_HASH_MAX_LENGTH = 255
-"""Une chaîne PHC Argon2id fait une centaine de caractères avec les coûts de
-Barrin ; 255 laisse de la marge pour des coûts ou un sel plus longs."""
+"""An Argon2id PHC string is about a hundred characters long with Barrin's costs; 255
+leaves room for longer costs or salt.
+"""
 
 TOKEN_HASH_LENGTH = 64
-"""SHA-256 en hexadécimal."""
+"""SHA-256 in hexadecimal."""
 
 SESSION_LIFETIME = timedelta(days=14)
-"""Durée initiale d'une session par défaut, et durée sans usage au bout de
-laquelle elle expire (Lot 12, P10 et A10 de
-`docs/lots/12-consolidation/plan.md`).
+"""Default initial lifetime of a session, and unused duration after which it expires
+(Lot 12, P10 and A10 of `docs/lots/12-consolidation/plan.md`).
 
-Au Lot 6 (D1, P3), c'était une échéance **fixe**, jamais repoussée. Depuis le
-Lot 12, l'usage la prolonge au plus une fois par jour, jusqu'à un plafond
-compté depuis la connexion (90 jours) ; les deux durées se règlent par
-`SESSION_IDLE_DAYS` et `SESSION_MAX_DAYS`, lues par `app.services.auth`, dont
-cette constante n'est que la valeur par défaut de la première."""
+In Lot 6 (D1, P3) it was a **fixed** expiry, never pushed back. Since Lot 12, use
+extends it at most once a day, up to a cap counted from sign-in (90 days); both
+durations are set by `SESSION_IDLE_DAYS` and `SESSION_MAX_DAYS`, read by
+`app.services.auth`, of which this constant is only the default value of the first.
+"""
 
 DISPLAY_NAME_MAX_LENGTH = 64
-"""Plafond de `user_account.display_name` (v1.2.2, R19, A9), une fois rogné."""
+"""Cap of `user_account.display_name` (v1.2.2, R19, A9), once trimmed."""
 
 USER_AGENT_MAX_LENGTH = 256
-"""Plafond de `auth_session.user_agent` (Lot 12, A2) : l'en-tête est coupé à
-cette longueur avant écriture. Un `User-Agent` courant fait 100 à 200
-caractères ; au-delà, la fin n'aide plus à reconnaître l'appareil."""
+"""Cap of `auth_session.user_agent` (Lot 12, A2): the header is cut to this length
+before being written. A common `User-Agent` is 100 to 200 characters long; beyond
+that, the end no longer helps recognise the device.
+"""
 
 
 class UserAccount(Base, TimestampMixin):
-    """Un compte.
+    """An account.
 
-    `email` est stocké **normalisé** (rogné, en minuscules sur toute
-    l'adresse) : c'est la forme que produit le schéma d'entrée
-    (`app.schemas.account.normalize_email`), à l'écriture comme à la recherche,
-    pour que `A@x.fr` et `a@x.fr` désignent le même compte. L'unicité porte sur
-    cette forme. `username`, lui, garde la casse saisie : c'est un nom affiché,
-    et son unicité est sensible à la casse comme chez Barrin.
+    `email` is stored **normalised** (trimmed, the whole address lower-cased): it is
+    the form produced by the input schema (`app.schemas.account.normalize_email`), on
+    write as on lookup, so that `A@x.fr` and `a@x.fr` designate the same account.
+    Uniqueness applies to this form. `username`, on the other hand, keeps the typed
+    case: it is a displayed name, and its uniqueness is case-sensitive as in Barrin.
 
-    `display_name` (v1.2.2, R19, A9 de `docs/lots/13c-retours-usage/plan.md`) est
-    le nom que l'utilisateur choisit pour signer sa ligne dans un compte-rendu de
-    tournoi, figé dans l'instantané de chaque version
-    (`ReportSnapshot.my_display_name`).
-    Nullable, ni unique ni indexé ; jamais blanc, le schéma d'entrée rognant la
-    saisie et faisant d'une saisie vide un NULL. Ce n'est pas le « Moi » du
-    carnet, joueur renommable du Lot 7.
+    `display_name` (v1.2.2, R19, A9 of `docs/lots/13c-retours-usage/plan.md`) is the
+    name the user chooses to sign their line in a tournament report, frozen in the
+    snapshot of each version (`ReportSnapshot.my_display_name`). Nullable, neither
+    unique nor indexed; never blank, as the input schema trims the input and turns an
+    empty one into NULL. It is not the address book's "Moi", a renamable player of
+    Lot 7.
     """
 
     __tablename__ = "user_account"
@@ -106,16 +104,22 @@ class UserAccount(Base, TimestampMixin):
     email: Mapped[str] = mapped_column(String(EMAIL_MAX_LENGTH), unique=True)
     username: Mapped[str] = mapped_column(String(USERNAME_MAX_LENGTH), unique=True)
     password_hash: Mapped[str] = mapped_column(String(PASSWORD_HASH_MAX_LENGTH))
-    # Enum fermé porté par un CHECK nommé, comme les autres. `server_default` en
-    # plus du défaut Python : une ligne insérée hors ORM (script, SQL à la main)
-    # reçoit le rôle le moins privilégié, jamais `admin` par accident.
+    # Closed enum carried by a named CHECK, like the others. `server_default` on top of
+    # the Python default: a row inserted outside the ORM (script, hand-written SQL) gets
+    # the least privileged role, never `admin` by accident.
     role: Mapped[UserRole] = mapped_column(
         enum_column(UserRole, "user_role"),
         default=UserRole.USER,
         server_default=UserRole.USER.value,
     )
-    # v1.2.2, R19 : ajoutée en fin de table par `ADD COLUMN`.
+    # v1.2.2, R19: added at the end of the table by `ADD COLUMN`.
     display_name: Mapped[str | None] = mapped_column(String(DISPLAY_NAME_MAX_LENGTH))
+    # R24: interface language, NULL until the user chooses one. Never set by the
+    # server on its own: NULL and `en` are different answers.
+    locale: Mapped[Locale | None] = mapped_column(enum_column(Locale, "locale"))
+    # R24: card language preselected when nothing the account owns decides. NULL
+    # until chosen; clients then propose English.
+    card_language: Mapped[str | None] = mapped_column(ForeignKey("language.code"))
 
     sessions: Mapped[list[AuthSession]] = relationship(
         back_populates="user",
@@ -125,31 +129,29 @@ class UserAccount(Base, TimestampMixin):
 
 
 class AuthSession(Base):
-    """Une session ouverte par une connexion réussie.
+    """A session opened by a successful sign-in.
 
-    `token_hash` est la clé de recherche : le serveur hache le jeton reçu dans
-    le cookie et cherche la ligne. Le jeton lui-même n'est jamais stocké — une
-    copie de la base (sauvegarde, pièce jointe) ne donne aucune session
-    utilisable. SHA-256 simple et non Argon2 : le jeton a 256 bits d'entropie,
-    un hachage lent ne protégerait de rien (P1).
+    `token_hash` is the lookup key: the server hashes the token received in the
+    cookie and looks for the row. The token itself is never stored: a copy of the
+    database (backup, attachment) gives no usable session. Plain SHA-256 and not
+    Argon2: the token has 256 bits of entropy, a slow hash would protect against
+    nothing (P1).
 
-    Pas de `revoked_at` : révoquer, c'est supprimer la ligne. Les sessions
-    expirées ne servent plus à rien ; elles sont purgées à la connexion du
-    compte et par le script de gestion des comptes.
+    No `revoked_at`: revoking means deleting the row. Expired sessions are of no
+    further use; they are purged when the account signs in and by the account
+    management script.
 
-    Deux colonnes du Lot 12 (R15, P1 et A2 de
-    `docs/lots/12-consolidation/plan.md`), nullables, pour reconnaître une
-    session dans la liste de l'écran Compte :
+    Two columns from Lot 12 (R15, P1 and A2 of `docs/lots/12-consolidation/plan.md`),
+    nullable, to recognise a session in the list of the Account screen:
 
-    * `user_agent`, l'en-tête `User-Agent` de la connexion ou de l'inscription
-      qui a ouvert la session, coupé à `USER_AGENT_MAX_LENGTH` et débarrassé
-      des caractères de contrôle. NULL pour une session ouverte avant le lot,
-      ou par un client qui n'envoie pas l'en-tête (« appareil inconnu »). Le
-      client en tire un libellé lisible ; aucune adresse IP n'est gardée ;
-    * `last_used_at`, la dernière utilisation notée, au jour près : le
-      renouvellement de la session (A10) l'écrit au plus une fois par jour.
-      NULL se lit comme `created_at`, si bien que les sessions existantes
-      n'ont rien à convertir.
+    * `user_agent`, the `User-Agent` header of the sign-in or sign-up that opened the
+      session, cut to `USER_AGENT_MAX_LENGTH` and stripped of control characters.
+      NULL for a session opened before the lot, or by a client that does not send the
+      header ("unknown device"). The client derives a readable label from it; no IP
+      address is kept;
+    * `last_used_at`, the last use recorded, to the day: session renewal (A10) writes
+      it at most once a day. NULL reads as `created_at`, so existing sessions have
+      nothing to convert.
     """
 
     __tablename__ = "auth_session"
@@ -165,7 +167,7 @@ class AuthSession(Base):
     token_hash: Mapped[str] = mapped_column(String(TOKEN_HASH_LENGTH), unique=True)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime())
-    # Lot 12, R15 : ajoutées en fin de table par `ADD COLUMN`, dans cet ordre.
+    # Lot 12, R15: added at the end of the table by `ADD COLUMN`, in this order.
     user_agent: Mapped[str | None] = mapped_column(String(USER_AGENT_MAX_LENGTH))
     last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
 

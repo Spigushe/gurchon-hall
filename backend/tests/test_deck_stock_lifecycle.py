@@ -1,11 +1,11 @@
-"""Comptabilité du stock sur tout le cycle de vie d'un deck, et decklist figée.
+"""Stock accounting over the whole life cycle of a deck, and frozen decklist.
 
-Invariant contrôlé après chaque étape : pour chaque entrée de collection, la
-somme des exemplaires réels (`quantity - proxy_quantity`) des lignes de decks
-vivants ne dépasse pas `quantity_owned`, et un proxy n'existe que dans un deck
-dont `proxy_allowed` est vrai (Lot 4 : propriété du deck, pas de l'entrée de
-collection). Les tests lisent la base par leur propre session `db`,
-indépendante de celle de l'API : ils ne voient que ce qui a été validé.
+Invariant checked after each step: for each collection entry, the sum of the real
+copies (`quantity - proxy_quantity`) of the lines of live decks does not exceed
+`quantity_owned`, and a proxy only exists in a deck whose `proxy_allowed` is true
+(Lot 4: property of the deck, not of the collection entry). The tests read the
+database through their own `db` session, independent of the API's: they only see what
+was committed.
 """
 
 import pytest
@@ -29,8 +29,9 @@ MAX_INT = 2**31 - 1
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste la comptabilité
-    du stock sur le cycle de vie d'un deck, pas l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests stock accounting over a
+    deck's life cycle, not authentication itself.
+    """
     return login_default_account(api, db)
 
 
@@ -55,7 +56,7 @@ def patch_line(api, deck_id, card_id, language="EN", *, card_set_id, **fields):
 
 
 def set_stock(api, card, language, *, card_set_id, **fields):
-    """Statut HTTP d'un `PATCH /stock/{carte}/{langue}/{extension}`."""
+    """HTTP status of a `PATCH /stock/{card}/{language}/{set}`."""
     url = f"/stock/{card.id}/{language}/{card_set_id}"
     return api.patch(url, json=fields).status_code
 
@@ -79,8 +80,8 @@ def delete_deck(api, deck_id):
 
 
 def free(db, card, language="EN", *, card_set_id):
-    """Exemplaires réels encore disponibles pour l'entrée (carte, langue, extension)."""
-    db.rollback()  # fin de la transaction courante : on relit la base
+    """Real copies still available for the entry (card, language, set)."""
+    db.rollback()  # end of the current transaction: we reread the database
     user_id = default_user_id(db)
     copy = db.get(
         CardCopy,
@@ -139,7 +140,7 @@ def live_lines(db, deck_id):
     return [(r.card_id, r.language_code, r.quantity, r.proxy_quantity) for r in rows]
 
 
-# --- Le cycle complet --------------------------------------------------------
+# --- The full cycle ----------------------------------------------------------
 
 
 def test_stock_accounting_holds_through_the_whole_deck_lifecycle(api, db):
@@ -152,8 +153,8 @@ def test_stock_accounting_holds_through_the_whole_deck_lifecycle(api, db):
     second = make_deck(db, "Second")
     db.commit()
 
-    # Création puis ajout de lignes : EN 4 dont 1 proxy = 3 réels ; FR 2 dont
-    # 1 proxy = 1 réel.
+    # Creation then adding lines: EN 4 of which 1 proxy = 3 real; FR 2 of which 1 proxy
+    # = 1 real.
     added_en = add_line(api, first.id, card.id, "EN", 4, 1, card_set_id=en_set)
     assert added_en.status_code == 201
     added_fr = add_line(api, first.id, card.id, "FR", 2, 1, card_set_id=fr_set)
@@ -163,16 +164,16 @@ def test_stock_accounting_holds_through_the_whole_deck_lifecycle(api, db):
     assert (en_free, fr_free) == (1, 0)
     assert_stock_invariant(db)
 
-    # Un autre deck ne peut prendre que ce qui reste.
+    # Another deck can only take what is left.
     too_many = add_line(api, second.id, card.id, "EN", 2, card_set_id=en_set)
     assert too_many.status_code == 409
-    assert "1 disponible" in too_many.json()["detail"]
+    assert "1 available" in too_many.json()["detail"]
     added = add_line(api, second.id, card.id, "EN", 1, card_set_id=en_set)
     assert added.status_code == 201
     assert free(db, card, "EN", card_set_id=en_set) == 0
     assert_stock_invariant(db)
 
-    # Archivage, désarchivage, réarchivage : rien ne se libère ni ne se double.
+    # Archiving, unarchiving, archiving again: nothing is freed or doubled.
     archive(api, first.id)
     en_free = free(db, card, "EN", card_set_id=en_set)
     fr_free = free(db, card, "FR", card_set_id=fr_set)
@@ -189,11 +190,11 @@ def test_stock_accounting_holds_through_the_whole_deck_lifecycle(api, db):
     assert (en_free, fr_free) == (0, 0)
     assert_stock_invariant(db)
 
-    # La possession ne peut pas descendre sous ce qui est alloué (3 + 1).
+    # Possession cannot go below what is allocated (3 + 1).
     assert set_stock(api, card, "EN", card_set_id=en_set, quantity_owned=3) == 409
     assert set_stock(api, card, "EN", card_set_id=en_set, quantity_owned=4) == 200
 
-    # Suppression : réels ET proxies redeviennent disponibles.
+    # Deletion: real AND proxies become available again.
     assert api.delete(f"/decks/{first.id}").status_code == 204
     en_free = free(db, card, "EN", card_set_id=en_set)
     fr_free = free(db, card, "FR", card_set_id=fr_set)
@@ -204,7 +205,7 @@ def test_stock_accounting_holds_through_the_whole_deck_lifecycle(api, db):
     assert stock.proxies_allocated(db, user_id, unsorted, card.id, "FR", fr_set) == 0
     assert_stock_invariant(db)
 
-    # `quantity_owned` est réutilisable en entier par un autre deck.
+    # `quantity_owned` is reusable in full by another deck.
     grown = patch_line(api, second.id, card.id, card_set_id=en_set, quantity=4)
     assert grown.status_code == 200
     assert free(db, card, "EN", card_set_id=en_set) == 0
@@ -213,13 +214,13 @@ def test_stock_accounting_holds_through_the_whole_deck_lifecycle(api, db):
     assert free(db, card, "FR", card_set_id=fr_set) == 0
     assert_stock_invariant(db)
 
-    # La decklist figée du premier deck n'a pas bougé pendant tout cela.
+    # The frozen decklist of the first deck did not move during all this.
     assert frozen_lines(db, first.id) == [
         (card.id, "EN", 4, 1),
         (card.id, "FR", 2, 1),
     ]
 
-    # Et le second, archivé puis supprimé à son tour, rend tout.
+    # And the second, archived then deleted in turn, gives everything back.
     delete_deck(api, second.id)
     en_free = free(db, card, "EN", card_set_id=en_set)
     fr_free = free(db, card, "FR", card_set_id=fr_set)
@@ -248,35 +249,35 @@ def test_archiving_alone_never_frees_the_stock(api, db):
 def test_two_printings_of_the_same_card_and_language_have_independent_allocations(
     api, db
 ):
-    """Lot 4 : deux impressions de la même carte et de la même langue sont
-    deux pools de stock séparés. Épuiser l'un ne doit ni permettre de piocher
-    dans l'autre, ni être débloqué par lui — chaque refus se compte sur sa
-    propre impression."""
+    """Lot 4: two printings of the same card and the same language are two separate
+    stock pools. Exhausting one must neither allow drawing from the other, nor be
+    unblocked by it: each refusal is counted on its own printing.
+    """
     add_languages(db, "EN")
     card = make_card(db)
-    first = make_copy(db, card, "EN", quantity_owned=3)  # première impression
+    first = make_copy(db, card, "EN", quantity_owned=3)  # first printing
     second = make_copy(
         db, card, "EN", quantity_owned=2, card_set_id=None
-    )  # seconde impression, propre extension
+    )  # second printing, its own set
     assert first.card_set_id != second.card_set_id
     first_set, second_set = first.card_set_id, second.card_set_id
     first_deck = make_deck(db, "Sous la première impression")
     second_deck = make_deck(db, "Sous la seconde")
     db.commit()
 
-    # La première impression est intégralement allouée...
+    # The first printing is entirely allocated...
     added_first = add_line(
         api, first_deck.id, card.id, quantity=3, card_set_id=first_set
     )
     assert added_first.status_code == 201
-    # ...un deck qui en redemande sous la MÊME impression est refusé, même si
-    # la seconde impression a encore 2 exemplaires libres.
+    # ...a deck asking for more of the SAME printing is refused, even if the second
+    # printing still has 2 free copies.
     blocked = add_line(api, second_deck.id, card.id, quantity=1, card_set_id=first_set)
     assert blocked.status_code == 409
     assert free(db, card, card_set_id=first_set) == 0
     assert free(db, card, card_set_id=second_set) == 2
 
-    # La seconde impression, elle, reste allouable indépendamment.
+    # The second printing stays allocatable independently.
     added_second = add_line(
         api, second_deck.id, card.id, quantity=2, card_set_id=second_set
     )
@@ -284,13 +285,13 @@ def test_two_printings_of_the_same_card_and_language_have_independent_allocation
     assert free(db, card, card_set_id=second_set) == 0
     assert_stock_invariant(db)
 
-    # Baisser le stock de la première impression sous ce qu'elle alloue est
-    # refusé ; celui de la seconde n'est pas concerné.
+    # Lowering the stock of the first printing below what it allocates is refused; that
+    # of the second is not concerned.
     assert set_stock(api, card, "EN", card_set_id=first_set, quantity_owned=2) == 409
     assert set_stock(api, card, "EN", card_set_id=second_set, quantity_owned=2) == 200
 
-    # Une fois la seconde impression libérée par son deck, son entrée se
-    # supprime ; celle de la première, encore allouée, reste refusée.
+    # Once the second printing is freed by its deck, its entry is deleted; that of the
+    # first, still allocated, stays refused.
     released = api.delete(
         f"/decks/{second_deck.id}/cartes/{card.id}/EN/{second_set}"
     )
@@ -312,7 +313,7 @@ def test_switching_a_line_between_real_and_proxy_moves_the_stock(api, db):
     blocked = add_line(api, other.id, card.id, quantity=1, card_set_id=card_set_id)
     assert blocked.status_code == 409
 
-    # Tout en proxy : les 4 exemplaires réels sont rendus.
+    # All proxy: the 4 real copies are given back.
     all_proxy = patch_line(
         api, deck.id, card.id, card_set_id=card_set_id, proxy_quantity=4
     )
@@ -322,7 +323,7 @@ def test_switching_a_line_between_real_and_proxy_moves_the_stock(api, db):
     assert taken.status_code == 201
     assert_stock_invariant(db)
 
-    # Repasser en réel n'est plus possible : l'autre deck a pris les exemplaires.
+    # Going back to real is no longer possible: the other deck took the copies.
     back = patch_line(api, deck.id, card.id, card_set_id=card_set_id, proxy_quantity=0)
     assert back.status_code == 409
     assert live_lines(db, deck.id) == [(card.id, "EN", 4, 4)]
@@ -374,7 +375,7 @@ def test_the_stock_boundary_accepts_two_to_the_31_minus_one(api, db):
     assert_stock_invariant(db)
 
 
-# --- La decklist figée -------------------------------------------------------
+# --- The frozen decklist -----------------------------------------------------
 
 
 def test_the_frozen_decklist_is_exactly_the_deck_at_deletion_time(api, db):
@@ -399,15 +400,15 @@ def test_the_frozen_decklist_is_exactly_the_deck_at_deletion_time(api, db):
         api, deck.id, library.id, "EN", 7, card_set_id=library_set
     )
     assert added_library.status_code == 201
-    # Un retrait et une modification avant la suppression : c'est l'état final
-    # qui est figé, pas l'historique.
+    # A removal and an update before deletion: it is the final state that is frozen, not
+    # the history.
     fr_line = f"/decks/{deck.id}/cartes/{crypt.id}/FR/{crypt_sets['FR']}"
     assert api.delete(fr_line).status_code == 204
     patched = patch_line(
         api, deck.id, crypt.id, "EN", card_set_id=crypt_sets["EN"], quantity=4
     )
     assert patched.status_code == 200
-    # Un autre deck partage une entrée : il ne doit pas être touché.
+    # Another deck shares an entry: it must not be touched.
     shared = add_line(
         api, bystander.id, crypt.id, "EN", 1, card_set_id=crypt_sets["EN"]
     )
@@ -435,7 +436,7 @@ def test_the_frozen_decklist_is_exactly_the_deck_at_deletion_time(api, db):
         (library.id, "EN", 7, 0),
     ]
     keys = [(c["card_id"], c["language_code"]) for c in body["cards"]]
-    assert len(keys) == len(set(keys))  # aucun doublon
+    assert len(keys) == len(set(keys))  # no duplicate
 
 
 def test_the_frozen_decklist_ignores_later_stock_changes(api, db):
@@ -453,12 +454,12 @@ def test_the_frozen_decklist_ignores_later_stock_changes(api, db):
     delete_deck(api, deck.id)
     before = api.get(f"/decks/{deck.id}").json()["cards"]
 
-    # Le stock bouge dans tous les sens, jusqu'à disparaître.
+    # The stock moves in every direction, down to disappearing.
     assert set_stock(api, card, "EN", card_set_id=en_set, quantity_owned=9) == 200
     assert set_stock(api, card, "EN", card_set_id=en_set, quantity_owned=0) == 200
     assert api.delete(f"/stock/{card.id}/EN/{en_set}").status_code == 204
     assert api.delete(f"/stock/{card.id}/FR/{fr_set}").status_code == 204
-    # Puis une entrée neuve, avec d'autres chiffres, et un autre deck qui l'utilise.
+    # Then a new entry, with other figures, and another deck that uses it.
     make_copy_via_api = api.post(
         "/stock",
         json={
@@ -531,7 +532,7 @@ def test_the_stock_entries_of_a_deleted_deck_can_be_recreated_and_reused(api, db
     db.commit()
 
     too_many = add_line(api, new.id, card.id, quantity=2, card_set_id=card_set_id)
-    assert too_many.status_code == 409  # 1 seul
+    assert too_many.status_code == 409  # only 1
     added_new = add_line(api, new.id, card.id, quantity=1, card_set_id=card_set_id)
     assert added_new.status_code == 201
     assert_stock_invariant(db)
@@ -557,8 +558,8 @@ def test_delete_runs_in_a_single_commit(api, db, monkeypatch):
 
     assert api.delete(f"/decks/{deck.id}").status_code == 204
 
-    # Copie, suppression des lignes vivantes et `deleted_at` : un seul commit,
-    # donc jamais de deck à moitié figé.
+    # Copy, deletion of the live lines and `deleted_at`: a single commit, so never a
+    # half-frozen deck.
     assert len(commits) == 1
 
 
@@ -584,4 +585,4 @@ def test_a_failure_after_the_copy_leaves_the_deck_untouched(api, db, monkeypatch
     assert db.get(Deck, deck.id).deleted_at is None
     assert live_lines(db, deck.id) == [(card.id, "EN", 2, 0)]
     assert frozen_lines(db, deck.id) == []
-    assert free(db, card, card_set_id=copy.card_set_id) == 0  # le stock non libéré
+    assert free(db, card, card_set_id=copy.card_set_id) == 0  # the stock not freed

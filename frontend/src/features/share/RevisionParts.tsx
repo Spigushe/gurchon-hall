@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { formatDelta, noticeMessages, type RevisionNoticeCounts } from "./revisionModel";
 import { MIN_SEARCH_LENGTH, useCardSearch, type RevisionCard } from "./useRevisionCards";
+import { t } from "../../i18n/translate";
+import { CATEGORY_LABELS } from "../../labels";
 
 /** Pièces de la page d'une révision (Lot 13, A10) : avis, quantité, cartes retirées, recherche. */
 
@@ -44,7 +46,7 @@ export function RevisionName({
       {label ?? <span className="deck-table__name-text">{name}</span>}
       {delta !== 0 && (
         <span className="revision-delta" data-testid="revision-delta">
-          {originalQuantity === 0 ? "nouvelle" : formatDelta(delta)}
+          {originalQuantity === 0 ? t("share.newCard") : formatDelta(delta)}
         </span>
       )}
     </>
@@ -67,11 +69,11 @@ export function RevisionQuantity({
     return <span data-testid="revision-quantity">{quantity}×</span>;
   }
   return (
-    <span className="qty-stepper" role="group" aria-label={`Quantité de ${name}`}>
+    <span className="qty-stepper" role="group" aria-label={t("share.quantityOf", { name })}>
       <button
         type="button"
         className="qty-stepper__btn"
-        aria-label={quantity <= 1 ? `Retirer ${name} de la liste` : `Retirer un exemplaire de ${name}`}
+        aria-label={t(quantity <= 1 ? "share.removeFromList" : "share.removeOneCopy", { name })}
         data-testid="revision-minus"
         onClick={() => onChange(quantity - 1)}
       >
@@ -83,7 +85,7 @@ export function RevisionQuantity({
       <button
         type="button"
         className="qty-stepper__btn"
-        aria-label={`Ajouter un exemplaire de ${name}`}
+        aria-label={t("share.addOneCopy", { name })}
         data-testid="revision-plus"
         disabled={quantity >= MAX_COPIES}
         onClick={() => onChange(quantity + 1)}
@@ -112,8 +114,8 @@ export function RemovedCards({
 }) {
   if (cards.length === 0) return null;
   return (
-    <section className="revision-removed" aria-label="Cartes retirées" data-testid="revision-removed">
-      <h2 className="revision-removed__title">Cartes retirées</h2>
+    <section className="revision-removed" aria-label={t("share.removedCards")} data-testid="revision-removed">
+      <h2 className="revision-removed__title">{t("share.removedCards")}</h2>
       <ul>
         {cards.map((card) => (
           <li key={card.cardId} className="revision-removed__row" data-testid="revision-removed-row">
@@ -124,11 +126,11 @@ export function RemovedCards({
               <button
                 type="button"
                 className="btn btn-ghost"
-                aria-label={`Rétablir ${card.name}`}
+                aria-label={t("share.restoreNamed", { name: card.name })}
                 data-testid="revision-restore"
                 onClick={() => onRestore(card)}
               >
-                Rétablir
+                {t("share.restore")}
               </button>
             )}
           </li>
@@ -139,7 +141,7 @@ export function RemovedCards({
 }
 
 const cardMeta = (card: RevisionCard) =>
-  [card.category === "crypt" ? "Crypte" : "Bibliothèque", card.clan?.name ?? null].filter(Boolean).join(" · ");
+  [card.category === "crypt" ? CATEGORY_LABELS.crypt : CATEGORY_LABELS.library, card.clan?.name ?? null].filter(Boolean).join(" · ");
 
 /** Recherche dans le catalogue en ligne pour ajouter une carte à la révision. */
 export function RevisionSearch({
@@ -153,30 +155,30 @@ export function RevisionSearch({
   const [text, setText] = useState("");
   const search = useCardSearch(text);
   return (
-    <section className="revision-search" aria-label="Ajouter une carte" data-testid="revision-search-panel">
+    <section className="revision-search" aria-label={t("share.addCard")} data-testid="revision-search-panel">
       <label className="revision-search__label" htmlFor="revision-search">
-        Ajouter une carte
+        {t("share.addCard")}
       </label>
       <input
         id="revision-search"
         className="underline-field"
         type="search"
         autoComplete="off"
-        placeholder="Nom d'une carte (en ligne)"
+        placeholder={t("share.cardNamePlaceholder")}
         value={text}
         onChange={(event) => setText(event.target.value)}
         data-testid="revision-search"
       />
       {search.status === "idle" && text.trim() !== "" && (
-        <p className="hint">{`Au moins ${MIN_SEARCH_LENGTH} caractères.`}</p>
+        <p className="hint">{t("share.minCharacters", { min: MIN_SEARCH_LENGTH })}</p>
       )}
-      {search.status === "loading" && <p className="hint">Recherche…</p>}
+      {search.status === "loading" && <p className="hint">{t("share.searching")}</p>}
       {search.status === "failed" && (
         <p className="hint" data-testid="revision-search-failed">
-          La recherche demande une connexion au réseau.
+          {t("share.searchNeedsNetwork")}
         </p>
       )}
-      {search.status === "done" && search.cards.length === 0 && <p className="hint">Aucune carte trouvée.</p>}
+      {search.status === "done" && search.cards.length === 0 && <p className="hint">{t("share.noCardFound")}</p>}
       {search.status === "done" && search.cards.length > 0 && (
         <ul className="revision-search__results" data-testid="revision-search-results">
           {search.cards.map((card) => {
@@ -187,16 +189,16 @@ export function RevisionSearch({
                 <button
                   type="button"
                   className="revision-search__result"
-                  aria-label={`Ajouter ${card.name}`}
+                  aria-label={t("share.addNamed", { name: card.name })}
                   data-testid="revision-add"
                   onClick={() => onPick(card)}
                 >
                   <span className="revision-search__name">
                     {card.name}
-                    <span className="hint"> {cardMeta(card)}{inList > 0 ? ` · dans la liste : ${inList}` : ""}</span>
+                    <span className="hint"> {cardMeta(card)}{inList > 0 ? t("share.inTheList", { total: inList }) : ""}</span>
                   </span>
                   <span className="btn btn-secondary revision-search__add" aria-hidden="true">
-                    Ajouter
+                    {t("share.add")}
                   </span>
                 </button>
               </li>

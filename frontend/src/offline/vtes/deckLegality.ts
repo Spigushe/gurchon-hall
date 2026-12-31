@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { compareCodeUnits } from "../core/foldText";
 import { cardLegality } from "./cardLegality";
 import type { CardDetailRow, CardRow } from "./db";
@@ -114,19 +115,17 @@ export function groupIssues(groups: Iterable<number>): string[] {
   if (distinct.length <= 1) return [];
   if (distinct.length === 2 && distinct[1] - distinct[0] === 1) return [];
   const names = distinct.map((group) => `G${group}`).join(", ");
-  return [
-    `Groupes de crypt incompatibles : ${names}. Deux groupes adjacents au plus (G1+G2, G2+G3…), « Any » mis à part.`,
-  ];
+  return [t("offline.cryptGroupsIncompatible", { groups: names })];
 }
 
-const sortedLabels = (labels: Iterable<string>): string => [...new Set(labels)].sort(compareCodeUnits).join(", ");
+const sortedLabels = (labels: Iterable<string>): string[] => [...new Set(labels)].sort(compareCodeUnits);
 
 function libraryIssue(libraryCount: number): string | null {
   if (libraryCount < LIBRARY_MINIMUM) {
-    return `Library trop petite : ${libraryCount} carte(s), ${LIBRARY_MINIMUM} minimum.`;
+    return t("offline.libraryTooSmall", { count: libraryCount, limit: LIBRARY_MINIMUM });
   }
   if (libraryCount > LIBRARY_MAXIMUM) {
-    return `Library trop grande : ${libraryCount} carte(s), ${LIBRARY_MAXIMUM} maximum.`;
+    return t("offline.libraryTooLarge", { count: libraryCount, limit: LIBRARY_MAXIMUM });
   }
   return null;
 }
@@ -139,15 +138,15 @@ export function deckIssues(
 ): string[] {
   const issues: string[] = [];
   if (cryptCount < CRYPT_MINIMUM) {
-    issues.push(`Crypt trop petite : ${cryptCount} carte(s), ${CRYPT_MINIMUM} minimum.`);
+    issues.push(t("offline.cryptTooSmall", { count: cryptCount, limit: CRYPT_MINIMUM }));
   }
   issues.push(...groupIssues(faults.cryptGroups ?? []));
   const library = libraryIssue(libraryCount);
   if (library !== null) issues.push(library);
   const banned = sortedLabels(faults.banned ?? []);
-  if (banned !== "") issues.push(`Carte(s) bannie(s) : ${banned}.`);
+  if (banned.length > 0) issues.push(t("offline.bannedCards", { count: banned.length, cards: banned.join(", ") }));
   const early = sortedLabels(faults.notYetLegal ?? []);
-  if (early !== "") issues.push(`Carte(s) pas encore légale(s) : ${early}.`);
+  if (early.length > 0) issues.push(t("offline.notYetLegalCards", { count: early.length, cards: early.join(", ") }));
   return issues;
 }
 

@@ -1,337 +1,331 @@
-# Lot 18 : recette sur le staging et mise en service
+# Lot 18: staging acceptance tests and release
 
-> Statut : proposée le 2026-12-14, jouée le même jour sur `gurchon-staging.spigushe.com` (branche `lot-v24`, CI verte sur `c7d0dfe`, puis sur `c8c3cf0` après D17) ; **v2.4.0 en production le 2026-12-14** (PR #94, tag sur `d7f6ab7`), étapes 1 à 5 de la mise en service faites
-> Lot : 18, changer l'impression d'une ligne de deck (v2.4)
-> Voir aussi : [plan.md](plan.md) (table de cas, écritures du client), [decisions.md](decisions.md) (D1 à D16, C1 à C14), [../17-manques-assemblage/recette.md](../17-manques-assemblage/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
+> Status: proposed on 14 December 2026, run the same day on `gurchon-staging.spigushe.com` (branch `lot-v24`, CI green on `c7d0dfe`, then on `c8c3cf0` after D17); **v2.4.0 in production on 14 December 2026** (PR #94, tag on `d7f6ab7`), release steps 1 to 5 done
+> Lot: 18, changing the printing of a deck line (v2.4)
+> See also: [plan.md](plan.md) (case table, client writes), [decisions.md](decisions.md) (D1 to D16, C1 to C14), [../17-manques-assemblage/recette.md](../17-manques-assemblage/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
-Une révision, R21 (`c18e5a7d3f20`), qui recrée le journal `sync_operation` pour
-élargir son CHECK de type ; aucune table ni colonne nouvelle, aucune version
-Dexie. Un type `/sync` nouveau, `deck_card.reprint`, et sa route : 78
-opérations sur 49 chemins. Ce qui change à l'usage :
+One revision, R21 (`c18e5a7d3f20`), which recreates the `sync_operation` journal to
+widen its type CHECK; no new table or column, no Dexie version. A new `/sync` type,
+`deck_card.reprint`, and its route: 78 operations on 49 paths. What changes in use:
 
-- le bouton « Impression » dans la ligne d'une carte d'un deck, qui déplie sous
-  elle le contrôle : la part qui change (« Les proxies » ou « Les possédés »),
-  l'impression visée, le nombre, et pour des possédés les rangements d'où
-  prendre ce qui manque à « Non rangé » ;
-- « Remplacer des proxies · N », pilule repliée dans le détail d'une carte, qui
-  regroupe la conversion depuis la collection et les « Cartes nouvellement
-  acquises », avec un seul « Confirmer · N » pour toutes les lignes en proxy ;
-- « + Un proxy » sur la rangée des ajouts depuis le stock ;
-- le pied de page Dark Pack en bas de l'écran, y compris sur les deux pages
-  publiques.
+- the “Printing” button in a card line of a deck, which unfolds the control under
+  it: the part that changes (“Proxies” or “Owned”), the target printing, the number,
+  and for owned copies the storage places from which to take what “Unsorted” is
+  missing;
+- “Replace proxies · N”, a folded pill in a card's detail, which gathers the
+  conversion from the collection and the “Newly acquired cards”, with a single
+  “Confirm · N” for all the proxy lines;
+- “+ One proxy” on the row of additions from stock;
+- the Dark Pack footer at the bottom of the screen, including on the two public
+  pages.
 
-Rien ne s'écrit en production : tout se joue sur le staging. La colonne « Auto »
-de chaque test dit ce qu'un test automatique couvre déjà ; l'attention va à ce
-qu'il ne voit pas : le rendu réel, le toucher, les vrais appareils, une vraie
-file d'attente.
+Nothing is written in production: everything is run on staging. The “Auto” mention
+of each test says what an automated test already covers; attention goes to what it
+does not see: the real rendering, touch, real devices, a real queue.
 
-## Ce que l'essai sur la copie de production annonce
+## What the trial on the copy of production announces
 
-Essai le 2026-12-14 sur une copie de la sauvegarde du 2026-12-12 à 03:30 UTC
-(`vtes-20261212T033001Z.db`, révision `af86e280b054`), prise par
-`compare_db.py backup` dans un dossier temporaire, la sauvegarde d'origine et
-`backend/vtes.db` jamais ouverts en écriture :
+Trial on 14 December 2026 on a copy of the backup of 12 December 2026 at 03:30 UTC
+(`vtes-20261212T033001Z.db`, revision `af86e280b054`), taken by
+`compare_db.py backup` into a temporary folder, the original backup and
+`backend/vtes.db` never opened for writing:
 
-- `alembic upgrade head` passe R21 en 1,6 s ;
-- `compare_db.py diff` avant et après : les 33 tables identiques, journal compris
-  (712 lignes), `integrity_check` ok, aucun écart de clé étrangère ;
-- `alembic downgrade af86e280b054` puis `upgrade head` sur la même copie : de
-  nouveau identique à l'origine (le journal ne porte encore aucun
-  `deck_card.reprint`, la descente est permise).
+- `alembic upgrade head` applies R21 in 1.6 s;
+- `compare_db.py diff` before and after: the 33 tables identical, journal included
+  (712 rows), `integrity_check` ok, no foreign key discrepancy;
+- `alembic downgrade af86e280b054` then `upgrade head` on the same copy: again
+  identical to the original (the journal does not yet carry any
+  `deck_card.reprint`, the downgrade is allowed).
 
-Sur cette copie, les 12 decks autorisent les proxies et leurs 420 lignes en
-jouent (1140 proxies en tout) : chaque ligne de la production peut changer
-d'impression dès la mise en service. La copie date d'avant la v2.3.0 ; refaire
-l'essai sur celle de la veille avant la release (mise en service, étape 2).
+On this copy, all 12 decks allow proxies and their 420 lines play some (1140 proxies
+in all): every production line can change printing as soon as released. The copy
+dates from before v2.3.0; redo the trial on the previous day's copy before the
+release (release, step 2).
 
-## Avant de commencer
+## Before starting
 
-L'ordre compte pour une seule chose : T12 (rejeu d'une file de la v2.3) se
-prépare **pendant que le staging sert encore la v2.3.0**. Si le staging sert
-déjà `lot-v24`, R21 y est passée et la v2.3 n'y redémarre plus (l'API refuse une
-base qui n'est pas à la tête de ses scripts) : voir la variante de T12.
+The order matters for only one thing: T12 (replay of a v2.3 queue) is prepared
+**while staging still serves v2.3.0**. If staging already serves `lot-v24`, R21 has
+been applied there and v2.3 no longer restarts on it (the API refuses a database
+that is not at the head of its scripts): see the variant of T12.
 
-### Données préparées sur le staging
+### Data prepared on staging
 
-Le 2026-12-14, un compte de recette, `recette-lot18` (staging seulement, mot
-de passe hors du dépôt), a reçu par l'API de quoi jouer T1 à T11 sans rien
-saisir. Toutes les lignes sont en anglais sauf mention ; chaque deck autorise
-les proxies.
+On 14 December 2026, a test account, `recette-lot18` (staging only, password outside
+the repository), received through the API what is needed to run T1 to T11 without
+entering anything. All lines are in English unless mentioned; every deck allows
+proxies.
 
-| Deck | Sert à | Contenu |
+| Deck | Used for | Contents |
 | --- | --- | --- |
-| T1 Proxies | T1, T2, T10 | Govern the Unaligned, 3 proxies ; liste partagée en direct (`#/liste/_7ORi51P`) |
-| T3 Fusion | T3 | Deflection, 2 proxies, et Deflection FR de la même extension, 1 possédé |
-| T4 Possédés | T4 à T7 | Dodge, 2 possédés ; Forced Awakening, 1 possédé ; Conditioning, 1 possédé et 1 proxy |
-| T8 Remplacer | T8 | Bum's Rush, 2 proxies ; Blood Doll, 3 proxies ; Wake with Evening's Freshness, 1 proxy |
-| T10 Archivé | T10 | Govern the Unaligned, 2 proxies, deck archivé |
+| T1 Proxies | T1, T2, T10 | Govern the Unaligned, 3 proxies; list shared live (`#/liste/_7ORi51P`) |
+| T3 Fusion | T3 | Deflection, 2 proxies, and Deflection FR of the same set, 1 owned |
+| T4 Possédés | T4 to T7 | Dodge, 2 owned; Forced Awakening, 1 owned; Conditioning, 1 owned and 1 proxy |
+| T8 Remplacer | T8 | Bum's Rush, 2 proxies; Blood Doll, 3 proxies; Wake with Evening's Freshness, 1 proxy |
+| T10 Archivé | T10 | Govern the Unaligned, 2 proxies, archived deck |
 
-Collection : pour Dodge, outre les 2 exemplaires joués, 2 libres d'une autre
-extension dans « Non rangé » (T4), 2 d'une troisième extension dans « Classeur
-bleu » seulement (T5) et 1 libre en FR (T6) ; 2 Bum's Rush libres dans « Non
-rangé », de la même impression que la ligne (T8). Forced Awakening et
-Conditioning n'ont rien d'autre en collection (T7). Le compte-rendu public de
-T10 n'a pas pu naître d'un tournoi vide : prendre un compte-rendu déjà publié
-sur le staging lors d'une recette antérieure.
+Collection: for Dodge, besides the 2 copies played, 2 available of another set in
+“Unsorted” (T4), 2 of a third set in “Classeur bleu” only (T5) and 1 available in
+FR (T6); 2 available Bum's Rush in “Unsorted”, of the same printing as the line
+(T8). Forced Awakening and Conditioning have nothing else in the collection (T7).
+The public report of T10 could not arise from an empty tournament: take a report
+already published on staging during an earlier acceptance run.
 
 ## Tests
 
-### Changer l'impression des proxies
+### Changing the printing of proxies
 
-- [x] **T1. Une partie des proxies change d'extension et de langue**, au
-  téléphone (auto : e2e `lot18-reprint` « des proxies changent d'extension et de
-  langue en partie… », aux deux largeurs ; vitest `deckReprint`).
-  *Gestes* : page du deck T1 Proxies, ligne de 3 proxies, « Impression » ;
-  choisir une extension puis une langue dans « Autres impressions (en proxy) »,
-  régler 1, « Changer l'impression ».
-  *Attendu* : le bouton tient au bout de la première rangée de la ligne, sans
-  la faire passer à la ligne. Le contrôle se déplie sous la ligne, sans feuille
-  ni débordement à 390 px. Le stepper s'arrête à 3. Après l'envoi, la ligne
-  d'origine porte 2 proxies et une nouvelle ligne 1 proxy dans l'impression
-  choisie ; après la synchronisation et un rechargement, même état.
-  Recommencer avec les 2 proxies restants : la ligne d'origine disparaît.
-  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
-  staging.*
+- [x] **T1. Part of the proxies changes set and language**, on phone (auto: e2e
+  `lot18-reprint` «des proxies changent d'extension et de langue en partie…»
+  (“proxies change set and language in part…”), at both widths; vitest
+  `deckReprint`).
+  *Actions*: page of deck T1 Proxies, line of 3 proxies, “Printing”; choose a set
+  then a language in “Other printings (as proxy)”, set 1, “Change printing”.
+  *Expected*: the button fits at the end of the first row of the line, without
+  making it wrap. The control unfolds under the line, without a sheet or overflow at
+  390 px. The stepper stops at 3. After sending, the original line carries 2 proxies
+  and a new line 1 proxy in the chosen printing; after sync and a reload, same
+  state. Start again with the 2 remaining proxies: the original line disappears.
+  *Validated on 14 December 2026 by the e2e (CI green on `c7d0dfe`), without any
+  action on staging.*
 
-- [x] **T2. Ne changer que la langue** (auto : vitest « ne changer que la
-  langue… » ; pas d'e2e).
-  *Gestes* : sur une ligne en proxy, « Impression », sans toucher à l'extension,
-  choisir une autre langue.
-  *Attendu* : le choix de la langue est offert d'emblée, avec « Choisir une
-  langue » tant que rien n'est choisi ; l'extension reste celle de la ligne. La
-  nouvelle ligne garde l'extension, change de langue.
-  *Validé le 2026-12-14 sur le staging.*
+- [x] **T2. Changing the language only** (auto: vitest «ne changer que la langue…»
+  (“changing the language only…”); no e2e).
+  *Actions*: on a proxy line, “Printing”, without touching the set, choose another
+  language.
+  *Expected*: the choice of language is offered from the start, with “Choose a
+  language” as long as nothing is chosen; the set remains that of the line. The new
+  line keeps the set, changes language.
+  *Validated on 14 December 2026 on staging.*
 
-- [x] **T3. Fusion avec une ligne existante** (auto : e2e « des proxies
-  fusionnent dans une ligne qui a des possédés… »).
-  *Gestes* : deck T3 Fusion, ligne EN de 2 proxies, vers l'impression FR qui a
-  déjà 1 possédé.
-  *Attendu* : une seule ligne FR, 3 exemplaires dont 2 proxies ; le possédé
-  reste un possédé ; la ligne EN disparaît. Le statut et l'autorisation de proxy
-  du deck ne bougent pas.
-  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
-  staging.*
+- [x] **T3. Merge with an existing line** (auto: e2e «des proxies fusionnent dans
+  une ligne qui a des possédés…» (“proxies merge into a line that has owned
+  copies…”)).
+  *Actions*: deck T3 Fusion, EN line of 2 proxies, to the FR printing that already
+  has 1 owned.
+  *Expected*: a single FR line, 3 copies of which 2 proxies; the owned copy stays an
+  owned copy; the EN line disappears. The deck's status and proxy permission do not
+  move.
+  *Validated on 14 December 2026 by the e2e (CI green on `c7d0dfe`), without any
+  action on staging.*
 
-### Changer l'impression des possédés
+### Changing the printing of owned copies
 
-- [x] **T4. Des possédés vers une impression de « Non rangé »** (auto : e2e
-  « tous les possédés passent à une impression de « Non rangé »… »).
-  *Gestes* : deck T4 Possédés, « Impression », « Les possédés », choisir
-  l'impression qui a 2 libres dans « Non rangé », 2.
-  *Attendu* : la tête de liste « En collection » ne montre que les impressions
-  qui ont des libres, avec leur nombre (D13) ; rien n'est grisé ni masqué (D11).
-  Aucun choix de rangement n'est demandé. Après l'envoi, la ligne d'origine
-  disparaît ; dans la Collection, ses 2 exemplaires sont redevenus libres et
-  les 2 de la nouvelle impression sont dans le deck.
-  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
-  staging.*
+- [x] **T4. Owned copies to a printing in “Unsorted”** (auto: e2e «tous les
+  possédés passent à une impression de « Non rangé »…» (“all owned copies move to a
+  printing in ‘Unsorted’…”)).
+  *Actions*: deck T4 Possédés, “Printing”, “Owned”, choose the printing that has 2
+  available in “Unsorted”, 2.
+  *Expected*: the “In collection” head of the list shows only the printings that
+  have available copies, with their number (D13); nothing is greyed out or hidden
+  (D11). No storage place choice is asked. After sending, the original line
+  disappears; in the Collection, its 2 copies have become available again and the 2
+  of the new printing are in the deck.
+  *Validated on 14 December 2026 by the e2e (CI green on `c7d0dfe`), without any
+  action on staging.*
 
-- [x] **T5. Des possédés avec transfert depuis un classeur** (auto : e2e « des
-  possédés avec transfert depuis un classeur choisi… »).
-  *Gestes* : même deck, vers l'impression qui n'a de libres que dans « Classeur
-  bleu ».
-  *Attendu* : la phrase « « Non rangé » couvre 0 exemplaire : 2 à prendre dans
-  d'autres rangements. » nomme « Non rangé », jamais « le rangement du deck »
-  (D14). « Changer l'impression » reste inactif tant que les rangements choisis
-  ne couvrent pas le besoin (D10). Le récapitulatif dit « (2 de Classeur bleu
-  transférés dans « Non rangé ») ». Après la synchronisation, le classeur a 2
-  exemplaires de moins, le deck les joue.
-  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
-  staging.*
+- [x] **T5. Owned copies with a transfer from a binder** (auto: e2e «des possédés
+  avec transfert depuis un classeur choisi…» (“owned copies with a transfer from a
+  chosen binder…”)).
+  *Actions*: same deck, to the printing that only has available copies in “Classeur
+  bleu”.
+  *Expected*: the sentence «« Non rangé » couvre 0 exemplaire : 2 à prendre dans
+  d'autres rangements.» (“‘Unsorted’ covers 0 copies: 2 to take from other storage
+  places.”) names “Unsorted”, never “the deck's storage place” (D14). “Change
+  printing” stays inactive as long as the chosen storage places do not cover the
+  need (D10). The summary says «(2 de Classeur bleu transférés dans « Non rangé »)»
+  (“2 from Classeur bleu transferred to ‘Unsorted’”). After sync, the binder has 2
+  copies fewer, the deck plays them.
+  *Validated on 14 December 2026 by the e2e (CI green on `c7d0dfe`), without any
+  action on staging.*
 
-- [x] **T6. Le stepper suit les libres** (auto : vitest « ramène le nombre réglé
-  quand l'impression choisie a moins de libres… » ; pas d'e2e).
-  *Gestes* : régler 2, puis choisir une impression qui n'a qu'un libre.
-  *Attendu* : « Ramené à 1 : … n'a que 1 exemplaire libre. » ; le stepper
-  s'arrête à 1.
-  *Validé le 2026-12-14 sur le staging.*
+- [x] **T6. The stepper follows the available copies** (auto: vitest «ramène le
+  nombre réglé quand l'impression choisie a moins de libres…» (“brings the set
+  number back down when the chosen printing has fewer available copies…”); no e2e).
+  *Actions*: set 2, then choose a printing that has only one available copy.
+  *Expected*: «Ramené à 1 : … n'a que 1 exemplaire libre.» (“Brought back to 1: …
+  has only 1 available copy.”); the stepper stops at 1.
+  *Validated on 14 December 2026 on staging.*
 
-- [x] **T7. Rien à proposer** (auto : vitest « sur une ligne possédée, le
-  panneau n'a que l'explication… » ; D16).
-  *Gestes* : deck T4 Possédés, « Impression » sur Forced Awakening (possédé
-  seul), puis sur Conditioning (un possédé et un proxy), « Les possédés ».
-  *Attendu* : le panneau ne montre que l'explication et « Annuler » : « Aucune
-  autre impression de cette carte n'a d'exemplaire libre dans votre
-  collection… » ; sur Conditioning, la phrase ajoute « Les proxies, eux,
-  changent librement d'impression. », et « Les proxies » propose bien des
-  impressions. Le cas « Cette carte n'a aucune autre impression à proposer. »,
-  pour des proxies, ne se produit que pour une carte sans extension réelle
-  (toute langue de la table est proposée pour chaque extension) : couvert par
-  vitest seulement.
-  *Validé le 2026-12-14 sur le staging.*
+- [x] **T7. Nothing to offer** (auto: vitest «sur une ligne possédée, le panneau
+  n'a que l'explication…» (“on an owned line, the panel only has the
+  explanation…”); D16).
+  *Actions*: deck T4 Possédés, “Printing” on Forced Awakening (owned only), then on
+  Conditioning (one owned and one proxy), “Owned”.
+  *Expected*: the panel shows only the explanation and “Cancel”: «Aucune autre
+  impression de cette carte n'a d'exemplaire libre dans votre collection…” (“No
+  other printing of this card has an available copy in your collection…”); on
+  Conditioning, the sentence adds “Proxies, for their part, change printing
+  freely.”, and “Proxies” does offer printings. The case “This card has no other
+  printing to offer.”, for proxies, only occurs for a card without a real set (every
+  language of the table is offered for each set): covered by vitest only.
+  *Validated on 14 December 2026 on staging.*
 
-### Remplacer des proxies (D15)
+### Replacing proxies (D15)
 
-- [x] **T8. La pilule et sa confirmation unique** (auto : e2e `lot-import-vdb`
-  « le détail d'une carte replie « Remplacer des proxies »… » ; vitest
-  `stockServe` ; reste le rendu et le toucher).
-  *Gestes* : deck T8 Remplacer, détail de Bum's Rush, puis de Blood Doll.
-  *Attendu* : sur la rangée des ajouts, dans l'ordre, les puces du stock,
-  « Remplacer des proxies · N », « + Un proxy ». Déplié : « Depuis votre
-  collection » seulement s'il y a des libres, puis « Cartes nouvellement
-  acquises », un stepper par ligne en proxy, à 0 au départ. « Confirmer · 0 »
-  est grisé ; régler 1 sur deux lignes donne « Confirmer · 2 », qui part en une
-  seule écriture : l'écran Synchronisation montre les deux lignes dans le même
-  envoi. Une carte sans proxy n'a pas la pilule, et « + Un proxy » reste sur la
-  rangée des ajouts.
-  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
-  staging.*
+- [x] **T8. The pill and its single confirmation** (auto: e2e `lot-import-vdb` «le
+  détail d'une carte replie « Remplacer des proxies »…» (“a card's detail folds
+  ‘Replace proxies’…”); vitest `stockServe`; rendering and touch remain).
+  *Actions*: deck T8 Remplacer, detail of Bum's Rush, then of Blood Doll.
+  *Expected*: on the row of additions, in order, the stock chips, “Replace proxies ·
+  N”, “+ One proxy”. Unfolded: “From your collection” only if there are available
+  copies, then “Newly acquired cards”, one stepper per proxy line, at 0 at the
+  start. “Confirm · 0” is greyed; setting 1 on two lines gives “Confirm · 2”, which
+  goes in a single write: the Sync screen shows both lines in the same send. A card
+  without proxies does not have the pill, and “+ One proxy” stays on the row of
+  additions.
+  *Validated on 14 December 2026 by the e2e (CI green on `c7d0dfe`), without any
+  action on staging.*
 
-### Écrans
+### Screens
 
-- [x] **T9. Au bureau** (auto : projet `desktop-real-backend`, mêmes scénarios
-  que T1 à T5).
-  *Gestes* : refaire T1 et T5 sur un écran de 1440 px.
-  *Attendu* : le contrôle se déplie dans la ligne du tableau sans le décaler
-  ailleurs ; les listes d'impressions restent lisibles ; rien ne déborde.
-  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
-  staging.*
+- [x] **T9. On desktop** (auto: `desktop-real-backend` project, same scenarios as
+  T1 to T5).
+  *Actions*: redo T1 and T5 on a 1440 px screen.
+  *Expected*: the control unfolds in the table row without shifting it elsewhere;
+  the lists of printings remain readable; nothing overflows.
+  *Validated on 14 December 2026 by the e2e (CI green on `c7d0dfe`), without any
+  action on staging.*
 
-- [x] **T10. Deck archivé et pages publiques** (auto : e2e « un deck archivé n'a
-  pas le bouton « Impression » » ; captures à 390 et 1440 px pour le pied de
-  page).
-  *Gestes* : ouvrir T10 Archivé ; puis une page courte (Accueil d'un compte
-  vide), une liste partagée (`#/liste/<jeton>`) et un compte-rendu public
-  (`#/compte-rendu/<jeton>`), au téléphone et au bureau ; imprimer le
-  compte-rendu.
-  *Attendu* : aucun bouton « Impression » sur un deck archivé. Le pied de page
-  Dark Pack est collé en bas de l'écran quand la page est courte, après le
-  contenu quand elle est longue ; les deux pages publiques ont la marque
-  « Gurchon Hall » en tête et le même pied. Le compte-rendu imprimé n'a ni la
-  marque, ni le pied, ni la mention Dark Pack.
-  *Validé le 2026-12-14 sur le staging.* Constat hors de cet attendu : le deck
-  archivé offre encore « Checklist d'assemblage », et la checklist s'imprime.
-  C'était voulu par le code du Lot 17, sans décision écrite. Corrigé le jour
-  même (D17) : le bouton disparaît d'un deck archivé ; vitest et l'e2e
-  « un deck archivé n'a pas le bouton « Impression » », aux deux largeurs, le
-  vérifient. Revu sur le staging le 2026-12-14 (`c8c3cf0`) : le deck archivé
-  « T1 Légal avec proxies » du compte `recette-lot17`, qui joue 7 proxies, n'a
-  plus le bouton.
+- [x] **T10. Archived deck and public pages** (auto: e2e «un deck archivé n'a pas
+  le bouton « Impression »» (“an archived deck does not have the ‘Printing’
+  button”); captures at 390 and 1440 px for the footer).
+  *Actions*: open T10 Archivé; then a short page (Home page of an empty account), a
+  shared list (`#/liste/<jeton>`) and a public report (`#/compte-rendu/<jeton>`), on
+  phone and on desktop; print the report.
+  *Expected*: no “Printing” button on an archived deck. The Dark Pack footer is
+  stuck to the bottom of the screen when the page is short, after the content when
+  it is long; the two public pages have the “Gurchon Hall” mark at the top and the
+  same footer. The printed report has neither the mark, nor the footer, nor the Dark
+  Pack notice.
+  *Validated on 14 December 2026 on staging.* Observation outside this expected
+  result: the archived deck still offers “Assembly checklist”, and the checklist
+  prints. This was intended by the Lot 17 code, without a written decision. Fixed
+  the same day (D17): the button disappears from an archived deck; vitest and the
+  e2e «un deck archivé n'a pas le bouton « Impression »», at both widths, verify it.
+  Reviewed on staging on 14 December 2026 (`c8c3cf0`): the archived deck “T1 Légal
+  avec proxies” of the `recette-lot17` account, which plays 7 proxies, no longer has
+  the button.
 
-### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
+### Offline and replay (offline-first criterion, CLAUDE.md §3)
 
-- [x] **T11. Saisie hors ligne, puis rejeu** (auto : e2e « un changement saisi
-  hors ligne se voit dans la projection… » et « un rejeu refusé (libres pris
-  ailleurs)… » ; pas de vrai appareil).
-  *Gestes* : sur le téléphone, mode avion ; changer l'impression de proxies,
-  puis de possédés avec un transfert depuis un classeur ; rétablir le réseau.
-  Variante à deux appareils : hors ligne sur le premier, prendre sur le second,
-  en ligne, les libres visés par le premier, puis rétablir le réseau du premier.
-  *Attendu* : hors ligne, la ligne change tout de suite à l'écran et
-  Synchronisation compte les opérations en attente (un `stock.transfer` puis le
-  changement). Au retour du réseau, la file se vide sans refus. Dans la
-  variante, le changement est refusé et se lit dans Synchronisation ; la ligne
-  d'origine réapparaît intacte, le transfert passé n'a fait que déplacer les
-  cartes de rangement (D3).
-  *Validé le 2026-12-14*. Journal du staging, compte 3 : un envoi `sync.batch`
-  à 11:06:06 (14 opérations, 14 appliquées), aucun rejeu, aucun refus. La
-  variante à deux appareils n'a pas été jouée : le refus reste couvert par l'e2e
-  « un rejeu refusé (libres pris ailleurs)… ».
+- [x] **T11. Offline entry, then replay** (auto: e2e «un changement saisi hors
+  ligne se voit dans la projection…» (“a change entered offline is seen in the
+  projection…”) and «un rejeu refusé (libres pris ailleurs)…» (“a refused replay
+  (available copies taken elsewhere)…”); no real device).
+  *Actions*: on the phone, aeroplane mode; change the printing of proxies, then of
+  owned copies with a transfer from a binder; restore the network. Two-device
+  variant: offline on the first, take on the second, online, the available copies
+  targeted by the first, then restore the network on the first.
+  *Expected*: offline, the line changes immediately on screen and Sync counts the
+  pending operations (a `stock.transfer` then the change). When the network returns,
+  the queue empties without refusal. In the variant, the change is refused and is
+  read in Sync; the original line reappears intact, the transfer that went through
+  has only moved the cards from one storage place to another (D3).
+  *Validated on 14 December 2026*. Staging journal, account 3: one `sync.batch` send
+  at 11:06:06 (14 operations, 14 applied), no replay, no refusal. The two-device
+  variant was not run: the refusal remains covered by the e2e «un rejeu refusé
+  (libres pris ailleurs)…».
 
-- [x] **T12. Une file écrite par la v2.3 se rejoue sans perte** (auto : pytest
-  et vitest sur les formes de la v2.3 ; pas d'e2e d'appareil réel).
-  *Préparation, staging encore en v2.3.0* : sur le téléphone, ouvrir le staging,
-  vérifier que la coquille est la v2.3 (pas de bouton « Impression » dans une
-  ligne de deck), mode avion, puis saisir : une partie ; une carte ajoutée à un
-  deck ; un proxy remplacé par un exemplaire du stock ; un transfert entre deux
-  rangements. Ne pas rétablir le réseau, ne pas fermer l'application.
-  *Déploiement* : depuis `ops/`, dans WSL,
+- [x] **T12. A queue written by v2.3 is replayed without loss** (auto: pytest and
+  vitest on the v2.3 shapes; no e2e on a real device).
+  *Preparation, staging still on v2.3.0*: on the phone, open staging, check that the
+  shell is v2.3 (no “Printing” button in a deck line), aeroplane mode, then enter: a
+  game; a card added to a deck; a proxy replaced by a copy from stock; a transfer
+  between two storage places. Do not restore the network, do not close the
+  application.
+  *Deployment*: from `ops/`, in WSL,
   `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=lot-v24`
-  (le rôle passe R21 par `alembic upgrade head`).
-  *Gestes* : rétablir le réseau, ouvrir Synchronisation, attendre la fin,
-  accepter « Mettre à jour », rouvrir.
-  *Attendu* : la file se vide sans refus ; les quatre saisies sont là ; la
-  ligne `sync.batch` du journal
+  (the role applies R21 through `alembic upgrade head`).
+  *Actions*: restore the network, open Sync, wait for the end, accept “Update”,
+  reopen.
+  *Expected*: the queue empties without refusal; the four entries are there; the
+  `sync.batch` line of the journal
   (`journalctl -u gurchon-api-staging -o cat --since "10 min ago" | grep sync.batch`)
-  ne porte aucun refus ; la base IndexedDB reste à sa version (100).
-  *Variante, staging déjà sur `lot-v24`* : la v2.3 n'y redémarre qu'après
-  `uv run alembic downgrade af86e280b054` sur le VPS, depuis le code de la
-  branche, refusé dès qu'un `deck_card.reprint` est au journal. Plutôt que de
-  redescendre, se rabattre sur un onglet resté ouvert sur l'ancienne coquille
-  s'il en reste un (DevTools, Network, Offline), sinon sur les tests
-  automatiques et sur `scripts/sync_report.py` après la mise en production.
-  *Validé le 2026-12-14*, variante principale (préparation sur la v2.3.0, puis
-  déploiement de `lot-v24`). Journal du staging, compte 3 : deux envois
-  `sync.batch`, à 10:54:12 (8 opérations, 8 appliquées) et à 11:03:22
-  (13 opérations, 13 appliquées), aucun rejeu, aucun refus.
+  carries no refusal; the IndexedDB database stays at its version (100).
+  *Variant, staging already on `lot-v24`*: v2.3 only restarts there after
+  `uv run alembic downgrade af86e280b054` on the VPS, from the branch code, refused
+  as soon as a `deck_card.reprint` is in the journal. Rather than going back down,
+  fall back on a tab left open on the old shell if one remains (DevTools, Network,
+  Offline), otherwise on the automated tests and on `scripts/sync_report.py` after
+  the release to production.
+  *Validated on 14 December 2026*, main variant (preparation on v2.3.0, then
+  deployment of `lot-v24`). Staging journal, account 3: two `sync.batch` sends, at
+  10:54:12 (8 operations, 8 applied) and at 11:03:22 (13 operations, 13 applied), no
+  replay, no refusal.
 
 ### Suites
 
-- [x] **T13. Suites complètes** (CI verte sur `c8c3cf0` le 2026-12-14, après
-  D17 : pytest 3594 et 2 `xfail`, couverture du back au-dessus de son plancher
-  de 98 % ; vitest 2818 sur 180 fichiers, au-dessus des planchers 97/98/97/90 ;
-  CRAP des deux couches ; Playwright 162 sur 162 ; recensement des
-  `data-testid` contre `docs/qa-baselines/testids-lot-18.txt`). À refaire sur
-  la tête de la branche si elle bouge encore.
+- [x] **T13. Full suites** (CI green on `c8c3cf0` on 14 December 2026, after D17:
+  pytest 3594 and 2 `xfail`, back-end coverage above its floor of 98 %; vitest 2818
+  over 180 files, above the floors 97/98/97/90; CRAP of both layers; Playwright 162
+  out of 162; `data-testid` census against `docs/qa-baselines/testids-lot-18.txt`).
+  To be redone on the head of the branch if it moves again.
 
-## Mise en service
+## Release
 
-1. [X] Commits restants (cette recette, les documents de clôture), CI verte,
-   `chore(release): v2.4.0` (versions de `pyproject.toml`, `uv.lock`,
-   `openapi.json`, `package.json`, `package-lock.json`), PR sortie du
-   brouillon, fusion. Les PR Dependabot #90, #91 et #92, intégrées à la branche,
-   se ferment avec la fusion ou à la main.
-2. [x] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille, puis
-   refaire l'essai de R21 dessus (`compare_db.py backup`, `snapshot`, `upgrade
-   head` avec `DATABASE_URL` pointé sur la copie, `snapshot`, `diff`) : toutes
-   les tables identiques, intégrité ok.
-   *Fait le 2026-12-14* sur la copie de 03:30 UTC (`vtes-20261214T033008Z.db`,
-   révision `af86e280b054`), recopiée par `compare_db.py backup` dans un dossier
-   temporaire, empreinte SHA-256 de la sauvegarde identique avant et après.
-   `upgrade head` passe R21 ; `diff` : les 33 tables identiques, journal compris
-   (712 lignes), `integrity_check` ok, aucun écart de clé étrangère. La descente
-   vers `af86e280b054` rend une base de nouveau identique à l'origine. Rien n'a
-   bougé depuis la copie du 2026-12-12 : dernière opération synchronisée le
-   2026-12-09, 12 decks qui autorisent tous les proxies, 420 lignes et
-   1140 proxies.
-3. [X] Release `v2.4.0` sur `main`, notes pour l'utilisateur (changer
-   l'impression d'une ligne, « Remplacer des proxies » replié, « + Un proxy »
-   sur la rangée des ajouts), puis `ansible-playbook gurchon_hall.yml`. Le
-   rôle sauvegarde la base avant de passer R21.
-   *Fait le 2026-12-14* : PR #94 fusionnée à 17:27 UTC (`d7f6ab7`), release
-   publiée à 17:29, copie d'avant déploiement
-   `vtes-avant-deploiement-20261214T173159Z.db`, API redémarrée à 17:32:34.
-4. [x] Relevés en lecture seule : `/health` rend `2.4.0` ; l'écran Compte dit
-   « Application 2.4.0 · Serveur 2.4.0 » ; `alembic current` sur le VPS rend
-   `c18e5a7d3f20` ; après une première saisie réelle, une ligne `sync.batch`
-   porte un `deck_card.reprint`.
-   *Relevé le 2026-12-14 à 17:34 UTC* : `/health` rend `2.4.0` (le staging,
-   déployé depuis `lot-v24` avant le passage de version, rend encore `2.3.0`) ;
-   le clone du VPS est sur `v2.4.0` ; `alembic current` rend `c18e5a7d3f20
-   (head)`. Première saisie réelle après le déploiement de l'API : un envoi
-   `sync.batch` à 17:33:52 (63 `stock.delete`, 63 appliquées, aucun refus),
-   parti d'une coquille v2.3, le front n'étant construit qu'à 17:34:36 : une
-   saisie de la v2.3 passe sur le serveur v2.4. Le front de production est sur
-   `v2.4.0` (`d7f6ab7`), `dist/` construit à 17:34:36, `sw.js` servi depuis
-   17:34:40, nouveau point d'entrée `index-ByCdXQZH.js`. Premier changement
-   d'impression réel : un envoi `sync.batch` à 17:38:25 (1 opération, 1
-   appliquée, aucun refus), un `deck_card.reprint` au journal `sync_operation`
-   à l'état `applied`. Dès lors, la descente de R21 est refusée : un retour
-   arrière passe par la restauration de la copie d'avant déploiement (voir
-   plus bas). L'écran Compte dit « Application 2.4.0 · Serveur 2.4.0 » à
-   17:39 UTC, le pied de page Dark Pack en bas.
-5. [x] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
-   dans `docs/roadmap.md` et `docs/README.md`, `decisions.md` du lot,
-   `docs/reference/deploiement.md` (retour arrière ci-dessous).
-   *Rédigée le 2026-12-14.*
-6. [x] Facultatif : `scripts/sync_report.py` les jours suivants, sur le VPS ou
-   sur une copie rapatriée par `ops/fetch_backups.sh` (pas de hausse des
-   refus).
-   *Fait le 2026-12-28*, sur une copie de la sauvegarde de production de la
-   nuit (`vtes-20261228T033001Z.db`) : depuis le 2026-12-14, 271 opérations
-   appliquées sur quatre jours (14, 16, 17 et 18 décembre), aucune refusée,
-   dont 58 `deck_card.reprint` et 116 `deck_card.upsert`. Avant la v2.4.0,
-   712 opérations, aucune refusée non plus : pas de hausse.
+1. [X] Remaining commits (these acceptance tests, the closing documents), CI green,
+   `chore(release): v2.4.0` (versions of `pyproject.toml`, `uv.lock`,
+   `openapi.json`, `package.json`, `package-lock.json`), PR taken out of draft,
+   merge. The Dependabot PRs #90, #91 and #92, integrated into the branch, close
+   with the merge or by hand.
+2. [x] Before the release: `ops/fetch_backups.sh` for the previous day's copy, then
+   redo the R21 trial on it (`compare_db.py backup`, `snapshot`, `upgrade head`
+   with `DATABASE_URL` pointed at the copy, `snapshot`, `diff`): all tables
+   identical, integrity ok.
+   *Done on 14 December 2026* on the 03:30 UTC copy (`vtes-20261214T033008Z.db`,
+   revision `af86e280b054`), copied again by `compare_db.py backup` into a temporary
+   folder, SHA-256 fingerprint of the backup identical before and after.
+   `upgrade head` applies R21; `diff`: the 33 tables identical, journal included
+   (712 rows), `integrity_check` ok, no foreign key discrepancy. The downgrade to
+   `af86e280b054` returns a database again identical to the original. Nothing has
+   moved since the copy of 12 December 2026: last synced operation on 9 December
+   2026, 12 decks all allowing proxies, 420 lines and 1140 proxies.
+3. [X] Release `v2.4.0` on `main`, notes for the user (changing the printing of a
+   line, “Replace proxies” folded, “+ One proxy” on the row of additions), then
+   `ansible-playbook gurchon_hall.yml`. The role backs up the database before
+   applying R21.
+   *Done on 14 December 2026*: PR #94 merged at 17:27 UTC (`d7f6ab7`), release
+   published at 17:29, pre-deployment copy
+   `vtes-avant-deploiement-20261214T173159Z.db`, API restarted at 17:32:34.
+4. [x] Read-only reports: `/health` returns `2.4.0`; the Account screen says
+   “Application 2.4.0 · Server 2.4.0”; `alembic current` on the VPS returns
+   `c18e5a7d3f20`; after a first real entry, a `sync.batch` line carries a
+   `deck_card.reprint`.
+   *Recorded on 14 December 2026 at 17:34 UTC*: `/health` returns `2.4.0` (staging,
+   deployed from `lot-v24` before the version bump, still returns `2.3.0`); the VPS
+   clone is on `v2.4.0`; `alembic current` returns `c18e5a7d3f20 (head)`. First real
+   entry after the deployment of the API: one `sync.batch` send at 17:33:52 (63
+   `stock.delete`, 63 applied, no refusal), coming from a v2.3 shell, the front end
+   only being built at 17:34:36: a v2.3 entry goes through on the v2.4 server. The
+   production front end is on `v2.4.0` (`d7f6ab7`), `dist/` built at 17:34:36,
+   `sw.js` served since 17:34:40, new entry point `index-ByCdXQZH.js`. First real
+   printing change: one `sync.batch` send at 17:38:25 (1 operation, 1 applied, no
+   refusal), a `deck_card.reprint` in the `sync_operation` journal in the `applied`
+   state. From then on, the downgrade of R21 is refused: a rollback goes through
+   restoring the pre-deployment copy (see below). The Account screen says
+   “Application 2.4.0 · Server 2.4.0” at 17:39 UTC, the Dark Pack footer at the
+   bottom.
+5. [x] Close: `docs/CHANGELOG.md`, current state of `CLAUDE.md`, status of the lot
+   in `docs/roadmap.md` and `docs/README.md`, the lot's `decisions.md`,
+   `docs/reference/deploiement.md` (rollback below).
+   *Written on 14 December 2026.*
+6. [x] Optional: `scripts/sync_report.py` in the following days, on the VPS or on a
+   copy brought back by `ops/fetch_backups.sh` (no rise in refusals).
+   *Done on 28 December 2026*, on a copy of the night's production backup
+   (`vtes-20261228T033001Z.db`): since 14 December 2026, 271 operations applied over
+   four days (14, 16, 17 and 18 December), none refused, including 58
+   `deck_card.reprint` and 116 `deck_card.upsert`. Before v2.4.0, 712 operations,
+   none refused either: no rise.
 
-### Retour arrière depuis la v2.4.0
+### Rolling back from v2.4.0
 
-Le rôle ne fait que monter (`alembic upgrade head`) : redéployer
-`-e gurchon_release_tag=v2.3.0` sur une base à `c18e5a7d3f20` échoue, la v2.3
-ne connaît pas cette révision. Il faut d'abord redescendre, sur le VPS, depuis
-le code de la v2.4 : `uv run alembic downgrade af86e280b054`. La descente est
-refusée, avant toute modification, dès qu'un `deck_card.reprint` est au journal,
-c'est-à-dire dès le premier changement d'impression synchronisé : le retirer
-ferait réappliquer son rejeu. Dans ce cas, restaurer la copie d'avant
-déploiement (tout ce qui a été saisi depuis est perdu), puis redéployer la
-v2.3.0. Un `deck_card.reprint` resté en file sur un appareil serait refusé en
-422 par la v2.3 et isolé par la bissection : le refaire après la remontée.
+The role only upgrades (`alembic upgrade head`): redeploying
+`-e gurchon_release_tag=v2.3.0` on a database at `c18e5a7d3f20` fails, v2.3 does
+not know that revision. You must first downgrade, on the VPS, from the v2.4 code:
+`uv run alembic downgrade af86e280b054`. The downgrade is refused, before any
+change, as soon as a `deck_card.reprint` is in the journal, that is from the first
+synced printing change: removing it would have its replay reapplied. In that case,
+restore the pre-deployment copy (everything entered since is lost), then redeploy
+v2.3.0. A `deck_card.reprint` left in the queue on a device would be refused with
+422 by v2.3 and isolated by bisection: redo it after moving back up.

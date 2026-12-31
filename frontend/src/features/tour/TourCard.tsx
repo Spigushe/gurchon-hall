@@ -10,6 +10,7 @@ import {
   TOUR_ACTIVE_ATTR,
   type TourPlacement,
 } from "./tourTargets";
+import { t } from "../../i18n";
 
 type TargetState = "none" | "searching" | "found" | "missing";
 
@@ -149,7 +150,7 @@ export function TourCard({
     }
   };
 
-  const nextLabel = isLast ? "Terminer" : target.state === "missing" ? "Passer" : "Suivant";
+  const nextLabel = t(isLast ? "tour.finish" : target.state === "missing" ? "tour.skip" : "tour.next");
   const placement = target.placement ?? { vertical: "bottom", horizontal: "right" };
 
   return createPortal(
@@ -157,7 +158,7 @@ export function TourCard({
       ref={cardRef}
       className="tour-card"
       role="region"
-      aria-label={`Tutoriel : ${tour.title}`}
+      aria-label={t("tour.cardLabel", { title: tour.title })}
       tabIndex={-1}
       data-vertical={placement.vertical}
       data-horizontal={placement.horizontal}
@@ -166,7 +167,7 @@ export function TourCard({
       onKeyDown={onKeyDown}
     >
       <p className="kicker tour-card__progress" data-testid="tour-progress">
-        {index + 1} sur {total}
+        {t("tour.progress", { index: index + 1, total })}
       </p>
       <h3 className="tour-card__title" data-testid="tour-title">
         {step.title}
@@ -176,7 +177,7 @@ export function TourCard({
       </p>
       {step.targetLabel && target.state !== "missing" && (
         <p className="hint tour-card__target" data-testid="tour-target-label">
-          Repère : {step.targetLabel}.
+          {t("tour.landmark", { label: step.targetLabel })}
         </p>
       )}
       {missingText && (
@@ -186,10 +187,10 @@ export function TourCard({
       )}
       <div className="tour-card__actions">
         <button type="button" className="btn-text tour-card__quit" data-testid="tour-quit" onClick={onQuit}>
-          Quitter
+          {t("tour.quit")}
         </button>
         <button type="button" className="btn btn-secondary" disabled={isFirst} data-testid="tour-previous" onClick={onPrevious}>
-          Précédent
+          {t("tour.previous")}
         </button>
         <button type="button" className="btn btn-primary" data-testid="tour-next" onClick={onNext}>
           {nextLabel}

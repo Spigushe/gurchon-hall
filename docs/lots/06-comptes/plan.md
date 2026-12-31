@@ -1,867 +1,867 @@
-# Lot 6, comptes et multi-utilisateur : plan d'implémentation
+# Lot 6, accounts and multi-user: implementation plan
 
-> Statut : clos, Lot 6 livré (PR #39)
-> Lot : 6, Comptes et multi-utilisateur
-> Voir aussi : [../03-sync/brief.md](../03-sync/brief.md)
+> Status: closed, Lot 6 delivered (PR #39)
+> Lot: 6, Accounts and multi-user
+> See also: [../03-sync/brief.md](../03-sync/brief.md)
 
-Brief d'entrée de lot, écrit par l'architecte-contrat avant toute
-implémentation, sur le principe de `docs/lots/04-inventaire/plan.md` et de
-`docs/lots/03-sync/brief.md`. Il fixe ce qui est tranché, propose ce qui reste à
-trancher, découpe le travail par agent et liste ce qui peut casser. Il ne
-remplace pas `docs/roadmap.md` (la portée) ; le détail formel des schémas
-viendra du contrat exporté (`contracts/openapi.json`).
+Entry brief of the lot, written by the contract architect before any
+implementation, on the principle of `docs/lots/04-inventaire/plan.md` and of
+`docs/lots/03-sync/brief.md`. It sets out what is settled, proposes what remains to be
+settled, splits the work by agent and lists what can break. It does not
+replace `docs/roadmap.md` (the scope); the formal detail of the schemas
+will come from the exported contract (`contracts/openapi.json`).
 
-Toutes les décisions sont prises depuis le 2026-10-01. Les propositions P1 à P5
-du premier jet ont été tranchées par l'utilisateur, en partie autrement que
-proposé : la section « Décisions finales » les remplace. Plusieurs d'entre
-elles s'alignent sur barrins-project (`apps/barrins_identity`), pour que le
-pilote reste transposable.
+All the decisions have been taken as of 2026-10-01. Proposals P1 to P5
+of the first draft were settled by the user, partly otherwise than
+proposed: the “Final decisions” section replaces them. Several of
+them align with barrins-project (`apps/barrins_identity`), so that the
+pilot stays transposable.
 
-## Portée
+## Scope
 
-Le pilote sort du mono-utilisateur. Le lot apporte quatre choses :
+The pilot leaves single-user. The lot brings four things:
 
-1. **Des comptes** : inscription, connexion, déconnexion, lecture du compte
-   courant, mots de passe hachés, sessions côté serveur révocables.
-2. **Un propriétaire sur chaque donnée privée** : collection, decks, journal de
-   synchronisation, et dès maintenant les tables du Lot 7, encore vides.
-3. **Le cloisonnement de l'API** : toute route métier exige une session et ne
-   voit que les données du compte ; ce qui appartient à un autre compte n'existe
-   pas (404, jamais 403).
-4. **Le cloisonnement du client** : base IndexedDB, file `/sync`, clés
-   d'idempotence, cache HTTP, changement de compte et déconnexion ne laissent
-   passer aucune donnée d'un compte à l'autre.
+1. **Accounts**: sign-up, sign-in, sign-out, reading the current
+   account, hashed passwords, revocable server-side sessions.
+2. **An owner on every private piece of data**: collection, decks, synchronisation
+   log, and right now the Lot 7 tables, still empty.
+3. **Partitioning of the API**: every business route requires a session and only
+   sees the account's data; what belongs to another account does not
+   exist (404, never 403).
+4. **Partitioning of the client**: IndexedDB database, `/sync` queue, idempotency
+   keys, HTTP cache, change of account and sign-out let
+   no data pass from one account to another.
 
-S'y ajoute un rôle à deux niveaux (`user`, `admin`), qui ne sert dans ce lot
-qu'à réserver `POST /langues` aux administrateurs (P4).
+Added to this is a two-level role (`user`, `admin`), which in this lot only serves
+to restrict `POST /langues` to administrators (P4).
 
-Ce que le lot ne fait pas : pas de parties ni de tournois (Lot 7, dont il pose
-seulement le propriétaire des tables), aucun envoi d'e-mail (l'adresse sert
-d'identifiant de connexion, elle n'est jamais vérifiée ni utilisée pour
-écrire), pas de partage de deck entre comptes, pas de suppression de compte,
-pas de changement de mot de passe par l'API (réinitialisation par CLI
-seulement, voir P2). Les règles de légalité de deck ne changent pas.
+What the lot does not do: no games or tournaments (Lot 7, of which it only sets
+the owner of the tables), no e-mail sending (the address serves
+as sign-in identifier, it is never verified nor used to
+write), no deck sharing between accounts, no account deletion,
+no password change through the API (reset by CLI
+only, see P2). The deck legality rules do not change.
 
-**D0 : Ordre des lots.** Le Lot 6 démarre le 2026-10-01, juste après le
-Lot 5c, **avant** le lot Chercher, qui est reporté. C'est un écart assumé à
-l'ordre prévu jusque-là (5c, Chercher, Lot 6), noté comme un fait et pas
-rouvert. Le Lot 6 arrive après le breakpoint bureau et après l'audit de
-symétrie : il **livre ses écrans dans les deux dispositions**, mobile et
-bureau, et ne laisse rien à rattraper à un lot de symétrie.
+**D0: Order of the lots.** Lot 6 starts on 2026-10-01, right after
+Lot 5c, **before** the Search lot, which is postponed. It is an accepted departure from
+the order planned until then (5c, Search, Lot 6), recorded as a fact and not
+reopened. Lot 6 arrives after the desktop breakpoint and after the symmetry
+audit: it **delivers its screens in both layouts**, mobile and
+desktop, and leaves nothing for a symmetry lot to catch up on.
 
-### État de départ
+### Starting state
 
-Relevé sur `backend/vtes.db` le 2026-10-01, à la révision `f3a91c47b2de` :
+Read on `backend/vtes.db` on 2026-10-01, at revision `f3a91c47b2de`:
 
-| Table | Lignes |
+| Table | Rows |
 | --- | --- |
 | `card_copy` | 28 |
-| `deck` | 1 (« Banu Princes ») |
+| `deck` | 1 (“Banu Princes”) |
 | `deck_card` | 20 |
 | `deleted_deck_card` | 0 |
 | `sync_operation` | 58 |
 | `player`, `tournament`, `game`, `participation`, `venue` | 0 |
 | `language` | 4 (EN, ES, FR, XX) |
 
-CLAUDE.md annonce encore huit entrées de stock et aucune ligne de composition :
-la base a vécu depuis. C'est la base de l'utilisateur, avec sa vraie collection,
-et c'est ce qui commande le choix de migration (D5). Les chiffres sont à
-relever de nouveau juste avant d'appliquer les migrations.
+CLAUDE.md still announces eight stock entries and no composition line:
+the database has lived since. It is the user's database, with their real collection,
+and that is what drives the choice of migration (D5). The figures are to be
+read again just before applying the migrations.
 
-## Décisions tranchées par l'utilisateur
+## Decisions settled by the user
 
-**D1, Une session unique côté serveur, pas de JWT.** Pas de paire
-access/refresh : un seul jeton, une seule durée. Une table `auth_session`
-porte les sessions ; le navigateur reçoit un jeton opaque dans un cookie
-`HttpOnly`, `Secure`, `SameSite`. Seule l'empreinte du jeton est stockée en
-base. Révoquer une session, c'est supprimer sa ligne : effet immédiat, sans
-liste noire ni attente d'expiration. Un JWT aurait demandé l'inverse (validité
-portée par le jeton, révocation par liste) pour un gain nul sur une
-application à une seule API.
+**D1, A single server-side session, no JWT.** No access/refresh
+pair: a single token, a single lifetime. An `auth_session` table
+holds the sessions; the browser receives an opaque token in an
+`HttpOnly`, `Secure`, `SameSite` cookie. Only the digest of the token is stored in
+the database. Revoking a session means deleting its row: immediate effect, without
+a deny list or waiting for expiry. A JWT would have required the opposite (validity
+carried by the token, revocation by list) for no gain on an
+application with a single API.
 
-Une session dure **14 jours** à compter de la connexion. Le chiffre remplace
-les 30 jours glissants et 180 jours de plafond du premier jet ; il n'y a
-qu'une seule échéance, `expires_at`, posée à la connexion et jamais repoussée
-(lecture retenue d'une durée unique, voir « Points d'interprétation »). Hors
-ligne, l'accès local survit à l'expiration tant que la file n'est pas vide,
-jusqu'à la reconnexion (P3).
+A session lasts **14 days** from sign-in. The figure replaces
+the 30 sliding days and the 180-day cap of the first draft; there is only
+one deadline, `expires_at`, set at sign-in and never pushed back
+(the reading retained of a single lifetime, see “Points of interpretation”). Offline,
+local access survives expiry as long as the queue is not empty,
+until reconnection (P3).
 
-**D2 : Le discriminant de deck devient unique par compte.** L'unicité passe de
-(`name`, `discriminator`) à (`user_id`, `name`, `discriminator`). C'est un
-**changement de la règle d'identité** tranchée au Lot 2 passe 2 (`docs/lots/00-02-socle/decisions.md`), pas un
-détail d'index. Reformulation, à reporter dans `docs/lots/06-comptes/decisions.md` à la clôture :
+**D2: The deck discriminator becomes unique per account.** Uniqueness goes from
+(`name`, `discriminator`) to (`user_id`, `name`, `discriminator`). It is a
+**change to the identity rule** settled in Lot 2 pass 2 (`docs/lots/00-02-socle/decisions.md`), not an
+index detail. Rewording, to be carried over to `docs/lots/06-comptes/decisions.md` at closing:
 
-> Le couple (nom, discriminant) est unique parmi **tous les decks d'un même
-> compte**, supprimés compris. Le serveur tire le discriminant parmi ceux que ce
-> compte n'a pas encore pris pour ce nom ; le 409 « les 9999 discriminants de ce
-> nom sont pris » ne compte que les decks du compte. Deux comptes peuvent avoir
-> chacun un « Banu Princes#1234 » : l'identité d'affichage d'un deck n'est plus
-> globale.
+> The pair (name, discriminator) is unique among **all the decks of one
+> account**, deleted ones included. The server draws the discriminator among those that this
+> account has not yet taken for this name; the 409 “the 9999 discriminators of this
+> name are taken” counts only the account's decks. Two accounts may each have
+> a “Banu Princes#1234”: the display identity of a deck is no longer
+> global.
 
-Pourquoi : avec une unicité globale, une collision de discriminant entre deux
-comptes ferait réessayer le tirage, et les 9999 discriminants d'un nom courant
-pourraient s'épuiser à cause des decks des autres. Le 409 d'épuisement
-deviendrait un oracle (« d'autres comptes ont beaucoup de decks de ce nom »).
-Conséquence à garder en tête pour le Lot 9 (import VDB) et pour tout futur
-partage : un deck ne se désigne plus de façon univoque sans son propriétaire.
+Why: with global uniqueness, a discriminator collision between two
+accounts would make the draw retry, and the 9999 discriminators of a common name
+could run out because of other people's decks. The exhaustion 409
+would become an oracle (“other accounts have many decks of this name”).
+A consequence to keep in mind for Lot 9 (VDB import) and for any future
+sharing: a deck can no longer be designated unambiguously without its owner.
 
-**D3, Déconnexion avec une file non vide : avertir, puis purger sur
-confirmation.** Si la file locale contient des opérations non tranchées (en
-attente **ou** refusées : une opération refusée est une saisie que
-l'utilisateur n'a pas encore corrigée), la déconnexion affiche le nombre
-d'opérations concernées et prévient qu'elles seront perdues. Sur confirmation
-explicite, la base IndexedDB du compte est supprimée en entier (miroirs, file,
-`settled`, correspondances `client_ref`). Sans confirmation, rien ne bouge. Une
-file vide se déconnecte sans question, avec la même purge.
+**D3, Sign-out with a non-empty queue: warn, then purge on
+confirmation.** If the local queue holds unsettled operations (pending
+**or** refused: a refused operation is an entry that the
+user has not yet corrected), sign-out displays the number
+of operations concerned and warns that they will be lost. On explicit
+confirmation, the account's IndexedDB database is deleted in full (mirrors, queue,
+`settled`, `client_ref` mappings). Without confirmation, nothing moves. An
+empty queue signs out without a question, with the same purge.
 
-**D4, Ordre des lots** : remplacé par D0 (démarrage immédiat, Chercher
-reporté). Les écrans du lot naissent quand même dans les deux dispositions.
+**D4, Order of the lots**: replaced by D0 (immediate start, Search
+postponed). The lot's screens are still born in both layouts.
 
-## Décisions de l'architecte, confirmées par l'utilisateur
+## Architect's decisions, confirmed by the user
 
-**D5 : Les données existantes sont converties, pas refusées.** Première
-migration du projet qui réécrit des données métier. Le Lot 4 avait fait
-l'inverse (D3 de `docs/lots/04-inventaire/plan.md` : migrations refusées sur des
-tables non vides). Le choix diffère pour trois raisons :
+**D5: Existing data is converted, not refused.** First
+migration of the project that rewrites business data. Lot 4 had done
+the opposite (D3 of `docs/lots/04-inventaire/plan.md`: migrations refused on
+non-empty tables). The choice differs for three reasons:
 
-1. Il y a des données, et ce sont les vraies. Au Lot 4, les tables étaient
-   vides et un code de conversion n'aurait jamais tourné. Ici, refuser obligerait
-   l'utilisateur à vider sa collection pour monter de version.
-2. La conversion est totale et sans choix. Au Lot 4, rattacher une entrée de
-   stock existante à une extension aurait demandé de deviner une impression
-   ligne par ligne. Ici, toute ligne existante a exactement un propriétaire
-   possible, puisqu'il n'y a jamais eu qu'un utilisateur : la conversion est un
-   `UPDATE` à valeur constante, sans heuristique.
-3. C'est le cas Barrin. D3 du Lot 4 se disait « choix de pilote, pas un
-   modèle à reproduire sur Barrin, où il y aura des données à reprendre ».
-   Barrin aura le même passage du mono- au multi-utilisateur sur une base en
-   service : ce lot en est le modèle, et doit être testé sur une base peuplée.
+1. There is data, and it is the real data. In Lot 4, the tables were
+   empty and conversion code would never have run. Here, refusing would force
+   the user to empty their collection to move up a version.
+2. The conversion is total and involves no choice. In Lot 4, attaching an existing
+   stock entry to a set would have required guessing a printing
+   row by row. Here, every existing row has exactly one possible
+   owner, since there has only ever been one user: the conversion is an
+   `UPDATE` with a constant value, without heuristics.
+3. It is the Barrin case. D3 of Lot 4 described itself as a “pilot choice, not a
+   model to reproduce on Barrin, where there will be data to take over”.
+   Barrin will have the same move from single to multi-user on a database in
+   service: this lot is its model, and must be tested on a populated database.
 
-Le journal `sync_operation` est converti comme le reste, et c'est indispensable :
-une opération déjà tranchée qui attend encore dans une file (cas `settled`, ou
-réponse perdue) doit rester un rejeu après la migration. Si ses 58 lignes
-n'avaient pas de propriétaire, le rejeu sous le compte historique ne les
-trouverait pas et réappliquerait, par exemple, un versement de produit.
+The `sync_operation` log is converted like the rest, and this is essential:
+an already settled operation still waiting in a queue (`settled` case, or
+lost response) must remain a replay after the migration. If its 58 rows
+had no owner, the replay under the legacy account would not
+find them and would apply again, for example, the adding of a product.
 
-**D6 : Un compte historique reçoit les données existantes.** La première
-révision crée un compte d'identifiant fixe `1`, nom d'utilisateur provisoire
-`compte-historique`, adresse provisoire
-`compte-historique@gurchon-hall.invalid` (domaine réservé, RFC 2606, qui ne
-peut appartenir à personne), rôle **`admin`** (P4), avec un **mot de passe
-inutilisable** : la valeur stockée (`!`) n'est pas une empreinte Argon2, la
-vérification échoue toujours, aucune connexion n'est possible. Un script CLI
-pose ensuite la vraie adresse, le vrai nom et le vrai secret (`claim-legacy`,
-cf. A2). La migration ne connaît donc aucun secret, ne lit aucune variable
-d'environnement et se rejoue à l'identique partout. Le compte se réclame par
-CLI et non au premier `POST /inscription`, qui laisserait la première personne
-à s'inscrire hériter de la collection : d'autant plus nécessaire que
-l'inscription est ouverte (P2). Confirmé par l'utilisateur.
+**D6: A legacy account receives the existing data.** The first
+revision creates an account with fixed identifier `1`, provisional username
+`compte-historique`, provisional address
+`compte-historique@gurchon-hall.invalid` (reserved domain, RFC 2606, which cannot
+belong to anyone), role **`admin`** (P4), with an **unusable
+password**: the stored value (`!`) is not an Argon2 digest, the
+verification always fails, no sign-in is possible. A CLI script
+then sets the real address, the real name and the real secret (`claim-legacy`,
+see A2). The migration therefore knows no secret, reads no environment
+variable and replays identically everywhere. The account is claimed by
+CLI and not at the first `POST /inscription`, which would let the first person
+to sign up inherit the collection: all the more necessary since
+sign-up is open (P2). Confirmed by the user.
 
-**D7 : Toutes les données privées ont un propriétaire explicite dès ce lot,
-tables du Lot 7 comprises.** `player`, `tournament`, `game`, `participation`
-et `venue` reçoivent leur `user_id` maintenant, pendant qu'elles sont vides. Le
-Lot 7 n'aura ainsi aucune migration de propriété à écrire, et ses routes
-naîtront scopées. Le coût est nul aujourd'hui ; plus tard, ce serait une
-seconde conversion. Confirmé par l'utilisateur, `venue` compris (P5).
+**D7: All private data has an explicit owner from this lot on,
+Lot 7 tables included.** `player`, `tournament`, `game`, `participation`
+and `venue` receive their `user_id` now, while they are empty. Lot 7
+will thus have no ownership migration to write, and its routes will be
+born scoped. The cost is zero today; later, it would be a
+second conversion. Confirmed by the user, `venue` included (P5).
 
-D5 est également confirmé tel quel.
+D5 is also confirmed as it stands.
 
-## Modèle de données
+## Data model
 
-Deux tables nouvelles, colonnes de propriétaire sur neuf tables existantes. Le
-modèle passe de 23 à **25 tables**. La table `signup_invitation` du premier jet
-est abandonnée : l'inscription est ouverte (P2).
+Two new tables, owner columns on nine existing tables. The
+model goes from 23 to **25 tables**. The `signup_invitation` table of the first draft
+is dropped: sign-up is open (P2).
 
-### Tables nouvelles
+### New tables
 
 **`user_account`**
 
-| Colonne | Type | Notes |
+| Column | Type | Notes |
 | --- | --- | --- |
-| `id` | entier, PK | le compte historique a l'identifiant `1` (D6) |
-| `email` | `String(320)`, unique, NOT NULL | identifiant de connexion (P2) ; index unique `uq_user_account_email` ; règle de normalisation (casse) à fixer par l'architecte et à appliquer à l'écriture comme à la recherche |
-| `username` | `String(32)`, unique, NOT NULL | handle public, `^[A-Za-z0-9_-]{3,32}$` (P2) ; index unique `uq_user_account_username` |
-| `password_hash` | `String(255)` | chaîne PHC Argon2id ; `!` pour un mot de passe inutilisable |
-| `role` | `String`, NOT NULL, défaut `user` | enum fermé `user` / `admin` porté par un CHECK nommé, comme les autres enums du modèle (P4) ; `admin` pour le compte historique |
-| `created_at`, `updated_at` | `UtcDateTime` | `TimestampMixin`, sortis suffixés « Z » |
+| `id` | integer, PK | the legacy account has identifier `1` (D6) |
+| `email` | `String(320)`, unique, NOT NULL | sign-in identifier (P2); unique index `uq_user_account_email`; normalisation rule (case) to be set by the architect and applied on write as on lookup |
+| `username` | `String(32)`, unique, NOT NULL | public handle, `^[A-Za-z0-9_-]{3,32}$` (P2); unique index `uq_user_account_username` |
+| `password_hash` | `String(255)` | Argon2id PHC string; `!` for an unusable password |
+| `role` | `String`, NOT NULL, default `user` | closed enum `user` / `admin` carried by a named CHECK, like the other enums of the model (P4); `admin` for the legacy account |
+| `created_at`, `updated_at` | `UtcDateTime` | `TimestampMixin`, output suffixed “Z” |
 
-Pas de colonne de vérification d'adresse ni de désactivation : il n'y a pas de
-vérification d'e-mail (P2), et la suppression ou la suspension de compte sont
-hors lot. Les ajouter plus tard est une migration additive.
+No address verification or deactivation column: there is no
+e-mail verification (P2), and account deletion or suspension are
+out of the lot. Adding them later is an additive migration.
 
 **`auth_session`**
 
-| Colonne | Type | Notes |
+| Column | Type | Notes |
 | --- | --- | --- |
-| `id` | entier, PK | |
-| `user_id` | FK `user_account.id`, `ON DELETE CASCADE` | indexée |
-| `token_hash` | `String(64)`, unique | SHA-256 hexadécimal du jeton (P1) ; c'est la clé de recherche |
-| `created_at` | `UtcDateTime` | instant de la connexion |
-| `expires_at` | `UtcDateTime` | `created_at` + 14 jours, jamais repoussé (D1) |
+| `id` | integer, PK | |
+| `user_id` | FK `user_account.id`, `ON DELETE CASCADE` | indexed |
+| `token_hash` | `String(64)`, unique | hexadecimal SHA-256 of the token (P1); it is the lookup key |
+| `created_at` | `UtcDateTime` | instant of sign-in |
+| `expires_at` | `UtcDateTime` | `created_at` + 14 days, never pushed back (D1) |
 
-Pas de `revoked_at` : révoquer, c'est supprimer la ligne (D1). Pas de
-`last_used_at` ni de plafond absolu : avec une échéance fixe, aucune requête
-n'a à écrire dans `auth_session`, et la question d'un rafraîchissement qui
-attendrait le verrou d'écriture disparaît. Les sessions expirées sont purgées
-à la connexion du compte concerné et par une commande CLI ; elles ne servent à
-rien d'autre.
+No `revoked_at`: revoking means deleting the row (D1). No
+`last_used_at` nor absolute cap: with a fixed deadline, no request
+has to write to `auth_session`, and the question of a refresh that
+would wait for the write lock disappears. Expired sessions are purged
+at the sign-in of the account concerned and by a CLI command; they serve
+no other purpose.
 
-### Colonnes de propriétaire
+### Owner columns
 
-Règle générale : `user_id` entier, **NOT NULL**, clé étrangère vers
-`user_account.id` **sans** `ON DELETE` (la suppression de compte est hors lot ;
-quand elle viendra, elle se fera par un service explicite, pas par une cascade
-qui viderait une collection en silence). Exception : `sync_operation`, qui n'a
-aucune clé étrangère par conception (CLAUDE.md § 6, portabilité vers Barrin) et
-garde ce principe : `user_id` y est un identifiant, pas une relation.
+General rule: integer `user_id`, **NOT NULL**, foreign key to
+`user_account.id` **without** `ON DELETE` (account deletion is out of the lot;
+when it comes, it will be done by an explicit service, not by a cascade
+that would silently empty a collection). Exception: `sync_operation`, which has
+no foreign key by design (CLAUDE.md § 6, portability to Barrin) and
+keeps that principle: `user_id` there is an identifier, not a relation.
 
-| Table | Changement | Pourquoi |
+| Table | Change | Why |
 | --- | --- | --- |
-| `card_copy` | `user_id` entre **en tête de la clé primaire** : (`user_id`, `card_id`, `language_code`, `card_set_id`). La FK composite vers `card_printing` ne change pas. | Deux comptes possèdent chacun leur entrée pour la même carte, langue et extension. Les chemins `/stock/{card_id}/{language_code}/{card_set_id}` restent tels quels : le compte vient de la session, pas de l'URL. |
-| `deck` | `user_id` ; `uq_deck_name_discriminator` remplacée par `uq_deck_user_id_name_discriminator` (`user_id`, `name`, `discriminator`) ; nouvelle unicité `uq_deck_id_user_id` (`id`, `user_id`), cible des FK composites ci-dessous. | D2 ; la seconde unicité est redondante avec la PK en logique, mais SQLite exige une clé unique déclarée pour qu'une FK composite la vise. |
-| `deck_card` | `user_id`, copie de celui du deck ; la FK simple `deck_id → deck.id` (CASCADE) devient la FK composite (`deck_id`, `user_id`) → `deck` (`id`, `user_id`), CASCADE. L'index `ix_deck_card_card_id_language_code_card_set_id` devient `ix_deck_card_user_id_card_id_language_code_card_set_id`. PK inchangée. | Voir ci-dessous. |
-| `deleted_deck_card` | aucun | Le propriétaire se lit par le deck ; une decklist figée ne compte dans aucune somme. |
-| `sync_operation` | `user_id` ; l'unicité de `operation_id` devient `uq_sync_operation_user_id_operation_id` ; l'index partiel `ux_sync_operation_client_ref` devient (`user_id`, `client_ref`) avec la même condition `client_ref IS NOT NULL AND status = 'applied'`. | Idempotence et références client par compte (§ « Contrat », `/sync`). |
-| `player` | `user_id` ; `name` unique devient (`user_id`, `name`) ; `ux_player_is_me` devient un index unique partiel sur `user_id` avec `WHERE is_me = 1`. | Un « Moi » par compte, pas un seul dans toute la base. |
-| `venue` | `user_id` ; `name` unique devient (`user_id`, `name`). | P5. |
-| `tournament`, `game` | `user_id` ; unicité (`id`, `user_id`) sur chacune. | Cibles des FK composites. |
-| `participation` | `user_id` ; FK composites (`game_id`, `user_id`) → `game`, (`deck_id`, `user_id`) → `deck`. De même `game` (`tournament_id`, `user_id`) → `tournament` et (`venue_id`, `user_id`) → `venue`, `tournament` (`venue_id`, `user_id`) → `venue`. | La base refuse qu'une partie pointe le deck, le tournoi ou le lieu d'un autre compte. |
+| `card_copy` | `user_id` enters **at the head of the primary key**: (`user_id`, `card_id`, `language_code`, `card_set_id`). The composite FK to `card_printing` does not change. | Two accounts each own their entry for the same card, language and set. The paths `/stock/{card_id}/{language_code}/{card_set_id}` stay as they are: the account comes from the session, not from the URL. |
+| `deck` | `user_id`; `uq_deck_name_discriminator` replaced by `uq_deck_user_id_name_discriminator` (`user_id`, `name`, `discriminator`); new uniqueness `uq_deck_id_user_id` (`id`, `user_id`), target of the composite FKs below. | D2; the second uniqueness is logically redundant with the PK, but SQLite requires a declared unique key for a composite FK to target it. |
+| `deck_card` | `user_id`, a copy of the deck's; the simple FK `deck_id → deck.id` (CASCADE) becomes the composite FK (`deck_id`, `user_id`) → `deck` (`id`, `user_id`), CASCADE. The index `ix_deck_card_card_id_language_code_card_set_id` becomes `ix_deck_card_user_id_card_id_language_code_card_set_id`. PK unchanged. | See below. |
+| `deleted_deck_card` | none | The owner is read through the deck; a frozen decklist counts in no sum. |
+| `sync_operation` | `user_id`; the uniqueness of `operation_id` becomes `uq_sync_operation_user_id_operation_id`; the partial index `ux_sync_operation_client_ref` becomes (`user_id`, `client_ref`) with the same condition `client_ref IS NOT NULL AND status = 'applied'`. | Idempotency and client references per account (§ “Contract”, `/sync`). |
+| `player` | `user_id`; unique `name` becomes (`user_id`, `name`); `ux_player_is_me` becomes a partial unique index on `user_id` with `WHERE is_me = 1`. | One “Me” per account, not only one in the whole database. |
+| `venue` | `user_id`; unique `name` becomes (`user_id`, `name`). | P5. |
+| `tournament`, `game` | `user_id`; uniqueness (`id`, `user_id`) on each. | Targets of the composite FKs. |
+| `participation` | `user_id`; composite FKs (`game_id`, `user_id`) → `game`, (`deck_id`, `user_id`) → `deck`. Likewise `game` (`tournament_id`, `user_id`) → `tournament` and (`venue_id`, `user_id`) → `venue`, `tournament` (`venue_id`, `user_id`) → `venue`. | The database refuses that a game points to the deck, tournament or venue of another account. |
 
-**Pourquoi `deck_card` porte son propre `user_id`, conséquence de
-`f3a91c47b2de`.** Tant que `deck_card` pointait `card_copy` par une FK, la base
-reliait une ligne de deck à l'entrée de collection qu'elle consomme ; avec un
-`user_id` dans la clé de `card_copy`, cette FK aurait garanti d'elle-même que
-le deck et l'exemplaire avaient le même propriétaire. La septième révision a
-retiré ce lien pour permettre la ligne tout-proxy : rien ne relie plus une
-ligne de deck à une entrée de collection, sinon l'égalité des clés que le
-service calcule. Sans `user_id` sur `deck_card`, cette égalité ne pourrait plus
-se calculer sans joindre `deck` à chaque somme, et un oubli de jointure dans un
-seul service ferait compter les decks d'un compte contre la collection d'un
-autre. Avec `user_id` sur la ligne, la correspondance redevient une égalité de
-quatre colonnes, la même des deux côtés (`CardCopy.deck_allocations`,
-`DeckCard.card_copy`), servie par un index ; et la FK composite vers
-`deck (id, user_id)` garantit que cette copie ne peut pas diverger du deck.
-`deleted_deck_card` n'en a pas besoin : elle ne réserve rien et ne se lit
-qu'à travers son deck.
+**Why `deck_card` carries its own `user_id`, a consequence of
+`f3a91c47b2de`.** As long as `deck_card` pointed to `card_copy` through an FK, the database
+linked a deck line to the collection entry it consumes; with a
+`user_id` in the key of `card_copy`, this FK would by itself have guaranteed that
+the deck and the copy had the same owner. The seventh revision
+removed that link to allow the all-proxy line: nothing any longer links a
+deck line to a collection entry, other than the equality of keys that the
+service computes. Without `user_id` on `deck_card`, this equality could no longer
+be computed without joining `deck` on every sum, and a forgotten join in a
+single service would make one account's decks count against another's
+collection. With `user_id` on the line, the match becomes again an equality of
+four columns, the same on both sides (`CardCopy.deck_allocations`,
+`DeckCard.card_copy`), served by an index; and the composite FK to
+`deck (id, user_id)` guarantees that this copy cannot diverge from the deck.
+`deleted_deck_card` does not need it: it reserves nothing and is only read
+through its deck.
 
-Pour les FK composites dont une colonne est nullable (`participation.deck_id`,
-`game.tournament_id`, `game.venue_id`, `tournament.venue_id`) : SQLite applique
-`MATCH SIMPLE`, une colonne NULL désactive le contrôle. C'est le comportement
-voulu (partie amicale sans tournoi, participation d'adversaire sans deck).
+For composite FKs with a nullable column (`participation.deck_id`,
+`game.tournament_id`, `game.venue_id`, `tournament.venue_id`): SQLite applies
+`MATCH SIMPLE`, a NULL column disables the check. This is the intended
+behaviour (friendly game without a tournament, opponent participation without a deck).
 
-### Règles portant sur plusieurs lignes, reformulées (skill `regles-vtes`)
+### Rules spanning several rows, reworded (skill `regles-vtes`)
 
-**Comptabilité du stock (CLAUDE.md § 6), nouvelle portée.** Ce n'est pas un
-détail d'implémentation de `services/stock.py`, c'est la règle elle-même qui
-change de domaine :
+**Stock accounting (CLAUDE.md § 6), new scope.** This is not an
+implementation detail of `services/stock.py`, it is the rule itself that
+changes domain:
 
-> Pour **chaque compte** et chaque entrée de sa collection (carte × langue ×
-> extension), la somme des exemplaires réels (`quantity - proxy_quantity`)
-> alloués par les decks vivants **de ce compte** (archivés compris) ne dépasse
-> pas `quantity_owned` de cette entrée. Une ligne de deck qui consomme au moins
-> un exemplaire réel exige une entrée **du même compte**. Les decks d'un autre
-> compte n'entrent jamais dans la somme.
+> For **each account** and each entry of its collection (card × language ×
+> set), the sum of the real copies (`quantity - proxy_quantity`)
+> allocated by the live decks **of that account** (archived included) does not exceed
+> the `quantity_owned` of that entry. A deck line that consumes at least
+> one real copy requires an entry **of the same account**. The decks of another
+> account never enter the sum.
 
-Si la somme restait globale (`allocated_real` d'aujourd'hui, qui filtre carte,
-langue et extension sans propriétaire), deux défauts apparaîtraient dès le
-second compte : les decks de B empêcheraient A de baisser sa propre quantité
-ou de supprimer son entrée, et le message du 409 (« 3 exemplaire(s) sont
-alloués à des decks ») révélerait à A ce que B joue. `allocated_real`,
-`proxies_allocated`, `update_copy`, `delete_copy`, `deposit_bundle` et l'ajout
-de ligne de deck prennent tous le compte en paramètre obligatoire, sans valeur
-par défaut : un appel qui l'oublie doit échouer au typage, pas compter
-globalement.
+If the sum stayed global (today's `allocated_real`, which filters card,
+language and set without an owner), two defects would appear from the
+second account on: B's decks would prevent A from lowering their own quantity
+or deleting their entry, and the message of the 409 (“3 copy(ies) are
+allocated to decks”) would reveal to A what B plays. `allocated_real`,
+`proxies_allocated`, `update_copy`, `delete_copy`, `deposit_bundle` and the adding
+of a deck line all take the account as a mandatory parameter, without a default
+value: a call that forgets it must fail at type checking, not count
+globally.
 
-**Identité d'un deck** : D2 ci-dessus.
+**Identity of a deck**: D2 above.
 
-**Tournoi mono-deck** (Lot 7) : inchangé dans sa formulation (« toutes mes
-participations d'un tournoi mono-deck pointent le même deck »), mais « mes »
-désigne désormais le joueur `is_me` **du compte** propriétaire du tournoi.
+**Single-deck tournament** (Lot 7): unchanged in its wording (“all my
+participations in a single-deck tournament point to the same deck”), but “my”
+now designates the `is_me` player **of the account** that owns the tournament.
 
-**Légalité d'un deck** : inchangée. Les cinq règles du § 5 portent sur la
-composition et le catalogue, qui est partagé.
+**Legality of a deck**: unchanged. The five rules of § 5 bear on the
+composition and the catalogue, which is shared.
 
-## Séquence de migrations Alembic (skill `migrations-alembic`)
+## Alembic migration sequence (skill `migrations-alembic`)
 
-Deux révisions après `f3a91c47b2de`. Identifiants à tirer par Alembic ; on les
-note ici R8 et R9.
+Two revisions after `f3a91c47b2de`. Identifiers to be drawn by Alembic; they are
+noted here R8 and R9.
 
-### R8 : comptes et sessions
+### R8: accounts and sessions
 
-- Crée `user_account` et `auth_session`.
-- Insère le compte historique : `id = 1`, `username = 'compte-historique'`,
+- Creates `user_account` and `auth_session`.
+- Inserts the legacy account: `id = 1`, `username = 'compte-historique'`,
   `email = 'compte-historique@gurchon-hall.invalid'`, `role = 'admin'`,
-  `password_hash = '!'`, horodatages au moment de la migration. Valeurs
-  littérales, aucune lecture de la base : la montée se rend hors ligne
+  `password_hash = '!'`, timestamps at the time of the migration. Literal
+  values, no read of the database: the upgrade renders offline
   (`upgrade f3a91c47b2de:R8 --sql`).
-- Ne touche à aucune table existante.
-- **Descente** : refusée (`RuntimeError` avant toute modification) s'il existe
-  un compte autre que `1`. Supprimer `user_account` perdrait des comptes que
-  l'utilisateur a créés, avec leurs identifiants ; mieux vaut un arrêt explicite
-  qui dit lesquels. Avec le seul compte historique, la descente supprime les
-  tables (les sessions avec).
+- Touches no existing table.
+- **Downgrade**: refused (`RuntimeError` before any change) if there is an
+  account other than `1`. Dropping `user_account` would lose accounts that
+  the user created, with their identifiers; better an explicit stop
+  that says which ones. With the legacy account alone, the downgrade drops the
+  tables (and the sessions with them).
 
-### R9 : propriétaire sur les données
+### R9: owner on the data
 
-Ordre imposé par les dépendances de clés : `deck` avant `deck_card`, `venue` et
-`tournament` avant `game`, `game` avant `participation`.
+Order imposed by the key dependencies: `deck` before `deck_card`, `venue` and
+`tournament` before `game`, `game` before `participation`.
 
-Pour chaque table concernée, la même séquence, qu'elle soit vide ou non :
+For each table concerned, the same sequence, whether it is empty or not:
 
-1. renommer la table (`ALTER TABLE … RENAME TO _old_…`) ;
-2. créer la nouvelle avec un DDL écrit à la main, `user_id` NOT NULL et les
-   nouvelles contraintes ;
-3. recopier les lignes en posant `user_id = 1` (`INSERT INTO … SELECT …, 1
-   FROM _old_…`) ; pour `deck_card`, `user_id` vient de la constante, puisque
-   tous les decks existants sont au compte `1` ;
-4. supprimer l'ancienne table, recréer les index.
+1. rename the table (`ALTER TABLE … RENAME TO _old_…`);
+2. create the new one with hand-written DDL, `user_id` NOT NULL and the
+   new constraints;
+3. copy the rows across setting `user_id = 1` (`INSERT INTO … SELECT …, 1
+   FROM _old_…`); for `deck_card`, `user_id` comes from the constant, since
+   all existing decks belong to account `1`;
+4. drop the old table, recreate the indexes.
 
-Une seule règle pour toutes les tables, vides ou non : pas de garde de vacuité
-sur les tables du Lot 7, et pas de code de conversion différent selon qu'il y
-a des lignes. Si une table du Lot 7 contenait une ligne de test oubliée, elle
-serait rattachée au compte historique au lieu de bloquer la migration, à
-l'inverse du piège vécu le 2026-09-29 avec les gardes du Lot 4.
+A single rule for all the tables, empty or not: no emptiness guard
+on the Lot 7 tables, and no different conversion code depending on whether there
+are rows. If a Lot 7 table held a forgotten test row, it
+would be attached to the legacy account instead of blocking the migration, the
+opposite of the trap experienced on 2026-09-29 with the Lot 4 guards.
 
-**Recréation à la main plutôt que mode batch**, pour la raison déjà mesurée à
-`f3a91c47b2de` : le mode batch recopie les contraintes dans un ordre qui varie
-d'un processus à l'autre, et un aller-retour comparé au texte près ne serait
-vert qu'une fois sur deux. Effet de bord bienvenu, comme pour la septième
-révision : sans réflexion de schéma ni lecture de données, la montée se rend
-hors ligne (`upgrade R8:R9 --sql`), et le `xfail` qui vise la tête doit être
-réexaminé (il porte sur les révisions du Lot 2 et du Lot 4, pas sur celles-ci).
+**Recreation by hand rather than batch mode**, for the reason already measured at
+`f3a91c47b2de`: batch mode copies the constraints in an order that varies
+from one process to another, and a round trip compared to the letter would only be
+green one time in two. A welcome side effect, as for the seventh
+revision: without schema reflection or data reads, the upgrade renders
+offline (`upgrade R8:R9 --sql`), and the `xfail` that targets the head must be
+re-examined (it bears on the Lot 2 and Lot 4 revisions, not on these).
 
-`migrations/env.py` coupe déjà `PRAGMA foreign_keys` pendant la migration et
-passe `foreign_key_check` à la fin : sans cette coupure, renommer puis
-supprimer `deck` déclencherait les cascades vers `deck_card`. Le contrôle final
-vérifie aussi que chaque `user_id` recopié désigne un compte existant.
+`migrations/env.py` already switches off `PRAGMA foreign_keys` during the migration and
+runs `foreign_key_check` at the end: without that switch, renaming then
+dropping `deck` would trigger the cascades to `deck_card`. The final check
+also verifies that each copied `user_id` designates an existing account.
 
-Les noms de contraintes existants (`discriminator_format`,
-`quantity_owned_positive`, `proxy_quantity_within_quantity`…) sont recopiés à
-l'identique : le test d'aller-retour compare le schéma au texte près.
+The existing constraint names (`discriminator_format`,
+`quantity_owned_positive`, `proxy_quantity_within_quantity`…) are copied
+identically: the round-trip test compares the schema to the letter.
 
-**Descente de R9** : refusée (`RuntimeError`, avant toute modification, avec
-le nombre de lignes par table) dès qu'une ligne de l'une des neuf tables
-appartient à un autre compte que `1`. C'est le critère exact de ce que le
-schéma d'avant ne sait pas représenter : deux decks homonymes au même
-discriminant dans deux comptes, deux entrées de stock de même clé, deux
-opérations de même `operation_id`. Un second compte sans aucune donnée ne
-bloque pas R9, mais il bloque R8 : en pratique, **on ne redescend pas sous le
-Lot 6 tant qu'il existe un autre compte que le compte historique**. Sinon, la
-descente retire les colonnes et restaure les unicités globales sans perte.
+**Downgrade of R9**: refused (`RuntimeError`, before any change, with
+the number of rows per table) as soon as a row of one of the nine tables
+belongs to an account other than `1`. It is the exact criterion of what the
+previous schema cannot represent: two homonymous decks with the same
+discriminator in two accounts, two stock entries with the same key, two
+operations with the same `operation_id`. A second account without any data does not
+block R9, but it blocks R8: in practice, **one does not go back below
+Lot 6 as long as there is an account other than the legacy account**. Otherwise, the
+downgrade removes the columns and restores the global uniquenesses without loss.
 
-Tests de migration (QA) : montée et descente sur base vide ; **montée sur une
-base peuplée** reproduisant l'état de départ (entrées de stock, deck avec
-lignes réelles et tout-proxy, journal avec une création `client_ref`
-appliquée), puis vérification que tout appartient au compte `1`, que la
-comptabilité du stock donne les mêmes disponibilités qu'avant et que le rejeu
-d'une opération journalisée reste `replayed` ; refus de descente avec un second
-compte ou une donnée étrangère ; `--sql` de R8 et R9 ; aller-retour au texte
-près.
+Migration tests (QA): upgrade and downgrade on an empty database; **upgrade on a
+populated database** reproducing the starting state (stock entries, deck with
+real and all-proxy lines, log with an applied `client_ref`
+creation), then checking that everything belongs to account `1`, that the
+stock accounting gives the same availabilities as before and that the replay
+of a logged operation stays `replayed`; refusal to downgrade with a second
+account or a foreign piece of data; `--sql` of R8 and R9; round trip to the
+letter.
 
-## Contrat d'API
+## API contract
 
-### Routes d'authentification
+### Authentication routes
 
-Chemins en français, `operationId` en anglais camelCase, comme le reste du
-contrat. Quatre opérations.
+Paths in French, `operationId` in English camelCase, like the rest of the
+contract. Four operations.
 
-| Route | `operationId` | Rôle | Réponses |
+| Route | `operationId` | Role | Responses |
 | --- | --- | --- | --- |
-| `POST /inscription` | `signUp` | crée un compte (`email`, `username`, `password`), actif aussitôt, rôle `user` forcé par le serveur, et ouvre une session | 201 `UserRead` + `Set-Cookie` ; 409 adresse ou nom déjà pris ; 422 (dont tout champ inconnu, `role` compris) ; 429 + `Retry-After` |
-| `POST /connexion` | `logIn` | ouvre une session (`email`, `password`) | 200 `UserRead` + `Set-Cookie` ; 401 identifiants invalides ; 429 + `Retry-After` (P1) |
-| `POST /deconnexion` | `logOut` | supprime la session courante, efface le cookie | 204, **toujours**, même sans session valide : la déconnexion est idempotente |
-| `GET /moi` | `readCurrentUser` | compte de la session | 200 `UserRead` ; 401 |
+| `POST /inscription` | `signUp` | creates an account (`email`, `username`, `password`), active at once, role `user` forced by the server, and opens a session | 201 `UserRead` + `Set-Cookie`; 409 address or name already taken; 422 (including any unknown field, `role` among them); 429 + `Retry-After` |
+| `POST /connexion` | `logIn` | opens a session (`email`, `password`) | 200 `UserRead` + `Set-Cookie`; 401 invalid credentials; 429 + `Retry-After` (P1) |
+| `POST /deconnexion` | `logOut` | deletes the current session, erases the cookie | 204, **always**, even without a valid session: sign-out is idempotent |
+| `GET /moi` | `readCurrentUser` | account of the session | 200 `UserRead`; 401 |
 
-`UserRead` : `id`, `email`, `username`, `role`, `created_at` (UTC suffixé
-« Z »), tous obligatoires en sortie (`ReadModel`). Jamais d'empreinte ni de
-jeton dans un corps de réponse : le jeton ne circule que dans `Set-Cookie`.
+`UserRead`: `id`, `email`, `username`, `role`, `created_at` (UTC suffixed
+“Z”), all required in output (`ReadModel`). Never a digest or a
+token in a response body: the token only travels in `Set-Cookie`.
 
-`POST /moi/mot-de-passe`, proposé en option au premier jet, ne figure pas dans
-les décisions finales et **n'entre pas** dans ce lot, faute de validation : un
-mot de passe se réinitialise par CLI (P2). L'ajouter plus tard est une route de
-plus, sans migration.
+`POST /moi/mot-de-passe`, proposed as an option in the first draft, does not appear in
+the final decisions and **does not go into** this lot, for lack of validation: a
+password is reset by CLI (P2). Adding it later is one more
+route, without a migration.
 
-`POST /langues` reste au contrat, réservé au rôle `admin` (P4).
+`POST /langues` stays in the contract, restricted to the `admin` role (P4).
 
-Le contrat passe de 24 à **28** opérations (+ 4 routes d'authentification).
+The contract goes from 24 to **28** operations (+ 4 authentication routes).
 
-### Cookie de session
+### Session cookie
 
-- Jeton : 32 octets aléatoires (`secrets.token_urlsafe(32)`), jamais stocké en
-  clair.
-- Attributs : `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, sans `Domain`,
-  `Max-Age` égal au plafond absolu restant. En production, nom préfixé
-  `__Host-` (qui impose `Secure`, `Path=/` et l'absence de `Domain`).
-- `SameSite=Lax` plutôt que `Strict` : `Strict` n'apporte rien de plus à une
-  SPA qui n'appelle l'API qu'en `fetch` depuis sa propre origine, et aucun des
-  deux ne protège contre un sous-domaine voisin, qui est du même site. Pour
-  celui-ci, les méthodes d'écriture (`POST`, `PATCH`, `DELETE`) vérifient
-  l'en-tête `Origin` contre `BACKEND_CORS_ORIGINS` et rendent 403 s'il ne
-  correspond pas : le seul 403 du contrat, qui ne porte sur aucune ressource et
-  ne révèle donc rien. L'hébergement sur l'infrastructure de Barrin (Lot 11)
-  rend ce cas réaliste.
-- CORS : `allow_credentials` passe de `False` à `True` (`backend/app/main.py`),
-  avec la liste fermée d'origines actuelle, qui reste obligatoire (pas de `*`
-  avec des cookies). Côté client, `credentials: "include"` sur le client
-  généré et sur le transport de `/sync`.
-- Développement : `localhost:5173` et `localhost:8000` sont du même site
-  (le port ne compte pas), le cookie passe. `127.0.0.1` et `localhost`, eux,
-  sont deux sites : mélanger les deux casse la session sans message. Le drapeau
-  `Secure` est piloté par une variable (`SESSION_COOKIE_SECURE`, vrai par
-  défaut) ; Chrome et Firefox acceptent un cookie `Secure` sur
-  `http://localhost`, **[à vérifier]** sur les versions en usage, d'où la
-  variable de repli. *Vérifié à la main le 2026-10-28 sur le navigateur en usage.*
+- Token: 32 random bytes (`secrets.token_urlsafe(32)`), never stored in
+  clear text.
+- Attributes: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, without `Domain`,
+  `Max-Age` equal to the remaining absolute cap. In production, name prefixed
+  `__Host-` (which imposes `Secure`, `Path=/` and the absence of `Domain`).
+- `SameSite=Lax` rather than `Strict`: `Strict` brings nothing more to an
+  SPA that only calls the API with `fetch` from its own origin, and neither of the
+  two protects against a neighbouring subdomain, which is of the same site. For
+  the latter, write methods (`POST`, `PATCH`, `DELETE`) check
+  the `Origin` header against `BACKEND_CORS_ORIGINS` and return 403 if it does not
+  match: the only 403 of the contract that bears on no resource and
+  therefore reveals nothing. Hosting on Barrin's infrastructure (Lot 11)
+  makes this case realistic.
+- CORS: `allow_credentials` goes from `False` to `True` (`backend/app/main.py`),
+  with the current closed list of origins, which remains mandatory (no `*`
+  with cookies). On the client side, `credentials: "include"` on the generated
+  client and on the `/sync` transport.
+- Development: `localhost:5173` and `localhost:8000` are of the same site
+  (the port does not count), the cookie passes. `127.0.0.1` and `localhost`, on the other hand,
+  are two sites: mixing the two breaks the session without a message. The
+  `Secure` flag is driven by a variable (`SESSION_COOKIE_SECURE`, true by
+  default); Chrome and Firefox accept a `Secure` cookie on
+  `http://localhost`, **[to be checked]** on the versions in use, hence the
+  fallback variable. *Checked by hand on 2026-10-28 on the browser in use.*
 
-### 401 et 404
+### 401 and 404
 
-- **401** : pas de session, session inconnue, expirée ou supprimée. Corps
-  `ErrorResponse` (`{"detail": "Authentification requise."}`). Le refus est
-  produit par une dépendance FastAPI écrite pour le projet, pas par
-  `APIKeyCookie(auto_error=True)`, dont le code de refus (403 ou 401) a varié
-  selon les versions de FastAPI. Le cookie est déclaré dans le contrat comme
-  schéma de sécurité (`apiKey`, `in: cookie`) pour que le client et la doc le
-  connaissent, et chaque opération protégée documente sa 401.
-- **404** : tout ce qui appartient à un autre compte, avec **le même message**
-  que pour un identifiant qui n'existe pas (« Deck 12 introuvable. »). Jamais
-  403, jamais un message qui distinguerait les deux cas.
-- **Ordre des contrôles** : authentification d'abord. Une requête non
-  authentifiée sur `/decks/999999` rend 401, pas 404 : sans session, on
-  n'apprend rien de l'existence d'une ressource.
-- **403 pour un rôle insuffisant** : `POST /langues` appelé par un compte
-  `user` rend 403 (« Droits insuffisants. »), comme le `require_role` de
-  Barrin. Ce refus porte sur une **route**, pas sur une ressource d'un autre
-  compte : il ne révèle l'existence de rien, et la règle « 404, jamais 403 »
-  pour les données d'autrui reste entière. C'est, avec le contrôle d'`Origin`
-  ci-dessus, le seul autre 403 du contrat.
+- **401**: no session, session unknown, expired or deleted. Body
+  `ErrorResponse` (`{"detail": "Authentification requise."}`). The refusal is
+  produced by a FastAPI dependency written for the project, not by
+  `APIKeyCookie(auto_error=True)`, whose refusal code (403 or 401) has varied
+  across FastAPI versions. The cookie is declared in the contract as a
+  security scheme (`apiKey`, `in: cookie`) so that the client and the docs
+  know about it, and each protected operation documents its 401.
+- **404**: everything that belongs to another account, with **the same message**
+  as for an identifier that does not exist (“Deck 12 introuvable.”). Never
+  403, never a message that would tell the two cases apart.
+- **Order of the checks**: authentication first. An unauthenticated
+  request on `/decks/999999` returns 401, not 404: without a session, one
+  learns nothing about the existence of a resource.
+- **403 for an insufficient role**: `POST /langues` called by a `user`
+  account returns 403 (“Droits insuffisants.”), like Barrin's
+  `require_role`. This refusal bears on a **route**, not on a resource of another
+  account: it reveals the existence of nothing, and the rule “404, never 403”
+  for other people's data remains whole. It is, with the `Origin` check
+  above, the only other 403 of the contract.
 
-### Ce qui est public, ce qui est protégé
+### What is public, what is protected
 
-| Routes | Accès |
+| Routes | Access |
 | --- | --- |
 | `/health` | public |
-| `GET /cartes`, `GET /cartes/{id}`, `GET /extensions`, `GET /bundles`, `GET /bundles/{id}`, `GET /langues` | public : catalogue partagé en lecture seule, données publiques de krcg, nécessaires au miroir local avant même la première connexion (P5) |
+| `GET /cartes`, `GET /cartes/{id}`, `GET /extensions`, `GET /bundles`, `GET /bundles/{id}`, `GET /langues` | public: shared read-only catalogue, public krcg data, needed by the local mirror even before the first sign-in (P5) |
 | `POST /inscription`, `POST /connexion`, `POST /deconnexion` | public |
-| `POST /langues` | session obligatoire **et** rôle `admin` (P4) |
-| tout le reste : `/stock…`, `/decks…`, `POST /bundles/{id}/stock`, `POST /sync`, `GET /moi` | session obligatoire, données du compte seulement |
+| `POST /langues` | session required **and** `admin` role (P4) |
+| everything else: `/stock…`, `/decks…`, `POST /bundles/{id}/stock`, `POST /sync`, `GET /moi` | session required, the account's data only |
 
-Toute réponse authentifiée porte `Cache-Control: private, no-store`. Le service
-worker ne met aucune route d'API en cache (pas de `runtimeCaching`, `docs/lots/00-02-socle/decisions.md`), mais le cache HTTP du navigateur, lui, pourrait resservir la réponse
-`GET /stock` du compte A après une connexion du compte B dans le même
-navigateur.
+Every authenticated response carries `Cache-Control: private, no-store`. The service
+worker caches no API route (no `runtimeCaching`, `docs/lots/00-02-socle/decisions.md`), but the browser's HTTP cache, for its part, could serve again the response
+`GET /stock` of account A after account B signs in in the same
+browser.
 
-### Scoping des routes existantes
+### Scoping of the existing routes
 
-Aucun chemin ne change et aucun schéma de corps existant ne gagne de
-`user_id` : le propriétaire vient de la session, jamais du client. Un champ
-`user_id` envoyé dans un corps serait refusé en 422 (`extra="forbid"` des
-schémas d'écriture), comme tout champ inconnu.
+No path changes and no existing body schema gains a
+`user_id`: the owner comes from the session, never from the client. A
+`user_id` field sent in a body would be refused with 422 (`extra="forbid"` of the
+write schemas), like any unknown field.
 
-- `/stock` : liste, lecture, création, modification, suppression sur les
-  entrées du compte ; une même clé (carte, langue, extension) existe
-  indépendamment dans chaque compte.
-- `POST /bundles/{id}/stock` : le produit est partagé, le versement va dans la
-  collection du compte.
-- `/decks` : listes et lectures filtrées par compte ; un deck d'un autre compte,
-  vivant ou supprimé, rend 404 sur toutes les routes, `/legalite` comprise.
-- `/decks/{id}/cartes` : une ligne qui consomme du réel puise dans la
-  collection du compte du deck, qui est celui de la session.
+- `/stock`: list, read, create, update, delete on the
+  account's entries; one same key (card, language, set) exists
+  independently in each account.
+- `POST /bundles/{id}/stock`: the product is shared, the adding goes into the
+  account's collection.
+- `/decks`: lists and reads filtered by account; a deck of another account,
+  live or deleted, returns 404 on all routes, `/legalite` included.
+- `/decks/{id}/cartes`: a line that consumes real copies draws from the
+  collection of the deck's account, which is the session's.
 
 ### `/sync`
 
-- La route exige une session. Elle est vérifiée **une fois**, avant de prendre
-  le verrou d'écriture ; une session qui expire pendant le traitement du lot ne
-  l'interrompt pas. Un 401 signifie, comme un 503, que **rien n'a été
-  appliqué** : le lot se renvoie à l'identique après reconnexion.
-- **Idempotence par compte** : la clé est (`user_id`, `operation_id`). La
-  recherche des clés déjà tranchées filtre sur le compte. Une `operation_id`
-  déjà utilisée par un autre compte est traitée comme neuve : pas de
-  `replayed` qui rendrait le verdict d'un autre (fuite de données), pas de
-  `mismatched_replay` qui révélerait que la clé existe ailleurs.
-- **Références client par compte** : la résolution `client_ref → deck_id` et
-  l'unicité des créations appliquées filtrent sur le compte. Une `client_ref`
-  prise par un autre compte se comporte exactement comme une référence inconnue
-  (`not_found`, même message), et peut être créée par le compte courant.
-- Toutes les opérations désignant un deck (`deck_id` ou `client_ref`) rendent
-  `not_found` pour un deck d'un autre compte, avec le message d'un deck
-  inexistant.
-- Les huit types d'opérations et leurs charges utiles ne changent pas. Le
-  brief `docs/lots/03-sync/brief.md` reçoit une section « Lot 6 » dans la même
-  étape que le contrat (A1).
+- The route requires a session. It is checked **once**, before taking
+  the write lock; a session that expires during the processing of the batch does not
+  interrupt it. A 401 means, like a 503, that **nothing has been
+  applied**: the batch is sent again unchanged after reconnection.
+- **Idempotency per account**: the key is (`user_id`, `operation_id`). The
+  search for already settled keys filters on the account. An `operation_id`
+  already used by another account is treated as new: no
+  `replayed` that would return someone else's verdict (data leak), no
+  `mismatched_replay` that would reveal that the key exists elsewhere.
+- **Client references per account**: the `client_ref → deck_id` resolution and
+  the uniqueness of applied creations filter on the account. A `client_ref`
+  taken by another account behaves exactly like an unknown reference
+  (`not_found`, same message), and can be created by the current account.
+- All operations designating a deck (`deck_id` or `client_ref`) return
+  `not_found` for a deck of another account, with the message of a
+  non-existent deck.
+- The eight operation types and their payloads do not change. The
+  brief `docs/lots/03-sync/brief.md` receives a “Lot 6” section in the same
+  step as the contract (A1).
 
-### Bornes
+### Bounds
 
-Comme partout ailleurs, 422 plutôt que 500 : `username` suit
-`^[A-Za-z0-9_-]{3,32}$` (P2) ; `email` est validé comme adresse (`EmailStr`,
-comme Barrin, ce qui ajoute la dépendance `email-validator`) et borné à 320
-caractères ; le mot de passe suit la règle de complexité de P1, **non rogné**,
-avec une longueur maximale (128 au premier jet, valeur à confirmer par
-l'architecte). Un mot de passe de plusieurs mégaoctets doit être refusé avant
-le hachage, sinon il devient un moyen de faire tourner Argon2 sur une entrée
-démesurée.
+As everywhere else, 422 rather than 500: `username` follows
+`^[A-Za-z0-9_-]{3,32}$` (P2); `email` is validated as an address (`EmailStr`,
+like Barrin, which adds the `email-validator` dependency) and bounded to 320
+characters; the password follows the complexity rule of P1, **not trimmed**,
+with a maximum length (128 in the first draft, value to be confirmed by
+the architect). A password of several megabytes must be refused before
+hashing, otherwise it becomes a means of running Argon2 on an oversized
+input.
 
-## Décisions finales (P1 à P5), tranchées par l'utilisateur le 2026-10-01
+## Final decisions (P1 to P5), settled by the user on 2026-10-01
 
-Les cinq points proposés au premier jet sont tranchés. Là où l'utilisateur a
-choisi de s'aligner sur barrins-project, la référence est
-`C:\Users\Martin\Desktop\barrins-project\apps\barrins_identity` :
-`app/core/security.py` (hachage), `app/schemas/auth.py` (règles de mot de
-passe et de nom), `app/config/base.py` (coûts et limite de débit),
-`app/core/rate_limit.py` (slowapi), `app/dependencies/auth.py` et
-`apps/barrins_api/app/core/roles.py` (rôles).
+The five points proposed in the first draft are settled. Where the user
+chose to align with barrins-project, the reference is
+`C:\Users\Martin\Desktop\barrins-project\apps\barrins_identity`:
+`app/core/security.py` (hashing), `app/schemas/auth.py` (password
+and name rules), `app/config/base.py` (costs and rate limit),
+`app/core/rate_limit.py` (slowapi), `app/dependencies/auth.py` and
+`apps/barrins_api/app/core/roles.py` (roles).
 
-### P1 : Hachage et protection de la connexion (aligné sur Barrin)
+### P1: Hashing and sign-in protection (aligned with Barrin)
 
-- **Mot de passe : Argon2id**, par `argon2-cffi`, avec **les coûts de Barrin**,
-  lus dans la configuration et surchargeables par variable d'environnement
-  comme chez Barrin : `ARGON2_MEMORY_COST_KIB=65536`, `ARGON2_TIME_COST=3`,
-  `ARGON2_PARALLELISM=4`. Un seul `PasswordHasher` construit au chargement du
-  module ; `verify_password` ne lève jamais (rend `False` sur une empreinte
-  invalide, ce qui couvre le `!` du compte historique) ; `needs_rehash` à
-  chaque connexion réussie pour faire évoluer les coûts sans migration.
-  Vérifié le 2026-10-01 : `argon2-cffi` 25.1.0 avec `argon2-cffi-bindings`
-  26.1.0 s'installe en wheel sous CPython 3.14.4 Windows ; l'installation sous
-  Linux reste à confirmer en CI (wheels `abi3`).
-- **Égalisation du temps de réponse, reprise de Barrin** : une empreinte
-  factice est calculée une fois au chargement du module, et `dummy_verify` la
-  vérifie quand l'adresse de connexion ne correspond à aucun compte. Un compte
-  existant et un compte inexistant coûtent ainsi le même passage d'Argon2.
-- **Politique de mot de passe, celle de Barrin** : au moins 12 caractères, dont
-  une minuscule, une majuscule, un chiffre et un symbole, par l'expression de
-  `PASSWORD_PATTERN`. Comme chez Barrin, la vérification passe par un
-  `AfterValidator` Pydantic (le moteur Rust de Pydantic v2 ne connaît pas les
-  lookaheads) ; le motif est seulement **exposé** dans le schéma OpenAPI par
-  `json_schema_extra`, pas appliqué par `Field(pattern=...)`. S'y ajoute une
-  longueur maximale (cf. « Bornes »), que Barrin n'a pas. La normalisation NFKC
-  du premier jet n'est pas reprise, Barrin ne la fait pas.
-- **Limitation de débit par `slowapi`, comme Barrin** : un `Limiter` partagé,
-  clé = adresse IP (`get_remote_address`), décorateur sur `POST /connexion` à
-  **5 par minute** par défaut, lu dans une variable (`LOGIN_RATE_LIMIT`) pour
-  l'ajuster à l'échelle du pilote. Au-delà, 429 + `Retry-After`. Compteurs en
-  mémoire du processus : remis à zéro au redémarrage, non partagés entre
-  processus, limite acceptée pour un uvicorn à un processus. Derrière le proxy
-  de Barrin, l'IP viendra de `X-Forwarded-For`, à configurer au Lot 11.
-  L'inscription étant ouverte, `POST /inscription` reçoit la même protection,
-  avec sa propre variable (voir « Points d'interprétation »).
-- Jetons de session : empreinte au repos, oui. SHA-256 simple, pas Argon2 :
-  le jeton a 256 bits d'entropie, un hachage lent ne protège de rien et
-  coûterait 64 Mio de mémoire par requête. Le bénéfice est réel : une copie de
-  `vtes.db` (sauvegarde, fichier joint à un ticket) ne donne aucune session
-  utilisable.
-- **Pas d'oracle sur la connexion** : un seul message 401 pour une adresse
-  inconnue et un mauvais mot de passe, et `dummy_verify` quand l'adresse
-  n'existe pas, pour que les deux cas prennent le même temps. Aucune expiration
-  périodique du mot de passe, pas de vérification contre une liste de mots de
-  passe compromis (pas de dépendance réseau au serveur).
+- **Password: Argon2id**, through `argon2-cffi`, with **Barrin's costs**,
+  read from the configuration and overridable by environment variable
+  as at Barrin: `ARGON2_MEMORY_COST_KIB=65536`, `ARGON2_TIME_COST=3`,
+  `ARGON2_PARALLELISM=4`. A single `PasswordHasher` built when the module
+  is loaded; `verify_password` never raises (returns `False` on an invalid
+  digest, which covers the `!` of the legacy account); `needs_rehash` on
+  each successful sign-in to evolve the costs without a migration.
+  Checked on 2026-10-01: `argon2-cffi` 25.1.0 with `argon2-cffi-bindings`
+  26.1.0 installs as a wheel under CPython 3.14.4 Windows; installation under
+  Linux remains to be confirmed in CI (`abi3` wheels).
+- **Evening out the response time, taken from Barrin**: a dummy
+  digest is computed once when the module is loaded, and `dummy_verify` verifies it
+  when the sign-in address matches no account. An existing account
+  and a non-existent one thus cost the same Argon2 pass.
+- **Password policy, Barrin's**: at least 12 characters, including
+  one lowercase letter, one uppercase letter, one digit and one symbol, by the expression of
+  `PASSWORD_PATTERN`. As at Barrin, the check goes through a
+  Pydantic `AfterValidator` (the Rust engine of Pydantic v2 does not support
+  lookaheads); the pattern is only **exposed** in the OpenAPI schema through
+  `json_schema_extra`, not applied by `Field(pattern=...)`. Added to this is a
+  maximum length (see “Bounds”), which Barrin does not have. The NFKC
+  normalisation of the first draft is not taken over, Barrin does not do it.
+- **Rate limiting through `slowapi`, like Barrin**: a shared `Limiter`,
+  key = IP address (`get_remote_address`), decorator on `POST /connexion` at
+  **5 per minute** by default, read from a variable (`LOGIN_RATE_LIMIT`) to
+  adjust it to the pilot's scale. Beyond that, 429 + `Retry-After`. Counters in
+  process memory: reset on restart, not shared between
+  processes, a limitation accepted for a single-process uvicorn. Behind Barrin's
+  proxy, the IP will come from `X-Forwarded-For`, to be configured in Lot 11.
+  Sign-up being open, `POST /inscription` receives the same protection,
+  with its own variable (see “Points of interpretation”).
+- Session tokens: digest at rest, yes. Plain SHA-256, not Argon2:
+  the token has 256 bits of entropy, a slow hash protects against nothing and
+  would cost 64 MiB of memory per request. The benefit is real: a copy of
+  `vtes.db` (backup, file attached to a ticket) yields no usable
+  session.
+- **No oracle on sign-in**: a single 401 message for an unknown
+  address and a wrong password, and `dummy_verify` when the address
+  does not exist, so that both cases take the same time. No periodic
+  password expiry, no check against a list of compromised
+  passwords (no network dependency on the server).
 
-### P2 : Périmètre du compte (aligné sur Barrin, sans vérification d'e-mail)
+### P2: Scope of the account (aligned with Barrin, without e-mail verification)
 
-- **L'adresse e-mail est l'identifiant de connexion** : unique, non nulle.
-  Un **nom d'utilisateur séparé** sert de handle public : unique, motif
-  `^[A-Za-z0-9_-]{3,32}$`, celui de Barrin (`USERNAME_PATTERN`). Un motif sans
-  lookaround peut être appliqué directement par `Field(pattern=...)`.
-- **Inscription ouverte**, en libre-service, sans invitation. La table
-  `signup_invitation`, la commande `invite` et la variable `SIGNUP_MODE` du
-  premier jet sont abandonnées.
-- Aucune vérification d'e-mail. Un compte est actif et utilisable dès son
-  inscription, et `POST /inscription` ouvre la session dans la même réponse.
-  C'est le comportement du mode `require_email_verification=False` de Barrin,
-  mais ici c'est le seul mode : pas de variable pour le basculer, gurchon-hall
-  n'ayant aucune infrastructure d'envoi.
-- **Pas d'escalade de privilège à l'inscription**, comme le `UserSignup` de
-  Barrin : le schéma d'inscription ne déclare pas `role` et interdit les champs
-  inconnus (`extra="forbid"`), si bien qu'un `role` envoyé rend 422 ; le
-  serveur pose `user` lui-même.
-- **Réinitialisation de mot de passe par CLI**, pas par e-mail. Barrin n'est pas
-  suivi sur ce point, son parcours passant par l'envoi d'un code. La commande
-  `set-password` révoque au passage toutes les sessions du compte.
-- **Oracle accepté** : « cette adresse est déjà utilisée » ou « ce nom est déjà
-  pris » (409) révèle qu'un compte existe. C'est inhérent à une inscription
-  ouverte sans vérification ; la limitation de débit s'applique.
-- Commandes CLI, dans un script `backend/scripts/manage_accounts.py` :
-  `claim-legacy` (pose adresse, nom et mot de passe du compte historique, une
-  seule fois), `create`, `set-password`, `set-role` (promouvoir ou rétrograder
-  un compte, seul moyen de créer un second administrateur), `revoke-sessions`,
-  `purge-sessions`. Mot de passe lu par `getpass`, jamais en argument (il
-  finirait dans l'historique du shell), et soumis à la même règle de
-  complexité que l'API.
+- **The e-mail address is the sign-in identifier**: unique, not null.
+  A **separate username** serves as the public handle: unique, pattern
+  `^[A-Za-z0-9_-]{3,32}$`, Barrin's (`USERNAME_PATTERN`). A pattern without
+  lookaround can be applied directly by `Field(pattern=...)`.
+- **Open sign-up**, self-service, without invitation. The
+  `signup_invitation` table, the `invite` command and the `SIGNUP_MODE` variable of the
+  first draft are dropped.
+- No e-mail verification. An account is active and usable from its
+  sign-up, and `POST /inscription` opens the session in the same response.
+  It is the behaviour of Barrin's `require_email_verification=False` mode,
+  but here it is the only mode: no variable to switch it, gurchon-hall
+  having no sending infrastructure.
+- **No privilege escalation at sign-up**, like Barrin's
+  `UserSignup`: the sign-up schema does not declare `role` and forbids unknown
+  fields (`extra="forbid"`), so that a `role` sent returns 422; the
+  server sets `user` itself.
+- **Password reset by CLI**, not by e-mail. Barrin is not
+  followed on this point, its flow going through sending a code. The
+  `set-password` command also revokes all of the account's sessions.
+- **Accepted oracle**: “this address is already used” or “this name is already
+  taken” (409) reveals that an account exists. It is inherent in an open
+  sign-up without verification; rate limiting applies.
+- CLI commands, in a script `backend/scripts/manage_accounts.py`:
+  `claim-legacy` (sets address, name and password of the legacy account, a
+  single time), `create`, `set-password`, `set-role` (promote or demote
+  an account, the only way to create a second administrator), `revoke-sessions`,
+  `purge-sessions`. Password read by `getpass`, never as an argument (it
+  would end up in the shell history), and subject to the same complexity
+  rule as the API.
 
-### P3 : Session et comportement hors ligne
+### P3: Session and offline behaviour
 
-- **Durée : 14 jours fixes**, cf. D1. Remplace les 30 jours glissants et
-  180 jours de plafond du premier jet, ainsi que le rafraîchissement quotidien
-  de `last_used_at` qui allait avec.
-- Hors ligne, la session ne compte pas. Le cookie n'est vérifié que par le
-  serveur ; tant que l'appareil est hors ligne, l'application lit et saisit
-  dans sa base locale comme aujourd'hui, session expirée ou non. Au retour du
-  réseau, une session expirée se découvre par un 401 : le moteur se met en
-  pause (« reconnexion requise »), la file reste intacte, l'utilisateur se
-  reconnecte, le rejeu reprend.
-- **L'accès local survit à l'expiration tant que la file n'est pas vide**,
-  jusqu'à la reconnexion. C'est la règle actée par l'utilisateur ;
-  l'élargissement « file vide ou non » proposé au premier jet n'est **pas**
-  retenu. Concrètement : un 401 constaté alors que la file contient des
-  opérations laisse l'application ouverte sur la base locale, avec un bandeau
-  de reconnexion ; un 401 constaté avec une file vide affiche l'écran de
-  connexion (voir « Points d'interprétation » pour ce que devient alors la
-  base locale). Le mur de connexion s'affiche aussi au premier lancement et
-  après une déconnexion.
-- Hors ligne, qui est connecté ? Le client garde dans sa base locale une
-  copie non secrète du dernier `GET /moi` (identifiant et nom). Le cookie étant
-  `HttpOnly`, le JavaScript ne connaît ni le jeton ni son expiration, et n'en a
-  pas besoin.
-- Une base IndexedDB par compte. Nom dérivé de l'identifiant
-  (`gurchon-hall-offline-u<id>`), par l'option `dbName` que
-  `createVtesOfflineRuntime` accepte déjà (`frontend/src/offline/vtes/runtime.ts`).
-  Si la session de A expire et que B se connecte sur le même navigateur, la
-  file de A dort dans la base de A, n'est jamais envoyée sous la session de B,
-  et repart quand A se reconnecte. Une base unique aurait obligé à choisir
-  entre purger les saisies de A et les envoyer sous le compte de B.
-- **La base d'avant le Lot 6** (`gurchon-hall-offline`) n'est adoptée par
-  aucun compte d'office. À la première connexion, s'il en existe une avec des
-  opérations en file, l'application demande : « Des saisies faites avant les
-  comptes attendent sur cet appareil. Les rattacher à <nom> ? ». Sur
-  confirmation, la file, `settled` et les correspondances `client_ref` sont
-  recopiées **sans modification** dans la base du compte (mêmes clés, mêmes
-  corps, donc mêmes empreintes : un rejeu reste un rejeu), puis l'ancienne base
-  est supprimée. Les miroirs ne sont pas recopiés, ils se rechargent.
-- Déconnexion hors ligne : refusée. Le cookie est `HttpOnly` : hors ligne,
-  le client ne peut ni l'effacer ni faire supprimer la session côté serveur.
-  Purger la base locale en laissant le cookie en place donnerait, au retour du
-  réseau, une application « déconnectée » dont les requêtes partiraient encore
-  sous le compte précédent. Le bouton est donc désactivé hors ligne, avec
-  l'explication. Alternative écartée : une déconnexion « en attente »
-  mémorisée hors de la base purgée, rejouée en premier au retour du réseau —
-  possible, mais un état de plus à tester pour un cas rare.
-- **Purge à la déconnexion (D3)** : `POST /deconnexion` d'abord ; la base du
-  compte n'est supprimée qu'après sa réponse (ou après un 401, qui dit que la
-  session était déjà morte). Le precache du service worker ne contient que la
-  coquille de l'application, sans donnée de compte : il n'est pas purgé.
+- **Lifetime: 14 fixed days**, see D1. Replaces the 30 sliding days and
+  180-day cap of the first draft, as well as the daily refresh
+  of `last_used_at` that went with it.
+- Offline, the session does not count. The cookie is only checked by the
+  server; as long as the device is offline, the application reads and records
+  in its local database as today, session expired or not. When the
+  network returns, an expired session is discovered through a 401: the engine
+  pauses (“reconnection required”), the queue stays intact, the user
+  signs in again, the replay resumes.
+- **Local access survives expiry as long as the queue is not empty**,
+  until reconnection. That is the rule agreed by the user;
+  the widening “empty queue or not” proposed in the first draft is **not**
+  retained. In practice: a 401 observed while the queue holds
+  operations leaves the application open on the local database, with a
+  reconnection banner; a 401 observed with an empty queue displays the sign-in
+  screen (see “Points of interpretation” for what then becomes of the
+  local database). The sign-in wall is also displayed at first launch and
+  after a sign-out.
+- Offline, who is signed in? The client keeps in its local database a
+  non-secret copy of the last `GET /moi` (identifier and name). The cookie being
+  `HttpOnly`, the JavaScript knows neither the token nor its expiry, and does not
+  need to.
+- One IndexedDB database per account. Name derived from the identifier
+  (`gurchon-hall-offline-u<id>`), through the `dbName` option that
+  `createVtesOfflineRuntime` already accepts (`frontend/src/offline/vtes/runtime.ts`).
+  If A's session expires and B signs in on the same browser, A's
+  queue sleeps in A's database, is never sent under B's session,
+  and leaves again when A signs back in. A single database would have forced a choice
+  between purging A's entries and sending them under B's account.
+- **The pre-Lot 6 database** (`gurchon-hall-offline`) is adopted by
+  no account automatically. At the first sign-in, if there is one with
+  queued operations, the application asks: “Entries made before
+  accounts are waiting on this device. Attach them to <name>?”. On
+  confirmation, the queue, `settled` and the `client_ref` mappings are
+  copied **unchanged** into the account's database (same keys, same
+  bodies, therefore same digests: a replay remains a replay), then the old database
+  is deleted. The mirrors are not copied, they reload.
+- Offline sign-out: refused. The cookie is `HttpOnly`: offline,
+  the client can neither erase it nor have the session deleted on the server side.
+  Purging the local database while leaving the cookie in place would give, when the
+  network returns, a “signed out” application whose requests would still go
+  under the previous account. The button is therefore disabled offline, with
+  the explanation. Alternative ruled out: a “pending” sign-out
+  remembered outside the purged database, replayed first when the network returns:
+  possible, but one more state to test for a rare case.
+- **Purge at sign-out (D3)**: `POST /deconnexion` first; the account's
+  database is only deleted after its response (or after a 401, which says that the
+  session was already dead). The service worker precache holds only the
+  application shell, without account data: it is not purged.
 
-### P4 : Langues, `POST /langues` réservé à un rôle admin (aligné sur Barrin)
+### P4: Languages, `POST /langues` restricted to an admin role (aligned with Barrin)
 
-`language` est une table partagée : une langue ajoutée par un compte
-apparaîtrait chez tous. La route **n'est pas retirée** ; elle exige une session
-et le rôle `admin`. Le patron est celui de Barrin
+`language` is a shared table: a language added by one account
+would appear for everyone. The route is **not removed**; it requires a session
+and the `admin` role. The pattern is Barrin's
 (`apps/barrins_identity/app/dependencies/auth.py`,
-`apps/barrins_api/app/core/roles.py`) : une **dépendance FastAPI fabriquée**
-par `require_role(min_role)`, ni décorateur ni middleware, qui compare
-`current_user.role.level >= min_role.level` et rend 403 sinon.
+`apps/barrins_api/app/core/roles.py`): a **FastAPI dependency built**
+by `require_role(min_role)`, neither decorator nor middleware, which compares
+`current_user.role.level >= min_role.level` and returns 403 otherwise.
 
-- Enum de rôle à **deux niveaux** : `user` (niveau 1), `admin` (niveau 2). Les
-  niveaux intermédiaires de Barrin (`moderator`, `ml_developer`) n'ont pas de
-  sens ici et ne sont pas repris, mais la structure reste la même
-  (`StrEnum` + propriété `.level`, comparaison par niveau, jamais par nom) pour
-  qu'un rôle intermédiaire puisse s'insérer plus tard sans toucher aux
-  dépendances.
-- Le rôle par défaut à l'inscription est `user`, forcé par le serveur (P2).
-- Le compte historique reçoit `admin` (D6). Un autre administrateur ne se crée
-  que par CLI (`set-role`) ; aucune route ne modifie un rôle.
-- Aucune UI ne crée de langue aujourd'hui (le front ne fait que lire
-  `GET /langues`, et la file hors ligne n'a pas d'opération correspondante, le
-  repli sur `XX` couvrant l'inconnu) : la route ne sert que par l'API, et le
-  lot n'ajoute pas d'écran d'administration.
+- Role enum with **two levels**: `user` (level 1), `admin` (level 2). Barrin's
+  intermediate levels (`moderator`, `ml_developer`) make no
+  sense here and are not taken over, but the structure stays the same
+  (`StrEnum` + `.level` property, comparison by level, never by name) so
+  that an intermediate role can be inserted later without touching the
+  dependencies.
+- The default role at sign-up is `user`, forced by the server (P2).
+- The legacy account receives `admin` (D6). Another administrator is only created
+  by CLI (`set-role`); no route changes a role.
+- No UI creates a language today (the front end only reads
+  `GET /langues`, and the offline queue has no corresponding operation, the
+  fallback to `XX` covering the unknown): the route is only used through the API, and the
+  lot does not add an administration screen.
 
-### P5 : Partagé ou privé (confirmé tel que proposé)
+### P5: Shared or private (confirmed as proposed)
 
-| Donnée | Décision | Raison |
+| Data | Decision | Reason |
 | --- | --- | --- |
-| Catalogue (`card` et liens, `card_printing` et occurrences, `card_translation`), `card_set`, `bundle`, `clan`, `discipline`, `sect`, `card_type` | partagé, lecture seule, public (accessible sans authentification, comme aujourd'hui) | ne bouge que par l'import krcg, données publiques |
-| `language` | partagé, lecture publique, écriture réservée au rôle `admin` | P4 |
-| `venue` | **par compte** | « Mon club » est une saisie de l'utilisateur, pas une référence publique. Partagée, elle ferait de l'unicité du nom un oracle et laisserait un compte renommer le lieu des autres. Le doublon entre comptes (deux « Le Bar à Dés ») est sans conséquence, puisque rien ne compare les parties de deux comptes. |
-| `card_copy`, `deck`, `deck_card`, `deleted_deck_card`, `sync_operation` | par compte | cœur du lot |
-| `player`, `tournament`, `game`, `participation` | par compte, dès ce lot | D7 ; les adversaires restent des noms propres au compte (`docs/lots/00-02-socle/decisions.md` (décision 3)) |
+| Catalogue (`card` and links, `card_printing` and occurrences, `card_translation`), `card_set`, `bundle`, `clan`, `discipline`, `sect`, `card_type` | shared, read-only, public (accessible without authentication, as today) | only moves through the krcg import, public data |
+| `language` | shared, public read, write restricted to the `admin` role | P4 |
+| `venue` | **per account** | “My club” is something the user enters, not a public reference. Shared, it would turn the uniqueness of the name into an oracle and let one account rename other people's venue. The duplicate between accounts (two “Le Bar à Dés”) is of no consequence, since nothing compares the games of two accounts. |
+| `card_copy`, `deck`, `deck_card`, `deleted_deck_card`, `sync_operation` | per account | heart of the lot |
+| `player`, `tournament`, `game`, `participation` | per account, from this lot | D7; opponents remain names specific to the account (`docs/lots/00-02-socle/decisions.md` (decision 3)) |
 
-### Points d'interprétation
+### Points of interpretation
 
-Lectures retenues par l'orchestrateur pour des détails que les décisions
-ne fixent pas mot pour mot. Chacune tient en une constante ou un
-comportement localisé, et peut être inversée sans reprendre le reste.
+Readings retained by the orchestrator for details that the decisions
+do not fix word for word. Each one comes down to a constant or a
+localised behaviour, and can be reversed without redoing the rest.
 
-1. **« 14 jours » est une échéance fixe**, pas une expiration glissante : une
-   durée unique remplace le couple glissant / absolu du premier jet.
-2. **401 avec une file vide** : l'écran de connexion s'affiche, mais la base
-   locale du compte n'est **pas** purgée (seule une déconnexion explicite
-   purge, D3). Se reconnecter sous le même compte la retrouve ; se connecter
-   sous un autre compte ouvre une autre base (base par compte).
-3. **Limitation de `POST /inscription`** : même mécanisme slowapi par IP, avec
-   sa propre variable (`SIGNUP_RATE_LIMIT`), même valeur par défaut que la
-   connexion tant que rien ne justifie mieux.
-4. **Casse de l'adresse e-mail** : à normaliser de façon que `A@x.fr` et
-   `a@x.fr` désignent le même compte ; la règle exacte (minuscules sur toute
-   l'adresse ou sur le domaine seulement) est laissée à l'architecte et sera
-   écrite dans le contrat.
+1. **“14 days” is a fixed deadline**, not a sliding expiry: a
+   single lifetime replaces the sliding / absolute pair of the first draft.
+2. **401 with an empty queue**: the sign-in screen is displayed, but the account's
+   local database is **not** purged (only an explicit sign-out
+   purges, D3). Signing back in under the same account finds it again; signing in
+   under another account opens another database (database per account).
+3. **Limiting of `POST /inscription`**: same slowapi mechanism per IP, with
+   its own variable (`SIGNUP_RATE_LIMIT`), same default value as
+   sign-in as long as nothing justifies better.
+4. **Case of the e-mail address**: to be normalised so that `A@x.fr` and
+   `a@x.fr` designate the same account; the exact rule (lowercase on the whole
+   address or on the domain only) is left to the architect and will be
+   written into the contract.
 
-## Découpage en étapes ordonnées
+## Breakdown into ordered steps
 
-| # | Étape | Agent | Skills | Fichiers principaux | Dépend de |
+| # | Step | Agent | Skills | Main files | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| A1 | Modèle, R8, R9, schémas, contrat, règles reformulées, brief `/sync` | architecte-contrat | `modele-donnees`, `migrations-alembic`, `contrat-openapi`, `regles-vtes` | `models/` (nouveau `account.py`, `collection.py`, `play.py`, `reference.py`, `sync.py`), deux révisions, `schemas/account.py`, `contracts/openapi.json`, `docs/lots/03-sync/brief.md` | décisions finales (fait) |
-| A2 | Authentification : service, hachage façon Barrin, dépendance de session, `require_role`, cookie, contrôle d'`Origin`, slowapi, CORS, scripts CLI | backend-fastapi | `fastapi-endpoint`, `contrat-openapi`, `tests-backend` | `core/security.py` ou `services/auth.py`, `routers/auth.py`, `routers/common.py`, `main.py`, `scripts/manage_accounts.py`, `pyproject.toml` (`argon2-cffi`, `slowapi`, `email-validator`) | A1 |
-| A3 | Scoping de toutes les routes et de `/sync`, comptabilité par compte | backend-fastapi | `fastapi-endpoint`, `regles-vtes`, `tests-backend` | `services/stock.py`, `services/decks.py`, `services/sync.py`, tous les routers métier | A2 |
-| B | Client TS régénéré, `credentials: "include"` | frontend-react | `contrat-openapi` | `frontend/src/api-client/` | A1 |
-| C | Couche offline : 401 = pause, base par compte, adoption de l'ancienne base, purge | pwa-offline | `pwa-offline`, `react-feature` | `offline/core/types.ts`, `syncEngine.ts`, `offline/vtes/transport.ts`, `refresh.ts`, `runtime.ts`, `offline/README.md` | B |
-| D | Écrans : connexion, inscription, compte, déconnexion avec avertissement, bandeau de reconnexion, adoption de l'ancienne base, mobile et bureau | frontend-react | `react-feature`, `contrat-openapi`, `tests-frontend` | `features/auth/*`, coquille, routes à hash | C |
-| E | Tests et validation de lot | qa-tests | `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes` | `backend/tests/`, `frontend/tests/` | A3 à D |
-| F | CI et configuration : variables (`SESSION_COOKIE_SECURE`, `ARGON2_*`, `LOGIN_RATE_LIMIT`, `SIGNUP_RATE_LIMIT`), base éphémère du projet `real-backend` avec un compte, note de déploiement pour le Lot 11 | devops-deploiement | `ci-cd-deploiement` | `.github/`, `scripts/`, config Playwright | A2 |
-| G | Clôture : CLAUDE.md § 5, § 6, § 7, `docs/lots/06-comptes/decisions.md`, `docs/roadmap.md` | orchestrateur | `orchestration`, `ecriture-naturelle` | `CLAUDE.md` | E |
+| A1 | Model, R8, R9, schemas, contract, reworded rules, `/sync` brief | architecte-contrat | `modele-donnees`, `migrations-alembic`, `contrat-openapi`, `regles-vtes` | `models/` (new `account.py`, `collection.py`, `play.py`, `reference.py`, `sync.py`), two revisions, `schemas/account.py`, `contracts/openapi.json`, `docs/lots/03-sync/brief.md` | final decisions (done) |
+| A2 | Authentication: service, Barrin-style hashing, session dependency, `require_role`, cookie, `Origin` check, slowapi, CORS, CLI scripts | backend-fastapi | `fastapi-endpoint`, `contrat-openapi`, `tests-backend` | `core/security.py` or `services/auth.py`, `routers/auth.py`, `routers/common.py`, `main.py`, `scripts/manage_accounts.py`, `pyproject.toml` (`argon2-cffi`, `slowapi`, `email-validator`) | A1 |
+| A3 | Scoping of all the routes and of `/sync`, accounting per account | backend-fastapi | `fastapi-endpoint`, `regles-vtes`, `tests-backend` | `services/stock.py`, `services/decks.py`, `services/sync.py`, all business routers | A2 |
+| B | TS client regenerated, `credentials: "include"` | frontend-react | `contrat-openapi` | `frontend/src/api-client/` | A1 |
+| C | Offline layer: 401 = pause, database per account, adoption of the old database, purge | pwa-offline | `pwa-offline`, `react-feature` | `offline/core/types.ts`, `syncEngine.ts`, `offline/vtes/transport.ts`, `refresh.ts`, `runtime.ts`, `offline/README.md` | B |
+| D | Screens: sign-in, sign-up, account, sign-out with warning, reconnection banner, adoption of the old database, mobile and desktop | frontend-react | `react-feature`, `contrat-openapi`, `tests-frontend` | `features/auth/*`, shell, hash routes | C |
+| E | Lot tests and validation | qa-tests | `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes` | `backend/tests/`, `frontend/tests/` | A3 to D |
+| F | CI and configuration: variables (`SESSION_COOKIE_SECURE`, `ARGON2_*`, `LOGIN_RATE_LIMIT`, `SIGNUP_RATE_LIMIT`), ephemeral database of the `real-backend` project with an account, deployment note for Lot 11 | devops-deploiement | `ci-cd-deploiement` | `.github/`, `scripts/`, Playwright config | A2 |
+| G | Closing: CLAUDE.md § 5, § 6, § 7, `docs/lots/06-comptes/decisions.md`, `docs/roadmap.md` | orchestrateur | `orchestration`, `ecriture-naturelle` | `CLAUDE.md` | E |
 
-Parallélisme : une fois A1 livré et le contrat exporté, A2/A3 côté back et B,
-C, D côté front avancent ensemble. La QA écrit les tests de migration dès A1
-(base peuplée comprise) et les tests d'isolation au fil de A3.
+Parallelism: once A1 is delivered and the contract exported, A2/A3 on the back end and B,
+C, D on the front end move forward together. QA writes the migration tests from A1
+(populated database included) and the isolation tests as A3 goes.
 
-### Détails d'étape
+### Step details
 
-**C, couche offline.** Le transport de `/sync` rend aujourd'hui
-`unavailable` pour toute réponse inattendue, 401 compris : le moteur
-réessaierait en boucle avec backoff, sans rien perdre mais sans jamais rien
-dire. Le lot ajoute à `TransportResult` un état `unauthenticated`, générique
-(il vaut pour Barrin), que le moteur traite comme une **pause** :
+**C, offline layer.** The `/sync` transport today returns
+`unavailable` for any unexpected response, 401 included: the engine
+would retry in a loop with backoff, losing nothing but never saying
+anything. The lot adds to `TransportResult` an `unauthenticated` state, generic
+(it applies to Barrin), which the engine treats as a **pause**:
 
-- pas de nouvel essai automatique, pas de backoff, statut `auth_required`
-  exposé à l'UI ;
-- **jamais de bissection** (un 401 ne dit rien d'une opération en
-  particulier), **jamais de refus local**, jamais de purge : toutes les
-  opérations du lot restent en attente sous leurs clés ;
-- reprise par un appel explicite après une connexion réussie.
+- no automatic retry, no backoff, status `auth_required`
+  exposed to the UI;
+- **never any bisection** (a 401 says nothing about any particular
+  operation), **never a local refusal**, never a purge: all the
+  operations of the batch stay pending under their keys;
+- resumption by an explicit call after a successful sign-in.
 
-Les rafraîchissements de miroir (`refresh.ts`) qui reçoivent un 401 gardent les
-miroirs tels quels. Le cœur `core/` ne connaît ni les comptes ni les cookies :
-il apprend seulement qu'un envoi peut être suspendu faute d'authentification.
-Le choix du nom de base par compte, l'adoption de l'ancienne base et la purge
-vivent dans l'adaptateur `vtes/` et la coquille. Le README du paquet reçoit la
-marche à suivre pour Barrin : base par compte, pause sur 401, déconnexion en
-ligne seulement.
+Mirror refreshes (`refresh.ts`) that receive a 401 keep the
+mirrors as they are. The `core/` knows neither accounts nor cookies:
+it only learns that a send can be suspended for lack of authentication.
+The choice of the database name per account, the adoption of the old database and the purge
+live in the `vtes/` adapter and the shell. The README of the package receives the
+steps to follow for Barrin: database per account, pause on 401, sign-out
+online only.
 
-**D : écrans.** Toute écriture métier continue de passer par
-`useVtesOffline().actions`. Les routes d'authentification, elles, sont
-nécessairement en ligne (on ne vérifie pas un mot de passe hors ligne) : les
-formulaires de connexion et d'inscription l'indiquent quand le réseau manque.
-Les routes clientes ne portent pas le nom d'une route d'API (`/connexion`,
-`/moi`…), pour la même raison qu'au Lot 3 : le service worker les exclurait
-du repli de navigation (`navigateFallbackDenylist`), et elles ne
-s'ouvriraient plus hors ligne au rechargement. `apiRoutes.ts` reçoit les
-nouveaux préfixes.
+**D: screens.** All business writes keep going through
+`useVtesOffline().actions`. The authentication routes, for their part, are
+necessarily online (a password cannot be verified offline): the
+sign-in and sign-up forms say so when there is no network.
+Client routes do not bear the name of an API route (`/connexion`,
+`/moi`…), for the same reason as in Lot 3: the service worker would exclude them
+from the navigation fallback (`navigateFallbackDenylist`), and they would no
+longer open offline on reload. `apiRoutes.ts` receives the
+new prefixes.
 
-### Tests attendus (E)
+### Expected tests (E)
 
-Côté back, en plus de l'adaptation des suites existantes (qui devront presque
-toutes s'exécuter sous un compte : une fixture de client authentifié) :
+On the back end, in addition to adapting the existing suites (almost all of which
+will have to run under an account: an authenticated client fixture):
 
-- migrations : cf. section dédiée ;
-- authentification : inscription ouverte (compte actif aussitôt, session
-  ouverte, rôle `user` ; `role` envoyé dans le corps refusé en 422 ; adresse ou
-  nom déjà pris en 409 ; mot de passe hors règle de complexité en 422),
-  connexion, mauvais mot de passe et adresse inconnue avec le même 401 (et
-  passage par `dummy_verify`), 429 après le seuil, session expirée à 14 jours,
-  déconnexion idempotente, `set-password` qui révoque les sessions, empreinte
-  seule en base (aucun jeton en clair dans `auth_session`),
-  `Cache-Control: no-store`, refus d'une écriture à `Origin` étrangère ;
-- rôles : `POST /langues` rend 401 sans session, 403 pour un compte `user`,
-  201 pour un compte `admin` ; le compte historique est `admin` après
-  migration ; comparaison par niveau ;
-- **isolation, route par route** : avec deux comptes A et B, chaque route
-  protégée appelée par B sur une ressource de A rend 404 avec le message d'une
-  ressource inexistante ; chaque liste de B ignore A ; chaque route protégée
-  sans session rend 401 ;
-- comptabilité : A et B possèdent la même carte × langue × extension ; les
-  decks de B n'entrent pas dans les disponibilités de A, ni dans ses 409, ni
-  dans le message de ces 409 ;
-- discriminant : A et B obtiennent le même (nom, discriminant) ; l'épuisement
-  des 9999 discriminants chez B n'affecte pas A ;
-- `/sync` : même `operation_id` envoyée par A puis par B, appliquée deux fois,
-  chacune dans son compte ; même `client_ref` dans les deux comptes ; une
-  `client_ref` de A désignée par B rend `not_found` ; `mismatched_replay`
-  seulement à l'intérieur d'un compte ; 401 sans rien appliquer ni
-  journaliser ;
-- tables du Lot 7 : les FK composites refusent une participation qui pointe le
-  deck d'un autre compte (test de modèle, faute de routes).
+- migrations: see the dedicated section;
+- authentication: open sign-up (account active at once, session
+  opened, role `user`; `role` sent in the body refused with 422; address or
+  name already taken with 409; password outside the complexity rule with 422),
+  sign-in, wrong password and unknown address with the same 401 (and
+  going through `dummy_verify`), 429 after the threshold, session expired at 14 days,
+  idempotent sign-out, `set-password` which revokes the sessions, digest
+  only in the database (no token in clear text in `auth_session`),
+  `Cache-Control: no-store`, refusal of a write with a foreign `Origin`;
+- roles: `POST /langues` returns 401 without a session, 403 for a `user` account,
+  201 for an `admin` account; the legacy account is `admin` after
+  migration; comparison by level;
+- **isolation, route by route**: with two accounts A and B, each protected
+  route called by B on a resource of A returns 404 with the message of a
+  non-existent resource; each list of B ignores A; each protected route
+  without a session returns 401;
+- accounting: A and B own the same card × language × set; B's
+  decks do not enter A's availabilities, nor A's 409s, nor
+  the message of those 409s;
+- discriminator: A and B obtain the same (name, discriminator); exhausting
+  the 9999 discriminators at B does not affect A;
+- `/sync`: same `operation_id` sent by A then by B, applied twice,
+  each in its account; same `client_ref` in both accounts; a
+  `client_ref` of A designated by B returns `not_found`; `mismatched_replay`
+  only within one account; 401 without applying or
+  logging anything;
+- Lot 7 tables: the composite FKs refuse a participation that points to
+  another account's deck (model test, for lack of routes).
 
-Côté front : vitest sur la pause du moteur (401 : aucune bissection, aucune
-opération sortie de la file, reprise après connexion), sur le nom de base par
-compte, l'adoption de l'ancienne base (empreintes inchangées) et la purge à la
-déconnexion. Scénarios `e2e-real` : connexion, saisie hors ligne, session
-révoquée côté serveur pendant la coupure, retour réseau, pause, reconnexion,
-rejeu complet ; deux comptes successifs dans le même navigateur sans aucune
-donnée de l'un visible chez l'autre ; déconnexion avec file non vide,
-annulée puis confirmée.
+On the front end: vitest on the engine pause (401: no bisection, no
+operation out of the queue, resumption after sign-in), on the database name per
+account, the adoption of the old database (digests unchanged) and the purge at
+sign-out. `e2e-real` scenarios: sign-in, offline entry, session
+revoked on the server side during the cut, network return, pause, reconnection,
+full replay; two successive accounts in the same browser without any
+data of one visible at the other; sign-out with a non-empty queue,
+cancelled then confirmed.
 
-## Risques et points d'attention
+## Risks and points of attention
 
-**La portée de la comptabilité du stock.** Le risque principal du lot : un seul
-appel de `allocated_real` resté global suffit à faire fuir et à fausser. D'où
-le compte en paramètre obligatoire de toutes les fonctions de
-`services/stock.py`, sans valeur par défaut, et un test d'isolation par
-fonction. Même vigilance sur `services/decks.py` (tirage du discriminant,
-ajout de ligne) et `services/sync.py` (résolution des références).
+**The scope of stock accounting.** The main risk of the lot: a single
+call of `allocated_real` left global is enough to leak and to distort. Hence
+the account as a mandatory parameter of all the functions of
+`services/stock.py`, without a default value, and an isolation test per
+function. Same vigilance on `services/decks.py` (drawing the discriminator,
+adding a line) and `services/sync.py` (resolving references).
 
-**Les oracles d'existence.** À relire comme une liste de contrôle en revue :
-403 au lieu de 404 ; message de 404 différent pour « n'existe pas » et
-« appartient à un autre » ; 409 de discriminant ou de stock qui compterait les
-données d'un autre compte ; `replayed` ou `mismatched_replay` sur une clé d'un
-autre compte ; `client_ref` d'un autre compte résolue ou refusée en
-`conflict` ; 401 de connexion qui distinguerait un nom inconnu, ou un temps de
-réponse qui le trahirait. Reste visible, et accepté : les identifiants
-entiers sont séquentiels sur toute la base, donc un compte peut estimer le
-nombre total de decks créés en regardant croître les siens. Rien d'autre n'en
-découle, chaque identifiant étranger rendant 404.
+**Existence oracles.** To be reread as a checklist in review:
+403 instead of 404; a different 404 message for “does not exist” and
+“belongs to another”; a discriminator or stock 409 that would count the
+data of another account; `replayed` or `mismatched_replay` on a key of
+another account; another account's `client_ref` resolved or refused as
+`conflict`; a sign-in 401 that would single out an unknown name, or a response
+time that would betray it. What remains visible, and accepted: integer
+identifiers are sequential across the whole database, so an account can estimate the
+total number of decks created by watching its own grow. Nothing else
+follows from it, every foreign identifier returning 404.
 
-**Le verrou d'écriture reste global à la base.** `serialized_writes` tient
-`BEGIN IMMEDIATE` sur tout le fichier SQLite : le lot `/sync` d'un compte fait
-attendre celui d'un autre, au pire jusqu'au 503 + `Retry-After` après 5 s. Ce
-n'est pas un défaut mais une **limite acceptée** : 4 à 5 ms par opération,
-soit environ une seconde pour un lot plein de 200, et quelques comptes au
-plus pendant le pilote. Les invariants étant désormais tous par compte, un
-portage vers Postgres pourrait prendre un verrou consultatif par compte
-(`pg_advisory_xact_lock(user_id)`) au lieu d'un verrou global ; à écrire dans
-la docstring de `app/db/locking.py`. L'échéance de session étant fixe (D1),
-une requête authentifiée n'écrit rien dans `auth_session` et n'a pas à
-attendre ce verrou ; seules la connexion et la déconnexion écrivent. La course
-déjà documentée entre un lot et une écriture en ligne (`xfail` de
-`test_sync_online_race.py`) reste ouverte, sans s'élargir entre comptes
-puisque deux comptes ne partagent aucune ligne écrite.
+**The write lock stays global to the database.** `serialized_writes` holds
+`BEGIN IMMEDIATE` on the whole SQLite file: one account's `/sync` batch makes
+another's wait, at worst up to the 503 + `Retry-After` after 5 s. It
+is not a defect but an **accepted limitation**: 4 to 5 ms per operation,
+that is about one second for a full batch of 200, and a few accounts at
+most during the pilot. The invariants now all being per account, a
+port to Postgres could take an advisory lock per account
+(`pg_advisory_xact_lock(user_id)`) instead of a global lock; to be written in
+the docstring of `app/db/locking.py`. The session deadline being fixed (D1),
+an authenticated request writes nothing to `auth_session` and does not have to
+wait for this lock; only sign-in and sign-out write. The race
+already documented between a batch and an online write (`xfail` of
+`test_sync_online_race.py`) stays open, without widening across accounts
+since two accounts share no written row.
 
-**Le 401 dans le moteur de rejeu.** Traité comme un refus métier, il ferait
-bissecter le lot puis marquer chaque opération refusée ; traité comme une
-indisponibilité ordinaire (le cas actuel), il ferait tourner le backoff
-indéfiniment sans prévenir. Il doit être une pause explicite (C). Les clients
-déjà installés, d'avant le Lot 6, continueront de le traiter en
-indisponibilité jusqu'à leur mise à jour par le service worker (`autoUpdate`) :
-ils ne perdent rien.
+**The 401 in the replay engine.** Treated as a business refusal, it would make
+the batch be bisected and then each operation marked refused; treated as an
+ordinary unavailability (the current case), it would make the backoff run
+indefinitely without warning. It must be an explicit pause (C). Clients
+already installed, from before Lot 6, will keep treating it as
+unavailability until their update by the service worker (`autoUpdate`):
+they lose nothing.
 
-**L'ordre de déploiement.** Migrer, puis réclamer le compte historique par CLI
-(`claim-legacy`), **avant** d'ouvrir l'application. Tant que le compte
-historique n'a pas de mot de passe, personne ne peut se connecter pour rejouer
-les files des appareils existants ; elles attendent sans dommage.
+**The deployment order.** Migrate, then claim the legacy account by CLI
+(`claim-legacy`), **before** opening the application. As long as the legacy
+account has no password, nobody can sign in to replay
+the queues of existing devices; they wait without harm.
 
-**La base de développement.** Vérifier `DATABASE_URL` avant toute commande
-Alembic. La base contient la vraie collection de l'utilisateur : la copier
-avant `upgrade head`, et tester d'abord R9 sur cette copie.
+**The development database.** Check `DATABASE_URL` before any Alembic
+command. The database holds the user's real collection: copy it
+before `upgrade head`, and test R9 on that copy first.
 
-**Postgres.** Les index uniques partiels (`ux_player_is_me`,
-`ux_sync_operation_client_ref`) déclarent déjà leur variante `postgresql_where`
-ou devront la déclarer ; les FK composites et les recréations de table écrites
-à la main sont, elles, propres à SQLite dans leur forme (`ALTER TABLE …
-RENAME` puis copie) et seraient à réécrire en `ALTER TABLE ADD COLUMN … NOT
-NULL` sous Postgres.
+**Postgres.** The partial unique indexes (`ux_player_is_me`,
+`ux_sync_operation_client_ref`) already declare their `postgresql_where` variant
+or will have to declare it; the composite FKs and the hand-written table
+recreations are, for their part, specific to SQLite in their form (`ALTER TABLE …
+RENAME` then copy) and would have to be rewritten as `ALTER TABLE ADD COLUMN … NOT
+NULL` under Postgres.
 
-**Barrin.** Ce qui doit en sortir réutilisable : la pause sur 401 dans le cœur
-du moteur, la base par compte par l'option `dbName`, la règle « déconnexion en
-ligne seulement » et la conversion de données vers un compte historique comme
-modèle de migration. L'orchestrateur revoit tout changement de `offline/core/`
-à ce titre.
+**Barrin.** What must come out of this reusable: the pause on 401 in the core
+of the engine, the database per account through the `dbName` option, the rule “sign-out
+online only” and the data conversion to a legacy account as a
+migration model. The orchestrator reviews any change to `offline/core/`
+on that account.
 
-## Critère de fin de lot
+## End-of-lot criterion
 
-- `uv run pytest` vert (base de départ : 1597 tests, 2 `xfail`, à réexaminer
-  pour le `--sql` des nouvelles révisions), `uv run ruff check .` propre,
-  contrat exporté identique (`--check`) ;
+- `uv run pytest` green (starting base: 1597 tests, 2 `xfail`, to be re-examined
+  for the `--sql` of the new revisions), `uv run ruff check .` clean,
+  exported contract identical (`--check`);
 - `npm run lint`, `npm run test`, `npx tsc --noEmit -p tsconfig.app.json`,
-  `npm run test:e2e` verts, avec le bon nombre de tests (précaution OneDrive,
-  `docs/lots/04-inventaire/decisions.md`), scénarios d'authentification et d'isolation compris ;
-- `uv run alembic upgrade head` passé sur une copie de `backend/vtes.db`, puis
-  sur la base elle-même ; toutes les lignes au compte `1` ; disponibilités du
-  stock identiques avant et après ; compte historique réclamé par CLI ;
-- CLAUDE.md à jour : 25 tables, neuf révisions, 28 opérations au contrat,
-  D2 et la nouvelle portée de la comptabilité au § 6 et dans `docs/lots/06-comptes/decisions.md`, D0 et les
-  décisions finales P1 à P5 dans `docs/lots/06-comptes/decisions.md` marqué livré dans `docs/roadmap.md` et lot
-  Chercher reporté.
+  `npm run test:e2e` green, with the right number of tests (OneDrive precaution,
+  `docs/lots/04-inventaire/decisions.md`), authentication and isolation scenarios included;
+- `uv run alembic upgrade head` run on a copy of `backend/vtes.db`, then
+  on the database itself; all rows on account `1`; stock
+  availabilities identical before and after; legacy account claimed by CLI;
+- CLAUDE.md up to date: 25 tables, nine revisions, 28 operations in the contract,
+  D2 and the new scope of the accounting in § 6 and in `docs/lots/06-comptes/decisions.md`, D0 and the
+  final decisions P1 to P5 in `docs/lots/06-comptes/decisions.md` marked delivered in `docs/roadmap.md` and Search
+  lot postponed.

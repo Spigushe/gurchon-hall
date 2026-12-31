@@ -1,9 +1,9 @@
-"""Tournois : `/tournois` (Lot 7, B2).
+"""Tournaments: `/tournois` (Lot 7, B2).
 
-Sous session et scopé au compte : le tournoi ou le lieu d'un autre compte rend
-404, avec le message d'un identifiant inconnu. Une écriture désigne le lieu par
-son identifiant (une `client_ref` rend 422 : seule `/sync` connaît les références
-d'un objet créé hors ligne).
+With a session and scoped to the account: the tournament or venue of another account
+returns 404, with the message of an unknown identifier. A write designates the venue by
+its identifier (a `client_ref` returns 422: only `/sync` knows the references of an
+object created offline).
 """
 
 from datetime import date
@@ -35,11 +35,11 @@ router = APIRouter(prefix="/tournois", tags=["tournois"], responses=UNAUTHENTICA
     "",
     response_model=list[TournamentRead],
     operation_id="listTournaments",
-    summary="Liste les tournois",
+    summary="List the tournaments",
     description=(
-        "Du plus récent au plus ancien (date de début), chacun avec mon bilan. "
-        "`q` cherche une sous-chaîne du nom, sans tenir compte de la casse ni des "
-        "accents ; `from` et `to` bornent la date de début, incluses."
+        "From the most recent to the oldest (start date), each with my record. `q` "
+        "searches for a substring of the name, ignoring case and accents; `from` and "
+        "`to` bound the start date, included."
     ),
 )
 def list_tournaments(
@@ -59,13 +59,13 @@ def list_tournaments(
     response_model=TournamentRead,
     status_code=201,
     operation_id="createTournament",
-    summary="Crée un tournoi",
+    summary="Create a tournament",
     description=(
-        "422 si le multi-deck est demandé à un niveau qui l'interdit (championnat "
-        "national, Grand Prix, championnat continental), si une règle de deck de "
-        "finale accompagne un tournoi mono-deck, si la date de fin précède celle "
-        "de début, ou si le classement dépasse le nombre de joueurs. 404 si le "
-        "lieu est inconnu ou d'un autre compte."
+        "422 if multi-deck is requested at a level that forbids it (national "
+        "championship, Grand Prix, continental championship), if a final deck rule "
+        "comes with a single-deck tournament, if the end date precedes the start "
+        "date, or if the ranking exceeds the number of players. 404 if the venue is "
+        "unknown or belongs to another account."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -77,12 +77,11 @@ def create_tournament(payload: TournamentCreate, db: DbSession, user: CurrentUse
     "/{tournament_id}",
     response_model=TournamentDetailRead,
     operation_id="getTournament",
-    summary="Lit un tournoi",
+    summary="Read a tournament",
     description=(
-        "Le tournoi, mon bilan et mes parties dans l'ordre des rondes, finale en "
-        "dernier. `admissible_final_decks` liste les decks que ma finale peut "
-        "jouer en multi-deck, selon la règle annoncée ; nul quand rien n'est "
-        "contrôlable."
+        "The tournament, my record and my games in round order, final last. "
+        "`admissible_final_decks` lists the decks my final may play in multi-deck, "
+        "according to the announced rule; null when nothing can be checked."
     ),
     responses={**NOT_FOUND},
 )
@@ -94,18 +93,17 @@ def get_tournament(tournament_id: PathId, db: DbSession, user: CurrentUser):
     "/{tournament_id}",
     response_model=TournamentRead,
     operation_id="updateTournament",
-    summary="Modifie un tournoi",
+    summary="Change a tournament",
     description=(
-        "Modification partielle ; les champs nullables envoyés à `null` sont "
-        "remis à zéro. 422 sur l'état fusionné (niveau contre politique de deck, "
-        "règle de finale, dates, classement contre le nombre de joueurs et ma "
-        "finale). 409 si le passage en mono-deck, le changement de règle de "
-        "finale ou une baisse du nombre de rondes contredit les parties déjà "
-        "saisies, et si le niveau ou les dates d'un championnat national, d'un "
-        "Grand Prix ou d'un championnat continental font jouer à ma ligne un "
-        "deck dont une carte est prêtée pendant le tournoi (D12), ou si le "
-        "niveau y passe alors qu'un de mes decks joués porte un proxy (D20, "
-        "VEKN 4.5 ; pas pour un tournoi déjà terminé, D22)."
+        "Partial update; nullable fields sent as `null` are reset. 422 on the merged "
+        "state (level against deck policy, final rule, dates, ranking against the "
+        "number of players and my final). 409 if switching to single-deck, changing "
+        "the final rule or lowering the number of rounds contradicts the games "
+        "already recorded, and if the level or dates of a national championship, a "
+        "Grand Prix or a continental championship make my line play a deck with a "
+        "card lent during the tournament (D12), or if the level moves there while one "
+        "of my played decks carries a proxy (D20, VEKN 4.5; not for a tournament "
+        "already over, D22)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -119,10 +117,9 @@ def update_tournament(
     "/{tournament_id}",
     status_code=204,
     operation_id="deleteTournament",
-    summary="Supprime un tournoi",
+    summary="Delete a tournament",
     description=(
-        "409 tant que le tournoi contient des parties : on les supprime ou on "
-        "les détache d'abord."
+        "409 as long as the tournament contains games: delete or detach them first."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

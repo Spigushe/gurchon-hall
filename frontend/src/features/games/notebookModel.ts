@@ -6,6 +6,7 @@ import {
   type LocalTournament,
   type LocalVenue,
 } from "../../offline/vtes";
+import { t } from "../../i18n/translate";
 
 /**
  * Règles du Carnet (Lot 7, D2) : ce qui empêche de supprimer un adversaire ou un lieu, et la
@@ -13,10 +14,6 @@ import {
  * `tournamentCount`) ne suivent pas la file : on retient le plus grand entre eux et ce que
  * montrent les parties et tournois lus sur l'appareil, pour ne jamais sous-estimer l'usage.
  */
-
-function plural(count: number, one: string, many: string = `${one}s`): string {
-  return `${count} ${count > 1 ? many : one}`;
-}
 
 /** Nombre de tables où figure l'adversaire (ma ligne exclue). */
 export function playerTableCount(player: LocalPlayer, games: readonly LocalGame[]): number {
@@ -50,15 +47,15 @@ export function venueUsage(
 
 /** « à 4 tables », « à 1 table », « à aucune table ». */
 export function tablesLabel(count: number): string {
-  return count === 0 ? "à aucune table" : `à ${plural(count, "table")}`;
+  return count === 0 ? t("games.tablesNone") : t("games.tablesAt", { count });
 }
 
 /** « 7 parties · 1 tournoi », « 5 parties », « aucune partie ». */
 export function venueUsageLabel(usage: VenueUsage): string {
   const parts: string[] = [];
-  if (usage.games > 0) parts.push(plural(usage.games, "partie"));
-  if (usage.tournaments > 0) parts.push(plural(usage.tournaments, "tournoi"));
-  return parts.length > 0 ? parts.join(" · ") : "aucune partie";
+  if (usage.games > 0) parts.push(t("games.gameCount", { count: usage.games }));
+  if (usage.tournaments > 0) parts.push(t("games.tournamentCount", { count: usage.tournaments }));
+  return parts.length > 0 ? parts.join(" · ") : t("games.noGameUsage");
 }
 
 /**
@@ -68,28 +65,24 @@ export function venueUsageLabel(usage: VenueUsage): string {
  */
 export function playerDeleteRefusal(name: string, tables: number, loans = 0): string | null {
   if (tables === 0 && loans === 0) return null;
-  if (loans === 0) {
-    return `${name} figure à ${plural(tables, "table")} : retirez-le d'abord de ${tables > 1 ? "ces parties" : "cette partie"} pour le supprimer.`;
-  }
-  const owed = `${plural(loans, "prêt")}`;
-  const loanStep = `supprimez d'abord ${loans > 1 ? "ses prêts" : "son prêt"} dans « Mes prêts »`;
-  if (tables === 0) return `${name} a ${owed}, en cours ou rendu : ${loanStep} pour le supprimer.`;
-  const gameStep = `retirez-le de ${tables > 1 ? "ces parties" : "cette partie"}`;
-  return `${name} figure à ${plural(tables, "table")} et a ${owed} : ${gameStep}, puis ${loanStep}, pour le supprimer.`;
+  if (loans === 0) return t("games.playerAtTables", { name, count: tables });
+  if (tables === 0) return t("games.playerHasLoans", { name, count: loans });
+  const key = tables > 1 ? "games.playerAtTablesWithLoans" : "games.playerAtOneTableWithLoans";
+  return t(key, { name, tables, count: loans });
 }
 
 /** « 2 prêts », « 1 prêt » : à la suite de l'usage d'une personne, vide sans prêt. */
 export function loansLabel(loans: number): string {
-  return loans === 0 ? "" : plural(loans, "prêt");
+  return loans === 0 ? "" : t("games.loanCount", { count: loans });
 }
 
 /** Motif de refus de la suppression d'un lieu, `null` s'il ne sert à rien. */
 export function venueDeleteRefusal(name: string, usage: VenueUsage): string | null {
   if (usage.games === 0 && usage.tournaments === 0) return null;
-  const parts: string[] = [];
-  if (usage.games > 0) parts.push(plural(usage.games, "partie"));
-  if (usage.tournaments > 0) parts.push(plural(usage.tournaments, "tournoi"));
-  return `${name} sert à ${parts.join(" et ")} : impossible de le supprimer.`;
+  if (usage.tournaments === 0) return t("games.venueUsedGames", { name, count: usage.games });
+  if (usage.games === 0) return t("games.venueUsedTournaments", { name, count: usage.tournaments });
+  const games = t("games.gameCount", { count: usage.games });
+  return t("games.venueUsedBoth", { name, games, count: usage.tournaments });
 }
 
 /**

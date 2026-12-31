@@ -1,8 +1,8 @@
-<!-- Symbole du clan Hecata, absent de vtes-clans.otf. Dessin repris de VDB
-     (dépôt smeea/vdb, frontend/public/images/clans/hecata.svg, commit 3a7f13b) :
-     icône du jeu, © Paradox Interactive AB, utilisée sous le Dark Pack (la licence
-     MIT de VDB ne la couvre pas). Passé en une seule couleur : les aplats noirs
-     sont percés par un masque, l'application le colore en masque CSS. -->
+<!-- Symbol of the Hecata clan, missing from vtes-clans.otf. Drawing taken from VDB
+     (repository smeea/vdb, frontend/public/images/clans/hecata.svg, commit 3a7f13b):
+     game icon, © Paradox Interactive AB, used under the Dark Pack (VDB's MIT licence
+     does not cover it). Reduced to a single colour: the black areas are cut out by a
+     mask, and the application colours it as a CSS mask. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 546"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="670" height="546">
   <defs
      id="defs129" />

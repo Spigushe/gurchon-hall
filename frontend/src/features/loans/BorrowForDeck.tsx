@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { HandArrowDownIcon } from "@phosphor-icons/react";
-import { plural } from "../../labels";
 import { CountStepper } from "../../components/CountStepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { formatDay, personName } from "./loansModel";
@@ -17,6 +16,7 @@ import {
 } from "../../offline/vtes";
 import { planBorrowOne } from "../decks/stockServe/replaceOne";
 import { borrowedSentence } from "./borrowedPick";
+import { t } from "../../i18n";
 
 /**
  * « Remplacer par une carte empruntée » (Lot 14b, D19, C19), dans le détail d'une carte
@@ -61,7 +61,7 @@ function UnservedRow({
       const { cardId, languageCode, cardSetId } = line;
       const source = { cardId, languageCode, cardSetId, loan: loan.key, lender, available: line.outstanding };
       const plan = planBorrowOne(await readDeckCards(db, deck.key), source, value);
-      if (!plan) throw new Error("La carte ne joue plus de proxy dans ce deck.");
+      if (!plan) throw new Error(t("loans.noProxyLeft"));
       const { saved, dropped, borrows } = plan;
       await actions.serveDeckFromStock(deck.key, { saved, dropped, borrows });
       setDone(borrowedSentence([{ lender, count: value }]));
@@ -70,22 +70,27 @@ function UnservedRow({
   return (
     <div className="deck-card-borrow__row" data-testid="deck-card-borrow-existing" data-loan-key={loan.key}>
       <span className="deck-card-detail__label">
-        <HandArrowDownIcon size={14} aria-hidden="true" /> Empruntée à {lender} le {formatDay(loan.lentOn)} · {lineLabel(line, setLabel(line.cardSetId))} ·{" "}
-        {plural(line.outstanding, "exemplaire")} à rendre
+        <HandArrowDownIcon size={14} aria-hidden="true" />{" "}
+        {t("loans.borrowedRow", {
+          person: lender,
+          day: formatDay(loan.lentOn),
+          line: lineLabel(line, setLabel(line.cardSetId)),
+          count: line.outstanding,
+        })}
       </span>
       <CountStepper
         value={value}
         min={1}
         max={max}
         onChange={setCount}
-        label={`Exemplaires à mettre dans ce deck : ${who}`}
-        decrementLabel={`Retirer un exemplaire à mettre dans ce deck : ${who}`}
-        incrementLabel={`Ajouter un exemplaire à mettre dans ce deck : ${who}`}
+        label={t("loans.putCopies", { card: who })}
+        decrementLabel={t("loans.putLess", { card: who })}
+        incrementLabel={t("loans.putMore", { card: who })}
         disabled={action.pending}
         testIds={{ minus: "deck-card-borrow-minus", plus: "deck-card-borrow-plus", count: "deck-card-borrow-count" }}
       />
       <button type="button" className="chip-action chip-action--accent" disabled={action.pending} data-testid="deck-card-borrow-put" onClick={() => void put()}>
-        Mettre dans ce deck
+        {t("loans.putInDeck")}
       </button>
       {action.error && (
         <p className="error-text" role="alert" data-testid="deck-card-borrow-error">
@@ -127,7 +132,7 @@ export function BorrowForDeck({
 
   return (
     <div className="deck-card-detail__way deck-card-borrow" data-testid="deck-card-borrow">
-      <p className="deck-card-detail__heading">Remplacer par une carte empruntée</p>
+      <p className="deck-card-detail__heading">{t("loans.replaceHeading")}</p>
       {unserved.map(({ loan, index }) => (
         <UnservedRow key={`${loan.key}|${index}`} deck={deck} loan={loan} index={index} proxies={proxies} who={name} setLabel={setLabel} />
       ))}
@@ -142,11 +147,11 @@ export function BorrowForDeck({
             data-card-set-id={line.cardSetId}
             onClick={() => onBorrow(line)}
           >
-            Emprunter une carte ({lineLabel(line, setLabel(line.cardSetId))})
+            {t("loans.borrowNew", { line: lineLabel(line, setLabel(line.cardSetId)) })}
           </button>
         ))}
       </div>
-      <p className="hint">La carte empruntée prend la place d'un proxy ; un proxy revient dans le deck quand vous la rendez.</p>
+      <p className="hint">{t("loans.replaceHint")}</p>
     </div>
   );
 }

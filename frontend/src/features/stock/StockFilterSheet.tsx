@@ -6,10 +6,11 @@ import { STOCK_SORT_COLUMNS, type StockSortColumn, type StockSortDir } from "./s
 import { OWNED_FILTERS, type OwnedFilter, type WhereFilter } from "./stockLinesModel";
 import type { useCardSetOptions } from "./useCardSetOptions";
 import type { LanguageOption } from "./useLanguageOptions";
+import { t } from "../../i18n";
 
 const SORT_DIRECTIONS: Array<{ value: StockSortDir; label: string }> = [
-  { value: "asc", label: "Croissant" },
-  { value: "desc", label: "Décroissant" },
+  { value: "asc", label: t("stock.sortAsc") },
+  { value: "desc", label: t("stock.sortDesc") },
 ];
 
 /** Valeur du `<select>` du rangement : « Dans un deck » et « Tous » ont leur mot, un rangement sa clé. */
@@ -39,14 +40,14 @@ export function InventoryFilterSelect({
       onChange={(event) => onChange(event.target.value as WhereFilter)}
       data-testid={testId}
     >
-      <option value={WHERE_ALL}>Tous les rangements</option>
+      <option value={WHERE_ALL}>{t("stock.allStorages")}</option>
       {inventories.map((inventory) => (
         <option key={inventory.key} value={inventory.key}>
           {inventory.name}
         </option>
       ))}
-      <option value={WHERE_DECKS}>Dans un deck</option>
-      <option value={WHERE_LOANS}>Mes prêts</option>
+      <option value={WHERE_DECKS}>{t("stock.inDeck")}</option>
+      <option value={WHERE_LOANS}>{t("stock.myLoans")}</option>
     </select>
   );
 }
@@ -103,12 +104,12 @@ export function StockFilterSheet({
   const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <Sheet titleId={`${id}-title`} titleRef={titleRef} onClose={onClose} variant="pushed" data-testid="stock-filters-sheet">
-      <BackRow label="Collection" onClick={onClose} />
+      <BackRow label={t("stock.collection")} onClick={onClose} />
       <h2 id={`${id}-title`} ref={titleRef} tabIndex={-1} className="sheet__title">
-        Filtrer la collection
+        {t("stock.filterCollection")}
       </h2>
       <div className="field">
-        <label htmlFor={`${id}-inventory`}>Rangement</label>
+        <label htmlFor={`${id}-inventory`}>{t("stock.storage")}</label>
         <InventoryFilterSelect
           id={`${id}-inventory`}
           value={where}
@@ -122,11 +123,11 @@ export function StockFilterSheet({
           onClick={onManageInventories}
           data-testid="stock-filters-manage-inventories"
         >
-          Gérer les rangements
+          {t("stock.manageStorages")}
         </button>
       </div>
       <div className="field">
-        <label htmlFor={`${id}-language`}>Langue</label>
+        <label htmlFor={`${id}-language`}>{t("stock.language")}</label>
         <select
           id={`${id}-language`}
           className="underline-field"
@@ -134,7 +135,7 @@ export function StockFilterSheet({
           onChange={(event) => onLanguageChange(event.target.value)}
           data-testid="stock-language-filter"
         >
-          <option value="">Toutes langues</option>
+          <option value="">{t("stock.allLanguages")}</option>
           {languages.map((language) => (
             <option key={language.code} value={language.code}>
               {language.label} ({language.code})
@@ -143,7 +144,7 @@ export function StockFilterSheet({
         </select>
       </div>
       <div className="field">
-        <label htmlFor={`${id}-cardset`}>Extension</label>
+        <label htmlFor={`${id}-cardset`}>{t("stock.set")}</label>
         <select
           id={`${id}-cardset`}
           className="underline-field"
@@ -151,7 +152,7 @@ export function StockFilterSheet({
           onChange={(event) => onCardSetChange(event.target.value === "" ? null : Number(event.target.value))}
           data-testid="stock-cardset-filter"
         >
-          <option value="">Toutes extensions</option>
+          <option value="">{t("stock.allSets")}</option>
           {(cardSets.list ?? []).map((set) => (
             <option key={set.id} value={set.id}>
               {set.fullName ? `${set.abbrev} — ${set.fullName}` : set.abbrev}
@@ -159,7 +160,7 @@ export function StockFilterSheet({
           ))}
         </select>
       </div>
-      <fieldset className="tabs tabs--fieldset" aria-label="Stock" data-testid="stock-owned-filter">
+      <fieldset className="tabs tabs--fieldset" aria-label={t("stock.stockFilterLabel")} data-testid="stock-owned-filter">
         {OWNED_FILTERS.map((option) => (
           <label key={option.value} className="tab-option">
             <input
@@ -174,7 +175,7 @@ export function StockFilterSheet({
         ))}
       </fieldset>
       <div className="field">
-        <label htmlFor={`${id}-sort`}>Trier par</label>
+        <label htmlFor={`${id}-sort`}>{t("stock.sortBy")}</label>
         <select
           id={`${id}-sort`}
           className="underline-field"
@@ -189,7 +190,7 @@ export function StockFilterSheet({
           ))}
         </select>
       </div>
-      <fieldset className="tabs tabs--fieldset" aria-label="Sens du tri" data-testid="stock-sort-dir">
+      <fieldset className="tabs tabs--fieldset" aria-label={t("stock.sortDirection")} data-testid="stock-sort-dir">
         {SORT_DIRECTIONS.map((option) => (
           <label key={option.value} className="tab-option">
             <input
@@ -205,7 +206,7 @@ export function StockFilterSheet({
       </fieldset>
       <div className="sheet-form__footer">
         <Pill onClick={onClose} data-testid="stock-filters-done">
-          Terminé
+          {t("stock.done")}
         </Pill>
       </div>
     </Sheet>

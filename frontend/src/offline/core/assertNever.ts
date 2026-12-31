@@ -4,6 +4,6 @@
  * l'appel dès qu'un cas manque, et l'exécution échoue bruyamment plutôt que de
  * traiter en silence une valeur qu'aucune branche ne connaît.
  */
-export function assertNever(value: never, context = "valeur inattendue"): never {
-  throw new Error(`${context} : ${JSON.stringify(value)}`);
+export function assertNever(value: never, context = "unexpected value"): never {
+  throw new Error(`${context}: ${JSON.stringify(value)}`);
 }

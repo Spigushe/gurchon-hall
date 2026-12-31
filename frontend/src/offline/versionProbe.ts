@@ -88,11 +88,11 @@ export async function probeOnce(options: VersionProbeOptions): Promise<boolean> 
   if (options.isUpdateOffered()) return false;
   const serverVersion = await options.readServerVersion();
   if (serverVersion === null || serverVersion === options.appVersion) return false;
-  console.info(`[pwa] version du serveur ${serverVersion}, coquille ${options.appVersion} : revérification`);
+  console.info(`[pwa] server version ${serverVersion}, shell ${options.appVersion}: checking again`);
   try {
     await options.checkForUpdate();
   } catch (error) {
-    console.warn("[pwa] revérification du service worker impossible", error);
+    console.warn("[pwa] cannot check the service worker again", error);
   }
   return true;
 }

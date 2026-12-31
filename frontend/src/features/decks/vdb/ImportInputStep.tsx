@@ -15,6 +15,7 @@ import { VDB_REFRESH_ARCHIVED_MESSAGE } from "./deckRefreshModel";
 import { continueBlocked, linkedDeckOf, type ImportSelection, type LinkedRefresh } from "./importSheetModel";
 import { ImportFooter } from "./ImportFooter";
 import { useReadVdbDeck } from "./useReadVdbDeck";
+import { t } from "../../../i18n/translate";
 
 const MAX_FILE_BYTES = 512 * 1024;
 
@@ -33,7 +34,7 @@ function Recognition({
   onRefresh: (linked: LinkedRefresh) => void;
 }) {
   if (source.kind === "empty") {
-    return <p className="hint">Collez un export texte de VDB, une liste « 3x Nom », ou l'adresse d'un deck VDB.</p>;
+    return <p className="hint">{t("decks.pasteHint")}</p>;
   }
   if (source.kind === "invalid-url") {
     return (
@@ -54,7 +55,7 @@ function Recognition({
   return (
     <>
       <p className="hint" data-testid="deck-import-recognized" data-format="vdb-deck">
-        Lien vers un deck VDB ({source.vdbDeckId}).
+        {t("decks.vdbDeckLink", { id: source.vdbDeckId })}
       </p>
       {!online && (
         <p className="quote-block" data-testid="deck-import-offline">
@@ -72,8 +73,7 @@ function LinkedNotice({ linked, onRefresh }: { linked: LinkedRefresh; onRefresh:
   return (
     <div className="quote-block" data-testid="deck-import-linked">
       <p>
-        Ce deck VDB est déjà lié à « {deck.name}
-        {deck.discriminator ? `#${deck.discriminator}` : ""} » : mettez ce deck à jour plutôt que d'en créer un second.
+        {t("decks.alreadyLinked", { deck: `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}` })}
       </p>
       {archived && <p data-testid="deck-import-linked-archived">{VDB_REFRESH_ARCHIVED_MESSAGE}</p>}
       <p className="confirm-row">
@@ -84,11 +84,11 @@ function LinkedNotice({ linked, onRefresh }: { linked: LinkedRefresh; onRefresh:
             data-testid="deck-import-linked-refresh"
             onClick={() => onRefresh(linked)}
           >
-            Mettre à jour depuis VDB
+            {t("decks.refreshFromVdb")}
           </button>
         )}
         <Link to={{ name: "deck", key: deck.key }} className="btn-ghost" data-testid="deck-import-linked-open">
-          Ouvrir le deck →
+          {t("decks.openDeck")}
         </Link>
       </p>
     </div>
@@ -157,7 +157,7 @@ export function ImportInputStep({
     event.target.value = "";
     if (!file) return;
     if (file.size > MAX_FILE_BYTES) {
-      setFileError("Ce fichier est trop gros pour une liste de deck.");
+      setFileError(t("decks.fileTooBig"));
       return;
     }
     setFileError(null);
@@ -201,7 +201,7 @@ export function ImportInputStep({
   return (
     <div className="sheet-form deck-import" data-testid="deck-import-input">
       <div className="field">
-        <label htmlFor={`${id}-text`}>Liste ou adresse VDB</label>
+        <label htmlFor={`${id}-text`}>{t("decks.listOrAddress")}</label>
         <textarea
           id={`${id}-text`}
           className="underline-field deck-import__text"
@@ -210,7 +210,7 @@ export function ImportInputStep({
           spellCheck={false}
           autoComplete="off"
           rows={8}
-          placeholder={"https://vdb.im/decks/…\nou\n3x Count Germaine\n2x Blur"}
+          placeholder={t("decks.listPlaceholder")}
           data-testid="deck-import-text"
         />
       </div>
@@ -222,11 +222,11 @@ export function ImportInputStep({
           onClick={() => void pasteCopied()}
         >
           <ClipboardTextIcon size={16} />
-          Coller le lien copié
+          {t("decks.pasteCopiedLink")}
         </button>
         {pasteRefused && (
           <span className="hint" role="status">
-            Le navigateur refuse la lecture : collez le lien dans le champ.
+            {t("decks.pasteRefused")}
           </span>
         )}
       </div>
@@ -246,9 +246,9 @@ export function ImportInputStep({
           onClick={() => fileInput.current?.click()}
         >
           <FileTextIcon size={16} />
-          Choisir un fichier .txt
+          {t("decks.chooseTxt")}
         </button>
-        <span className="hint">exporté de VDB (Exporter, puis Texte)</span>
+        <span className="hint">{t("decks.exportedFromVdb")}</span>
       </div>
       {fileError && (
         <p className="error-text" role="alert">
@@ -258,7 +258,7 @@ export function ImportInputStep({
 
       {catalogEmpty ? (
         <p className="quote-block" data-testid="deck-import-no-catalog">
-          Le catalogue n'est pas encore sur cet appareil : il se charge à la première connexion au réseau.
+          {t("decks.catalogMissing")}
         </p>
       ) : (
         <Recognition source={source} index={index} online={online} linked={linked} onRefresh={onRefresh} />
@@ -270,7 +270,7 @@ export function ImportInputStep({
       )}
 
       <ImportFooter
-        label={source.kind === "vdb-deck" ? "Lire chez VDB" : "Voir l'aperçu"}
+        label={source.kind === "vdb-deck" ? t("decks.readAtVdb") : t("decks.seePreview")}
         disabled={blocked}
         busy={reader.state.kind === "loading"}
         onClick={() => void proceed()}

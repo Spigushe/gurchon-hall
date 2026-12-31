@@ -5,7 +5,8 @@ import type {
   DeckRefreshInput,
   LocalDeckCard,
 } from "../../../offline/vtes";
-import { cardLabel, plural } from "../../../labels";
+import { t } from "../../../i18n/translate";
+import { cardLabel } from "../../../labels";
 import { lowerLine } from "../deckTablesModel";
 import type { StockNeed } from "../stockServe/stockServeTypes";
 import type { ImportCard } from "./cardIndex";
@@ -122,8 +123,11 @@ function proxyLine(state: CardState, languageCode: string): DeckCardInput {
 
 function remadeMessage(state: CardState, label: string): string {
   const real = state.lines.reduce((sum, line) => sum + line.quantity - line.proxyQuantity, 0);
-  const head = `${label} : ${plural(state.lines.length, "ligne remplacée", "lignes remplacées")} par ${plural(state.target, "proxy", "proxies")}`;
-  return real > 0 ? `${head}, les exemplaires réels ont été rendus à la collection.` : `${head}.`;
+  const sentence = t(real > 0 ? "decks.remadeProxiesReturned" : "decks.remadeProxies", {
+    lines: state.lines.length,
+    count: state.target,
+  });
+  return `${t("decks.refreshLabelPrefix", { label })}${sentence}`;
 }
 
 type Classifier = [CardChangeKind | "unchanged", (state: CardState) => boolean];
@@ -228,7 +232,7 @@ const classify = (state: CardState) =>
 
 function labelOf(state: CardState): string {
   if (state.card) return cardLabel(state.card);
-  return state.lines[0]?.cardName ?? `Carte ${state.cardId}`;
+  return state.lines[0]?.cardName ?? t("decks.unknownCardShort", { id: state.cardId });
 }
 
 function cardStates(

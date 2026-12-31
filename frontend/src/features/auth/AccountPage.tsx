@@ -3,6 +3,7 @@ import { CaretRightIcon, CheckCircleIcon, DownloadSimpleIcon } from "@phosphor-i
 import { Link } from "../../app/Link";
 import { useApiClient } from "../../app/apiClientContext";
 import { DarkPackNotice } from "../../components/DarkPackNotice";
+import { LocaleSelect } from "../../components/LocaleSelect";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useLiveQuery, useSyncStatus } from "../../offline/react";
@@ -11,15 +12,17 @@ import { downloadBlob } from "../decks/export/exportFile";
 import { exportAccount, readServerVersion, updateDisplayName } from "./accountApi";
 import { syncRowMeta, unsyncedExportWarning, versionsLine } from "./accountModel";
 import { AccountSessions } from "./AccountSessions";
+import { CardLanguageSelect } from "./CardLanguageSelect";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { LogoutControl } from "./LogoutControl";
 import "../sync/releaseNotes.css";
 import { InlineEditorHold } from "../games/InlineEditorHold";
 import { AccountReports } from "../report/AccountReports";
 import { AccountShares } from "../share/AccountShares";
+import { t } from "../../i18n";
 
-const OFFLINE_REASON = "Indisponible hors ligne.";
-const PASSWORD_CHANGED = "Mot de passe changé. Vos autres appareils devront se reconnecter.";
+const OFFLINE_REASON = t("auth.offlineUnavailable");
+const PASSWORD_CHANGED = t("auth.passwordChangedNotice");
 
 /**
  * Écran Compte (`#/compte`, Lot 12, D1 ; handoff 1b-59 à 1b-71 et d35 à d43) :
@@ -68,13 +71,15 @@ export function AccountPage() {
 
           <DisplayNameSection account={account ?? null} online={status.online} />
 
+          <LanguageSection />
+
           <section className="account-section" aria-labelledby="account-password-title">
             <h3 id="account-password-title" className="kicker">
-              Mot de passe
+              {t("auth.password")}
             </h3>
             {isDesktop ? (
               <>
-                <p className="account-text">Le changer ferme vos autres sessions et garde celle-ci.</p>
+                <p className="account-text">{t("auth.passwordExplain")}</p>
                 <div className="account-action">
                   <button
                     type="button"
@@ -83,7 +88,7 @@ export function AccountPage() {
                     data-testid="account-password-open"
                     onClick={() => setPasswordOpen(true)}
                   >
-                    Changer le mot de passe
+                    {t("auth.changePassword")}
                   </button>
                   {!status.online && <p className="hint">{OFFLINE_REASON}</p>}
                 </div>
@@ -98,8 +103,8 @@ export function AccountPage() {
                   onClick={() => setPasswordOpen(true)}
                 >
                   <span className="account-row__text">
-                    <span className="row__name">Changer le mot de passe</span>
-                    <span className="row__meta">Ferme vos autres sessions</span>
+                    <span className="row__name">{t("auth.changePassword")}</span>
+                    <span className="row__meta">{t("auth.closesOtherSessions")}</span>
                   </span>
                   <CaretRightIcon size={18} className="row__arrow" aria-hidden="true" />
                 </button>
@@ -118,11 +123,11 @@ export function AccountPage() {
 
           <section className="account-section" aria-labelledby="account-sync-title">
             <h3 id="account-sync-title" className="kicker">
-              Synchronisation
+              {t("auth.syncTitle")}
             </h3>
             <Link to={{ name: "sync" }} className="account-row" data-testid="account-sync-row">
               <span className="account-row__text">
-                <span className="row__name">Voir la synchronisation</span>
+                <span className="row__name">{t("auth.viewSync")}</span>
                 <span className="row__meta" data-testid="account-sync-meta">
                   {syncRowMeta(status)}
                 </span>
@@ -137,9 +142,9 @@ export function AccountPage() {
 
           <section className="account-section" aria-labelledby="account-logout-title">
             <h3 id="account-logout-title" className="kicker">
-              Déconnexion
+              {t("auth.logoutTitle")}
             </h3>
-            <p className="account-text">Vide les données de cet appareil. Elles se rechargent à la prochaine connexion.</p>
+            <p className="account-text">{t("auth.logoutExplain")}</p>
             <LogoutControl place="page" />
           </section>
 
@@ -164,9 +169,9 @@ export function AccountPage() {
 function AccountHeader({ account }: { account: LocalAccount | null }) {
   return (
     <header className="account-header">
-      <p className="kicker">Compte</p>
+      <p className="kicker">{t("auth.account")}</p>
       <h2 className="page-title" data-testid="account-username">
-        {account?.username ?? "Compte"}
+        {account?.username ?? t("auth.account")}
       </h2>
       {account && (
         <p className="account-header__email" data-testid="account-email">
@@ -175,10 +180,24 @@ function AccountHeader({ account }: { account: LocalAccount | null }) {
       )}
       {account?.role === "admin" && (
         <span className="legality-tag legality-tag--legal account-header__role" data-testid="account-role">
-          Administrateur
+          {t("auth.administrator")}
         </span>
       )}
     </header>
+  );
+}
+
+/** Interface language and default card language: queued like any write, so they work offline. */
+function LanguageSection() {
+  const { actions } = useVtesOffline();
+  return (
+    <section className="account-section" aria-labelledby="account-language-title">
+      <h3 id="account-language-title" className="kicker">
+        {t("common.language")}
+      </h3>
+      <LocaleSelect persist={actions.setAccountLocale} />
+      <CardLanguageSelect />
+    </section>
   );
 }
 
@@ -213,9 +232,9 @@ function DisplayNameSection({ account, online }: { account: LocalAccount | null;
       }
       setError(
         outcome.kind === "network"
-          ? "Le serveur est injoignable. Vérifiez la connexion puis réessayez."
+          ? t("auth.serverUnreachable")
           : outcome.kind === "unauthenticated"
-            ? "Votre session a expiré : reconnectez-vous, puis recommencez."
+            ? t("auth.sessionExpiredRetry")
             : outcome.message,
       );
     });
@@ -224,7 +243,7 @@ function DisplayNameSection({ account, online }: { account: LocalAccount | null;
   return (
     <section className="account-section" aria-labelledby="account-display-name-title">
       <h3 id="account-display-name-title" className="kicker">
-        Comptes-rendus
+        {t("auth.reportsKicker")}
       </h3>
       {!unchanged && <InlineEditorHold />}
       <form
@@ -235,7 +254,7 @@ function DisplayNameSection({ account, online }: { account: LocalAccount | null;
         }}
       >
         <label htmlFor={inputId}>
-          Nom à afficher dans les comptes-rendus
+          {t("auth.displayNameLabel")}
         </label>
         <input
           id={inputId}
@@ -253,8 +272,7 @@ function DisplayNameSection({ account, online }: { account: LocalAccount | null;
           }}
         />
         <p id={`${inputId}-hint`} className="hint">
-          Remplace @{account?.username ?? "pseudo"} sur votre ligne. Laissez vide pour garder @
-          {account?.username ?? "pseudo"}.
+          {t("auth.displayNameHint", { name: account?.username ?? t("auth.usernameFallback") })}
         </p>
         {error && (
           <p className="error-text" role="alert" data-testid="account-display-name-error">
@@ -268,14 +286,14 @@ function DisplayNameSection({ account, online }: { account: LocalAccount | null;
             disabled={!online || !account || unchanged || action.pending}
             data-testid="account-display-name-save"
           >
-            {action.pending ? "Enregistrement…" : "Enregistrer"}
+            {action.pending ? t("auth.saving") : t("auth.save")}
           </button>
           {!online && <p className="hint">{OFFLINE_REASON}</p>}
         </div>
         {done && (
           <p className="feedback-text account-feedback" aria-live="polite" data-testid="account-display-name-done">
             <CheckCircleIcon size={16} aria-hidden="true" />
-            Nom enregistré.
+            {t("auth.nameSaved")}
           </p>
         )}
       </form>
@@ -311,9 +329,9 @@ function ExportSection({
       }
       setError(
         outcome.kind === "network"
-          ? "Le serveur est injoignable. Vérifiez la connexion puis réessayez."
+          ? t("auth.serverUnreachable")
           : outcome.kind === "unauthenticated"
-            ? "Votre session a expiré : reconnectez-vous, puis recommencez."
+            ? t("auth.sessionExpiredRetry")
             : outcome.message,
       );
     });
@@ -322,11 +340,10 @@ function ExportSection({
   return (
     <section className="account-section" aria-labelledby="account-export-title">
       <h3 id="account-export-title" className="kicker">
-        Mes données
+        {t("auth.myData")}
       </h3>
       <p className="account-text">
-        Un fichier JSON avec votre collection, vos decks (supprimés compris), leurs versions jouées, vos parties,
-        tournois, joueurs et lieux.
+        {t("auth.exportExplain")}
       </p>
       {warning && (
         <p className="account-warning" data-testid="account-export-warning">
@@ -342,14 +359,14 @@ function ExportSection({
           onClick={run}
         >
           <DownloadSimpleIcon size={18} aria-hidden="true" />
-          {action.pending ? "Préparation du fichier…" : "Exporter mes données"}
+          {action.pending ? t("auth.preparingFile") : t("auth.exportData")}
         </button>
         {!online && <p className="hint">{OFFLINE_REASON}</p>}
       </div>
       {done && (
         <p className="feedback-text account-feedback" aria-live="polite" data-testid="account-export-done">
           <CheckCircleIcon size={16} aria-hidden="true" />
-          Fichier téléchargé : {done}
+          {t("auth.fileDownloaded", { file: done })}
         </p>
       )}
       {error && (
@@ -387,7 +404,7 @@ function Versions({ online }: { online: boolean }) {
         {versionsLine(__APP_VERSION__, server)}
       </p>
       <Link to={{ name: "releases" }} className="account-versions__link" data-testid="account-releases-link">
-        Journal des versions
+        {t("auth.releaseJournal")}
       </Link>
     </div>
   );

@@ -1,7 +1,7 @@
-"""Lieux de jeu : `/lieux` (Lot 7, B1).
+"""Play venues: `/lieux` (Lot 7, B1).
 
-Sous session et scopé au compte : le lieu d'un autre compte rend 404, avec le
-message d'un identifiant inconnu.
+With a session and scoped to the account: the venue of another account returns 404, with
+the message of an unknown identifier.
 """
 
 from fastapi import APIRouter, Query, Response
@@ -26,11 +26,10 @@ router = APIRouter(prefix="/lieux", tags=["lieux"], responses=UNAUTHENTICATED)
     "",
     response_model=list[VenueRead],
     operation_id="listVenues",
-    summary="Liste les lieux",
+    summary="List the venues",
     description=(
-        "Par nom, sans tenir compte de la casse ni des accents ; `q` cherche une "
-        "sous-chaîne du nom de la même façon. `game_count` et `tournament_count` "
-        "sont calculés par le serveur."
+        "By name, ignoring case and accents; `q` searches for a substring of the name "
+        "the same way. `game_count` and `tournament_count` are computed by the server."
     ),
 )
 def list_venues(
@@ -46,9 +45,10 @@ def list_venues(
     response_model=VenueRead,
     status_code=201,
     operation_id="createVenue",
-    summary="Crée un lieu",
+    summary="Create a venue",
     description=(
-        "409 si un lieu du compte porte déjà ce nom, casse et accents ignorés."
+        "409 if a venue of the account already has this name, ignoring case and "
+        "accents."
     ),
     responses={**CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -60,7 +60,7 @@ def create_venue(payload: VenueCreate, db: DbSession, user: CurrentUser):
     "/{venue_id}",
     response_model=VenueRead,
     operation_id="getVenue",
-    summary="Lit un lieu",
+    summary="Read a venue",
     responses={**NOT_FOUND},
 )
 def get_venue(venue_id: PathId, db: DbSession, user: CurrentUser):
@@ -71,10 +71,10 @@ def get_venue(venue_id: PathId, db: DbSession, user: CurrentUser):
     "/{venue_id}",
     response_model=VenueRead,
     operation_id="updateVenue",
-    summary="Modifie un lieu",
+    summary="Change a venue",
     description=(
-        "Modification partielle ; `city` et `notes` acceptent `null` pour effacer. "
-        "409 si le nouveau nom, casse et accents ignorés, est celui d'un autre lieu."
+        "Partial update; `city` and `notes` accept `null` to clear. 409 if the new "
+        "name, ignoring case and accents, is that of another venue."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -88,8 +88,8 @@ def update_venue(
     "/{venue_id}",
     status_code=204,
     operation_id="deleteVenue",
-    summary="Supprime un lieu",
-    description="409 tant qu'une partie ou un tournoi se déroule dans ce lieu.",
+    summary="Delete a venue",
+    description="409 as long as a game or a tournament takes place in this venue.",
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
 def delete_venue(

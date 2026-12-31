@@ -1,5 +1,6 @@
 import { QuestionIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
+import { t } from "../../i18n";
 import { HELP_TOPICS, type HelpTopic } from "./helpTopics";
 
 /**
@@ -9,9 +10,9 @@ import { HELP_TOPICS, type HelpTopic } from "./helpTopics";
 export function HelpLink({ topic, testId }: { topic: HelpTopic; testId: string }) {
   const { article, title } = HELP_TOPICS[topic];
   return (
-    <Link to={{ name: "help", article }} className="help-context" aria-label={`Aide : ${title}`} data-testid={testId}>
+    <Link to={{ name: "help", article }} className="help-context" aria-label={t("help.linkLabel", { title })} data-testid={testId}>
       <QuestionIcon size={14} aria-hidden="true" />
-      Aide
+      {t("help.title")}
     </Link>
   );
 }

@@ -1,40 +1,36 @@
-"""Schémas des prêts de cartes : `/prets` (Lot 14b, v2.5, A1).
+"""Schemas of card loans: `/prets` (Lot 14b, v2.5, A1).
 
-Un prêt a un sens (`out` : je prête ; `in` : on me prête), une personne du
-carnet (`player`, créée à la volée par `player.create` dans la même file, D3),
-une date, une date de retour prévue facultative (D9), des notes et des lignes.
-Une ligne est une impression (carte × langue × extension) et sa quantité ;
-pour un prêt sortant, elle porte sa source (D4) : un rangement (`inventory`)
-ou un deck (`deck`), « Non rangé » si les deux sont omis, comme partout où un
-rangement est facultatif. Un emprunt n'a jamais de rangement : ses cartes
-n'entrent pas dans la collection (D5). Depuis l'étape A2 (D19), une ligne
-d'emprunt peut désigner un deck (`deck`) : la carte empruntée y tient la place
-d'un proxy de la même impression jusqu'à son retour, qui y remet le proxy. Sans
-deck, elle n'en sert aucun (D13).
+A loan has a direction (`out`: I lend; `in`: someone lends to me), a person of the
+address book (`player`, created on the fly by `player.create` in the same queue, D3),
+a date, an optional expected return date (D9), notes and lines. A line is a printing
+(card × language × set) and its quantity; for an outgoing loan, it carries its source
+(D4): a storage (`inventory`) or a deck (`deck`), "Non rangé" if both are omitted, as
+everywhere a storage is optional. A borrowing never has a storage: its cards do not
+enter the collection (D5). Since step A2 (D19), a borrowing line may designate a deck
+(`deck`): the borrowed card takes the place of a proxy of the same printing in it
+until its return, which puts the proxy back. Without a deck, it serves none (D13).
 
-Les retours (D6) sont rangés sous leur ligne : une date et une quantité par
-retour, un retour par ligne et par jour. On les saisit de deux façons :
+Returns (D6) are filed under their line: a date and a quantity per return, one return
+per line and per day. They are entered in two ways:
 
-* `POST /prets/{id}/retours` (`loan.return`) ajoute un retour, un **delta** :
-  ce qu'on rend aujourd'hui, ou à la date choisie ;
-* `PATCH /prets/{id}` (`loan.update`) avec `lines` remplace toutes les lignes,
-  retours compris : c'est ainsi qu'on corrige la date ou la quantité d'un
-  retour déjà saisi. Depuis la v2.5.1 (D37), `base_lines` dit l'état d'où
-  `lines` a été calculé : le service ne réécrit que les lignes que le client
-  a changées, et refuse (409) si l'une d'elles a changé ailleurs depuis.
+* `POST /prets/{id}/retours` (`loan.return`) adds a return, a **delta**: what is
+  returned today, or on the chosen date;
+* `PATCH /prets/{id}` (`loan.update`) with `lines` replaces all lines, returns
+  included: this is how the date or quantity of an already entered return is
+  corrected. Since v2.5.1 (D37), `base_lines` says the state from which `lines` was
+  computed: the service only rewrites the lines the client changed, and refuses (409)
+  if one of them changed elsewhere since.
 
-**Le schéma vérifie la forme, le service les règles** (décision du 2026-10-29,
-`app.schemas.play`) : par `/sync`, un refus du schéma fait échouer le lot
-entier en 422, alors qu'un refus du service est le verdict d'une seule
-opération. Le schéma ne refuse donc que ce qu'un client correct n'envoie
-jamais : deux sources sur une ligne, un rangement sur un emprunt, deux lignes de
-même impression et de même source, deux retours le même jour sur une ligne,
-plus de retours que la ligne n'a d'exemplaires (comme `proxy_quantity` au-delà
-de `quantity` sur une ligne de deck). Les dates saisies (un retour ou une date
-prévue avant le prêt) sont des règles du service, verdict `invalid` (422 en
-ligne), comme les dates d'un tournoi ; le reste aussi (`app.services.loans`) :
-exemplaires libres, ligne du deck, proxies du deck servi par un emprunt,
-« Moi », comptes, D12.
+**The schema checks the shape, the service the rules** (decision of 2026-10-29,
+`app.schemas.play`): through `/sync`, a schema refusal fails the whole batch with
+422, whereas a service refusal is the verdict of a single operation. The schema
+therefore only refuses what a correct client never sends: two sources on a line, a
+storage on a borrowing, two lines with the same printing and source, two returns on
+the same day on a line, more returns than the line has copies (like `proxy_quantity`
+beyond `quantity` on a deck line). The entered dates (a return or an expected date
+before the loan) are service rules, verdict `invalid` (422 online), like the dates of
+a tournament; the rest too (`app.services.loans`): free copies, deck line, proxies of
+the deck served by a borrowing, "Moi", accounts, D12.
 """
 
 import json
@@ -51,46 +47,46 @@ from app.schemas.collection import CardSetId
 from app.schemas.refs import DeckRef, InventoryRef, PlayerRef
 
 DIRECTION_DESCRIPTION = (
-    "Sens du prêt : `out`, je prête des cartes de ma collection ; `in`, on me "
-    "prête des cartes. Fixé à la création, il ne se modifie pas."
+    "Direction of the loan: `out`, I lend cards of my collection; `in`, cards "
+    "are lent to me. Set at creation, it cannot be modified."
 )
 SOURCE_INVENTORY_DESCRIPTION = (
-    "Prêt sortant seulement : le rangement d'où partent les cartes, par "
-    "identifiant, ou par référence client par `/sync` seulement (422 en ligne). "
-    "Ses exemplaires prêtés n'y sont plus libres jusqu'à leur retour. Omis avec "
-    "`deck` : « Non rangé ». Interdit sur un emprunt (422)."
+    "Outgoing loan only: the storage the cards leave from, by "
+    "identifier, or by client reference through `/sync` only (422 online). "
+    "Its lent copies are no longer free there until their return. Omitted along with "
+    "`deck`: \"Non rangé\". Forbidden on a borrowing (422)."
 )
 SOURCE_DECK_DESCRIPTION = (
-    "Prêt sortant : le deck d'où partent les cartes. Elles restent comptées "
-    "dans le deck, comme possédées, pendant tout le prêt (D12), et la ligne du "
-    "deck doit avoir assez d'exemplaires réels possédés non prêtés (409 sinon). "
-    "Exclusif de `inventory`. Emprunt (D19) : le deck que les cartes servent, "
-    "facultatif ; elles y remplacent autant de proxies de la même impression "
-    "(`proxy_quantity` de la ligne du deck baisse de ce qui n'est pas rendu), et "
-    "la ligne doit en avoir assez (409 sinon), dans un deck ni archivé ni "
-    "supprimé (409). Leur retour y remet des proxies."
+    "Outgoing loan: the deck the cards leave from. They stay counted "
+    "in the deck, as owned, for the whole loan (D12), and the deck line "
+    "must have enough real owned copies not on loan (409 otherwise). "
+    "Exclusive with `inventory`. Borrowing (D19): the deck the cards serve, "
+    "optional; they replace as many proxies of the same printing in it "
+    "(`proxy_quantity` of the deck line drops by what is not returned), and "
+    "the line must have enough of them (409 otherwise), in a deck neither archived nor "
+    "deleted (409). Their return puts proxies back."
 )
 
 
 def _ref_key(ref: InventoryRef | DeckRef | None) -> str | None:
-    """Clé comparable d'une désignation (les modèles Pydantic ne se hachent pas)."""
+    """Comparable key of a designation (Pydantic models cannot be hashed)."""
     return None if ref is None else json.dumps(ref.model_dump(exclude_none=True))
 
 
 def _refuse_two_sources(inventory: object, deck: object) -> None:
     if inventory is not None and deck is not None:
         raise ValueError(
-            "une ligne prêtée vient d'un rangement ou d'un deck, pas des deux : "
-            "donner `inventory` ou `deck`, ou aucun pour « Non rangé »."
+            "a lent line comes from a storage or from a deck, not both: "
+            "give `inventory` or `deck`, or neither for \"Non rangé\"."
         )
 
 
 def _refuse_duplicate_lines(lines: Iterable[LoanLineWrite | LoanReturnLine]) -> None:
-    """Une impression et une source n'apparaissent qu'une fois.
+    """A printing and a source appear only once.
 
-    La langue est comparée en majuscules, comme le service la normalise ; deux
-    désignations d'une même source (identifiant et référence client) ne se
-    voient qu'une fois résolues, par le service.
+    The language is compared in upper case, as the service normalises it; two
+    designations of one source (identifier and client reference) are only seen once
+    resolved, by the service.
     """
     seen = set()
     for index, line in enumerate(lines):
@@ -103,39 +99,39 @@ def _refuse_duplicate_lines(lines: Iterable[LoanLineWrite | LoanReturnLine]) -> 
         )
         if key in seen:
             raise ValueError(
-                f"ligne {index} : même carte, langue, extension et source qu'une "
-                "ligne précédente ; additionner les quantités sur une seule ligne."
+                f"line {index}: same card, language, set and source as a "
+                "previous line; add the quantities on a single line."
             )
         seen.add(key)
 
 
 # --------------------------------------------------------------------------
-# Écriture
+# Writing
 # --------------------------------------------------------------------------
 
 
 class LoanReturnWrite(WriteModel):
-    """Un retour d'une ligne : combien d'exemplaires, quel jour."""
+    """A return of a line: how many copies, on which day."""
 
     returned_on: date = Field(
         description=(
-            "Jour du retour. L'interface propose le jour même ; il se change à la "
-            "saisie comme à la modification (D6). Pas avant le prêt (422, "
+            "Day of the return. The interface suggests the current day; it can be "
+            "changed when "
+            "entering as when editing (D6). Not before the loan (422, "
             "service)."
         )
     )
-    quantity: int = Field(ge=1, le=MAX_DB_INT, description="Exemplaires rendus.")
+    quantity: int = Field(ge=1, le=MAX_DB_INT, description="Copies returned.")
 
 
 class LoanLineWrite(WriteModel):
-    """Une ligne d'un prêt : une impression, sa quantité, sa source et ses
-    retours."""
+    """A line of a loan: a printing, its quantity, its source and its returns."""
 
     card_id: int = Field(ge=1, le=MAX_DB_INT)
     language_code: RequiredText = Field(max_length=8)
     card_set_id: CardSetId
     quantity: int = Field(
-        ge=1, le=MAX_DB_INT, description="Exemplaires prêtés sur cette ligne."
+        ge=1, le=MAX_DB_INT, description="Copies lent on this line."
     )
     inventory: InventoryRef | None = Field(
         default=None, description=SOURCE_INVENTORY_DESCRIPTION
@@ -144,8 +140,8 @@ class LoanLineWrite(WriteModel):
     returns: list[LoanReturnWrite] = Field(
         default_factory=list,
         description=(
-            "Retours déjà faits, un par jour au plus ; leur somme ne dépasse pas "
-            "`quantity`. Vide pour une ligne qui court encore entièrement."
+            "Returns already made, one per day at most; their sum does not exceed "
+            "`quantity`. Empty for a line still entirely running."
         ),
     )
 
@@ -155,52 +151,51 @@ class LoanLineWrite(WriteModel):
         days = [returned.returned_on for returned in self.returns]
         if len(days) != len(set(days)):
             raise ValueError(
-                "deux retours le même jour sur une ligne : les additionner."
+                "two returns on the same day on a line: add them up."
             )
         returned = sum(returned.quantity for returned in self.returns)
         if returned > self.quantity:
             raise ValueError(
-                f"{returned} exemplaire(s) rendu(s) sur une ligne de "
-                f"{self.quantity} : on ne rend pas plus qu'on n'a prêté."
+                f"{returned} copy/copies returned on a line of "
+                f"{self.quantity}: one cannot return more than was lent."
             )
         return self
 
 
 class LoanCreate(WriteModel):
-    """Création d'un prêt, lignes comprises (et retours déjà faits, pour un prêt
-    saisi après coup).
+    """Creation of a loan, lines included (and returns already made, for a loan entered
+    after the fact).
 
-    Le serveur vérifie, avant toute écriture : la personne (404 ; 422 pour
-    « Moi »), les dates (422 pour une date prévue ou un retour avant le prêt),
-    chaque impression et sa langue (404), chaque source (404 ; 409 pour un deck
-    supprimé), les exemplaires libres du rangement source et les exemplaires
-    réels non prêtés de la ligne du deck source (409), et qu'aucune partie déjà
-    enregistrée ne joue un deck source en championnat national, en Grand Prix ou
-    en championnat continental pendant le prêt (409, D12). Pour un emprunt qui
-    sert un deck (D19) : deck du compte (404), ni archivé ni supprimé (409), et
-    ligne du deck de la même impression avec assez de proxies (409). Aucun
-    contrôle de D20 : il se fait à la saisie d'une partie.
+    The server checks, before any write: the person (404; 422 for "Moi"), the dates
+    (422 for an expected date or a return before the loan), each printing and its
+    language (404), each source (404; 409 for a deleted deck), the free copies of the
+    source storage and the real copies not on loan of the source deck line (409), and
+    that no already recorded game plays a source deck in a national championship, a
+    Grand Prix or a continental championship during the loan (409, D12). For a
+    borrowing that serves a deck (D19): deck of the account (404), neither archived
+    nor deleted (409), and deck line of the same printing with enough proxies (409).
+    No D20 check: it is made when a game is entered.
     """
 
     direction: LoanDirection = Field(description=DIRECTION_DESCRIPTION)
     player: PlayerRef = Field(
         description=(
-            "La personne du carnet (D3) : par identifiant, ou par référence "
-            "client d'un `player.create` de la même file. Pas « Moi » (422)."
+            "The person of the address book (D3): by identifier, or by client "
+            "reference of a `player.create` of the same queue. Not \"Moi\" (422)."
         )
     )
-    lent_on: date = Field(description="Jour du prêt.")
+    lent_on: date = Field(description="Day of the loan.")
     due_on: date | None = Field(
         default=None,
         description=(
-            "Jour de retour prévu, facultatif ; pas avant le prêt (422, service). "
-            "Passé sans que tout soit rendu, le prêt est en retard (D9)."
+            "Expected return day, optional; not before the loan (422, service). "
+            "Once passed without everything returned, the loan is overdue (D9)."
         ),
     )
     notes: str | None = None
     lines: list[LoanLineWrite] = Field(
         min_length=1,
-        description="Les cartes du prêt, une ligne par impression et source.",
+        description="The cards of the loan, one line per printing and source.",
     )
 
     @model_validator(mode="after")
@@ -209,73 +204,76 @@ class LoanCreate(WriteModel):
             line.inventory is not None for line in self.lines
         ):
             raise ValueError(
-                "un emprunt n'a pas de rangement : ses cartes n'entrent pas dans "
-                "la collection (`deck` seul peut désigner le deck qu'elles "
-                "servent)."
+                "a borrowing has no storage: its cards do not enter "
+                "the collection (only `deck` may designate the deck they "
+                "serve)."
             )
         _refuse_duplicate_lines(self.lines)
         return self
 
 
 class LoanUpdate(WriteModel):
-    """Modification partielle d'un prêt.
+    """Partial change of a loan.
 
-    `player`, `lent_on` et `lines` sont facultatifs mais non nullables ;
-    `due_on` et `notes` acceptent `null` pour effacer. Le sens ne se modifie pas
-    (champ inconnu, 422). `lines`, s'il est fourni, est la liste **complète**
-    voulue, retours compris : elle remplace celle du prêt, et se contrôle comme
-    à la création, sur l'état final et sans compter ce que le prêt prélevait
-    avant (409 si les libres ne suffisent plus, D12 compris). Sur un emprunt,
-    un rangement est un 422 du service (le sens n'est pas dans le corps) ; ce
-    qu'il cesse de tenir dans un deck y redevient proxy, jamais refusé, et ce
-    qu'il y ajoute doit y trouver des proxies (409), comme à la création (D19).
+    `player`, `lent_on` and `lines` are optional but not nullable; `due_on` and
+    `notes` accept `null` to clear. The direction cannot be modified (unknown field,
+    422). `lines`, if provided, is the **complete** wanted list, returns included: it
+    replaces the loan's, and is checked as at creation, on the final state and
+    without counting what the loan drew before (409 if the free copies no longer
+    suffice, D12 included). On a borrowing, a storage is a 422 from the service (the
+    direction is not in the body); what it stops holding in a deck becomes proxy
+    there again, never refused, and what it adds there must find proxies (409), as at
+    creation (D19).
 
-    **D37 (v2.5.1).** `base_lines`, facultatif et seulement avec `lines`, est
-    l'état des lignes d'où `lines` a été calculé. Le service fusionne alors
-    ligne à ligne, une ligne étant désignée par son impression et sa source :
-    une ligne que le client n'a pas changée (même valeur dans `base_lines` et
-    dans `lines`) garde la version du serveur, retours compris ; une ligne
-    changée, ajoutée ou retirée par le client prend la valeur de `lines`, à
-    condition que le serveur ait encore celle de `base_lines` (ou déjà celle de
-    `lines`) ; une ligne que le serveur a seul est gardée. Sinon tout est
-    refusé (409, `conflict` par `/sync`), et le message nomme les lignes qui
-    ont changé. Les contrôles portent sur l'état fusionné. Sans `base_lines`,
-    `lines` est l'état complet, dernière écriture gagnante, comme en v2.5.0.
-    Les autres champs du prêt ne sont pas gardés ainsi.
+    **D37 (v2.5.1).** `base_lines`, optional and only with `lines`, is the state of
+    the lines from which `lines` was computed. The service then merges line by line,
+    a line being designated by its printing and source: a line the client did not
+    change (same value in `base_lines` and in `lines`) keeps the server's version,
+    returns included; a line changed, added or removed by the client takes the value
+    of `lines`, provided the server still has that of `base_lines` (or already that
+    of `lines`); a line only the server has is kept. Otherwise everything is refused
+    (409, `conflict` through `/sync`), and the message names the lines that changed.
+    The checks apply to the merged state. Without `base_lines`, `lines` is the
+    complete state, last write wins, as in v2.5.0. The other fields of the loan are
+    not guarded this way.
     """
 
-    player: PlayerRef = Field(default=UNSET, description="La personne du carnet.")
-    lent_on: date = Field(default=UNSET, description="Jour du prêt.")
+    player: PlayerRef = Field(default=UNSET, description=(
+        "The person of the address "
+        "book."
+    ))
+    lent_on: date = Field(default=UNSET, description="Day of the loan.")
     due_on: date | None = Field(
-        default=None, description="Jour de retour prévu ; `null` l'efface."
+        default=None, description="Expected return day; `null` clears it."
     )
     notes: str | None = None
     lines: list[LoanLineWrite] = Field(
         default=UNSET,
         min_length=1,
         description=(
-            "Toutes les lignes voulues, retours compris ; omis, inchangées. Avec "
-            "`base_lines`, fusionnées ligne à ligne avec l'état du serveur (D37)."
+            "All the wanted lines, returns included; omitted, unchanged. With "
+            "`base_lines`, merged line by line with the server's state (D37)."
         ),
     )
     base_lines: list[LoanLineWrite] = Field(
         default=UNSET,
         description=(
-            "Facultatif, avec `lines` seulement (422 sinon) : les lignes du prêt "
-            "et leurs retours tels que le client les voyait quand il a calculé "
-            "`lines`, dans la même forme (D37, v2.5.1). Une ligne se désigne par "
-            "son impression (langue normalisée) et sa source résolue (références "
-            "client admises par `/sync`, rangement omis valant « Non rangé » sur "
-            "un prêt sortant) ; l'ordre des lignes et des retours ne compte pas. "
-            "Le serveur fusionne ligne à ligne avec l'état du prêt au moment de "
-            "l'appliquer : une ligne de même valeur dans `base_lines` et dans "
-            "`lines` garde la version du serveur ; une ligne changée, ajoutée ou "
-            "retirée prend celle de `lines`, si le serveur a encore celle de "
-            "`base_lines` ou déjà celle de `lines` ; une ligne que le serveur a "
-            "seul est gardée. Sinon, rien n'est écrit : 409, ou `conflict` par "
-            "`/sync`, avec les lignes qui ont changé. Une désignation de "
-            "`base_lines` qui ne mène à rien compte comme un changement. Omis, "
-            "`lines` remplace toutes les lignes sans ce contrôle, comme en v2.5.0."
+            "Optional, with `lines` only (422 otherwise): the loan lines "
+            "and their returns as the client saw them when it computed "
+            "`lines`, in the same shape (D37, v2.5.1). A line is designated by "
+            "its printing (normalised language) and its resolved source (client "
+            "references accepted through `/sync`, omitted storage meaning \"Non "
+            "rangé\" on "
+            "an outgoing loan); the order of lines and returns does not matter. "
+            "The server merges line by line with the state of the loan at the time of "
+            "applying it: a line with the same value in `base_lines` and in "
+            "`lines` keeps the server's version; a line changed, added or "
+            "removed takes that of `lines`, if the server still has that of "
+            "`base_lines` or already that of `lines`; a line only the server has "
+            "is kept. Otherwise, nothing is written: 409, or `conflict` through "
+            "`/sync`, with the lines that changed. A designation of "
+            "`base_lines` that leads to nothing counts as a change. Omitted, "
+            "`lines` replaces all lines without this check, as in v2.5.0."
         ),
     )
 
@@ -284,8 +282,8 @@ class LoanUpdate(WriteModel):
         fields = self.model_fields_set
         if "base_lines" in fields and "lines" not in fields:
             raise ValueError(
-                "`base_lines` décrit l'état d'où `lines` a été calculé : il ne se "
-                "donne qu'avec `lines`."
+                "`base_lines` describes the state `lines` was computed from: it is "
+                "only given with `lines`."
             )
         if "lines" in fields:
             _refuse_duplicate_lines(self.lines)
@@ -295,8 +293,9 @@ class LoanUpdate(WriteModel):
 
 
 class LoanReturnLine(WriteModel):
-    """Une ligne du prêt à rendre, désignée par son impression et sa source,
-    et ce qu'on en rend."""
+    """A line of the loan to return, designated by its printing and source, and what is
+    returned of it.
+    """
 
     card_id: int = Field(ge=1, le=MAX_DB_INT)
     language_code: RequiredText = Field(max_length=8)
@@ -304,23 +303,24 @@ class LoanReturnLine(WriteModel):
     inventory: InventoryRef | None = Field(
         default=None,
         description=(
-            "Source de la ligne d'un prêt sortant, comme à sa saisie ; omise avec "
-            "`deck`, « Non rangé ». Omise pour un emprunt, qui n'a jamais de "
-            "rangement."
+            "Source of the line of an outgoing loan, as when it was entered; omitted "
+            "along with "
+            "`deck`, \"Non rangé\". Omitted for a borrowing, which never has a "
+            "storage."
         ),
     )
     deck: DeckRef | None = Field(
         default=None,
         description=(
-            "Deck source de la ligne d'un prêt sortant, ou deck que sert la ligne "
-            "d'un emprunt (D19) : c'est ainsi qu'on rend une carte depuis sa ligne "
-            "de deck. Le retour d'une carte empruntée y remet autant de proxies."
+            "Source deck of the line of an outgoing loan, or deck served by the line "
+            "of a borrowing (D19): this is how a card is returned from its deck "
+            "line. Returning a borrowed card puts as many proxies back."
         ),
     )
     quantity: int = Field(
         ge=1,
         le=MAX_DB_INT,
-        description="Exemplaires rendus ; au plus ce qui court encore (409 sinon).",
+        description="Copies returned; at most what is still running (409 otherwise).",
     )
 
     @model_validator(mode="after")
@@ -330,18 +330,18 @@ class LoanReturnLine(WriteModel):
 
 
 class LoanReturnCreate(WriteModel):
-    """Un retour, partiel ou complet, d'un prêt (D6) : un delta.
+    """A return, partial or complete, of a loan (D6): a delta.
 
-    Chaque ligne désignée reçoit un retour à `returned_on`, ajouté au retour du
-    même jour s'il en existe un. Une ligne qui n'existe pas rend 404, une
-    quantité au-delà de ce qui court encore 409, un retour avant le prêt 422
-    (service). Jamais d'autre refus : une carte empruntée rendue depuis un deck
-    y redevient un proxy (D19), que le deck soit archivé ou non.
-    La clé d'idempotence de `/sync` empêche de le compter deux fois.
+    Each designated line receives a return on `returned_on`, added to the return of
+    the same day if there is one. A line that does not exist returns 404, a quantity
+    beyond what is still running 409, a return before the loan 422 (service). No
+    other refusal ever: a borrowed card returned from a deck becomes a proxy there
+    again (D19), whether the deck is archived or not. The idempotency key of `/sync`
+    prevents counting it twice.
     """
 
     returned_on: date = Field(
-        description="Jour du retour ; le jour même par défaut dans l'interface."
+        description="Day of the return; the current day by default in the interface."
     )
     lines: list[LoanReturnLine] = Field(min_length=1)
 
@@ -357,54 +357,57 @@ class LoanReturnCreate(WriteModel):
 
 
 class LoanReturnRead(ReadModel):
-    """Un retour d'une ligne."""
+    """A return of a line."""
 
     returned_on: date
     quantity: int
 
 
 class LoanLineRead(ReadModel):
-    """Une ligne d'un prêt, avec ses retours."""
+    """A line of a loan, with its returns."""
 
     card_id: int
     language_code: str
     card_set_id: int
-    quantity: int = Field(description="Exemplaires prêtés sur cette ligne.")
+    quantity: int = Field(description="Copies lent on this line.")
     inventory_id: int | None = Field(
         default=None,
         description=(
-            "Rangement source d'une ligne prêtée depuis un rangement ; nul pour "
-            "une ligne prêtée depuis un deck et pour un emprunt."
+            "Source storage of a line lent from a storage; null for "
+            "a line lent from a deck and for a borrowing."
         ),
     )
     deck_id: int | None = Field(
         default=None,
         description=(
-            "Deck source d'une ligne prêtée depuis un deck (D12). Une ligne dont "
-            "le deck a baissé sous ses exemplaires prêtés passe en partie sur le "
-            "rangement d'où le deck puise (D14). Sur un emprunt, le deck que la "
-            "carte sert à la place d'un proxy (D19) ; ce que la ligne du deck ne "
-            "peut plus tenir passe sur une ligne du même emprunt sans deck."
+            "Source deck of a line lent from a deck (D12). A line whose "
+            "deck dropped below its lent copies moves partly to the "
+            "storage the deck draws from (D14). On a borrowing, the deck that the "
+            "card serves in place of a proxy (D19); what the deck line can "
+            "no longer hold moves to a line of the same borrowing without a deck."
         ),
     )
     returned_quantity: int = Field(
         description=(
-            "Exemplaires déjà rendus (somme de `returns`) ; la ligne court tant "
-            "qu'il en reste."
+            "Copies already returned (sum of `returns`); the line runs as long as "
+            "some remain."
         )
     )
     returns: list[LoanReturnRead] = Field(
-        default=[], description="Retours, par date croissante."
+        default=[], description="Returns, by increasing date."
     )
     card: CardSummary | None = None
 
 
 class LoanRead(ReadModel):
-    """Un prêt, ses lignes et leurs retours."""
+    """A loan, its lines and their returns."""
 
     id: int
     direction: LoanDirection = Field(description=DIRECTION_DESCRIPTION)
-    player_id: int = Field(description="La personne du carnet (`GET /joueurs`).")
+    player_id: int = Field(description=(
+        "The person of the address book (`GET "
+        "/joueurs`)."
+    ))
     lent_on: date
     due_on: date | None = None
     notes: str | None = None

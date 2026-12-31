@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { VtesOfflineDb } from "./db";
 import { INVENTORY_KIND_ORDER } from "./inventories";
 import type { Projection } from "./overlay";
@@ -86,15 +87,15 @@ function checkTransfers(
   const byInventory = new Map<InventoryKey, number>();
   for (const transfer of transfers) {
     const key = canonicalInventory(projection.inventories, transfer.source);
-    if (key === undefined) throw new DeckReprintError("Ce rangement n'existe pas sur cet appareil.");
-    if (key === deckInventory) throw new DeckReprintError("Les exemplaires du rangement du deck ne se transfèrent pas.");
-    if (!isCount(transfer.quantity)) throw new DeckReprintError("Un transfert porte un nombre entier d'exemplaires, au moins un.");
+    if (key === undefined) throw new DeckReprintError(t("offline.storageMissing"));
+    if (key === deckInventory) throw new DeckReprintError(t("offline.transferFromDeckStorage"));
+    if (!isCount(transfer.quantity)) throw new DeckReprintError(t("offline.transferCountInvalid"));
     byInventory.set(key, (byInventory.get(key) ?? 0) + transfer.quantity);
   }
   let total = 0;
   for (const [key, quantity] of byInventory) {
     if (quantity > freeCopies(projection, cardId, target, key)) {
-      throw new DeckReprintError("Ce rangement n'a pas assez d'exemplaires libres de cette impression.");
+      throw new DeckReprintError(t("offline.storageNotEnough"));
     }
     total += quantity;
   }
@@ -113,24 +114,24 @@ export function checkReprint(projection: Projection, deckKey: DeckKey, input: De
   const { line, target, part, count } = input;
   const transfers = input.transfers ?? [];
   const deck = projection.decks.find((item) => item.key === deckKey);
-  if (!deck) throw new DeckReprintError("Ce deck n'est pas sur cet appareil.");
-  if (deck.archivedAt !== null) throw new DeckReprintError("Désarchivez le deck pour changer l'impression d'une carte.");
+  if (!deck) throw new DeckReprintError(t("offline.deckMissing"));
+  if (deck.archivedAt !== null) throw new DeckReprintError(t("offline.unarchiveToReprint"));
   const source = (projection.deckCards.get(deckKey) ?? []).find(
     (item) => item.cardId === line.cardId && same(item, line),
   );
-  if (!source) throw new DeckReprintError("Cette carte n'est pas dans le deck sous cette impression.");
-  if (same(line, target)) throw new DeckReprintError("La nouvelle impression est celle de la ligne.");
+  if (!source) throw new DeckReprintError(t("offline.printingNotInDeck"));
+  if (same(line, target)) throw new DeckReprintError(t("offline.samePrinting"));
   const held = part === "proxy" ? source.proxyQuantity : source.quantity - source.proxyQuantity;
   if (!isCount(count) || count > held) {
-    throw new DeckReprintError(`Impossible de changer ${count} exemplaire(s) : la ligne en compte ${held} de cette part.`);
+    throw new DeckReprintError(t("offline.reprintTooMany", { count, held }));
   }
   if (part === "proxy") {
-    if (transfers.length > 0) throw new DeckReprintError("Une part en proxy ne demande aucun transfert.");
+    if (transfers.length > 0) throw new DeckReprintError(t("offline.proxyNeedsNoTransfer"));
     return 0;
   }
   const moved = checkTransfers(projection, deck.inventoryKey, line.cardId, target, transfers);
   if (freeCopies(projection, line.cardId, target, deck.inventoryKey) + moved < count) {
-    throw new DeckReprintError("Pas assez d'exemplaires libres de cette impression.");
+    throw new DeckReprintError(t("offline.printingNotEnough"));
   }
   return moved;
 }

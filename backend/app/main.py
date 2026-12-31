@@ -1,10 +1,9 @@
-"""Application FastAPI du suivi VtES.
+"""FastAPI application of the VtES tracker.
 
-Lot 0 : squelette + `/health`. Lot 2 : catalogue (`/cartes`, `/bundles`,
-`/langues`), collection (`/stock`) et decks (`/decks`). Lot 3 : `/sync`, la
-file de synchronisation hors ligne (cf. `app.routers.sync` et
-`app.services.sync`). Les parties et les tournois (CLAUDE.md §7) arrivent au
-Lot 4.
+Lot 0: skeleton + `/health`. Lot 2: catalogue (`/cartes`, `/bundles`, `/langues`),
+collection (`/stock`) and decks (`/decks`). Lot 3: `/sync`, the offline
+synchronisation queue (see `app.routers.sync` and `app.services.sync`). Games and
+tournaments (CLAUDE.md §7) come in Lot 4.
 """
 
 import os
@@ -39,16 +38,15 @@ from app.routers.tutorials import router as tutorials_router
 from app.routers.vdb import router as vdb_router
 from app.routers.venues import router as venues_router
 from app.services.auth import check_session_settings
-from app.services.errors import DomainError, InvalidRequestError
+from app.services.errors import DomainError, ForbiddenError, TooManyRequestsError
 from app.services.rate_limit import limiter
 
-# Origines autorisées par défaut : le serveur de dev Vite (front React) sur
-# localhost et 127.0.0.1, port 5173 (`npm run dev`) ou 4173 (`npm run preview`,
-# nécessaire pour tester l'installabilité PWA : le service worker ne précache
-# pas en mode dev). Configurable via la variable d'environnement
-# BACKEND_CORS_ORIGINS (liste séparée par des virgules) — à positionner
-# explicitement en production avec l'origine réelle du front. Ne jamais
-# utiliser "*" : on veut une liste d'origines fermée, pas un CORS permissif.
+# Origins allowed by default: the Vite dev server (React front end) on localhost and
+# 127.0.0.1, port 5173 (`npm run dev`) or 4173 (`npm run preview`, needed to test PWA
+# installability: the service worker does not precache in dev mode). Configurable
+# through the environment variable BACKEND_CORS_ORIGINS (comma-separated list), to be
+# set explicitly in production with the real origin of the front end. Never use "*": a
+# closed list of origins is wanted, not a permissive CORS.
 _DEFAULT_DEV_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -64,34 +62,34 @@ def _allowed_origins() -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
-# Méthodes d'écriture (Lot 6) : vérifiées contre l'en-tête `Origin`, en plus du
-# CORS. `SameSite=Lax` (cookie de session, `app.routers.common`) ne protège pas
-# d'un sous-domaine voisin, qui est du même site ; le CORS, lui, ne s'applique
-# qu'aux requêtes *cross-origin* et ne voit jamais une requête same-site. Ce
-# contrôle couvre le cas qui échappe aux deux.
-_WRITE_METHODS = {"POST", "PATCH", "DELETE"}
+# Write methods (Lot 6): checked against the `Origin` header, on top of CORS.
+# `SameSite=Lax` (session cookie, `app.routers.common`) does not protect against a
+# neighbouring subdomain, which is same-site; CORS, for its part, only applies to
+# *cross-origin* requests and never sees a same-site request. This check covers the case
+# that escapes both.
+_WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
-# Seuil et niveau de compression (lot Chercher, B1). Le niveau 6 est le
-# défaut de zlib. Mesuré sur la lecture complète du catalogue (22 pages de
-# 200), le niveau 9, défaut de Starlette, gagne 1 % en taille (496 Ko contre
-# 501) pour 50 % de temps de compression en plus (docs/lots/07b-chercher/plan.md,
-# livraison de B1).
+# Compression threshold and level (Chercher lot, B1). Level 6 is zlib's default.
+# Measured on a full read of the catalogue (22 pages of 200), level 9, Starlette's
+# default, gains 1% in size (496 KB against 501) for 50% more compression time
+# (docs/lots/07b-chercher/plan.md, B1 delivery).
 GZIP_MINIMUM_SIZE = 1000
 GZIP_LEVEL = 6
 
-# Journaux (Lot 12, A5) : posés au chargement du module, donc après la
-# configuration des journaux d'uvicorn, qui ne touche pas au journal `app`.
-# Une valeur illisible de `LOG_LEVEL` ou `LOG_FORMAT` fait échouer l'import,
-# donc le démarrage, comme une base en retard.
+# Logs (Lot 12, A5): set when the module loads, hence after uvicorn's logging
+# configuration, which does not touch the `app` logger. An unreadable value of
+# `LOG_LEVEL` or `LOG_FORMAT` makes the import fail, hence the start-up, like a database
+# that is behind.
 configure_logging()
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Refuse de démarrer si la base n'est pas à la révision Alembic du code
-    (`app.db.schema_check`) : mieux vaut un arrêt net qu'un 500 par route.
-    Refuse aussi des durées de session incohérentes (Lot 12, A10 :
-    `SESSION_IDLE_DAYS` au-delà de `SESSION_MAX_DAYS`, ou illisibles)."""
+    """Refuses to start if the database is not at the Alembic revision of the code
+    (`app.db.schema_check`): a clean stop is better than a 500 per route. Also
+    refuses inconsistent session durations (Lot 12, A10: `SESSION_IDLE_DAYS` beyond
+    `SESSION_MAX_DAYS`, or unreadable).
+    """
     check_session_settings()
     enforce_schema_revision(db_session.engine)
     yield
@@ -99,59 +97,64 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     lifespan=lifespan,
-    title="Suivi VtES API",
+    title="VtES Tracker API",
     description=(
-        "API du suivi de pratique VtES (collection EN/FR, decks, parties, "
-        "tournois). Pilote d'une PWA offline-first destinée à être portée sur "
+        "VtES play tracking API (EN/FR collection, decks, games, "
+        "tournaments). Pilot of an offline-first PWA meant to be carried over to "
         "barrins-project."
     ),
     version=__version__,
 )
 
-# Compression (lot Chercher, A2) : la lecture complète du catalogue passe de
-# 4,3 Mo de JSON à 0,5 Mo transmis. Ajoutée en premier, elle est la
-# couche la plus proche des routes : les couches extérieures écrites en
-# `BaseHTTPMiddleware` (slowapi, contrôle d'origine) relaient le corps en
-# flux, et une compression posée au-dessus d'elles verrait toute réponse comme
-# un flux, la compresserait sous le seuil et sans `Content-Length`. Ici, elle
-# reçoit la réponse de la route d'un seul bloc. Elle ne retire aucun en-tête :
-# `Cache-Control` vient de la route, CORS et `Retry-After` des couches
-# extérieures. Sous le seuil, une réponse reste en clair. Aucun corps ne porte
-# de secret (§7, le jeton de session ne voyage que dans le cookie), d'où
-# l'absence de risque de type BREACH.
+# Compression (Chercher lot, A2): the full read of the catalogue goes from 4.3 MB of
+# JSON to 0.5 MB transmitted. Added first, it is the layer closest to the routes: the
+# outer layers written as `BaseHTTPMiddleware` (slowapi, origin check) relay the body as
+# a stream, and a compression placed above them would see every response as a stream,
+# would compress it below the threshold and without `Content-Length`. Here it receives
+# the route's response in one block. It removes no header: `Cache-Control` comes from
+# the route, CORS and `Retry-After` from the outer layers. Below the threshold, a
+# response stays uncompressed. No body carries a secret (§7, the session token only
+# travels in the cookie), hence no BREACH-type risk.
 app.add_middleware(
     GZipMiddleware, minimum_size=GZIP_MINIMUM_SIZE, compresslevel=GZIP_LEVEL
 )
 
-# Limitation de débit (slowapi, Lot 6, P1) : `app.state.limiter` est ce que
-# lisent le décorateur `@limiter.limit(...)` (routes de connexion et
-# d'inscription, `app.routers.auth`) et le middleware ci-dessous, qui applique
-# effectivement la limite avant d'atteindre la route.
+# Rate limiting (slowapi, Lot 6, P1): `app.state.limiter` is what the decorator
+# `@limiter.limit(...)` (sign-in and sign-up routes, `app.routers.auth`) and the
+# middleware below read, the latter actually applying the limit before reaching the
+# route.
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
+
+
+def _error_response(error: DomainError) -> JSONResponse:
+    """The response of a domain error, in the format of the contract
+    (`app.services.errors`, "Response bodies")."""
+    return JSONResponse(
+        status_code=error.status_code, content=error.body(), headers=error.headers
+    )
 
 
 @app.exception_handler(RateLimitExceeded)
 async def handle_rate_limit_exceeded(
     request: Request, error: RateLimitExceeded
 ) -> JSONResponse:
-    """429, dans le format `ErrorResponse` du contrat plutôt que celui, propre à
-    slowapi, de `_rate_limit_exceeded_handler`. `_inject_headers` pose
-    `Retry-After` (et les en-têtes `X-RateLimit-*`) à partir de l'état déjà
-    calculé par le middleware pour cette requête.
+    """429, in the `ErrorResponse` format of the contract rather than that, specific to
+    slowapi, of `_rate_limit_exceeded_handler`. `_inject_headers` sets `Retry-After`
+    (and the `X-RateLimit-*` headers) from the state already computed by the
+    middleware for this request.
 
-    `_inject_headers` est une API privée de slowapi (préfixée `_`), fragile à
-    une montée de version : vérifié sur `slowapi` 0.1.10 (`backend/uv.lock`),
-    il n'existe aucune API publique équivalente sur `Limiter` (seules
-    `_inject_headers` et `_inject_asgi_headers` posent ces en-têtes). Le propre
-    gestionnaire par défaut de slowapi,
-    `slowapi.extension._rate_limit_exceeded_handler`, fait exactement le même
-    appel pour la même raison — ce n'est donc pas un détour, mais le seul
-    chemin que la bibliothèque elle-même emprunte. À revérifier si `slowapi`
-    est mis à jour au-delà de la plage fixée par `pyproject.toml`."""
-    response = JSONResponse(
-        status_code=429,
-        content={"detail": "Trop de tentatives ; réessayer plus tard."},
+    `_inject_headers` is a private slowapi API (prefixed `_`), fragile across a
+    version upgrade: checked on `slowapi` 0.1.10 (`backend/uv.lock`), there is no
+    equivalent public API on `Limiter` (only `_inject_headers` and
+    `_inject_asgi_headers` set these headers). slowapi's own default handler,
+    `slowapi.extension._rate_limit_exceeded_handler`, makes exactly the same call for
+    the same reason, so it is not a workaround but the only path the library itself
+    takes. To be rechecked if `slowapi` is upgraded beyond the range set by
+    `pyproject.toml`.
+    """
+    response = _error_response(
+        TooManyRequestsError("Too many attempts; try again later.", code="rate_limited")
     )
     limiter_state = request.state.view_rate_limit
     return request.app.state.limiter._inject_headers(response, limiter_state)
@@ -159,16 +162,18 @@ async def handle_rate_limit_exceeded(
 
 @app.middleware("http")
 async def enforce_allowed_origin_on_writes(request: Request, call_next):
-    """403 si l'en-tête `Origin` d'une écriture ne fait partie d'aucune
-    origine autorisée (Lot 6). Absent, l'en-tête n'est pas contrôlé : un
-    client non navigateur (script, CLI, `/sync` rejoué par un service) n'en
-    envoie pas, et rien ici ne peut le distinguer d'une requête légitime."""
+    """403 if the `Origin` header of a write is not one of the allowed origins (Lot 6).
+    When absent, the header is not checked: a non-browser client (script, CLI,
+    `/sync` replayed by a service) does not send it, and nothing here can tell it
+    apart from a legitimate request.
+    """
     if request.method in _WRITE_METHODS:
         origin = request.headers.get("origin")
         if origin is not None and origin not in _allowed_origins():
-            return JSONResponse(
-                status_code=403,
-                content={"detail": "Origine non autorisée pour une écriture."},
+            return _error_response(
+                ForbiddenError(
+                    "This origin is not allowed to write.", code="origin_not_allowed"
+                )
             )
     return await call_next(request)
 
@@ -179,16 +184,16 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    # Retry-After accompagne les 503 de POST /sync (cf. docs/reference/sync.md)
-    # et les 429 ci-dessus : sans expose_headers, un navigateur cross-origin ne
-    # peut pas le lire. Content-Disposition porte le nom du fichier de
-    # `GET /moi/export` (Lot 12), que le client reprend pour le téléchargement.
+    # Retry-After comes with the 503s of POST /sync (see docs/reference/sync.md) and the
+    # 429s above: without expose_headers, a cross-origin browser cannot read it.
+    # Content-Disposition carries the file name of `GET /moi/export` (Lot 12), which the
+    # client reuses for the download.
     expose_headers=["Retry-After", "Content-Disposition"],
 )
 
-# Journal des requêtes (Lot 12, A5), ajouté en dernier : c'est la couche la plus
-# extérieure (sous la gestion des erreurs de Starlette), qui mesure tout ce que
-# les autres répondent, 403, 429 et CORS compris (`app.observability`).
+# Request log (Lot 12, A5), added last: it is the outermost layer (below Starlette's
+# error handling), which measures everything the others answer, 403, 429 and CORS
+# included (`app.observability`).
 app.add_middleware(RequestLogMiddleware)
 
 app.include_router(health_router)
@@ -211,10 +216,5 @@ app.include_router(tutorials_router)
 
 @app.exception_handler(DomainError)
 async def handle_domain_error(request: Request, error: DomainError) -> JSONResponse:
-    """Traduit une erreur métier en réponse, dans le format déclaré au contrat."""
-    if isinstance(error, InvalidRequestError):
-        # Même forme que les 422 de validation Pydantic de FastAPI.
-        detail = [{"type": "value_error", "loc": list(error.loc), "msg": error.message}]
-    else:
-        detail = error.message
-    return JSONResponse(status_code=error.status_code, content={"detail": detail})
+    """Turns a domain error into a response, in the declared format."""
+    return _error_response(error)

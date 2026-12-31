@@ -23,20 +23,22 @@ import { VersionLine } from "./VersionLine";
 import "../games/playModule.css";
 import "../games/tournamentPage.css";
 import "./bilan.css";
+import { rich } from "../../i18n/rich";
+import { t } from "../../i18n/translate";
 
 const SORTS: ReadonlyArray<{ column: GroupColumn; label: string }> = [
-  { column: "games", label: "Parties" },
+  { column: "games", label: t("analysis.sortGames") },
   { column: "gameWins", label: "GW" },
   { column: "victoryPoints", label: "VP" },
-  { column: "average", label: "VP moyen" },
-  { column: "label", label: "Nom" },
+  { column: "average", label: t("analysis.sortAverage") },
+  { column: "label", label: t("analysis.sortName") },
 ];
 
 /** « Trier par » du bureau : second clic, ordre inverse. */
 function SortRow({ sort, onSort }: { sort: GroupSort | null; onSort: (column: GroupColumn) => void }) {
   return (
-    <div className="bilan-sort" role="group" aria-label="Trier par">
-      <span aria-hidden="true">Trier par</span>
+    <div className="bilan-sort" role="group" aria-label={t("analysis.sortBy")}>
+      <span aria-hidden="true">{t("analysis.sortBy")}</span>
       {SORTS.map(({ column, label }) => {
         const active = sort?.column === column;
         return (
@@ -45,7 +47,9 @@ function SortRow({ sort, onSort }: { sort: GroupSort | null; onSort: (column: Gr
             {active && (
               <>
                 <span aria-hidden="true"> {sort.descending ? "↓" : "↑"}</span>
-                <span className="sr-only">, ordre {sort.descending ? "décroissant" : "croissant"}</span>
+                <span className="sr-only">
+                  {t(sort.descending ? "analysis.orderDescending" : "analysis.orderAscending")}
+                </span>
               </>
             )}
           </button>
@@ -91,7 +95,7 @@ function GroupCard({
         <button
           type="button"
           className="bilan-card__select"
-          aria-label={`Voir les parties : ${group.label}`}
+          aria-label={t("analysis.viewGamesOf", { label: group.label })}
           aria-current={selected ? "true" : undefined}
           onClick={(event) => {
             event.stopPropagation();
@@ -110,14 +114,19 @@ function GroupCard({
             {decoration.sub && <span className="play-card__meta">{decoration.sub}</span>}
           </span>
           <span className="play-card__meta" data-testid="bilan-row-meta">
-            {gamesCount(stats.games)} · <span data-testid="bilan-row-average">{formatAverage(averageVp(stats))}</span> VP par partie
+            {rich("analysis.rowMeta", {
+              games: gamesCount(stats.games),
+              average: <span data-testid="bilan-row-average">{formatAverage(averageVp(stats))}</span>,
+            })}
           </span>
         </span>
         <span className="bilan-card__figures">
           <span className="result-mark__value">
             {stats.gameWins}
+            {/* i18n-ignore: GW is the same in every language */}
             <small> GW</small>
           </span>
+          {/* i18n-ignore: VP is the same in every language */}
           <span className="play-card__meta">{formatPoints(stats.victoryPoints)} VP</span>
         </span>
       </div>
@@ -191,7 +200,7 @@ export function GroupCards({
                     type="button"
                     className="bilan-row__toggle bilan-card__toggle"
                     aria-expanded={expanded}
-                    aria-label={`Versions de ${group.label}`}
+                    aria-label={t("analysis.versionsOf", { label: group.label })}
                     onClick={(event) => {
                       event.stopPropagation();
                       toggle(group.key);
@@ -237,7 +246,7 @@ export function SelectionPanel({
   const facts = [...group.facts].sort((a, b) => b.playedAt.localeCompare(a.playedAt));
   const shown = all ? facts : facts.slice(0, FIRST_FACTS);
   return (
-    <aside className="play-panel bilan-panel" aria-label={`Parties : ${group.label}`} data-testid="bilan-panel">
+    <aside className="play-panel bilan-panel" aria-label={t("analysis.panelAria", { label: group.label })} data-testid="bilan-panel">
       <div>
         <p className="kicker">{title}</p>
         <h3 className="bilan-panel__title" data-testid="bilan-panel-title">
@@ -254,12 +263,12 @@ export function SelectionPanel({
       </ul>
       {shown.length < facts.length && (
         <button type="button" className="btn btn-secondary" onClick={() => setAll(true)} data-testid="bilan-panel-all">
-          Voir les {facts.length} parties
+          {t("analysis.viewAllGames", { count: facts.length })}
         </button>
       )}
       {axis === "deck" && !group.unknown && (
         <Link to={{ name: "deck", key: group.key as DeckKey }} className="btn btn-secondary" data-testid="bilan-panel-deck">
-          Ouvrir le deck
+          {t("analysis.openDeck")}
         </Link>
       )}
     </aside>

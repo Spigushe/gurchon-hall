@@ -1,170 +1,167 @@
-# Décisions : Lot 20, lien avec Master of the Night
+# Decisions: Lot 20, link with Master of the Night
 
-> Statut : livré en v2.7.0 (D3), en production depuis le 2026-12-31 ; reste la recette du lien sur appareils
-> Lot : 20
-> Voir aussi : [plan.md](plan.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../../reference/sync.md](../../reference/sync.md)
+> Status: delivered in v2.7.0 (D3), in production since 2026-12-31; acceptance of the link on devices still to be done
+> Lot: 20
+> See also: [plan.md](plan.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../../reference/sync.md](../../reference/sync.md)
 
-D1 à D6 sont dans le [plan](plan.md). L'utilisateur a validé P1 à P12 le 2026-12-30,
-avec les précisions ci-dessous, qui priment sur le texte du plan.
+D1 to D6 are in the [plan](plan.md). The user approved P1 to P12 on 2026-12-30,
+with the clarifications below, which take precedence over the text of the plan.
 
-**P2, précisée.** `launch_handler: navigate-existing` est gardé. Chrome 139 et suivants
-capte par défaut les liens vers une PWA installée sur Windows, macOS et Linux, sauf
-réglage contraire du joueur. Seules les navigations qui créent un contexte sans
-`opener` sont captées
-([documentation de Chrome](https://developer.chrome.com/docs/capabilities/pwa-navigation-management)) :
-le jeu doit ouvrir le lien avec `target="_blank" rel="noopener"`. L'absence de
-rechargement quand seul le `#` change découle des règles de navigation du HTML, sans
-que Chrome la documente pour ce cas : à vérifier à la recette.
+**P2, clarified.** `launch_handler: navigate-existing` is kept. Chrome 139 and later
+captures by default the links to an installed PWA on Windows, macOS and Linux, unless
+the player has set it otherwise. Only navigations that create a context without an
+`opener` are captured
+([Chrome documentation](https://developer.chrome.com/docs/capabilities/pwa-navigation-management)):
+the game must open the link with `target="_blank" rel="noopener"`. The absence of a
+reload when only the `#` changes follows from the HTML navigation rules, without Chrome
+documenting it for this case: to be checked during acceptance testing.
 
-**P3, remplacée : une file d'attente.** Un lien reçu pendant une saisie ne démonte rien
-et ne remplace rien. D'abord réservée à la saisie d'une partie, l'attente vaut depuis le
-même jour pour toute feuille ouverte (deck, tournoi, collection, prêt…), la note d'un
-compte-rendu et les noms du Carnet, à la demande de l'utilisateur. L'adresse
-précédente est rétablie, la feuille annonce la partie en attente, et celle-ci s'ouvre
-quand la saisie en cours est enregistrée ou fermée. Plusieurs liens se suivent dans
-l'ordre de réception ; un lien identique à un lien déjà en attente n'est pas ajouté. La
-file est copiée dans `sessionStorage` : elle survit à un rechargement, pas à la fermeture
-de l'onglet. Les corrections déjà faites sur une partie reçue, elles, ne survivent pas au
-rechargement : elle se rouvre telle que le lien la décrit.
+**P3, replaced: a queue.** A link received while something is being entered unmounts
+nothing and replaces nothing. First reserved for the entry of a game, the wait has applied
+since the same day to any open sheet (deck, tournament, collection, loan…), the note of a
+report and the names in the Address book, at the user's request. The previous address is
+restored, the sheet announces the pending game, and the latter opens when the current
+entry is saved or closed. Several links follow one another in the order received; a link
+identical to one already waiting is not added. The queue is copied into `sessionStorage`:
+it survives a reload, not the closing of the tab. Corrections already made to a received
+game, however, do not survive a reload: it reopens as the link describes it.
 
-La recette du 2026-12-30 a montré que les saisies sur place, hors feuille, étaient
-perdues. Six d'entre elles font maintenant attendre le lien et l'annoncent
-(`InlineEditorHold`) : l'ajout d'une carte dans le volet bureau d'un deck, une fois la
-carte choisie, le retour d'un emprunt et le changement d'impression dans une ligne de
-deck, le classement d'un tournoi, le nom affiché du compte et la correction d'une
-opération refusée sur bureau. Une simple recherche dans le volet d'un deck, sans carte
-choisie, ne retient pas le lien. Au passage, la correction sur bureau repart des valeurs
-de l'opération choisie : elle gardait celles de l'opération affichée avant.
+The acceptance testing of 2026-12-30 showed that in-place entries, outside a sheet, were
+lost. Six of them now make the link wait and announce it (`InlineEditorHold`): adding a
+card in the desktop side panel of a deck, once the card is chosen, returning a borrowed
+card and changing the printing in a deck row, the standings of a tournament, the display
+name of the account and the correction of a refused operation on desktop. A simple search
+in the panel of a deck, with no card chosen, does not hold the link. In passing, the
+correction on desktop now starts again from the values of the chosen operation: it kept
+those of the operation displayed before.
 
-**P4, seuils arrêtés à 10 et 10.** Mesurés sur la sauvegarde du 2026-12-29 : 13 decks,
-dont les deux plus proches d'un même compte sont à 137 l'un de l'autre.
+**P4, thresholds set at 10 and 10.** Measured on the backup of 2026-12-29: 13 decks,
+of which the two closest in one account are 137 apart.
 
-**P6, modifiée : un lieu par défaut.** Une partie reçue propose le lieu « Master of the
-Night » au lieu de n'en proposer aucun. S'il n'existe pas dans le carnet, il est créé à
-l'enregistrement, jamais à l'ouverture du formulaire. Le deck garde la règle du plan.
+**P6, modified: a default venue.** A received game proposes the venue “Master of the
+Night” instead of proposing none. If it does not exist in the address book, it is created
+on saving, never when the form opens. The deck keeps the rule of the plan.
 
-**Tests, réduits.** Cas A à D et refus côté serveur, lecture du lien, rapprochement,
-doublons, file d'attente, et un seul test de bout en bout. La suite complète tourne dans
-la CI de la PR ; en local, seuls les fichiers touchés sont joués.
+**Tests, reduced.** Cases A to D and server-side refusals, reading the link, matching,
+duplicates, queue, and a single end-to-end test. The full suite runs in the PR's CI;
+locally, only the files touched are run.
 
-## Ouverture du lien par le jeu (réponse du partenaire, 2026-12-30)
+## Opening of the link by the game (partner's answer, 2026-12-30)
 
-- **Version web** : `window.open(url, "_blank", "noopener")`, en place.
-- **Versions Windows et Android** : le jeu passe l'adresse au système, qui l'ouvre dans
-  le navigateur par défaut ; `noopener` n'y a pas de sens. Rien ne garantit alors que la
-  PWA installée capte le lien. Si le navigateur par défaut n'est pas celui où le joueur
-  utilise Gurchon Hall, il y trouve un stockage séparé, et peut-être aucune session :
-  « Coller un lien » reste le secours.
+- **Web version**: `window.open(url, "_blank", "noopener")`, in place.
+- **Windows and Android versions**: the game passes the address to the system, which opens
+  it in the default browser; `noopener` has no meaning there. Nothing then guarantees that
+  the installed PWA captures the link. If the default browser is not the one where the
+  player uses Gurchon Hall, they find separate storage there, and perhaps no session:
+  “Paste a link” remains the fallback.
 
-À ajouter à la recette sur appareils du plan :
+To add to the device acceptance testing of the plan:
 
-- [ ] Jeu Windows, Chrome par défaut, PWA installée, fermée puis ouverte
-- [ ] Jeu Windows, un autre navigateur par défaut
-- [ ] Jeu Android, PWA installée depuis Chrome, fermée puis ouverte
-- [ ] Jeu web, PWA installée sur ordinateur
+- [ ] Windows game, Chrome by default, PWA installed, closed then open
+- [ ] Windows game, another default browser
+- [ ] Android game, PWA installed from Chrome, closed then open
+- [ ] Web game, PWA installed on computer
 
-## Page d'une partie (2026-12-30)
+## Page of a game (2026-12-30)
 
-« Voir la partie » mène à la page de détail, refaite pour toutes les parties
-(`GamePageView`) : les VP en grand, « Game Win » en étiquette, la date et le lieu dessous,
-puis mon deck et la table. Sans adversaire saisi, ce qui est le cas d'une partie reçue,
-les sièges se lisent en une rangée, avec ma place, ma proie et mon prédateur, et « Modifier
-la table » devient « Nommer les adversaires ». Le panneau à droite de la liste, au bureau,
-l'a reprise ensuite (section suivante).
+“View game” leads to the detail page, redone for all games (`GamePageView`): the VP in
+large type, “Game Win” as a label, the date and venue below, then my deck and the table.
+With no opponent entered, which is the case of a received game, the seats read as one row,
+with my seat, my prey and my predator, and “Edit table” becomes “Name the opponents”. The
+panel to the right of the list, on desktop, took it over afterwards (next section).
 
-## Parties, Tournois et Bilan dans le même style (2026-12-30)
+## Games, Tournaments and Statistics in the same style (2026-12-30)
 
-Demandé par l'utilisateur après la page d'une partie : les trois onglets reprennent sa
-mise en page. Le résultat vient en grand, « Game Win » en étiquette, le reste en cartes.
+Asked for by the user after the page of a game: the three tabs take up its layout. The
+result comes in large type, “Game Win” as a label, the rest in cards.
 
-- **Bureau.** La liste reste à gauche et le détail dans un panneau à droite. Les parties
-  gardent leur tableau triable, les tournois passent en cartes. La largeur du panneau, et
-  non celle de l'écran, décide de sa mise en page (`@container`).
-- **Téléphone.** Des cartes partout, regroupées par jour pour les parties.
-- **Tournoi.** Ma place en grand, ou « En cours » tant qu'elle n'est pas saisie : dans ce
-  cas, « Ajouter la ronde » et « Saisir la finale » passent en haut. Une ronde se lit par
-  les noms des adversaires, le deck dessous.
-- **Bilan.** Un axe à la fois, au bureau comme au téléphone, dans l'ordre Decks, Position,
-  Adversaires, Lieux, Mois. Les capsules passent à la ligne, sans défilement de côté. Au
-  bureau, la première ligne est choisie d'office et le panneau montre ses huit dernières
-  parties, puis toutes à la demande. Le tri, qui était dans l'en-tête des tableaux, devient
-  une rangée « Trier par ». Toujours aucun pourcentage (P8 du Lot 8).
+- **Desktop.** The list stays on the left and the detail in a panel on the right. Games
+  keep their sortable table, tournaments move to cards. The width of the panel, not that
+  of the screen, decides its layout (`@container`).
+- **Phone.** Cards everywhere, grouped by day for games.
+- **Tournament.** My place in large type, or “In progress” as long as it is not entered: in
+  that case, “Add round” and “Enter final” move to the top. A round reads by the names of
+  the opponents, the deck below.
+- **Statistics.** One axis at a time, on desktop as on the phone, in the order Decks, Seat,
+  Opponents, Venues, Months. The capsules wrap to the line, with no sideways scrolling. On
+  desktop, the first row is chosen automatically and the panel shows its last eight games,
+  then all on request. Sorting, which was in the table headers, becomes a “Sort by” row.
+  Still no percentage (P8 of Lot 8).
 
-Les styles communs sont dans `playModule.css`, `tournamentPage.css` et `bilan.css`.
-Le recensement des `data-testid` signale deux lignes, `static bilan-axis-deck` et
-`dynamic bilan-axis-*` : l'identifiant est toujours posé, mais il est désormais écrit
-en prop. La référence est refaite à la v2.7.0 (`docs/qa-baselines/testids-v2.7.0.txt`).
+The shared styles are in `playModule.css`, `tournamentPage.css` and `bilan.css`.
+The `data-testid` census reports two rows, `static bilan-axis-deck` and
+`dynamic bilan-axis-*`: the identifier is still set, but it is now written as a prop. The
+baseline is redone at v2.7.0 (`docs/qa-baselines/testids-v2.7.0.txt`).
 
-**Compte-rendu et onglets**, repris après la recette du staging. Le compte-rendu d'un
-tournoi, à l'écran et sur sa page publique, suit le même style : place en grand, chiffres
-en cases, une carte par ronde avec l'étiquette « Game Win », finale soulignée, « Modifier »
-à côté de la note. L'impression ne change pas. L'onglet « Tournois » porte une pastille
-avec le nombre de tournois en cours, ceux dont le classement n'est pas saisi, sur les trois
-pages ; dans le Bilan, il ne montrait aucun nombre.
+**Report and tabs**, taken up again after the staging acceptance testing. The report of a
+tournament, on screen and on its public page, follows the same style: place in large type,
+figures in boxes, one card per round with the “Game Win” label, final highlighted, “Edit”
+next to the note. Printing does not change. The “Tournaments” tab carries a badge with the
+number of tournaments in progress, those whose standings are not entered, on all three
+pages; in Statistics, it showed no number.
 
-**« Saisir le classement »** s'ajoute aux actions en haut d'un tournoi en cours : seul après
-la finale, à côté de « Saisir la finale » quand les rondes prévues sont jouées, pour qui n'est
-pas finaliste. Il mène au champ de la place, en bas de page. Sans lui, rien ne disait
-qu'un tournoi ne se termine qu'une fois son classement saisi.
+**“Enter standings”** is added to the actions at the top of a tournament in progress: alone
+after the final, next to “Enter final” when the planned rounds are played, for whoever is
+not a finalist. It leads to the place field, at the bottom of the page. Without it, nothing
+said that a tournament only ends once its standings are entered.
 
-## Lien VDB copié (2026-12-30)
+## Copied VDB link (2026-12-30)
 
-Ajout au lot, demandé par l'utilisateur : copier l'adresse d'un deck sur VDB suffit pour
-que l'application propose de l'importer. C'est, comme les liens du jeu, un lien venu
-d'une autre application.
+Added to the lot, asked for by the user: copying the address of a deck on VDB is enough
+for the application to offer to import it. It is, like the links from the game, a link
+coming from another application.
 
-| Adresse | Lecture | Lien gardé avec VDB |
+| Address | Reading | Link kept with VDB |
 | --- | --- | --- |
-| `vdb.im/decks/<id>`, deck vivant | par le serveur, en ligne | oui, le deck se met à jour |
-| `vdb.im/decks/<id>`, snapshot | par le serveur, en ligne | non |
-| `vdb.im/decks/deck?…#id=n;…` | sur l'appareil, hors ligne compris | non |
+| `vdb.im/decks/<id>`, live deck | by the server, online | yes, the deck gets updated |
+| `vdb.im/decks/<id>`, snapshot | by the server, online | no |
+| `vdb.im/decks/deck?…#id=n;…` | on the device, offline included | no |
 
-- **Reconnaître un snapshot.** Son adresse a la même forme que celle d'un deck vivant.
-  VDB le signale dans sa réponse par `isNonEditable`, vrai aussi pour la TWDA et les
-  précons, que la forme de leur identifiant écarte. `VdbDeckRead.snapshot` porte le
-  résultat. Le champ de VDB n'est pas documenté : s'il disparaît, un snapshot sera traité
-  comme un deck vivant.
-- **Le plus tôt possible, sur toute page.** Le presse-papiers est lu à l'ouverture de
-  l'application et à chaque retour dessus. Chrome et Edge demandent l'autorisation, au
-  plus une fois par ouverture tant que le joueur n'a pas répondu, et jamais après un
-  refus. Safari et Firefox exigent un geste : « Coller un lien VDB » sur l'accueil mobile,
-  « Coller le lien copié » dans la feuille d'import, ou Ctrl+V hors d'un champ.
-- **Un bandeau, jamais un import d'office.** « Importer » ouvre l'aperçu par-dessus la
-  page en cours, et le deck n'est créé qu'à sa validation. Un deck déjà lié propose
-  « Mettre à jour ». Le bandeau attend la fin de la saisie en cours, et un lien importé ou
-  ignoré n'est plus proposé tant qu'un autre ne l'a pas remplacé.
-- **Vie privée.** Tout contenu qui n'est pas un lien de deck VDB est ignoré, ni gardé ni
-  envoyé. L'appareil ne retient du dernier lien que l'identifiant du deck, ou une empreinte
-  de la liste.
+- **Recognising a snapshot.** Its address has the same form as that of a live deck.
+  VDB signals it in its response by `isNonEditable`, also true for the TWDA and the
+  precons, which the shape of their identifier rules out. `VdbDeckRead.snapshot` carries
+  the result. The VDB field is not documented: if it disappears, a snapshot will be treated
+  as a live deck.
+- **As early as possible, on any page.** The clipboard is read when the application opens
+  and at each return to it. Chrome and Edge ask for permission, at most once per opening
+  as long as the player has not answered, and never after a refusal. Safari and Firefox
+  require a gesture: “Paste a VDB link” on the mobile home page, “Paste the copied link”
+  in the import sheet, or Ctrl+V outside a field.
+- **A banner, never an automatic import.** “Import” opens the preview over the current
+  page, and the deck is only created when it is confirmed. A deck already linked offers
+  “Update”. The banner waits for the current entry to end, and a link that has been
+  imported or dismissed is not offered again until another has replaced it.
+- **Privacy.** Any content that is not a VDB deck link is ignored, neither kept nor sent.
+  The device only remembers the deck identifier of the last link, or a fingerprint of the
+  list.
 
-Recette faite par l'utilisateur sur le staging le 2026-12-30 (`8d6be31`) : bandeau sur
-Chrome, deck déjà lié, snapshot, liste lue hors ligne, attente pendant une saisie et
-bouton de l'accueil sur iPhone, tout est conforme.
+Acceptance testing done by the user on staging on 2026-12-30 (`8d6be31`): banner on
+Chrome, already linked deck, snapshot, list read offline, waiting during an entry and home
+page button on iPhone, all as expected.
 
-**Bouton de l'accueil, repris en v2.7.1**, à la demande de l'utilisateur : « Coller un lien
-VDB » passe en capsule et n'apparaît que là où il sert, c'est-à-dire quand le navigateur ne
-sait pas lire le presse-papiers sans geste (Safari, Firefox) ou quand le joueur a refusé
-l'autorisation. Chrome sur Android, qui propose le lien de lui-même, ne le montre plus.
+**Home page button, revised in v2.7.1**, at the user's request: “Paste a VDB link”
+becomes a pill and only appears where it is useful, that is when the browser cannot read
+the clipboard without a gesture (Safari, Firefox) or when the player has refused the
+permission. Chrome on Android, which offers the link by itself, no longer shows it.
 
-## Finale gagnée au classement (2026-12-30)
+## Final won on standings (2026-12-30)
 
-Signalé par l'utilisateur : une finale gagnée avec 1,5 VP, à égalité mais premier des
-rondes, ne s'enregistrait pas avec son Game Win. Le règlement (3.7.5) donne bien la
-victoire au mieux classé. Le formulaire et le serveur acceptent désormais ce Game Win dès
-0,5 VP en finale, et l'aide sous l'interrupteur dit la règle
-([regles-vtes.md](../../reference/regles-vtes.md), « GW en finale »). Les rondes et les
-parties amicales gardent le seuil de 2 VP. Ni migration ni changement de contrat.
+Reported by the user: a final won with 1.5 VP, tied but first after the rounds, was not
+saved with its Game Win. The rules (3.7.5) do give the victory to the best ranked. The
+form and the server now accept this Game Win from 0.5 VP in a final, and the help under
+the toggle states the rule
+([regles-vtes.md](../../reference/regles-vtes.md), “GW en finale”). Rounds and casual
+games keep the threshold of 2 VP. Neither migration nor contract change.
 
-## Mise en production (2026-12-31)
+## Production release (2026-12-31)
 
-v2.7.0, PR #110 fusionnée en `29bc222`. Aucune révision. La v2.7.1, le même jour, reprend
-le bouton de l'accueil et ajoute un article d'aide
-([Lot 19](../19-aide-utilisateur/decisions.md)).
+v2.7.0, PR #110 merged as `29bc222`. No revision. v2.7.1, the same day, revises the home
+page button and adds a help article ([Lot 19](../19-aide-utilisateur/decisions.md)).
 
-Reste à faire : la recette du lien sur appareils, dont les cases sont ouvertes plus haut et
-dans le [plan](plan.md).
+Still to be done: the acceptance of the link on devices, whose boxes are open above and in
+the [plan](plan.md).
 
-## Limite connue
+## Known limit
 
-Un partage désigne une version par son numéro. Un écran resté ouvert pendant un décalage
-(cas D de P11) peut donc partager l'autre liste.
+A share designates a version by its number. A screen left open during a shift (case D of
+P11) may therefore share the other list.

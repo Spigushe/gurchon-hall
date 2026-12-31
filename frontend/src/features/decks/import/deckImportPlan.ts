@@ -1,6 +1,8 @@
 import type { DeckArchetype, DeckCardInput, DeckImportInput, DeckInput } from "../../../offline/vtes";
 import type { DecklistMatch, ResolvedLine, UnmatchedLine } from "./matchDecklist";
 import type { DecklistHeader, UnreadableLine } from "./parseDecklist";
+import { formatDate } from "../../../i18n/format";
+import { t } from "../../../i18n/translate";
 
 /**
  * Plan pur d'un import (Lot 9, A3) : ce qui sera écrit, avant d'écrire. Pour ce
@@ -11,7 +13,7 @@ import type { DecklistHeader, UnreadableLine } from "./parseDecklist";
  * exemplaires insuffisants.
  */
 
-export const DEFAULT_IMPORTED_DECK_NAME = "Deck importé";
+export const DEFAULT_IMPORTED_DECK_NAME = t("decks.importedDeckName");
 export const DEFAULT_IMPORT_LANGUAGE = "EN";
 
 export interface DeckImportChoices {
@@ -63,7 +65,7 @@ export function importDayLabel(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return value;
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  return formatDate(date, { day: "numeric", month: "long", year: "numeric" });
 }
 
 /**
@@ -73,9 +75,9 @@ export function importDayLabel(value: string): string {
  */
 export function importNotes(header: DecklistHeader, linked: boolean, importedOn: string): string | null {
   const parts = [
-    header.author ? `Auteur : ${header.author}` : null,
+    header.author ? t("decks.noteAuthor", { author: header.author }) : null,
     header.description,
-    linked ? null : `Importé de VDB le ${importDayLabel(importedOn)}`,
+    linked ? null : t("decks.noteImportedOn", { date: importDayLabel(importedOn) }),
   ].filter((part): part is string => part !== null && part.trim() !== "");
   return parts.length > 0 ? parts.join("\n\n") : null;
 }

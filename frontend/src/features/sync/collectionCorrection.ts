@@ -5,6 +5,7 @@ import {
   type ResourceTarget,
   type VtesOperation,
 } from "../../offline/vtes";
+import { t } from "../../i18n";
 
 /**
  * Corrections des opérations de collection et de deck refusées : pendant de
@@ -55,7 +56,7 @@ function retargeted<T extends { inventory?: unknown }>(holder: T, inventory: Col
 
 function stockCorrection(fields: CollectionFields): CorrectionResult {
   const owned = fields.quantity;
-  if (!isInt(owned, 0)) return { error: "Indiquez un nombre d'exemplaires entier, 0 ou plus." };
+  if (!isInt(owned, 0)) return { error: t("sync.errorOwned") };
   return {
     transform: (op) =>
       op.type === "stock.upsert"
@@ -71,8 +72,8 @@ function stockDeleteCorrection(fields: CollectionFields): CorrectionResult {
 
 /** Un transfert refusé : quantité, rangement d'origine ou destination corrigés. */
 function transferCorrection(fields: CollectionFields): CorrectionResult {
-  if (!isInt(fields.quantity, 1)) return { error: "La quantité à transférer est un entier, 1 ou plus." };
-  if (fields.inventory === null) return { error: "Indiquez le rangement d'origine du transfert." };
+  if (!isInt(fields.quantity, 1)) return { error: t("sync.errorTransferQuantity") };
+  if (fields.inventory === null) return { error: t("sync.errorTransferSource") };
   const { inventory, destination } = fields;
   return {
     transform: (op) =>
@@ -93,8 +94,8 @@ function transferCorrection(fields: CollectionFields): CorrectionResult {
 function deckCardCorrection(fields: CollectionFields): CorrectionResult {
   const total = fields.quantity;
   const proxies = fields.proxyQuantity;
-  if (!isInt(total, 1)) return { error: "La quantité doit être un entier, 1 ou plus." };
-  if (!isInt(proxies, 0, total)) return { error: "Les proxies sont un entier compris entre 0 et la quantité." };
+  if (!isInt(total, 1)) return { error: t("sync.errorQuantity") };
+  if (!isInt(proxies, 0, total)) return { error: t("sync.errorProxies") };
   return {
     transform: (op) =>
       op.type === "deck_card.upsert" ? { ...op, data: { ...op.data, quantity: total, proxy_quantity: proxies } } : op,
@@ -103,7 +104,7 @@ function deckCardCorrection(fields: CollectionFields): CorrectionResult {
 
 function bundleCorrection(fields: CollectionFields): CorrectionResult {
   const count = fields.quantity;
-  if (!isInt(count, 1)) return { error: "Le nombre de produits est un entier, 1 ou plus." };
+  if (!isInt(count, 1)) return { error: t("sync.errorProductCount") };
   return {
     transform: (op) =>
       op.type === "bundle.deposit"
@@ -119,12 +120,12 @@ function bundleCorrection(fields: CollectionFields): CorrectionResult {
  */
 function inventoryCreateCorrection(fields: CollectionFields): CorrectionResult {
   const trimmed = fields.name.trim();
-  if (!trimmed) return { error: "Le nom du rangement est obligatoire." };
+  if (!trimmed) return { error: t("sync.errorStorageNameRequired") };
   if (trimmed.length > INVENTORY_NAME_MAX) {
-    return { error: `Le nom du rangement tient en ${INVENTORY_NAME_MAX} caractères au plus.` };
+    return { error: t("sync.errorStorageNameLength", { max: INVENTORY_NAME_MAX }) };
   }
   if (sameInventoryName(trimmed, UNSORTED_INVENTORY_NAME)) {
-    return { error: "« Non rangé » est le rangement réservé : choisissez un autre nom." };
+    return { error: t("sync.errorStorageReserved", { name: UNSORTED_INVENTORY_NAME }) };
   }
   return {
     transform: (op) => (op.type === "inventory.create" ? { ...op, data: { ...op.data, name: trimmed } } : op),
@@ -133,7 +134,7 @@ function inventoryCreateCorrection(fields: CollectionFields): CorrectionResult {
 
 function deckCreateCorrection(fields: CollectionFields): CorrectionResult {
   const trimmed = fields.name.trim();
-  if (!trimmed) return { error: "Le nom du deck est obligatoire." };
+  if (!trimmed) return { error: t("sync.errorDeckNameRequired") };
   return {
     transform: (op) =>
       op.type === "deck.create" ? { ...op, data: { ...op.data, name: trimmed, proxy_allowed: fields.proxyAllowed } } : op,
@@ -146,7 +147,7 @@ function deckUpdateCorrection(
   fields: CollectionFields,
 ): CorrectionResult {
   const trimmed = fields.name.trim();
-  if (operation.data.name !== undefined && !trimmed) return { error: "Le nom du deck est obligatoire." };
+  if (operation.data.name !== undefined && !trimmed) return { error: t("sync.errorDeckNameRequired") };
   return {
     transform: (op) =>
       op.type === "deck.update"

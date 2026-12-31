@@ -1,4 +1,5 @@
 import { DECK_ARCHETYPE_LABELS, DECK_ARCHETYPES, type DeckArchetype } from "../../offline/vtes";
+import { t } from "../../i18n/translate";
 
 /**
  * Archétype d'un deck en six puces (Lot 8, P5 ; écran 7, 1b-55 et d33) : un
@@ -32,7 +33,7 @@ export function ArchetypeChips({
           </label>
         ))}
       </div>
-      <p className="filter-help">Un seul ; touchez-le de nouveau pour le retirer.</p>
+      <p className="filter-help">{t("decks.archetypeHelp")}</p>
     </fieldset>
   );
 }

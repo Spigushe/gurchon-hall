@@ -1,8 +1,8 @@
-"""Contrat des cartes du catalogue, lot Chercher (A1, A3, A7, A10).
+"""Contract of catalogue cards, Chercher lot (A1, A3, A7, A10).
 
-Compare des **ensembles** de propriétés, pas le texte du contrat (l'ordre des
-propriétés de `CardRead` a changé : Pydantic range les champs hérités en
-premier). Le contrat versionné, lui, est gardé par
+Compares **sets** of properties, not the text of the contract (the order of
+`CardRead`'s properties changed: Pydantic puts inherited fields first). The versioned
+contract itself is guarded by
 `test_openapi_contract.test_committed_contract_matches_app_openapi`.
 """
 
@@ -95,7 +95,7 @@ def test_the_sheet_only_gains_the_requirement_and_no_translated_names(schemas):
 
 @pytest.mark.parametrize("name", ["CardSearchItem", "CardRead", "CardTranslatedName"])
 def test_every_output_field_is_required(schemas, name):
-    """Convention du §7 : un champ de lecture toujours produit est obligatoire."""
+    """Convention of §7: a read field always produced is required."""
     assert set(schemas[name]["required"]) == properties(schemas, name)
 
 
@@ -131,18 +131,17 @@ def test_the_card_summary_embedded_elsewhere_does_not_grow(schemas):
 
 
 def test_the_contract_has_seventy_eight_operations_on_forty_nine_paths():
-    """51 sur 31 à la clôture du Lot 8, plus `GET /vdb/decks/{vdb_deck_id}`
-    (Lot 9, A7), plus cinq opérations sur quatre chemins sous `/moi` (Lot 12,
-    A1 : mot de passe, sessions, export), plus cinq opérations sur trois
-    chemins pour les liens publics (Lot 13, A1), plus huit opérations sur six
-    chemins pour les comptes-rendus (lot Compte-rendu, A1), plus `PATCH /moi`
-    sur un chemin existant (v1.2.2, A10), plus six opérations sur trois chemins
-    pour les rangements et le transfert (Lot 14, A1), plus le changement
-    d'impression d'une ligne de deck sur un chemin neuf (Lot 18, A1), plus six
-    opérations sur trois chemins pour les prêts (Lot 14b, A1), et
-    la lecture et l'écriture de la
-    progression des tutoriels sur deux chemins neufs (Lot 19, A7 et A8)."""
+    """51 over 31 at the close of Lot 8, plus `GET /vdb/decks/{vdb_deck_id}` (Lot 9,
+    A7), plus five operations on four paths under `/moi` (Lot 12, A1: password,
+    sessions, export), plus five operations on three paths for public links (Lot 13,
+    A1), plus eight operations on six paths for reports (tournament report lot, A1),
+    plus `PATCH /moi` on an existing path (v1.2.2, A10), plus six operations on three
+    paths for storages and transfer (Lot 14, A1), plus changing the printing of a
+    deck line on a new path (Lot 18, A1), plus six operations on three paths for
+    loans (Lot 14b, A1), and the reading and writing of tutorial progress on two new
+    paths (Lot 19, A7 and A8).
+    """
     paths = app.openapi()["paths"]
     verbs = {"get", "post", "put", "patch", "delete"}
-    assert len(paths) == 54
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 86
+    assert len(paths) == 56
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 88

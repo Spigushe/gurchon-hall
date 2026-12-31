@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { t } from "../i18n";
 
 /**
  * Bouton − / champ numérique étiqueté / bouton + (handoff Nocturne).
@@ -36,7 +37,7 @@ export function Stepper({
   variant?: "form" | "row";
 }) {
   const inputId = useId();
-  const spoken = labelDetail ? `${label} : ${labelDetail}` : label;
+  const spoken = labelDetail ? t("stock.stepperSpoken", { label, detail: labelDetail }) : label;
   const atMin = min !== undefined && value <= min;
   const atMax = max !== undefined && value >= max;
 
@@ -57,7 +58,7 @@ export function Stepper({
         <button
           type="button"
           className="stepper__btn"
-          aria-label={decrementLabel ?? `Retirer : ${spoken}`}
+          aria-label={decrementLabel ?? t("stock.stepperRemove", { label: spoken })}
           disabled={disabled || atMin}
           onClick={() => onChange(value - step)}
         >
@@ -79,7 +80,7 @@ export function Stepper({
         <button
           type="button"
           className="stepper__btn stepper__btn--accent"
-          aria-label={incrementLabel ?? `Ajouter : ${spoken}`}
+          aria-label={incrementLabel ?? t("stock.stepperAdd", { label: spoken })}
           disabled={disabled || atMax}
           onClick={() => onChange(value + step)}
         >

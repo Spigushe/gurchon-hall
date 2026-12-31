@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { TutorialStatus } from "./types";
 
 /**
@@ -10,7 +11,7 @@ import type { TutorialStatus } from "./types";
  * DISCOVER_TUTORIAL_KEY: "decouvrir-l-application"
  * ADD_CARD_TUTORIAL_KEY: "ajouter-une-carte"
  * TUTORIAL_KEYS: readonly [DISCOVER_TUTORIAL_KEY, ADD_CARD_TUTORIAL_KEY]
- * TUTORIAL_TITLES: Readonly<Record<string, string>>        // libellé français d'une clé connue
+ * TUTORIAL_TITLES: Readonly<Record<string, string>>        // libellé traduit d'une clé connue
  * TUTORIAL_STATUS_RANK: Record<TutorialStatus, number>   // dismissed 1, completed 2
  * mergeTutorialStatus(current: TutorialStatus | undefined, incoming: TutorialStatus): TutorialStatus
  * shouldProposeDiscovery(progress: ReadonlyMap<string, TutorialStatus> | undefined): boolean
@@ -48,8 +49,8 @@ export const TUTORIAL_KEYS = [DISCOVER_TUTORIAL_KEY, ADD_CARD_TUTORIAL_KEY] as c
 
 /** Libellés des tutoriels (D3), pour la file d'attente ; une clé inconnue de ce client se lit par sa clé. */
 export const TUTORIAL_TITLES: Readonly<Record<string, string>> = {
-  [DISCOVER_TUTORIAL_KEY]: "Découvrir l'application",
-  [ADD_CARD_TUTORIAL_KEY]: "Ajouter une carte à sa collection",
+  [DISCOVER_TUTORIAL_KEY]: t("offline.tutorialDiscover"),
+  [ADD_CARD_TUTORIAL_KEY]: t("offline.tutorialAddCard"),
 };
 
 /** Rang de chaque statut : la progression ne fait que monter (A4). */

@@ -1085,6 +1085,8 @@ export async function borrowedByPickerThenStock(f: Fixtures, nav: Lot14Nav): Pro
   await form.getByTestId("card-picker-option").filter({ hasText: CARDS.aura }).first().click();
   const lent = form.getByTestId("deck-card-form-borrowed");
   await expect(lent.getByTestId("deck-card-form-borrowed-source")).toContainText("Empruntée à Marc : 2 en EN");
+  // Une autre langue que celle de l'emprunt : « Prendre » ramène le formulaire à la sienne.
+  await chooseLanguage(form, "FR");
   await lent.getByTestId("deck-card-form-borrowed-take").click();
   await lent.getByRole("button", { name: "Ajouter : Dont empruntées" }).click();
   await form.getByTestId("deck-card-form-submit").click();

@@ -1,23 +1,23 @@
-"""Calcule le score CRAP de chaque fonction de `app/` et le compare à la référence.
+"""Computes the CRAP score of each function of `app/` and compares it to the baseline.
 
-CRAP (Change Risk Anti-Patterns, Savoia et Evans, repris par Robert C. Martin)
-croise la complexité cyclomatique d'une fonction et sa couverture par les tests :
+CRAP (Change Risk Anti-Patterns, Savoia and Evans, taken up by Robert C. Martin)
+crosses the cyclomatic complexity of a function with its test coverage:
 
     CRAP(f) = comp(f)² × (1 − cov(f))³ + comp(f)
 
-Une fonction simple et testée vaut à peu près sa complexité ; une fonction
-complexe et non testée explose. Au-delà de 30, la fonction est dite « crappy ».
-Règles de comptage et politique de la référence : `docs/reference/qa-crap.md`.
+A simple, tested function is worth about its complexity; a complex, untested one
+blows up. Beyond 30, the function is called "crappy". Counting rules and baseline
+policy: `docs/reference/qa-crap.md`.
 
-Usage (depuis `backend/`) :
+Usage (from `backend/`):
 
-    uv run coverage run -m pytest            # produit .coverage
-    uv run coverage json                     # produit coverage.json
-    uv run python scripts/crap_report.py     # rapport + contrôle de la référence
+    uv run coverage run -m pytest            # produces .coverage
+    uv run coverage json                     # produces coverage.json
+    uv run python scripts/crap_report.py     # report + baseline check
     uv run python scripts/crap_report.py --update-baseline
 
-Code de sortie : 1 si une fonction dépasse le seuil sans figurer dans la
-référence, ou si une fonction de la référence a vu son score monter ; 0 sinon.
+Exit code: 1 if a function exceeds the threshold without appearing in the baseline,
+or if a baseline function saw its score rise; 0 otherwise.
 """
 
 import argparse
@@ -47,8 +47,8 @@ class FunctionScore:
 
     @property
     def coverage(self) -> float:
-        # Une fonction sans instruction mesurable (corps réduit à une
-        # docstring) n'a rien à couvrir.
+        # A function without a measurable statement (body reduced to a docstring) has
+        # nothing to cover.
         return 1.0 if self.statements == 0 else self.covered / self.statements
 
     @property
@@ -61,10 +61,11 @@ def crap_score(complexity: int, coverage: float) -> float:
 
 
 def cyclomatic_complexity(func: FunctionNode) -> int:
-    """McCabe : 1 + un point par décision, sans descendre dans les fonctions
-    et classes imbriquées (elles sont mesurées à part). Les lambdas restent
-    comptées dans la fonction qui les contient. Seul le corps est parcouru :
-    décorateurs et valeurs par défaut ne comptent pas, comme côté front."""
+    """McCabe: 1 + one point per decision, without descending into nested functions and
+    classes (they are measured apart). Lambdas stay counted in the function that
+    contains them. Only the body is walked: decorators and default values do not
+    count, as on the front end side.
+    """
     complexity = 1
     stack: list[ast.AST] = list(func.body)
     while stack:
@@ -81,7 +82,7 @@ def cyclomatic_complexity(func: FunctionNode) -> int:
         elif isinstance(node, ast.comprehension):
             complexity += 1 + len(node.ifs)
         elif isinstance(node, ast.match_case):
-            # Le cas joker (`case _:`) est la branche « sinon », pas une décision.
+            # The wildcard case (`case _:`) is the "else" branch, not a decision.
             is_wildcard = (
                 isinstance(node.pattern, ast.MatchAs) and node.pattern.pattern is None
             )
@@ -92,15 +93,17 @@ def cyclomatic_complexity(func: FunctionNode) -> int:
 
 
 def _body_lines(node: ScopeNode) -> range:
-    """Lignes du corps, sans la ligne `def` ni les décorateurs : coverage.py
-    marque la définition comme exécutée dès l'import du module, ce qui
-    gonflerait la couverture d'une fonction jamais appelée."""
+    """Lines of the body, without the `def` line or the decorators: coverage.py marks
+    the definition as executed as soon as the module is imported, which would inflate
+    the coverage of a function never called.
+    """
     return range(node.body[0].lineno, (node.end_lineno or node.lineno) + 1)
 
 
 def _iter_functions(tree: ast.Module):
-    """Rend (nom qualifié, nœud, lignes des portées imbriquées) pour chaque
-    fonction du module, méthodes et fonctions imbriquées comprises."""
+    """Yields (qualified name, node, lines of nested scopes) for each function of the
+    module, methods and nested functions included.
+    """
 
     def visit(node: ast.AST, prefix: str):
         for child in ast.iter_child_nodes(node):
@@ -122,8 +125,8 @@ def _nested_lines(func: FunctionNode) -> set[int]:
     while stack:
         node = stack.pop()
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            # La ligne `def` imbriquée s'exécute dans la fonction parente : elle
-            # lui reste comptée, seul le corps part avec la fonction imbriquée.
+            # The nested `def` line executes in the parent function: it stays counted
+            # there, only the body goes with the nested function.
             lines.update(_body_lines(node))
             continue
         stack.extend(ast.iter_child_nodes(node))
@@ -134,8 +137,8 @@ def score_file(path: Path, rel_path: str, executed: set[int], missing: set[int])
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     seen: dict[str, int] = {}
     for name, func, nested in _iter_functions(tree):
-        # Deux définitions du même nom (propriété et son setter, surcharge
-        # conditionnelle) restent distinctes dans la référence.
+        # Two definitions with the same name (property and its setter, conditional
+        # overload) stay distinct in the baseline.
         seen[name] = seen.get(name, 0) + 1
         key_name = name if seen[name] == 1 else f"{name}#{seen[name]}"
         own = set(_body_lines(func)) - nested
@@ -160,8 +163,8 @@ def collect_scores(source_dir: Path, coverage_path: Path) -> list[FunctionScore]
     for path in sorted(source_dir.rglob("*.py")):
         rel_path = path.relative_to(BACKEND_DIR).as_posix()
         data = files.get(path.resolve())
-        # Un module jamais importé par les tests est absent du rapport : toutes
-        # ses lignes sont tenues pour non couvertes (l'analyse AST les retrouve).
+        # A module never imported by the tests is absent from the report: all its lines
+        # are held as uncovered (the AST analysis finds them).
         if data is None:
             line_count = len(path.read_text(encoding="utf-8").splitlines())
             executed, missing = set(), set(range(1, line_count + 1))
@@ -181,9 +184,10 @@ def load_baseline(path: Path) -> dict[str, float]:
 def compare_to_baseline(
     scores: list[FunctionScore], baseline: dict[str, float], threshold: float
 ) -> tuple[list[FunctionScore], list[FunctionScore], list[str]]:
-    """Règle de la référence : au-dessus du seuil, une fonction absente de la
-    référence (nouvelle) ou dont le score a monté (en hausse) fait échouer ;
-    une entrée qui a baissé ou disparu invite à resserrer la référence."""
+    """Baseline rule: above the threshold, a function absent from the baseline (new) or
+    whose score has risen (rising) fails; an entry that dropped or disappeared
+    invites to tighten the baseline.
+    """
     above = [s for s in scores if s.crap > threshold]
     new = [s for s in above if s.key not in baseline]
     worse = [s for s in above if s.key in baseline and s.crap > baseline[s.key]]
@@ -197,7 +201,7 @@ def compare_to_baseline(
 def write_baseline(path: Path, scores: list[FunctionScore], threshold: float) -> None:
     offenders = {s.key: s.crap for s in scores if s.crap > threshold}
     payload = {
-        # 30 plutôt que 30.0, comme la référence du front.
+        # 30 rather than 30.0, like the front end baseline.
         "threshold": int(threshold) if threshold.is_integer() else threshold,
         "functions": dict(sorted(offenders.items())),
     }
@@ -220,22 +224,22 @@ def main() -> int:
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
     parser.add_argument(
-        "--top", type=int, default=15, help="nombre de pires fonctions affichées"
+        "--top", type=int, default=15, help="number of worst functions displayed"
     )
     parser.add_argument(
         "--update-baseline",
         action="store_true",
-        help="réécrit la référence (fonctions au-dessus du seuil), sans contrôle",
+        help="rewrite the baseline (functions above the threshold), without check",
     )
     parser.add_argument(
-        "--json", type=Path, help="écrit aussi tous les scores dans ce fichier"
+        "--json", type=Path, help="also write all scores to this file"
     )
     args = parser.parse_args()
 
     if not args.coverage.exists():
         print(
-            f"{args.coverage} introuvable : lancer `uv run coverage run -m pytest` "
-            "puis `uv run coverage json`.",
+            f"{args.coverage} not found: run `uv run coverage run -m pytest` "
+            "then `uv run coverage json`.",
             file=sys.stderr,
         )
         return 1
@@ -267,17 +271,17 @@ def main() -> int:
         write_baseline(args.baseline, scores, args.threshold)
         count = sum(1 for s in scores if s.crap > args.threshold)
         print(
-            f"Référence réécrite : {args.baseline} "
-            f"({count} fonctions au-dessus de {args.threshold:g})."
+            f"Baseline rewritten: {args.baseline} "
+            f"({count} functions above {args.threshold:g})."
         )
         return 0
 
     above = [s for s in scores if s.crap > args.threshold]
     print(
-        f"CRAP backend : {len(scores)} fonctions, {len(above)} au-dessus de "
-        f"{args.threshold:g}, pire {scores[0].crap if scores else 0:.1f}."
+        f"CRAP backend: {len(scores)} functions, {len(above)} above "
+        f"{args.threshold:g}, worst {scores[0].crap if scores else 0:.1f}."
     )
-    print(f"\n{'CRAP':>8}  {'comp':>4}  {'couv.':>6}  fonction")
+    print(f"\n{'CRAP':>8}  {'comp':>4}  {'cov.':>6}  function")
     for s in scores[: args.top]:
         print(_row(s))
 
@@ -287,24 +291,27 @@ def main() -> int:
 
     if improved:
         print(
-            f"\n{len(improved)} entrée(s) de la référence ont baissé ou disparu : "
-            "resserrer la référence (--update-baseline)."
+            f"\n{len(improved)} baseline entry(ies) dropped or disappeared: "
+            "tighten the baseline (--update-baseline)."
         )
         for key in improved:
             print(f"  {key} : {baseline[key]:.1f} -> {current.get(key, 0.0):.1f}")
 
     if new or worse:
-        print(f"\nÉCHEC : régression CRAP (seuil {args.threshold:g}).", file=sys.stderr)
+        print(
+            f"\nFAILED: CRAP regression (threshold {args.threshold:g}).",
+            file=sys.stderr,
+        )
         for s in new:
-            print(f"  nouvelle : {_row(s)}", file=sys.stderr)
+            print(f"  new: {_row(s)}", file=sys.stderr)
         for s in worse:
             print(
-                f"  en hausse ({baseline[s.key]:.1f} avant) : {_row(s)}",
+                f"  rising (was {baseline[s.key]:.1f}): {_row(s)}",
                 file=sys.stderr,
             )
         return 1
 
-    print("\nAucune régression CRAP par rapport à la référence.")
+    print("\nNo CRAP regression compared with the baseline.")
     return 0
 
 

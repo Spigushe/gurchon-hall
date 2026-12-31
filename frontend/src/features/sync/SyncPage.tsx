@@ -6,7 +6,8 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
 import { navigate } from "../../app/routes";
-import { formatTime, plural } from "../../labels";
+import { formatTime } from "../../labels";
+import { t } from "../../i18n";
 import { type OutboxEntry } from "../../offline/core";
 import { useFlush, usePendingOperations, useRejectedOperations, useSyncStatus } from "../../offline/react";
 import { type VtesOperation } from "../../offline/vtes";
@@ -49,7 +50,7 @@ function PendingOperationsList() {
   return (
     <section aria-labelledby="pending-title">
       <p id="pending-title" className="kicker">
-        {plural(entries.length, "opération en attente", "opérations en attente")}
+        {t("sync.pendingOperations", { count: entries.length })}
       </p>
       <ul className="sync-pending-list" data-testid="sync-pending-list">
         {entries.map((entry) => (
@@ -102,16 +103,18 @@ export function SyncPage() {
         ? "pending"
         : "synced";
 
-  const waiting = plural(status.pending, "opération") + " en attente";
+  const waiting = t("sync.pendingOperations", { count: status.pending });
   const title = {
-    offline: "Hors ligne",
-    syncing: "Synchronisation en cours…",
+    offline: t("common.offline"),
+    syncing: t("sync.syncing"),
     pending: waiting,
-    synced: "Tout est à jour",
+    synced: t("sync.upToDate"),
   }[state];
   const detail =
     state === "pending" && status.lastError
-      ? `Serveur injoignable${status.nextRetryAt ? ` · nouvel essai à ${formatTime(status.nextRetryAt)}` : ""}`
+      ? status.nextRetryAt
+        ? t("sync.serverRetry", { time: formatTime(status.nextRetryAt) })
+        : t("sync.serverDown")
       : state === "offline" && status.pending > 0
         ? waiting
         : null;
@@ -132,7 +135,7 @@ export function SyncPage() {
         onTrigger: () => {
           if (!flushDisabled) void action.run(flush);
         },
-        legend: "Synchroniser maintenant",
+        legend: t("sync.syncNow"),
       },
       {
         keys: ["mod+enter"],
@@ -140,7 +143,7 @@ export function SyncPage() {
           detailRef.current?.querySelector<HTMLFormElement>('[data-testid="correction-form"]')?.requestSubmit();
         },
         allowInEditableTarget: true,
-        legend: "Valider la correction",
+        legend: t("sync.submitCorrection"),
       },
     ],
     { enabled: isDesktop },
@@ -150,8 +153,8 @@ export function SyncPage() {
     <div className="page" data-testid="sync-page">
       {/* Plus d'onglet pour revenir (Lot 12, A11) : l'écran s'ouvre depuis Compte. */}
       <div>
-        <BackRow label="Compte" onClick={() => navigate({ name: "account" })} data-testid="sync-back" />
-        <p className="kicker">Synchronisation</p>
+        <BackRow label={t("sync.account")} onClick={() => navigate({ name: "account" })} data-testid="sync-back" />
+        <p className="kicker">{t("sync.syncKicker")}</p>
       </div>
 
       <div className="sync-columns" data-testid={isDesktop ? "sync-columns" : undefined}>
@@ -173,7 +176,8 @@ export function SyncPage() {
               aria-keyshortcuts="s"
               onClick={() => void action.run(flush)}
             >
-              Synchroniser maintenant
+              {t("sync.syncNow")}
+              {/* i18n-ignore: key name */}
               <Kbd>S</Kbd>
             </button>
           ) : (
@@ -185,7 +189,7 @@ export function SyncPage() {
                 disabled={action.pending || status.running}
                 onClick={() => void action.run(flush)}
               >
-                Synchroniser maintenant
+                {t("sync.syncNow")}
               </Pill>
             )
           )}

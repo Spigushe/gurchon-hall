@@ -7,6 +7,7 @@ import { useConnectivity } from "../../offline/react";
 import type { TournamentReportRow } from "../../offline/vtes";
 import { browserClipboard, copyText, type CopyOutcome } from "../decks/export/exportFile";
 import { reportLink, revokeReportLink, shareReport, updateReportSettings, type TournamentReportRead } from "./reportApi";
+import { t } from "../../i18n/translate";
 
 /**
  * Le groupe « Lien public » du panneau de réglages (bureau) et de la feuille
@@ -35,11 +36,11 @@ function LinkField({ token, onCopied }: { token: string; onCopied: (outcome: Cop
       <button
         type="button"
         className="report-link-field__copy"
-        aria-label="Copier le lien"
+        aria-label={t("report.copyLink")}
         onClick={async () => onCopied(await copyText(link, browserClipboard()))}
         data-testid="report-link-copy"
       >
-        <CopyIcon size={16} aria-hidden="true" /> Copier
+        <CopyIcon size={16} aria-hidden="true" /> {t("report.copy")}
       </button>
     </div>
   );
@@ -62,9 +63,9 @@ export function ShareGroup({
   const [failure, setFailure] = useState<string | null>(null);
   const hasVersion = (report?.versions.length ?? 0) > 0;
   const blocked = !online
-    ? "Le partage demande une connexion."
+    ? t("report.shareNeedsNetwork")
     : tournamentId === null || !hasVersion
-      ? "Mettez le compte-rendu à jour, puis synchronisez, avant de le partager."
+      ? t("report.shareNeedsVersion")
       : null;
 
   const call = (task: () => Promise<CallOutcome>) =>
@@ -72,14 +73,14 @@ export function ShareGroup({
       setFailure(null);
       const outcome = await task();
       if (outcome.kind === "ok" && outcome.value) onChange(toReportRow(outcome.value));
-      else setFailure("L'opération n'a pas abouti. Réessayez.");
+      else setFailure(t("report.operationFailed"));
     });
 
   return (
     <section className="report-panel__group" data-testid="report-share">
-      <h2 className="kicker report-panel__kicker">Lien public</h2>
+      <h2 className="kicker report-panel__kicker">{t("report.publicLink")}</h2>
       <p className="page-meta report-panel__text">
-        Toujours la dernière version. Les noms des adversaires et leurs decks y sont publics.
+        {t("report.publicLinkHint")}
       </p>
       {report?.token ? (
         <LinkField token={report.token} onCopied={setCopied} />
@@ -92,19 +93,19 @@ export function ShareGroup({
           onClick={() => void call(() => shareReport(client, tournamentId as number))}
           data-testid="report-link-create"
         >
-          <LinkIcon size={16} /> Créer le lien
+          <LinkIcon size={16} /> {t("report.createLink")}
         </button>
       )}
       {copied && (
         <p className="page-meta report-panel__text" role="status">
-          {copied === "copied" ? "Lien copié." : "Sélectionnez le lien pour le copier."}
+          {t(copied === "copied" ? "report.linkCopied" : "report.selectToCopy")}
         </p>
       )}
       {blocked && !report?.token && <p className="page-meta report-panel__text">{blocked}</p>}
       {report && (
         <Switch
           id={previousId}
-          label="Montrer les versions antérieures"
+          label={t("report.showPrevious")}
           checked={report.showPreviousVersions}
           disabled={!online || action.pending || tournamentId === null}
           onChange={(value) => void call(() => updateReportSettings(client, tournamentId as number, value))}
@@ -119,7 +120,7 @@ export function ShareGroup({
           onClick={() => void call(() => revokeReportLink(client, tournamentId as number))}
           data-testid="report-link-purge"
         >
-          Purger le lien
+          {t("report.purgeLink")}
         </button>
       )}
       {failure && <p className="error-text">{failure}</p>}

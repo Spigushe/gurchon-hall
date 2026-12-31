@@ -1,14 +1,13 @@
-"""Légalité d'un deck sur la table de cas commune au client (Lot 15, D2).
+"""Deck legality on the case table common with the client (Lot 15, D2).
 
-`deck_legality_cases.json` est lue ici et par le test vitest de la jumelle
-TypeScript (`frontend/src/offline/vtes/deckLegality.ts`). Le serveur juge un
-deck par `_legality_fields` (`app/services/decks.py`), qui réunit les lignes
-par carte puis appelle `deck_issues` (`app/services/vtes_rules.py`) : c'est ce
-chemin que la jumelle reproduit, et que ce test exerce.
+`deck_legality_cases.json` is read here and by the vitest test of the TypeScript twin
+(`frontend/src/offline/vtes/deckLegality.ts`). The server judges a deck through
+`_legality_fields` (`app/services/decks.py`), which gathers the lines by card then
+calls `deck_issues` (`app/services/vtes_rules.py`): this is the path the twin
+reproduces, and that this test exercises.
 
-Les cas « indisponible » (`expected.available` faux) ne concernent que le
-client, dont le miroir du catalogue peut être incomplet : ils sont lus ici
-seulement pour vérifier leur forme.
+The "unavailable" cases (`expected.available` false) only concern the client, whose
+catalogue mirror can be incomplete: they are read here only to check their shape.
 """
 
 import json
@@ -37,8 +36,9 @@ def iso(value: str | None) -> date | None:
 
 
 def card_of(raw: dict) -> SimpleNamespace:
-    """Une carte du catalogue réduite à ce que lisent `_legality_fields` et
-    `CardSummary` : pas besoin de base pour une fonction de calcul."""
+    """A catalogue card reduced to what `_legality_fields` and `CardSummary` read: no
+    need for a database for a calculation function.
+    """
     return SimpleNamespace(
         id=raw["id"],
         vekn_id=100000 + raw["id"],
@@ -52,6 +52,14 @@ def card_of(raw: dict) -> SimpleNamespace:
         banned_on=iso(raw["banned_on"]),
         legal_from=iso(raw["legal_from"]),
     )
+
+
+def messages_of(issues: list[dict]) -> list[str]:
+    return [issue["message"] for issue in issues]
+
+
+def details_of(issue) -> dict:
+    return {"code": issue.code, "params": issue.params, "message": str(issue)}
 
 
 def entries_of(case: dict) -> list[tuple[SimpleNamespace, int]]:
@@ -72,13 +80,15 @@ def test_legality_follows_the_shared_case_table(case):
     early = [c.id for c in verdict["not_yet_legal_cards"]]
     assert early == expected["not_yet_legal_cards"]
     assert verdict["is_legal"] is expected["is_legal"]
-    assert verdict["issues"] == expected["issues"]
+    assert verdict["issues"] == messages_of(expected["issues"])
+    assert verdict["issue_details"] == expected["issues"]
 
 
 @pytest.mark.parametrize("case", SERVER_CASES, ids=SERVER_IDS)
 def test_deck_issues_alone_gives_the_same_reasons(case):
-    """`deck_issues` appelé directement, sur les pièces que le cas attend :
-    les messages de la table sont bien ceux de la fonction pure."""
+    """`deck_issues` called directly, on the pieces the case expects: the table's
+    messages are indeed those of the pure function.
+    """
     expected = case["expected"]
     labels = {
         raw["id"]: vtes_rules.card_label(
@@ -93,20 +103,19 @@ def test_deck_issues_alone_gives_the_same_reasons(case):
         banned={labels[i] for i in expected["banned_cards"]},
         not_yet_legal={labels[i] for i in expected["not_yet_legal_cards"]},
     )
-    assert issues == expected["issues"]
+    assert [details_of(issue) for issue in issues] == expected["issues"]
 
 
 def test_the_table_covers_every_rule_and_bound():
-    issues = [issue for case in SERVER_CASES for issue in case["expected"]["issues"]]
-    for start in (
-        "Crypt trop petite : 11 ",
-        "Library trop petite : 59 ",
-        "Library trop grande : 91 ",
-        "Groupes de crypt incompatibles",
-        "Carte(s) bannie(s)",
-        "Carte(s) pas encore légale(s)",
-    ):
-        assert any(issue.startswith(start) for issue in issues), start
+    codes = {i["code"] for c in SERVER_CASES for i in c["expected"]["issues"]}
+    assert codes >= {
+        "crypt_too_small",
+        "library_too_small",
+        "library_too_large",
+        "crypt_groups_incompatible",
+        "deck_cards_banned",
+        "deck_cards_not_yet_legal",
+    }
     legal_counts = {
         (c["expected"]["crypt_count"], c["expected"]["library_count"])
         for c in SERVER_CASES
@@ -125,8 +134,9 @@ def test_the_table_covers_every_rule_and_bound():
     "case", CLIENT_ONLY_CASES, ids=[c["description"] for c in CLIENT_ONLY_CASES]
 )
 def test_unavailable_cases_name_the_cards_the_mirror_lacks(case):
-    """Un cas indisponible désigne exactement les cartes du deck absentes du
-    catalogue ou sans détails, triées et sans doublon."""
+    """An unavailable case designates exactly the deck's cards absent from the catalogue
+    or without details, sorted and without duplicates.
+    """
     known = {raw["id"] for raw in case["cards"] if not raw.get("details_missing")}
     missing = sorted({line["card_id"] for line in case["lines"]} - known)
     assert case["expected"] == {"available": False, "missing_card_ids": missing}

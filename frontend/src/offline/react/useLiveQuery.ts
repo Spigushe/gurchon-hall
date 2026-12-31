@@ -15,7 +15,7 @@ export function useLiveQuery<T>(querier: () => Promise<T> | T): T | undefined {
   useEffect(() => {
     const subscription = liveQuery(querier).subscribe({
       next: (next) => setValue(next),
-      error: (error) => console.error("[offline] lecture locale en échec", error),
+      error: (error) => console.error("[offline] local read failed", error),
     });
     return () => subscription.unsubscribe();
   }, [querier]);

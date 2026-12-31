@@ -1,20 +1,19 @@
-"""File de synchronisation hors ligne : `POST /sync`.
+"""Offline synchronisation queue: `POST /sync`.
 
-Le router valide le lot (Pydantic : un lot mal formé vaut 422 avant toute
-écriture) et délègue à `app.services.sync`, qui journalise chaque opération et
-rend un verdict par opération. La sémantique est décrite dans `app.schemas.sync`
-et `docs/reference/sync.md`.
+The router validates the batch (Pydantic: a malformed batch is a 422 before any write)
+and delegates to `app.services.sync`, which logs each operation and returns a verdict
+per operation. The semantics are described in `app.schemas.sync` and
+`docs/reference/sync.md`.
 
-Hors 200 et 422 de validation, deux codes sortent d'ici, et ils disent la même
-chose au client offline : **rien n'a été appliqué**, le même lot se renvoie tel
-quel. Le 503 quand le verrou d'écriture n'a pas été obtenu
-(`WRITE_LOCK_BUSY`) ; le 401 quand la session manque ou a expiré (Lot 6) —
-vérifiée une fois, avant de prendre le verrou, et jamais en cours de lot. Le
-client renvoie alors le lot après reconnexion. Le 403 d'`Origin` étrangère,
-commun à toutes les écritures, n'a rien appliqué non plus.
+Apart from 200 and the validation 422, two codes come out of here, and they tell the
+offline client the same thing: **nothing was applied**, the same batch is sent again
+unchanged. 503 when the write lock was not obtained (`WRITE_LOCK_BUSY`); 401 when the
+session is missing or has expired (Lot 6), checked once, before taking the lock, and
+never during a batch. The client then sends the batch again after signing back in. The
+403 for a foreign `Origin`, common to all writes, applied nothing either.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from app.db.locking import WriteLockTimeout
 from app.routers.common import (
@@ -27,6 +26,7 @@ from app.routers.common import (
 )
 from app.schemas.sync import SyncRequest, SyncResult
 from app.services import sync
+from app.services.errors import UnavailableError
 
 router = APIRouter(tags=["sync"])
 
@@ -36,43 +36,41 @@ router = APIRouter(tags=["sync"])
     response_model=SyncResult,
     responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **WRITE_LOCK_BUSY},
     operation_id="syncOperations",
-    summary="Rejoue un lot d'écritures faites hors ligne",
+    summary="Replay a batch of writes made offline",
     description=(
-        "Rejoue la file d'attente du client : un lot ordonné d'opérations, "
-        "chacune portant sa clé d'idempotence (`operation_id`). Le lot ne "
-        "bascule jamais en bloc — chaque opération reçoit son verdict "
-        "(`applied`, `replayed`, `rejected`) dans l'ordre de la requête, et un "
-        "refus n'interrompt pas les suivantes. Rejouer une clé déjà tranchée "
-        "rend le verdict mémorisé sans rien réappliquer ; c'est ce qui rend le "
-        "versement d'un produit (`bundle.deposit`) sûr au rejeu, là où "
-        "`POST /bundles/{bundle_id}/stock` additionne à chaque appel. Un deck, "
-        "un joueur, un lieu, un tournoi, une partie ou un rangement créé hors "
-        "ligne se "
-        "désigne par la référence client de sa création, le serveur restant "
-        "seul à attribuer identifiant (et discriminant pour un deck). Clés "
-        "d'idempotence et références client sont propres au compte de la "
-        "session : celles d'un autre compte n'existent pas. Ni 404 ni 409 ne "
-        "sortent de cette route : un refus est un verdict dans le corps de la "
-        "réponse 200. Un 401 (session absente ou expirée, vérifiée avant le "
-        "lot) et un 503 transitoire (une écriture concurrente tient la base) "
-        "disent la même chose : rien n'a été appliqué, et le lot se renvoie à "
-        "l'identique, après reconnexion pour le premier."
+        "Replays the client's queue: an ordered batch of operations, each carrying "
+        "its idempotency key (`operation_id`). The batch never fails as a whole: each "
+        "operation gets its verdict (`applied`, `replayed`, `rejected`) in the order "
+        "of the request, and a refusal does not interrupt the following ones. "
+        "Replaying a key already settled returns the remembered verdict without "
+        "applying anything again; this is what makes a product deposit "
+        "(`bundle.deposit`) safe to replay, where `POST /bundles/{bundle_id}/stock` "
+        "adds up on each call. A deck, player, venue, tournament, game or storage "
+        "created offline is designated by the client reference of its creation, the "
+        "server alone assigning the identifier (and the discriminator for a deck). "
+        "Idempotency keys and client references belong to the account of the session: "
+        "those of another account do not exist. Neither 404 nor 409 comes out of this "
+        "route: a refusal is a verdict in the body of the 200 response. A 401 "
+        "(session missing or expired, checked before the batch) and a transient 503 "
+        "(a concurrent write holds the database) say the same thing: nothing was "
+        "applied, and the batch is sent again identically, after signing back in for "
+        "the first."
     ),
 )
 def sync_operations(
     payload: SyncRequest, db: DbSession, user: CurrentUser
 ) -> SyncResult:
-    # La session injectée ne sert qu'à retrouver le moteur : la transaction du
-    # lot, exclusive, est ouverte par le service sur sa propre connexion. Le
-    # compte est résolu (et la session vérifiée) avant la prise du verrou
-    # d'écriture, jamais pendant le lot (Lot 6, `docs/lots/06-comptes/decisions.md`).
+    # The injected session only serves to find the engine: the batch's exclusive
+    # transaction is opened by the service on its own connection. The account is
+    # resolved (and the session checked) before the write lock is taken, never during
+    # the batch (Lot 6, `docs/lots/06-comptes/decisions.md`).
     try:
         return sync.apply_batch(db.get_bind(), payload, user.id)
     except WriteLockTimeout as error:
-        # Une écriture concurrente trop longue n'est pas un verdict sur le lot :
-        # rien n'a été appliqué, le client renvoie le même lot, clés comprises.
-        raise HTTPException(
-            status_code=503,
-            detail="Une autre écriture est en cours : renvoyer le lot tel quel.",
+        # A concurrent write that lasts too long is not a verdict on the batch: nothing
+        # was applied, the client sends the same batch again, keys included.
+        raise UnavailableError(
+            "Another write is in progress: send the batch again unchanged.",
+            code="write_in_progress",
             headers={"Retry-After": str(RETRY_AFTER_SECONDS)},
         ) from error

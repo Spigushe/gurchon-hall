@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { LanguageChips } from "../../components/LanguageChips";
 import { Stepper } from "../../components/Stepper";
-import { cardLabel, cardSetLabel, plural } from "../../labels";
+import { cardLabel, cardSetLabel } from "../../labels";
 import {
   useLocalDecks,
   useLocalDeckCardsByDeck,
@@ -10,10 +10,12 @@ import {
   type CardRow,
 } from "../../offline/vtes";
 import { CardPicker } from "../catalog/CardPicker";
+import { useCardLanguageChoice } from "../stock/useCardLanguageChoice";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
 import { addLine, newLineUid, type DraftLine, type LineSource } from "./loanFormModel";
 import { lendableFromDeck, lendableFromInventory, matching, remaining, type Lendable } from "./lendableModel";
+import { t } from "../../i18n";
 
 /**
  * Ajouter des cartes à un prêt (Lot 14b, D4, D5). Un prêt **sortant** prend ses
@@ -80,7 +82,7 @@ export function LendablePicker({
   return (
     <div className="loan-add" data-testid="loan-form-lendable-picker">
       <div className="field">
-        <label htmlFor={`${id}-source`}>Prendre dans</label>
+        <label htmlFor={`${id}-source`}>{t("loans.takeFrom")}</label>
         <select
           id={`${id}-source`}
           className="underline-field"
@@ -98,13 +100,13 @@ export function LendablePicker({
           ))}
           {(decks ?? []).map((deck) => (
             <option key={deck.key} value={`deck:${deck.key}`}>
-              {`Deck : ${deck.name}`}
+              {t("loans.deckOption", { name: deck.name })}
             </option>
           ))}
         </select>
       </div>
       <div className="field">
-        <label htmlFor={`${id}-search`}>Chercher dans cette source</label>
+        <label htmlFor={`${id}-search`}>{t("loans.searchSource")}</label>
         <input
           id={`${id}-search`}
           type="search"
@@ -120,10 +122,10 @@ export function LendablePicker({
         />
       </div>
       {shown === undefined ? (
-        <p className="hint">Lecture des cartes…</p>
+        <p className="hint">{t("loans.cardsReading")}</p>
       ) : shown.length === 0 ? (
         <p className="hint" data-testid="loan-form-lendable-empty">
-          {entries?.length === 0 ? "Rien à prêter depuis cette source." : "Aucune carte ne correspond."}
+          {entries?.length === 0 ? t("loans.nothingToLend") : t("loans.noCardMatch")}
         </p>
       ) : (
         <ul className="loan-lendable" data-testid="loan-form-lendable">
@@ -142,9 +144,9 @@ export function LendablePicker({
                 >
                   <span>{entry.cardName}</span>
                   <small>
-                    {entry.languageCode} · {cardSets.byId.has(entry.cardSetId) ? cardSets.byId.get(entry.cardSetId)!.abbrev : `ext. ${entry.cardSetId}`}
+                    {entry.languageCode} · {cardSets.byId.has(entry.cardSetId) ? cardSets.byId.get(entry.cardSetId)!.abbrev : t("loans.setShort", { id: entry.cardSetId })}
                     {" · "}
-                    {left === 0 ? "plus rien à prêter" : plural(left, "libre")}
+                    {left === 0 ? t("loans.nothingLeft") : t("loans.free", { count: left })}
                   </small>
                 </button>
               </li>
@@ -173,7 +175,7 @@ export function BorrowPicker({
   const languages = useLanguageOptions();
   const cardSets = useCardSetOptions();
   const [chosen, setChosen] = useState<Chosen | null>(null);
-  const [languageCode, setLanguageCode] = useState("FR");
+  const [languageCode, setLanguageCode] = useCardLanguageChoice();
   const [cardSetId, setCardSetId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
 
@@ -212,17 +214,17 @@ export function BorrowPicker({
     <div className="loan-add" data-testid="loan-form-borrow-picker">
       <div className="chosen-row" data-testid="loan-form-borrow-card">
         <span>
-          Carte : <strong>{chosen.label}</strong>
+          {t("loans.cardLabel")} <strong>{chosen.label}</strong>
         </span>
         <button type="button" className="btn-text" onClick={() => setChosen(null)}>
-          Changer
+          {t("loans.change")}
         </button>
       </div>
       <div className="field">
-        <LanguageChips legend="Langue" value={languageCode} onChange={setLanguageCode} options={languages} />
+        <LanguageChips legend={t("loans.language")} value={languageCode} onChange={setLanguageCode} options={languages} />
       </div>
       <div className="field">
-        <label htmlFor={`${id}-set`}>Extension</label>
+        <label htmlFor={`${id}-set`}>{t("loans.set")}</label>
         <select
           id={`${id}-set`}
           className="underline-field"
@@ -232,14 +234,14 @@ export function BorrowPicker({
         >
           {chosen.card.cardSetIds.map((setItem) => (
             <option key={setItem} value={setItem}>
-              {cardSets.byId.has(setItem) ? cardSetLabel(cardSets.byId.get(setItem)!) : `Extension n° ${setItem}`}
+              {cardSets.byId.has(setItem) ? cardSetLabel(cardSets.byId.get(setItem)!) : t("loans.setNumber", { id: setItem })}
             </option>
           ))}
         </select>
       </div>
-      <Stepper label="Exemplaires empruntés" value={quantity} onChange={setQuantity} min={1} />
+      <Stepper label={t("loans.borrowedQuantity")} value={quantity} onChange={setQuantity} min={1} />
       <button type="button" className="btn btn-secondary" disabled={!valid} data-testid="loan-form-borrow-add" onClick={add}>
-        Ajouter au prêt
+        {t("loans.addToLoan")}
       </button>
     </div>
   );

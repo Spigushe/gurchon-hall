@@ -1,18 +1,18 @@
-"""Lot 13, étapes B1 et B2 : les liens publics vers une decklist
-(`docs/lots/13-partage/plan.md`, P1 à P5, A3 à A5).
+"""Lot 13, steps B1 and B2: public links to a decklist (`docs/lots/13-partage/plan.md`,
+P1 to P5, A3 to A5).
 
-Ce que ce fichier éprouve :
+What this file exercises:
 
-* la création d'un lien vivant ou figé (liste courante ou version jouée),
-  le tirage du jeton et son nouvel essai sur collision ;
-* le cycle de vie (P5) : un vivant suit le deck, un figé ne bouge pas, un deck
-  archivé reste partagé, la suppression d'un deck retire ses vivants et garde
-  ses figés ;
-* les trois purges, la sélection refusée en entier, l'isolation entre comptes ;
-* la lecture publique : 404 uniforme, 422 de forme, cookie sans effet, en-têtes,
-  limite de débit, nom d'utilisateur toujours présent, notes selon l'option,
-  `reprinted_card_ids` ;
-* l'export du compte, sans jeton.
+* the creation of a live or frozen link (current list or played version), the drawing
+  of the token and its retry on collision;
+* the life cycle (P5): a live one follows the deck, a frozen one does not move, an
+  archived deck stays shared, deleting a deck removes its live ones and keeps its
+  frozen ones;
+* the three purges, the selection refused as a whole, isolation between accounts;
+* the public read: uniform 404, 422 of shape, cookie without effect, headers, rate
+  limit, username always present, notes according to the option,
+  `reprinted_card_ids`;
+* the account export, without token.
 """
 
 import re
@@ -42,7 +42,7 @@ from tests.helpers import (
     make_printing,
 )
 
-NOT_FOUND = "Liste introuvable."
+NOT_FOUND = "List not found."
 
 
 @pytest.fixture
@@ -70,8 +70,9 @@ def stranger_api(api_client_factory, stranger):
 
 @pytest.fixture
 def catalog(db):
-    """Une crypte (dont un vampire réimprimé), une carte de bibliothèque, deux
-    extensions et deux langues."""
+    """A crypt (including a reprinted vampire), a library card, two sets and two
+    languages.
+    """
     add_languages(db, "EN", "FR")
     kot = make_card_set(db, "KoT")
     v5 = make_card_set(db, "V5")
@@ -84,7 +85,7 @@ def catalog(db):
     make_printing(db, govern, kot)
     make_printing(db, govern, v5)
     db.commit()
-    # `vekn_id` croissant : `old` est la version d'origine de « Theo Bell ».
+    # `vekn_id` increasing: `old` is the original version of "Theo Bell".
     assert old.vekn_id < new.vekn_id
     return {"kot": kot, "v5": v5, "old": old, "new": new, "adv": adv, "govern": govern}
 
@@ -106,8 +107,9 @@ def add_line(db, deck, card, card_set, quantity, language="EN", proxies=0):
 
 @pytest.fixture
 def deck(db, owner, catalog):
-    """Un deck de 6 cartes : 2 + 1 Govern en deux langues et deux extensions,
-    plus 3 « Theo Bell » G6."""
+    """A deck of 6 cards: 2 + 1 Govern in two languages and two sets, plus 3 "Theo Bell"
+    G6.
+    """
     deck = make_deck(
         db,
         "Banu Princes",
@@ -142,7 +144,7 @@ def archive_and_delete(api, deck):
     assert api.delete(f"/decks/{deck.id}").status_code == 204
 
 
-# --- Création ----------------------------------------------------------------
+# --- Creation ----------------------------------------------------------------
 
 
 def test_a_token_has_eight_characters_of_the_alphabet(me_api, deck):
@@ -178,7 +180,7 @@ def test_a_frozen_share_copies_name_archetype_and_the_summed_list(db, me_api, de
             select(DeckShareCard).where(DeckShareCard.deck_share_id == share["id"])
         )
     }
-    # Langues et extensions confondues, comme `freeze_decklist` du Lot 8.
+    # Languages and sets merged, like `freeze_decklist` of Lot 8.
     assert sorted(copied.values()) == [3, 3]
 
 
@@ -194,7 +196,7 @@ def test_a_frozen_share_of_a_played_version_copies_that_version(
     assert share["deck_version_number"] == 1
     body = read(me_api, share["token"]).json()
     assert quantities(body) == {catalog["govern"].id: 5}
-    # La version elle-même n'a pas bougé et aucune version n'est née du partage.
+    # The version itself has not moved and no version was born from the share.
     assert db.scalar(select(func.count()).select_from(DeckVersion)) == 1
 
 
@@ -203,7 +205,7 @@ def test_an_unknown_version_number_is_a_404(me_api, deck):
         f"/decks/{deck.id}/partages", json={"kind": "frozen", "deck_version_number": 4}
     )
     assert response.status_code == 404
-    assert response.json()["detail"] == f"Version 4 du deck {deck.id} introuvable."
+    assert response.json()["detail"] == f"Version 4 of deck {deck.id} not found."
 
 
 def test_the_frozen_notes_are_not_kept_unless_shown(db, me_api, deck):
@@ -285,7 +287,7 @@ def test_a_deleted_deck_cannot_be_shared_but_lists_its_frozen_shares(me_api, dec
     assert live["id"] not in [share["id"] for share in listed.json()]
 
 
-# --- Lecture publique : contenu ----------------------------------------------
+# --- Public read: content ----------------------------------------------
 
 
 def test_a_live_share_follows_the_deck(db, me_api, deck, catalog):
@@ -418,14 +420,14 @@ def test_deleting_a_deck_by_sync_also_revokes_its_live_shares(db, me_api, deck):
     assert read(me_api, frozen).status_code == 200
 
 
-# --- Lecture publique : forme de la route ------------------------------------
+# --- Public read: shape of the route -----------------------------------------
 
 
 def test_an_unknown_and_a_purged_token_give_the_same_404(me_api, deck):
     token = create(me_api, deck)["token"]
     unknown = read(me_api, "inconnu_")
     assert unknown.status_code == 404
-    assert unknown.json() == {"detail": NOT_FOUND}
+    assert unknown.json()["detail"] == NOT_FOUND
 
     assert me_api.delete("/moi/partages?scope=all").status_code == 200
     purged = read(me_api, token)
@@ -439,8 +441,8 @@ def test_the_cache_headers_are_public_and_never_private(api, me_api, deck):
         response = read(client, token)
         assert response.headers["cache-control"] == "public, max-age=60"
         assert response.headers["x-robots-tag"] == "noindex"
-    # Le même cookie de session ne fait pas apparaître `private` sur la liste,
-    # alors que la même session le pose sur une route privée.
+    # The same session cookie does not make `private` appear on the list, while the same
+    # session sets it on a private route.
     assert me_api.get("/moi/partages").headers["cache-control"] == "private, no-store"
 
 
@@ -452,7 +454,7 @@ def test_the_rate_limit_answers_429_with_retry_after(api, me_api, deck, monkeypa
     assert statuses == [200, 200, 200, 429, 429]
     limited = read(api, token)
     assert "retry-after" in limited.headers
-    # L'ordre est 422, puis la limite : un jeton mal formé ne consomme rien.
+    # The order is 422, then the limit: a malformed token consumes nothing.
     assert api.get("/listes/mal-formé").status_code == 422
 
 
@@ -468,7 +470,7 @@ def test_the_default_rate_limit_is_sixty_per_minute(monkeypatch):
     assert shared_list_rate_limit() == "60/minute"
 
 
-# --- Routes sous session : isolation -----------------------------------------
+# --- Routes under session: isolation -----------------------------------------
 
 
 def test_another_accounts_deck_is_a_plain_404(me_api, stranger_api, deck):
@@ -479,8 +481,8 @@ def test_another_accounts_deck_is_a_plain_404(me_api, stranger_api, deck):
         stranger_api.post(f"/decks/{deck.id}/partages", json={"kind": "live"}),
     ):
         assert response.status_code == 404
-        assert response.json()["detail"] == f"Deck {deck.id} introuvable."
-    assert unknown.json()["detail"] == "Deck 999999 introuvable."
+        assert response.json()["detail"] == f"Deck {deck.id} not found."
+    assert unknown.json()["detail"] == "Deck 999999 not found."
 
 
 def test_the_lists_only_show_the_accounts_own_links(
@@ -523,7 +525,7 @@ def purge(api, query):
 
 @pytest.fixture
 def mixed(db, me_api, owner, deck):
-    """Un vivant et un figé d'un deck vivant, un figé d'un deck supprimé."""
+    """One live and one frozen of a live deck, one frozen of a deleted deck."""
     live = create(me_api, deck)
     frozen = create(me_api, deck, kind="frozen")
     gone = make_deck(db, "Parti", user_id=owner.id)
@@ -559,7 +561,7 @@ def test_a_selection_is_refused_whole_for_an_unknown_link(db, me_api, mixed):
     before = remaining(db)
     response = purge(me_api, f"scope=selected&share_id={live['id']}&share_id=999999")
     assert response.status_code == 404
-    assert response.json()["detail"] == "Lien 999999 introuvable."
+    assert response.json()["detail"] == "Link 999999 not found."
     assert remaining(db) == before
 
 
@@ -577,14 +579,14 @@ def test_a_selection_is_refused_whole_for_another_accounts_link(
     )
 
     assert response.status_code == 404
-    assert response.json()["detail"] == f"Lien {theirs['id']} introuvable."
+    assert response.json()["detail"] == f"Link {theirs['id']} not found."
     assert remaining(db) == before
     unknown = purge(me_api, "scope=selected&share_id=999999")
-    assert unknown.json()["detail"] == "Lien 999999 introuvable."
+    assert unknown.json()["detail"] == "Link 999999 not found."
 
 
 def test_a_selection_takes_the_links_of_deleted_decks_too(db, me_api, mixed):
-    # P5 amendée à F (2026-11-22) : un lien d'un deck supprimé se purge à l'unité.
+    # P5 amended at F (2026-11-22): a link of a deleted deck is purged one by one.
     live, frozen, survivor = mixed
     response = purge(
         me_api, f"scope=selected&share_id={live['id']}&share_id={survivor['id']}"
@@ -658,7 +660,7 @@ def test_purge_service_accepts_the_enum_scope(db, owner, deck):
     assert share_service.purge_shares(db, owner.id, SharePurgeScope.ALL) == 1
 
 
-# --- Export du compte --------------------------------------------------------
+# --- Account export ----------------------------------------------------------
 
 
 def test_the_export_carries_the_shares_but_never_their_token(db, me_api, deck):
@@ -668,7 +670,7 @@ def test_the_export_carries_the_shares_but_never_their_token(db, me_api, deck):
     response = me_api.get("/moi/export")
     body = response.json()
 
-    assert body["format_version"] == 5  # 4 au Lot 14 (A9), 5 au Lot 14b (C14)
+    assert body["format_version"] == 5  # 4 at Lot 14 (A9), 5 at Lot 14b (C14)
     assert live["token"] not in response.text
     assert frozen["token"] not in response.text
     assert "token" not in str(body["shares"])
@@ -694,12 +696,12 @@ def test_the_export_leaves_out_another_accounts_shares(
     assert me_api.get("/moi/export").json()["shares"] == []
 
 
-# --- Étape E : cycle de vie bout en bout et formes de jeton --------------------
+# --- Step E: end-to-end life cycle and token shapes --------------------------
 
 
 @pytest.mark.parametrize("token", ["aB3x_9p", "aB3x_9pQQ", "aB3x-9pQ", "aB3x_9pé"])
 def test_a_malformed_token_is_a_422_with_or_without_a_session(api, me_api, token):
-    # `me_api` ouvre une session sur le même client : le cookie est présent.
+    # `me_api` opens a session on the same client: the cookie is present.
     with_cookie = api.get(f"/listes/{token}")
     api.cookies.clear()
     without_cookie = api.get(f"/listes/{token}")

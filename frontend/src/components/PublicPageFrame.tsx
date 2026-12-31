@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DarkPackNotice } from "./DarkPackNotice";
+import { LocaleSelect } from "./LocaleSelect";
 
 /**
  * Les deux pages publiques. Leurs `data-testid` restent des littéraux, que le
@@ -35,8 +36,11 @@ export function PublicPageFrame({
   const frame = FRAMES[kind];
   return (
     <main {...frame.main}>
+      {/* i18n-ignore: application name */}
       <p className="kicker public-list__brand">Gurchon Hall</p>
       {children}
+      {/* A visitor's choice: the device only. */}
+      <LocaleSelect />
       <footer className="public-list__footer page-meta" {...frame.footer}>
         {footer}
       </footer>

@@ -1,18 +1,18 @@
-"""Lot Compte-rendu : comptes-rendus de tournoi (`docs/lots/13b-compte-rendu/plan.md`).
+"""Tournament report lot: tournament reports (`docs/lots/13b-compte-rendu/plan.md`).
 
-Ce que ce fichier éprouve :
+What this file exercises:
 
-* la coupe d'une version par `PATCH /tournois/{id}` (champ `report`) : une
-  version seulement si l'instantané change (P5, P6) ;
-* le contenu de l'instantané : tournoi, bilan, tables dans l'ordre des sièges,
-  adversaire nommé ou non, deck prêté ou adverse, listes jouées (P3), notes
-  sur les adversaires selon l'option (P4), mes notes de table selon la
-  sienne, cochée par défaut (A8 de la v1.2.2, `docs/lots/13c-retours-usage/plan.md`) ;
-* la permanence : une partie supprimée reste dans la version qui la montrait,
-  un tournoi ne se supprime pas tant qu'il a un compte-rendu (P10) ;
-* `/sync` : la demande voyage dans `tournament.update`, rejouable ;
-* le lien (P8), la lecture publique et les versions antérieures (P9) ;
-* l'isolation entre comptes.
+* cutting a version by `PATCH /tournois/{id}` (field `report`): a version only if the
+  snapshot changes (P5, P6);
+* the content of the snapshot: tournament, record, tables in seat order, opponent
+  named or not, lent or opposing deck, played lists (P3), notes on opponents
+  according to the option (P4), my table notes according to theirs, ticked by default
+  (A8 of v1.2.2, `docs/lots/13c-retours-usage/plan.md`);
+* permanence: a deleted game stays in the version that showed it, a tournament cannot
+  be deleted while it has a report (P10);
+* `/sync`: the request travels in `tournament.update`, replayable;
+* the link (P8), the public read and the earlier versions (P9);
+* isolation between accounts.
 """
 
 import json
@@ -34,7 +34,7 @@ from tests.auth_helpers import DEFAULT_PASSWORD, log_in, make_account
 from tests.helpers import add_languages, make_card, make_card_set, make_printing
 
 ME = {"me": True}
-NOT_FOUND = "Compte-rendu introuvable."
+NOT_FOUND = "Report not found."
 
 
 @pytest.fixture
@@ -128,7 +128,7 @@ def test_a_tournament_has_no_report_until_one_is_asked(w):
     response = w.api.get(f"/tournois/{tournament}/compte-rendu")
     assert response.status_code == 404
     assert response.json()["detail"] == (
-        f"Compte-rendu du tournoi {tournament} introuvable."
+        f"Report of tournament {tournament} not found."
     )
 
 
@@ -185,7 +185,7 @@ def test_a_version_touches_the_tournament_so_the_mirror_reads_it_again(w):
 
 
 # --------------------------------------------------------------------------
-# Contenu de l'instantané
+# Content of the snapshot
 # --------------------------------------------------------------------------
 
 
@@ -220,7 +220,7 @@ def test_the_snapshot_shows_the_table_in_seat_order_with_my_score(w):
     marc_line, me, lent_line, unnamed = seats
     assert marc_line["player_name"] == "Marc"
     assert marc_line["is_me"] is False
-    assert marc_line["notes"] is None  # notes sur les adversaires exclues (P4)
+    assert marc_line["notes"] is None  # notes on opponents excluded (P4)
     assert me["is_me"] is True
     assert me["player_name"] is None
     assert me["deck_id"] == deck
@@ -279,7 +279,7 @@ def test_including_opponent_notes_cuts_a_version_that_shows_them(w):
     assert _numbers(report) == [1, 2]
     seats = _snapshot(w, tournament, 2)["rounds"][0]["seats"]
     assert [s["notes"] for s in seats if not s["is_me"]] == ["Vite."]
-    # Omis, le réglage ne change pas.
+    # Omitted, the setting does not change.
     assert _update(w, tournament)["include_opponent_notes"] is True
 
 
@@ -294,14 +294,14 @@ def test_the_venue_shows_its_name_and_city_but_never_its_notes(w):
 
 
 # --------------------------------------------------------------------------
-# Mes notes de table (v1.2.2, A8)
+# My table notes (v1.2.2, A8)
 # --------------------------------------------------------------------------
 
 MY_NOTE = "Tirage sans vampire à 1."
 
 
 def _line(*, is_me, notes):
-    """Une ligne de table réduite à ce que lit `_seat`."""
+    """A table line reduced to what `_seat` reads."""
     return SimpleNamespace(
         seat=1,
         player=SimpleNamespace(is_me=is_me, name="Marc"),
@@ -337,7 +337,7 @@ def test_each_setting_keeps_the_notes_of_its_own_side(
 
 
 def _my_notes_game(w):
-    """Un tournoi d'une ronde, avec une note sur ma ligne et une sur Marc."""
+    """A one-round tournament, with a note on my line and one on Marc."""
     marc = w.api.post("/joueurs", json={"name": "Marc"}).json()["id"]
     tournament = _tournament(w)
     body = {
@@ -376,15 +376,15 @@ def test_excluding_my_notes_cuts_a_version_without_them_and_keeps_the_old_one(w)
     assert report["include_my_notes"] is False
     assert _numbers(report) == [1, 2]
     assert _seat_notes(w, tournament, 2) == [(True, None), (False, None)]
-    # La version figée avant le changement garde ce qu'elle contenait.
+    # The version frozen before the change keeps what it contained.
     assert _seat_notes(w, tournament, 1)[0] == (True, MY_NOTE)
-    # Omis, le réglage ne change pas ; l'autre case se règle à part.
+    # Omitted, the setting does not change; the other box is set separately.
     report = _update(w, tournament, include_opponent_notes=True)
     assert report["include_my_notes"] is False
     assert _seat_notes(w, tournament, 3) == [(True, None), (False, "Joue vite.")]
     read = w.api.get(f"/tournois/{tournament}/compte-rendu").json()
     assert read["include_my_notes"] is False
-    # Recochée, la case rend ma note à la version suivante.
+    # Ticked again, the box gives my note back in the next version.
     _update(w, tournament, include_my_notes=True)
     assert _seat_notes(w, tournament, 4)[0] == (True, MY_NOTE)
 
@@ -398,8 +398,9 @@ def test_excluding_my_notes_at_creation_cuts_a_first_version_without_them(w):
 
 
 def test_a_setting_change_alone_touches_the_tournament(w):
-    """Sans partie, la case décochée ne change pas l'instantané : aucune
-    version, mais le réglage est posé et le miroir relira le tournoi."""
+    """Without a game, the unticked box does not change the snapshot: no version, but
+    the setting is set and the mirror will reread the tournament.
+    """
     tournament = _tournament(w)
     _update(w, tournament)
     before = w.api.get(f"/tournois/{tournament}").json()["updated_at"]
@@ -410,7 +411,7 @@ def test_a_setting_change_alone_touches_the_tournament(w):
 
 
 # --------------------------------------------------------------------------
-# Permanence et suppressions
+# Permanence and deletions
 # --------------------------------------------------------------------------
 
 
@@ -430,7 +431,7 @@ def test_a_tournament_with_a_report_cannot_be_deleted(w):
     _update(w, tournament)
     response = w.api.delete(f"/tournois/{tournament}")
     assert response.status_code == 409
-    assert "compte-rendu" in response.json()["detail"]
+    assert "report" in response.json()["detail"]
 
 
 def test_deleting_the_report_frees_the_tournament(w):
@@ -461,7 +462,7 @@ def test_note_settings_go_with_update_only(w, setting, value):
         json={"report": {"action": "delete", setting: value}},
     )
     assert response.status_code == 422
-    assert f"{setting} ne vaut qu'avec action=update." in response.text
+    assert f"{setting} is only valid with action=update." in response.text
 
 
 # --------------------------------------------------------------------------
@@ -509,8 +510,9 @@ def test_my_notes_setting_travels_in_tournament_update_and_replays_safely(w):
 
 
 def test_an_operation_written_before_v122_keeps_its_fingerprint():
-    """Une demande en file d'avant la v1.2.2 n'a pas le champ : `exclude_unset`
-    le laisse hors de l'empreinte, et le rejeu reste un rejeu."""
+    """A queued request from before v1.2.2 does not have the field: `exclude_unset`
+    leaves it out of the fingerprint, and the replay stays a replay.
+    """
     body = {
         "operation_id": "6f1d2a4e-0e9e-4a1a-9a0f-2f7b3c4d5e6f",
         "recorded_at": "2026-11-14T20:00:00Z",
@@ -534,7 +536,7 @@ def test_replaying_an_operation_without_the_field_leaves_the_setting_alone(w):
     assert _sync(w, [legacy])[0]["outcome"] == "applied"
     off = _report_operation(tournament, include_my_notes=False)
     assert _sync(w, [off])[0]["outcome"] == "applied"
-    # Réponse perdue : la file renvoie l'ancienne opération, telle quelle.
+    # Lost response: the queue sends the old operation again, as is.
     assert _sync(w, [legacy])[0]["outcome"] == "replayed"
     report = w.api.get(f"/tournois/{tournament}").json()["report"]
     assert report["include_my_notes"] is False
@@ -542,8 +544,9 @@ def test_replaying_an_operation_without_the_field_leaves_the_setting_alone(w):
 
 
 def test_a_game_queued_before_the_request_is_in_the_version(w):
-    """L'ordre de la file fait l'ordre : la partie saisie avant « Mettre à
-    jour » est dans la version (P5)."""
+    """The order of the queue is the order: the game entered before "Mettre à jour" is
+    in the version (P5).
+    """
     tournament = _tournament(w)
     game = {
         "operation_id": str(uuid.uuid4()),
@@ -584,7 +587,7 @@ def test_deleting_a_tournament_with_a_report_is_a_conflict_by_sync(w):
 
 
 # --------------------------------------------------------------------------
-# Lien et lecture publique
+# Link and public read
 # --------------------------------------------------------------------------
 
 
@@ -715,7 +718,7 @@ def test_another_account_sees_nothing_of_the_report(shared, stranger_api):
 
 
 # --------------------------------------------------------------------------
-# Export du compte (A7)
+# Account export (A7)
 # --------------------------------------------------------------------------
 
 
@@ -737,7 +740,7 @@ def test_the_export_carries_the_reports_but_never_their_token(shared):
 def test_the_export_carries_an_excluded_my_notes_setting(shared):
     _update(shared, shared.tournament, include_my_notes=False)
     body = shared.api.get("/moi/export").json()
-    assert body["format_version"] == 5  # champ ajouté : la forme ne change pas
+    assert body["format_version"] == 5  # field added: the shape does not change
     (report,) = body["tournament_reports"]
     assert report["include_my_notes"] is False
 
@@ -766,17 +769,17 @@ def test_the_my_notes_setting_is_optional_and_nullable_in_the_request():
 
 
 def test_the_contract_has_eighty_six_operations_on_54_paths():
-    """70 au lot Compte-rendu, plus `PATCH /moi` (v1.2.2, A10), plus six
-    opérations sur trois chemins au Lot 14 (A1), plus `reprintDeckCard` sur un
-    chemin neuf au Lot 18 (A1), plus six opérations sur trois chemins pour les
-    prêts au Lot 14b (A1), plus deux opérations sur deux chemins sous
-    `/moi/tutoriels` au Lot 19."""
+    """70 at the tournament report lot, plus `PATCH /moi` (v1.2.2, A10), plus six
+    operations on three paths at Lot 14 (A1), plus `reprintDeckCard` on a new path at
+    Lot 18 (A1), plus six operations on three paths for loans at Lot 14b (A1), plus
+    two operations on two paths under `/moi/tutoriels` at Lot 19.
+    """
     paths = app.openapi()["paths"]
     methods = {"get", "post", "put", "patch", "delete"}
     count = sum(1 for item in paths.values() for method in item if method in methods)
-    assert (count, len(paths)) == (86, 54)
+    assert (count, len(paths)) == (88, 56)
 # --------------------------------------------------------------------------
-# Nom à afficher dans l'instantané (v1.2.2, A11)
+# Display name in the snapshot (v1.2.2, A11)
 # --------------------------------------------------------------------------
 
 
@@ -794,8 +797,9 @@ def _name(w, value):
 
 
 def test_a_version_without_a_name_reads_null_and_stores_no_key(w):
-    """Un compte sans nom produit le même texte qu'une version figée avant la
-    v1.2.2 : la clé n'y est pas, si bien que la mise à jour ne coupe rien."""
+    """An account without a name produces the same text as a version frozen before
+    v1.2.2: the key is not there, so that the update cuts nothing.
+    """
     tournament = _tournament(w)
     _game(w, tournament, 1, notes="Ronde 1")
     report = _update(w, tournament)
@@ -806,8 +810,9 @@ def test_a_version_without_a_name_reads_null_and_stores_no_key(w):
 
 
 def test_a_version_frozen_before_v122_reads_without_the_field(w):
-    """Texte d'une version écrite par la v1.2.1, sans le champ : il se relit,
-    le nom à nul, et une mise à jour sans nom ni changement ne coupe rien."""
+    """Text of a version written by v1.2.1, without the field: it reads back, the name
+    null, and an update without name or change cuts nothing.
+    """
     tournament = _tournament(w)
     _update(w, tournament)
     version = w.db.scalar(select(TournamentReportVersion))
@@ -840,8 +845,9 @@ def test_a_new_name_cuts_a_version_and_the_old_one_keeps_its_name(w):
 
 
 def test_changing_the_name_alone_touches_no_version(w):
-    """Le nom n'entre qu'à la mise à jour suivante : `PATCH /moi` ne coupe
-    rien et ne réécrit aucune version."""
+    """The name only enters at the next update: `PATCH /moi` cuts nothing and rewrites
+    no version.
+    """
     tournament = _tournament(w)
     _update(w, tournament)
     before = _stored_snapshots(w, tournament)
@@ -878,7 +884,7 @@ def test_the_public_page_shows_the_name_of_its_version(shared, api_client_factor
         f"/tournois/{shared.tournament}/compte-rendu",
         json={"show_previous_versions": True},
     )
-    _name(shared, "Plus tard")  # pas de mise à jour : la version garde l'ancien
+    _name(shared, "Plus tard")  # no update: the version keeps the old one
     visitor = api_client_factory()
     latest = visitor.get(f"/comptes-rendus/{shared.token}").json()
     assert latest["number"] == 3

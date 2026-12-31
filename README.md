@@ -1,78 +1,78 @@
 # gurchon-hall
 
-**Gurchon Hall: VTES collection, decks and results.** Suivi de pratique
-*Vampire: The Eternal Struggle* : la collection, comptée par carte, langue et
-extension et rangée en classeurs, boîtes ou tiroirs, les decks, les parties et
-les tournois. L'outil est en production depuis la v1.0.0 (2026-11-17) sur
-[gurchon.spigushe.com](https://gurchon.spigushe.com), et la version en ligne est
-la v2.1.0 (2026-12-09).
+**Gurchon Hall: VTES collection, decks and results.** Practice tracker for
+*Vampire: The Eternal Struggle*: the collection, counted by card, language and
+set and stored in binders, boxes or drawers, the decks, the games and
+the tournaments. The tool has been in production since v1.0.0 (2026-11-17) on
+[gurchon.spigushe.com](https://gurchon.spigushe.com), and the version online is
+v2.1.0 (2026-12-09).
 
-C'est une PWA *offline-first* : on saisit une partie au club, sans réseau
-fiable, et elle se synchronise au retour de la connexion. Ce n'est pas une
-option, c'est une exigence de l'outil.
+It is an *offline-first* PWA: a game is recorded at the club, without a reliable
+network, and it syncs when the connection returns. This is not an
+option, it is a requirement of the tool.
 
-Stack : React + TypeScript (Vite) côté front, FastAPI + SQLAlchemy + SQLite
-côté back, contrat OpenAPI partagé entre les deux, IndexedDB (Dexie) pour le
-stockage hors ligne.
+Stack: React + TypeScript (Vite) on the front end, FastAPI + SQLAlchemy + SQLite
+on the back end, an OpenAPI contract shared between the two, IndexedDB (Dexie) for
+offline storage.
 
-Le détail complet (objectifs, modèle de données, contrat d'API, décisions,
-agents et skills Claude Code, feuille de route) est dans
-[CLAUDE.md](CLAUDE.md). Les plans de lot, guides et handoffs sont indexés dans
-[docs/README.md](docs/README.md), et ce que contient chaque version est dans
-[docs/CHANGELOG.md](docs/CHANGELOG.md). Les conventions de travail pour les agents sont
-dans [AGENTS.md](AGENTS.md).
+The full detail (goals, data model, API contract, decisions,
+Claude Code agents and skills, roadmap) is in
+[CLAUDE.md](CLAUDE.md). The lot plans, guides and handoffs are indexed in
+[docs/README.md](docs/README.md), and what each version contains is in
+[docs/CHANGELOG.md](docs/CHANGELOG.md). The working conventions for agents are
+in [AGENTS.md](AGENTS.md).
 
-Les assistants compatibles MCP peuvent utiliser Primogen, le serveur public de
-KRCG pour les cartes, les règles et leurs rulings. Il est configuré au niveau du
-projet dans [`.mcp.json`](.mcp.json) et n'est pas une dépendance de l'application.
+MCP-compatible assistants can use Primogen, KRCG's public server
+for cards, rules and their rulings. It is configured at project
+level in [`.mcp.json`](.mcp.json) and is not a dependency of the application.
 
-## État actuel
+## Current state
 
-Livré jusqu'au Lot 14, inventaires et classeurs (v2.0.0, 2026-12-08), puis la
-v2.0.1 (popup « nouvelle version » avec les notes de la release, nom complet de
-l'application, écran d'accueil « Accueil ») et la v2.1.0 (suppression groupée
-dans la Collection), en ligne depuis le 2026-12-09 (détail et limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et
-`docs/lots/`) :
+Delivered up to Lot 14, inventories and binders (v2.0.0, 2026-12-08), then
+v2.0.1 ("new version" popup with the release notes, full name of the
+application, home screen “Home”) and v2.1.0 (bulk deletion
+in the Collection), online since 2026-12-09 (details and known limits in [docs/CHANGELOG.md](docs/CHANGELOG.md) and
+`docs/lots/`):
 
-- catalogue complet importé depuis krcg, avec une recherche hors ligne aux
-  filtres de VDB (onglet Chercher) ;
-- collection par carte × langue × extension, versement d'un produit entier ;
-  rangements (classeur, boîte, tiroir, autre) avec pictogramme et couleur, et
-  « Non rangé » ; vue « Tout » avec le total de chaque ligne et un symbole par
-  rangement et par deck, filtres par rangement et par type de carte, « Ranger… »
-  pour déplacer des exemplaires ; suppression groupée, par sélection de lignes
-  (avec le nombre d'exemplaires à retirer) ou des lignes affichées sous un
-  filtre, les exemplaires joués par un deck restant en collection ;
-- decks avec légalité VEKN, proxies, archivage, composition en tableaux à
-  icônes, import depuis VDB (texte collé, fichier ou lien de deck) et export
-  aux formats `TEXT`, `TWD`, `JOL` et `LACKEY` de VDB ;
-- partage d'une decklist par un lien public, vivant ou figé, lu sans compte :
-  révision par l'adresse, duplication et comparaison avec un de ses decks ;
-- parties et tournois du point de vue du joueur (VP, GW, siège, classement,
-  mono ou multi-deck, une note par ligne de la table), liste jouée figée en
-  versions numérotées, bilan par deck, lieu, mois, position à la table et
-  adversaire ;
-- compte-rendu d'un tournoi, généré depuis ses parties et ses notes, en
-  versions, partagé par un lien public et imprimable en PDF ;
-- comptes : inscription, connexion, sessions de 14 jours sans usage et
-  90 jours au plus, changement de mot de passe, liste et fermeture des
-  sessions, export complet du compte en JSON ;
-- PWA : app shell en cache, saisie hors ligne dans IndexedDB, file
-  d'opérations rejouée vers `POST /sync` au retour du réseau, mise à jour de
-  l'application proposée par une popup qui montre les notes de la release et
-  attend que les saisies en file soient synchronisées ;
-- UI mobile et bureau (design system Nocturne).
+- complete catalogue imported from krcg, with an offline search with VDB's
+  filters (Search tab);
+- collection by card × language × set, adding a whole product;
+  storage places (binder, box, drawer, other) with pictogram and colour, and
+  “Unsorted”; “All” view with the total of each line and one symbol per
+  storage place and per deck, filters by storage place and by card type, “Store…”
+  to move copies; bulk deletion, by selecting lines
+  (with the number of copies to remove) or the lines displayed under a
+  filter, the copies played by a deck staying in the collection;
+- decks with VEKN legality, proxies, archiving, composition in tables with
+  icons, import from VDB (pasted text, file or deck link) and export
+  in VDB's `TEXT`, `TWD`, `JOL` and `LACKEY` formats;
+- sharing a decklist through a public link, live or frozen, read without an account:
+  revision by the address, duplication and comparison with one of one's decks;
+- games and tournaments from the player's point of view (VP, GW, seat, ranking,
+  single or multi-deck, one note per table row), played list frozen into
+  numbered versions, statistics by deck, venue, month, table position and
+  opponent;
+- tournament report, generated from its games and notes, in
+  versions, shared through a public link and printable as PDF;
+- accounts: registration, sign in, sessions of 14 days without use and
+  90 days at most, password change, listing and closing of
+  sessions, full account export as JSON;
+- PWA: app shell cached, offline entry in IndexedDB, operation
+  queue replayed to `POST /sync` when the network returns, application
+  update offered by a popup that shows the release notes and
+  waits for queued entries to be synced;
+- mobile and desktop UI (Nocturne design system).
 
-La suite de la v2 (prise des cartes de la collection à l'import d'un deck VDB et
-« Prendre au stock », liste des manques et checklist d'assemblage, decks par
-rangement et suggestions de decklists, prêts) est dans
+The rest of v2 (taking cards from the collection when importing a VDB deck and
+“Take from stock”, list of missing cards and assembly checklist, decks by
+storage place and decklist suggestions, loans) is in
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Installation
 
-Prérequis : Python 3.14, [uv](https://docs.astral.sh/uv/) et Node.js
-(20.19+ ou 22.12+, exigé par Vite 8 ; 22 en CI, testé aussi en 24) installés
-sur la machine.
+Prerequisites: Python 3.14, [uv](https://docs.astral.sh/uv/) and Node.js
+(20.19+ or 22.12+, required by Vite 8; 22 in CI, also tested on 24) installed
+on the machine.
 
 ```powershell
 .\scripts\run.ps1 install
@@ -82,34 +82,34 @@ sur la machine.
 ./scripts/run.sh install
 ```
 
-`scripts/run.ps1` (Windows) et `scripts/run.sh` (Linux/macOS/WSL) sont le
-point d'entrée unique du tooling de ce dépôt, avec une sous-commande par
-action : `install`, `test`, `crap`, `build`, `dev`, `preview` (détaillées
-ci-dessous).
+`scripts/run.ps1` (Windows) and `scripts/run.sh` (Linux/macOS/WSL) are the
+single entry point of this repository's tooling, with one subcommand per
+action: `install`, `test`, `crap`, `build`, `dev`, `preview` (detailed
+below).
 
-La commande `install` installe le backend avec `uv sync --extra dev` (crée
-`backend/.venv` à partir de `backend/uv.lock`, dépendances de dev incluses :
-pytest, httpx, ruff, coverage), et installe les dépendances du frontend
-(`npm ci` dans `frontend/`). Elle se relance sans risque après avoir tiré des
-changements qui touchent `pyproject.toml`, `uv.lock` ou `package.json`.
+The `install` command installs the backend with `uv sync --extra dev` (creates
+`backend/.venv` from `backend/uv.lock`, dev dependencies included:
+pytest, httpx, ruff, coverage), and installs the frontend dependencies
+(`npm ci` in `frontend/`). It can be rerun safely after pulling
+changes that touch `pyproject.toml`, `uv.lock` or `package.json`.
 
-Le backend est géré par `uv` (pas `pip`/`venv` à la main) : `backend/uv.lock`
-verrouille toutes les versions résolues et se commite comme
-`package-lock.json` côté frontend. Toute commande Python du backend passe par
-`uv run` (ex. `uv run pytest`, `uv run ruff check .`) depuis `backend/`, pour
-tourner dans le même environnement verrouillé qu'en CI.
+The backend is managed by `uv` (not `pip`/`venv` by hand): `backend/uv.lock`
+locks all resolved versions and is committed like
+`package-lock.json` on the frontend side. Every Python command of the backend goes through
+`uv run` (e.g. `uv run pytest`, `uv run ruff check .`) from `backend/`, so as to
+run in the same locked environment as in CI.
 
-Une base neuve se prépare depuis `backend/` par
-`uv run alembic upgrade head`, puis `uv run python scripts/import_catalog.py`
-pour importer le catalogue. Sans `DATABASE_URL`, ces commandes visent
-`backend/vtes.db`. L'API refuse de démarrer contre une base qui n'est pas à la
-dernière révision.
+A new database is prepared from `backend/` with
+`uv run alembic upgrade head`, then `uv run python scripts/import_catalog.py`
+to import the catalogue. Without `DATABASE_URL`, these commands target
+`backend/vtes.db`. The API refuses to start against a database that is not at the
+latest revision.
 
-## Développement local
+## Local development
 
-La sous-commande `dev` lance le backend et le frontend en parallèle,
-accessibles à la fois en local et depuis le réseau Wifi (pratique pour essayer
-l'application sur un téléphone).
+The `dev` subcommand starts the backend and the frontend in parallel,
+accessible both locally and from the Wi-Fi network (handy for trying
+the application on a phone).
 
 ```powershell
 .\scripts\run.ps1 dev
@@ -119,17 +119,17 @@ l'application sur un téléphone).
 ./scripts/run.sh dev
 ```
 
-Le backend écoute sur `http://localhost:8000` (et sur l'IP réseau locale
-détectée automatiquement), le frontend sur `http://localhost:5173`. Le script
-calcule et exporte `BACKEND_CORS_ORIGINS` à la volée pour que le backend
-accepte les requêtes venant de ces deux origines. Ports personnalisables via
-`-BackendPort`/`-FrontendPort` (`run.ps1`) ou les variables d'environnement
+The backend listens on `http://localhost:8000` (and on the automatically detected
+local network IP), the frontend on `http://localhost:5173`. The script
+computes and exports `BACKEND_CORS_ORIGINS` on the fly so that the backend
+accepts requests coming from these two origins. Ports can be customised through
+`-BackendPort`/`-FrontendPort` (`run.ps1`) or the environment variables
 `BACKEND_PORT`/`FRONTEND_PORT` (`run.sh`).
 
-Le serveur de dev ne montre jamais la popup « nouvelle version », faute de
-service worker. `-UpdateNote` (`run.ps1`, qui accepte aussi `--update-note`) ou
-`--update-note` (`run.sh`) en ouvre une factice une fois connecté, avec les notes
-de `frontend/dev/release-notes.fixture.json` :
+The dev server never shows the "new version" popup, for lack of a
+service worker. `-UpdateNote` (`run.ps1`, which also accepts `--update-note`) or
+`--update-note` (`run.sh`) opens a fake one once signed in, with the notes
+of `frontend/dev/release-notes.fixture.json`:
 
 ```powershell
 .\scripts\run.ps1 dev -UpdateNote
@@ -139,70 +139,70 @@ de `frontend/dev/release-notes.fixture.json` :
 ./scripts/run.sh dev --update-note
 ```
 
-« Mettre à jour » recharge l'onglet sans popup ; un nouvel onglet la rouvre. Le
-détail est dans [docs/reference/deploiement.md](docs/reference/deploiement.md),
-§ « Notes de release dans l'application ».
+“Update” reloads the tab without a popup; a new tab reopens it. The
+detail is in [docs/reference/deploiement.md](docs/reference/deploiement.md),
+§ "Release notes in the application".
 
-Le serveur de dev Vite n'a pas de service worker : pour vérifier le hors-ligne et
-l'installation sur un téléphone, il faut le build. La sous-commande `preview` le
-refait, puis lance le backend et `vite preview` (port 4173, `-PreviewPort` ou
-`PREVIEW_PORT`), avec les mêmes réglages de CORS et de cookie que `dev` :
+The Vite dev server has no service worker: to check offline and
+installation on a phone, the build is needed. The `preview` subcommand
+redoes it, then starts the backend and `vite preview` (port 4173, `-PreviewPort` or
+`PREVIEW_PORT`), with the same CORS and cookie settings as `dev`:
 
 ```powershell
-.\scripts\run.ps1 preview            # -SkipBuild pour servir le build existant
+.\scripts\run.ps1 preview            # -SkipBuild to serve the existing build
 ```
 
 ```bash
-./scripts/run.sh preview             # --skip-build pour servir le build existant
+./scripts/run.sh preview             # --skip-build to serve the existing build
 ```
 
-Les deux sous-commandes autorisent en CORS les ports 5173 et 4173 sur chaque hôte,
-si bien qu'un `npm run preview` lancé à part fonctionne aussi derrière `dev`. Le build
-fige `VITE_API_BASE_URL` : pour un téléphone, `frontend/.env.local` doit viser l'IP du
-poste sur le réseau, et `preview` prévient si elle n'y figure pas.
+Both subcommands allow ports 5173 and 4173 on each host in CORS,
+so that an `npm run preview` launched separately also works behind `dev`. The build
+freezes `VITE_API_BASE_URL`: for a phone, `frontend/.env.local` must target the IP of the
+machine on the network, and `preview` warns if it is not in it.
 
-### Première connexion
+### First sign in
 
-Toute route métier exige une session : au premier lancement, l'application
-affiche un mur de connexion. Deux cas, selon la base utilisée :
+Every business route requires a session: at first launch, the application
+displays a sign-in wall. Two cases, depending on the database used:
 
-- **Base neuve** : l'inscription est ouverte, le formulaire « Créer un
-  compte » du mur de connexion suffit, et le compte est utilisable aussitôt.
-  Un compte peut aussi se créer en ligne de commande
+- **New database**: registration is open, the “Create an
+  account” form of the sign-in wall is enough, and the account is usable at once.
+  An account can also be created on the command line
   (`uv run python scripts/manage_accounts.py create`).
-- **Base d'avant le Lot 6** : une fois migrée, ses données appartiennent au
-  compte historique (`id = 1`), dont le mot de passe est volontairement
-  inutilisable tant qu'il n'a pas été réclamé :
+- **Database from before Lot 6**: once migrated, its data belong to the
+  legacy account (`id = 1`), whose password is deliberately
+  unusable until it has been claimed:
 
   ```bash
-  uv run python scripts/manage_accounts.py claim-legacy --email <adresse> --username <nom>
+  uv run python scripts/manage_accounts.py claim-legacy --email <address> --username <name>
   ```
 
-`manage_accounts.py` gère aussi les mots de passe, les rôles et les sessions ;
-le mot de passe se saisit toujours au clavier, jamais en argument.
+`manage_accounts.py` also manages passwords, roles and sessions;
+the password is always typed at the keyboard, never passed as an argument.
 
-### Comment le frontend atteint le backend
+### How the frontend reaches the backend
 
-Le projet retient les **appels directs vers l'origine du backend**, ouverts
-via CORS (`BACKEND_CORS_ORIGINS`, voir `backend/app/main.py`), plutôt qu'un
-proxy Vite (`server.proxy`) qui ferait apparaître l'API en même origine que le
-frontend. C'est aussi la disposition de la production : la PWA sur
-`gurchon.spigushe.com`, l'API sur `api-gurchon.spigushe.com`.
+The project uses **direct calls to the backend's origin**, opened
+through CORS (`BACKEND_CORS_ORIGINS`, see `backend/app/main.py`), rather than a
+Vite proxy (`server.proxy`) that would make the API appear on the same origin as the
+frontend. This is also the production layout: the PWA on
+`gurchon.spigushe.com`, the API on `api-gurchon.spigushe.com`.
 
-- `scripts/run.ps1 dev|preview` / `run.sh dev|preview` calculent la liste des
-  origines autorisées (localhost, 127.0.0.1, IP Wifi locale) pour les essais
-  sur téléphone ; ce mécanisme n'a de sens que si le front appelle le backend
-  d'une autre origine.
-- Le frontend (statique) et le backend (FastAPI/uvicorn) restent découplés et
-  se déploient chacun de leur côté.
+- `scripts/run.ps1 dev|preview` / `run.sh dev|preview` compute the list of
+  allowed origins (localhost, 127.0.0.1, local Wi-Fi IP) for trials
+  on a phone; this mechanism only makes sense if the front end calls the backend
+  from another origin.
+- The (static) frontend and the backend (FastAPI/uvicorn) stay decoupled and
+  are each deployed on their own side.
 
-Le client TS généré (`frontend/src/api-client/client.ts`) appelle donc le
-backend à l'adresse donnée par `VITE_API_BASE_URL` (défaut
-`http://localhost:8000`). Il envoie le cookie de session
-(`credentials: "include"`), et le backend répond avec `allow_credentials` sur la
-liste fermée d'origines. Conséquence pratique : ouvrir le front sur
-`localhost` et l'API sur `127.0.0.1` (ou l'inverse) casse la session sans
-message, les deux noms étant des sites distincts pour le navigateur.
+The generated TS client (`frontend/src/api-client/client.ts`) therefore calls the
+backend at the address given by `VITE_API_BASE_URL` (default
+`http://localhost:8000`). It sends the session cookie
+(`credentials: "include"`), and the backend answers with `allow_credentials` on the
+closed list of origins. Practical consequence: opening the front end on
+`localhost` and the API on `127.0.0.1` (or the reverse) breaks the session without a
+message, the two names being distinct sites for the browser.
 
 ## Tests
 
@@ -214,28 +214,28 @@ message, les deux noms étant des sites distincts pour le navigateur.
 ./scripts/run.sh test
 ```
 
-La sous-commande `test` lance, dans le même ordre que la CI : le lint backend
-(`uv run ruff check .`), les tests backend sous couverture
-(`uv run coverage run -m pytest`) suivis du contrôle du score CRAP, le
-garde-fou de contrat (`uv run python scripts/export_openapi.py --check`), le
-lint frontend (`npm run lint`, ESLint), le contrôle de types des tests
-(`npm run typecheck:tests`), puis les tests frontend (`npm run test:coverage`
-suivi de `npm run crap`, puis `npm run test:e2e` et `npm run test:overflow`). Option `-SkipFrontendE2e` /
-`--skip-frontend-e2e` pour sauter les tests Playwright, plus lents, qui
-demandent les navigateurs Playwright installés localement
+The `test` subcommand runs, in the same order as the CI: the backend lint
+(`uv run ruff check .`), the backend tests under coverage
+(`uv run coverage run -m pytest`) followed by the CRAP score check, the
+contract safeguard (`uv run python scripts/export_openapi.py --check`), the
+frontend lint (`npm run lint`, ESLint), the type check of the tests
+(`npm run typecheck:tests`), then the frontend tests (`npm run test:coverage`
+followed by `npm run crap`, then `npm run test:e2e` and `npm run test:overflow`). Option `-SkipFrontendE2e` /
+`--skip-frontend-e2e` to skip the slower Playwright tests, which
+require the Playwright browsers installed locally
 (`npx playwright install`).
 
-Sous Windows, vitest se lance depuis PowerShell, dans un chemin en `C:\…` :
-depuis Git Bash, en `/c/…`, chaque fichier de test échoue.
+On Windows, vitest is run from PowerShell, in a `C:\…` path:
+from Git Bash, in `/c/…`, every test file fails.
 
-La sous-commande `crap` (`.\scripts\run.ps1 crap`, `./scripts/run.sh crap`)
-ne lance que les tests unitaires des deux couches sous couverture et le
-contrôle du score CRAP : complexité cyclomatique croisée avec la couverture,
-fonction par fonction, seuil 30, comparée aux références de
-`docs/qa-baselines/crap/`. Règles de comptage et politique de la référence
-dans `docs/reference/qa-crap.md`.
+The `crap` subcommand (`.\scripts\run.ps1 crap`, `./scripts/run.sh crap`)
+only runs the unit tests of both layers under coverage and the
+CRAP score check: cyclomatic complexity crossed with coverage,
+function by function, threshold 30, compared with the baselines of
+`docs/qa-baselines/crap/`. Counting rules and baseline policy
+in `docs/reference/qa-crap.md`.
 
-## Build et validation d'installabilité PWA
+## Build and PWA installability validation
 
 ```powershell
 .\scripts\run.ps1 build
@@ -245,191 +245,191 @@ dans `docs/reference/qa-crap.md`.
 ./scripts/run.sh build
 ```
 
-La sous-commande `build` vérifie que le backend s'importe correctement, build le frontend
-(`npm run build`, produit `frontend/dist`), puis valide l'installabilité du
-build avec `scripts/check-pwa-installability.mjs` :
+The `build` subcommand checks that the backend imports correctly, builds the frontend
+(`npm run build`, produces `frontend/dist`), then validates the installability of the
+build with `scripts/check-pwa-installability.mjs`:
 
-- présence et validité JSON du `manifest.webmanifest` (champs `name`,
-  `short_name`, `start_url`, `display`, `icons`) ;
-- icônes du manifest réellement présentes dans le build et dont les
-  dimensions PNG réelles correspondent aux tailles déclarées, avec au moins
-  une icône ≥ 192×192 et une ≥ 512×512 (seuils utilisés par Chrome/Android
-  pour proposer l'installation) ;
-- présence d'une icône `maskable` (recommandé, pas bloquant) ;
-- présence d'un service worker généré (`sw.js`) ;
-- `index.html` référence bien le manifest.
+- presence and JSON validity of `manifest.webmanifest` (fields `name`,
+  `short_name`, `start_url`, `display`, `icons`);
+- manifest icons actually present in the build and whose real PNG
+  dimensions match the declared sizes, with at least
+  one icon ≥ 192×192 and one ≥ 512×512 (thresholds used by Chrome/Android
+  to offer installation);
+- presence of a `maskable` icon (recommended, not blocking);
+- presence of a generated service worker (`sw.js`);
+- `index.html` does reference the manifest.
 
-Ce script peut aussi être pointé sur un déploiement en ligne :
+This script can also be pointed at a live deployment:
 
 ```bash
 node scripts/check-pwa-installability.mjs --url https://gurchon.spigushe.com
 ```
 
-Dans ce mode, il vérifie en plus que l'URL est servie en HTTPS (sauf
-`localhost`) et que la page, le manifest et le service worker y sont
-accessibles.
+In this mode, it also checks that the URL is served over HTTPS (except
+`localhost`) and that the page, the manifest and the service worker are
+accessible there.
 
-**Rappel factuel** : la catégorie « PWA » de Lighthouse a été retirée en
-v12 ; il n'existe plus de « score PWA » à obtenir, et ce projet n'en vise
-aucun. La validation ci-dessus porte sur les critères réels d'installabilité,
-pas sur un score.
+**Factual reminder**: the "PWA" category of Lighthouse was removed in
+v12; there is no longer any "PWA score" to obtain, and this project aims for
+none. The validation above covers the real installability criteria,
+not a score.
 
-### Vérification manuelle
+### Manual verification
 
-Le script ne remplace pas un contrôle dans un vrai navigateur. Restent
-volontairement non automatisés, à vérifier dans le panneau **Application** de
-Chrome DevTools et par une installation sur téléphone, à refaire après un
-changement du manifest, du service worker ou du miroir Dexie :
+The script does not replace a check in a real browser. The following remain
+deliberately not automated, to be checked in the **Application** panel of
+Chrome DevTools and by an installation on a phone, to be redone after a
+change to the manifest, the service worker or the Dexie mirror:
 
-- enregistrement effectif du service worker au runtime (pas seulement sa
-  présence sur disque) ;
-- comportement hors ligne réel après un premier chargement ;
-- apparition de l'invite d'installation et déroulé de l'installation sur un
-  appareil réel ;
-- contenu effectif du `Storage` (cache Workbox, base IndexedDB du compte
-  connecté, `gurchon-hall-offline-u<id>`) ;
-- une saisie laissée en file avant une mise à jour se rejoue sans perte après.
+- effective registration of the service worker at runtime (not only its
+  presence on disk);
+- real offline behaviour after a first load;
+- appearance of the install prompt and the course of installation on a
+  real device;
+- actual content of `Storage` (Workbox cache, IndexedDB database of the signed-in
+  account, `gurchon-hall-offline-u<id>`);
+- an entry left queued before an update replays without loss afterwards.
 
-Dernières vérifications : en HTTPS sur la production, le 2026-11-17 (v1.0.0)
-puis le 2026-11-20 (v1.1.0, avec une saisie en file rejouée après la mise à
-jour) ; ce dernier contrôle a été refait sur le téléphone aux mises en service
-du 2026-11-22 (v1.2.0), du 2026-11-26 (v1.2.1) et du 2026-11-28 (v1.2.2).
+Latest verifications: over HTTPS on production, on 2026-11-17 (v1.0.0)
+then on 2026-11-20 (v1.1.0, with a queued entry replayed after the
+update); this last check was redone on the phone at the go-lives
+of 2026-11-22 (v1.2.0), 2026-11-26 (v1.2.1) and 2026-11-28 (v1.2.2).
 
-Le comportement hors ligne de l'application (coupure, saisie, rechargement,
-rejeu) est en revanche couvert par les tests Playwright contre un vrai back
+The offline behaviour of the application (cut, entry, reload,
+replay) is on the other hand covered by the Playwright tests against a real back end
 (`frontend/tests/e2e-real/`).
 
 ## HTTPS
 
-- **Hors `localhost`** : HTTPS est requis pour que le service worker
-  s'enregistre et que la PWA soit installable. C'est une exigence du
-  navigateur, pas une option de configuration du projet. Le cookie de session
-  `__Host-` l'exige aussi, de même que le presse-papiers (« Copier » de
-  l'export VDB) et `navigator.storage.persist()`.
-- **En dev** (`localhost`/`127.0.0.1`) : les navigateurs traitent `localhost`
-  comme un contexte sécurisé même en HTTP, aucune configuration HTTPS locale
-  n'est nécessaire. Une IP Wifi (ex. `192.168.x.x`) n'est **pas** traitée
-  comme `localhost` : sur un téléphone en `http://` par l'IP locale, pas de
-  service worker, pas d'installation, et « Copier » se replie sur la
-  sélection du texte. Ce n'est pas un bug de configuration.
-- **En production** : certificats Let's Encrypt posés par le playbook de
-  déploiement (voir plus bas).
+- **Outside `localhost`**: HTTPS is required for the service worker
+  to register and for the PWA to be installable. It is a requirement of the
+  browser, not a configuration option of the project. The `__Host-` session
+  cookie requires it too, as do the clipboard (“Copy” in the
+  VDB export) and `navigator.storage.persist()`.
+- **In dev** (`localhost`/`127.0.0.1`): browsers treat `localhost`
+  as a secure context even over HTTP, no local HTTPS configuration
+  is needed. A Wi-Fi IP (e.g. `192.168.x.x`) is **not** treated
+  like `localhost`: on a phone over `http://` through the local IP, no
+  service worker, no installation, and “Copy” falls back to
+  selecting the text. This is not a configuration bug.
+- **In production**: Let's Encrypt certificates set up by the deployment
+  playbook (see below).
 
-## Variables d'environnement
+## Environment variables
 
-Le backend lit ses options directement dans l'environnement du processus
-(`os.getenv`, pas de fichier `.env` chargé automatiquement).
-`backend/.env.example` documente chaque variable avec sa valeur par défaut et
-son usage ; pour s'en servir, exporter la variable voulue avant de lancer une
-commande (`export X=...` en bash, `$env:X = "..."` en PowerShell). Résumé :
+The backend reads its options directly from the process environment
+(`os.getenv`, no `.env` file loaded automatically).
+`backend/.env.example` documents each variable with its default value and
+its use; to use it, export the wanted variable before running a
+command (`export X=...` in bash, `$env:X = "..."` in PowerShell). Summary:
 
-- `DATABASE_URL` : URL SQLAlchemy de la base (défaut `backend/vtes.db`).
-- `SCHEMA_REVISION_CHECK` (défaut vrai) : l'API refuse de démarrer contre une
-  base qui n'est pas à la dernière révision Alembic ; `false` ramène l'arrêt à
-  un avertissement, réservé aux tests.
-- `BACKEND_CORS_ORIGINS` : origines autorisées, séparées par des virgules (voir
-  plus haut).
-- `SESSION_COOKIE_SECURE` (défaut vrai) : attribut `Secure` du cookie de
-  session. Chrome et Firefox acceptent un cookie `Secure` sur
-  `http://localhost` (vérifié le 2026-10-28). Si une connexion semble réussir
-  mais qu'un appel suivant rend quand même 401, le passer à `false` en
-  développement local est le premier réflexe. Garder la valeur par défaut en
+- `DATABASE_URL`: SQLAlchemy URL of the database (default `backend/vtes.db`).
+- `SCHEMA_REVISION_CHECK` (default true): the API refuses to start against a
+  database that is not at the latest Alembic revision; `false` reduces the stop to
+  a warning, reserved for tests.
+- `BACKEND_CORS_ORIGINS`: allowed origins, separated by commas (see
+  above).
+- `SESSION_COOKIE_SECURE` (default true): `Secure` attribute of the session
+  cookie. Chrome and Firefox accept a `Secure` cookie on
+  `http://localhost` (verified on 2026-10-28). If a sign in seems to succeed
+  but a following call still returns 401, setting it to `false` in
+  local development is the first reflex. Keep the default value in
   production.
-- `SESSION_IDLE_DAYS`, `SESSION_MAX_DAYS` (Lot 12, défauts 14 et 90) : une
-  session expire après tant de jours sans usage, et au plus tard tant de jours
-  après la connexion. L'API refuse de démarrer si la première dépasse la
-  seconde.
-- `ARGON2_MEMORY_COST_KIB`, `ARGON2_TIME_COST`, `ARGON2_PARALLELISM` (défauts
-  65536 / 3 / 4) : coûts du hachage Argon2id des mots de passe. La CI les
-  abaisse (voir plus bas) ; le développement local et la production gardent
-  les défauts.
+- `SESSION_IDLE_DAYS`, `SESSION_MAX_DAYS` (Lot 12, defaults 14 and 90): a
+  session expires after that many days without use, and at the latest that many days
+  after sign in. The API refuses to start if the first exceeds the
+  second.
+- `ARGON2_MEMORY_COST_KIB`, `ARGON2_TIME_COST`, `ARGON2_PARALLELISM` (defaults
+  65536 / 3 / 4): costs of the Argon2id password hashing. The CI
+  lowers them (see below); local development and production keep
+  the defaults.
 - `LOGIN_RATE_LIMIT`, `SIGNUP_RATE_LIMIT`, `PASSWORD_CHANGE_RATE_LIMIT`
-  (défaut `5/minute` chacune) et `VDB_RATE_LIMIT` (défaut `20/minute`) : débit
-  autorisé pour `POST /connexion`, `POST /inscription`,
-  `POST /moi/mot-de-passe` et `GET /vdb/decks/{id}`, par adresse IP, en
-  mémoire du processus (`slowapi`).
-- `LOG_LEVEL` (défaut `INFO`) et `LOG_FORMAT` (`json` par défaut, ou `text`) :
-  journaux de l'API sur la sortie standard, une ligne par requête
-  (`http.request`) et une par lot `/sync` (`sync.batch`), sans corps de
-  requête, adresse IP ni mot de passe.
-- `VDB_STUB_DIR` : jamais en production. Fait lire à `GET /vdb/decks/{id}` un
-  dossier de réponses au lieu de joindre vdb.im (tests e2e,
+  (default `5/minute` each) and `VDB_RATE_LIMIT` (default `20/minute`): rate
+  allowed for `POST /connexion`, `POST /inscription`,
+  `POST /moi/mot-de-passe` and `GET /vdb/decks/{id}`, per IP address, in
+  process memory (`slowapi`).
+- `LOG_LEVEL` (default `INFO`) and `LOG_FORMAT` (`json` by default, or `text`):
+  API logs on standard output, one line per request
+  (`http.request`) and one per `/sync` batch (`sync.batch`), without request
+  body, IP address or password.
+- `VDB_STUB_DIR`: never in production. Makes `GET /vdb/decks/{id}` read a
+  directory of responses instead of reaching vdb.im (e2e tests,
   `scripts/vdb_stub.py`).
 
-En production, l'unité systemd pose en plus `FORWARDED_ALLOW_IPS=127.0.0.1`
-(uvicorn prend l'adresse du client dans `X-Forwarded-For` posé par nginx) et
-`UVICORN_ACCESS_LOG=false` (les journaux d'accès d'uvicorn doubleraient
+In production, the systemd unit also sets `FORWARDED_ALLOW_IPS=127.0.0.1`
+(uvicorn takes the client address from the `X-Forwarded-For` set by nginx) and
+`UVICORN_ACCESS_LOG=false` (uvicorn's access logs would duplicate
 `http.request`).
 
-## Intégration continue
+## Continuous integration
 
-`.github/workflows/ci.yml` définit quatre jobs, sur push vers `main` et sur
-chaque PR :
+`.github/workflows/ci.yml` defines four jobs, on push to `main` and on
+each PR:
 
-- **docs** : `node scripts/check-docs-links.mjs`, qui échoue si un lien relatif
-  d'un fichier Markdown ou un chemin `docs/…` cité quelque part dans le dépôt
-  ne mène à rien (sans installation, Node seul) ;
-- **backend** : `astral-sh/setup-uv` (avec cache), `uv sync --extra dev`,
-  `uv run ruff check .`, `uv run coverage run -m pytest` puis le score CRAP
-  (`scripts/crap_report.py`), puis
-  `uv run python scripts/export_openapi.py --check` en étape séparée
-  (garde-fou contract-first explicite, même si un test pytest le couvre
-  déjà) ;
-- **frontend** : `npm ci`, `npm run lint` (ESLint), `npm run typecheck:tests`,
-  build, validation d'installabilité PWA, puis tests `vitest` sous couverture,
-  score CRAP (`npm run crap`) et `test:e2e` (Playwright, dont les projets qui
-  tournent contre un vrai back sur base éphémère, d'où l'installation du
-  backend dans ce job aussi) ;
-- **style** (« Style et débordement », en parallèle des autres) : Stylelint,
-  Prettier sur le CSS et le contrôle de débordement (`npm run test:overflow`,
-  390, 320 et 1440 px) ; sur une PR qui touche une feuille
-  `frontend/src/**/*.css`, la comparaison d'images avant et après
-  (`npm run test:visual`), qui signale les écarts dans le résumé du job sans le
-  faire échouer.
+- **docs**: `node scripts/check-docs-links.mjs`, which fails if a relative link
+  in a Markdown file or a `docs/…` path cited somewhere in the repository
+  leads nowhere (no installation, Node only);
+- **backend**: `astral-sh/setup-uv` (with cache), `uv sync --extra dev`,
+  `uv run ruff check .`, `uv run coverage run -m pytest` then the CRAP score
+  (`scripts/crap_report.py`), then
+  `uv run python scripts/export_openapi.py --check` as a separate step
+  (explicit contract-first safeguard, even though a pytest test already
+  covers it);
+- **frontend**: `npm ci`, `npm run lint` (ESLint), `npm run typecheck:tests`,
+  build, PWA installability validation, then `vitest` tests under coverage,
+  CRAP score (`npm run crap`) and `test:e2e` (Playwright, including the projects that
+  run against a real back end on a throwaway database, hence the installation of the
+  backend in this job too);
+- **style** (« Style et débordement », in parallel with the others): Stylelint,
+  Prettier on the CSS and the overflow check (`npm run test:overflow`,
+  390, 320 and 1440 px); on a PR that touches a
+  `frontend/src/**/*.css` sheet, the before/after image comparison
+  (`npm run test:visual`), which reports the differences in the job summary without
+  failing it.
 
-Dependabot (`.github/dependabot.yml`) suit les dépendances via l'écosystème
-natif `uv` (pas `pip`) pour `backend/uv.lock`, l'écosystème `npm` pour
-`frontend/package-lock.json`, et l'écosystème `github-actions` pour les
+Dependabot (`.github/dependabot.yml`) follows the dependencies through the native
+`uv` ecosystem (not `pip`) for `backend/uv.lock`, the `npm` ecosystem for
+`frontend/package-lock.json`, and the `github-actions` ecosystem for the
 workflows.
 
-**Coûts Argon2 réduits en CI** : `.github/workflows/ci.yml` positionne
-`ARGON2_MEMORY_COST_KIB=8192` et `ARGON2_TIME_COST=1` au niveau du workflow
-(donc pour tous les jobs, y compris le vrai back lancé par les e2e). Presque
-tous les tests passent par un hachage Argon2, et à coût plein la suite pytest
-durait plusieurs minutes de plus. Les valeurs choisies restent au-dessus d'un
-minimum dérisoire, pour que le mécanisme soit réellement exercé ; le
-développement local et la production gardent les défauts.
+**Reduced Argon2 costs in CI**: `.github/workflows/ci.yml` sets
+`ARGON2_MEMORY_COST_KIB=8192` and `ARGON2_TIME_COST=1` at workflow level
+(therefore for all jobs, including the real back end started by the e2e tests). Almost
+all tests go through an Argon2 hash, and at full cost the pytest suite
+took several minutes longer. The chosen values stay above a
+derisory minimum, so that the mechanism is really exercised; local
+development and production keep the defaults.
 
-## Déploiement
+## Deployment
 
-Le playbook Ansible `ops/gurchon_hall.yml` met l'application en ligne sur un
-VPS : la PWA sur `gurchon.spigushe.com`, l'API sur `api-gurchon.spigushe.com`,
-et un staging sur les mêmes noms suffixés de `-staging`. Le dossier `ops/` est
-autonome (rôles, inventaire, collection requise) ; seul le jeton GitHub,
-ignoré par git, est à fournir.
+The Ansible playbook `ops/gurchon_hall.yml` puts the application online on a
+VPS: the PWA on `gurchon.spigushe.com`, the API on `api-gurchon.spigushe.com`,
+and a staging on the same names suffixed with `-staging`. The `ops/` directory is
+self-contained (roles, inventory, required collection); only the GitHub token,
+ignored by git, has to be provided.
 
-- **Production** : la dernière release GitHub complète (une pré-release est
-  ignorée), front et API ensemble.
-- **Staging** : la branche `main` (`-e deploy_env=staging`).
-- **À chaque passage** : sauvegarde de la base SQLite, migration Alembic,
-  import du catalogue krcg, puis redémarrage de l'API. En production, les notes
-  de la release déployée sont écrites dans le build pour la popup « nouvelle
-  version ». Les fragments JS des builds précédents restent servis 90 jours,
-  pour qu'une page restée sur l'ancienne version se mette à jour sans page
-  blanche.
-- **Sauvegardes** : une avant chaque déploiement et une chaque nuit, gardées
-  quatorze jours sur le VPS ; `ops/fetch_backups.sh` les recopie sur le poste,
-  dans `ops/sauvegardes/` (ignoré par git).
+- **Production**: the latest full GitHub release (a pre-release is
+  ignored), front end and API together.
+- **Staging**: the `main` branch (`-e deploy_env=staging`).
+- **At each run**: backup of the SQLite database, Alembic migration,
+  krcg catalogue import, then restart of the API. In production, the notes
+  of the deployed release are written into the build for the "new
+  version" popup. The JS chunks of previous builds stay served for 90 days,
+  so that a page left on the old version updates without a blank
+  page.
+- **Backups**: one before each deployment and one each night, kept
+  fourteen days on the VPS; `ops/fetch_backups.sh` copies them to the workstation,
+  into `ops/sauvegardes/` (ignored by git).
 
-Commandes, ordre d'une première mise en service, journaux, restauration d'une
-sauvegarde et retour arrière : [docs/reference/deploiement.md](docs/reference/deploiement.md).
+Commands, order of a first go-live, logs, restoring a
+backup and rollback: [docs/reference/deploiement.md](docs/reference/deploiement.md).
 
-## Couche offline
+## Offline layer
 
-La couche offline (config `vite-plugin-pwa`/Workbox dans
-`frontend/vite.config.ts`, paquet `frontend/src/offline/` : enregistrement du
-service worker, base Dexie, file d'attente et moteur de rejeu) sépare un cœur
-générique (`core/`, `react/`), qui ne connaît rien de VtES, de l'adaptateur du
-domaine (`vtes/`). Son API, ce qu'elle garantit, le multi-compte, le
-versionnage du schéma IndexedDB et le service worker sont décrits dans
+The offline layer (`vite-plugin-pwa`/Workbox config in
+`frontend/vite.config.ts`, package `frontend/src/offline/`: service worker
+registration, Dexie database, queue and replay engine) separates a generic
+core (`core/`, `react/`), which knows nothing about VtES, from the domain
+adapter (`vtes/`). Its API, what it guarantees, multi-account, the
+versioning of the IndexedDB schema and the service worker are described in
 `frontend/src/offline/README.md`.

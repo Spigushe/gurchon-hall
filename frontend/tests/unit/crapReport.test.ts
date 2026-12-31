@@ -66,7 +66,7 @@ describe("noms des fonctions", () => {
       "Page.transform#2",
       "Page.onClick",
       "compare",
-      "compare.<retournée>",
+      "compare.<returned>",
     ]);
   });
 });

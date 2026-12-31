@@ -19,7 +19,7 @@ import { Switch } from "../../components/Switch";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { isInteractiveTarget, useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
-import { DECK_STATUS_LABELS, plural, type DeckStatus } from "../../labels";
+import type { DeckStatus } from "../../labels";
 import { GlyphIcon } from "../../components/glyphs/Glyph";
 import { clanGlyph } from "../../components/glyphs/glyphs";
 import {
@@ -46,6 +46,7 @@ import { useDeckCardFacts } from "./useDeckCardFacts";
 import { useLastDefined } from "./useLastDefined";
 import { HelpLink } from "../help/HelpLink";
 import { DeckImportSheet } from "./vdb/DeckImportSheet";
+import { t } from "../../i18n/translate";
 
 /**
  * Onglets de la liste : un état d'archivage (comme `GET /decks?state=`), et un
@@ -54,17 +55,20 @@ import { DeckImportSheet } from "./vdb/DeckImportSheet";
  * c'était l'onglet « En cours ».
  */
 const FILTERS: Array<{ value: DecksFilter; label: string; state: DeckListState; status?: DeckStatus }> = [
-  { value: "played", label: "Joués", state: "active" },
-  { value: "active", label: "Complets", state: "active", status: "active" },
-  { value: "draft", label: "En préparation", state: "active", status: "draft" },
-  { value: "archived", label: "Archivés", state: "archived" },
-  { value: "all", label: "Tous", state: "all" },
+  { value: "played", label: t("decks.filterPlayed"), state: "active" },
+  { value: "active", label: t("decks.filterActive"), state: "active", status: "active" },
+  { value: "draft", label: t("decks.filterDraft"), state: "active", status: "draft" },
+  { value: "archived", label: t("decks.filterArchived"), state: "archived" },
+  { value: "all", label: t("decks.filterAll"), state: "all" },
 ];
 
 function filterQuery(filter: DecksFilter): { state: DeckListState; status?: DeckStatus } {
   const { state, status } = FILTERS.find((option) => option.value === filter) ?? FILTERS[0];
   return { state, status };
 }
+
+const inlineStatus = (deck: LocalDeck): string =>
+  deck.status === "active" ? t("decks.statusActive") : t("decks.statusDraft");
 
 /**
  * Feuille « Nouveau deck » : deux champs soulignés (bordés à partir de 1024px,
@@ -100,7 +104,7 @@ function DeckCreateForm({ onClose, onImport }: { onClose: () => void; onImport: 
   const submit = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setInvalid("Le nom du deck est obligatoire.");
+      setInvalid(t("decks.deckNameRequired"));
       return;
     }
     setInvalid(null);
@@ -131,16 +135,16 @@ function DeckCreateForm({ onClose, onImport }: { onClose: () => void; onImport: 
       onPrimaryAction={() => void submit()}
       data-testid="deck-form-sheet"
     >
-      <SheetHeader title="Nouveau deck" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader title={t("decks.newDeck")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <form
         onSubmit={onFormSubmit}
         noValidate
         className="sheet-form"
         data-testid="deck-form"
-        aria-label="Créer un deck"
+        aria-label={t("decks.createADeck")}
       >
         <div className="field">
-          <label htmlFor={`${formId}-name`}>Nom du deck</label>
+          <label htmlFor={`${formId}-name`}>{t("decks.deckName")}</label>
           <input
             id={`${formId}-name`}
             className="underline-field"
@@ -155,23 +159,23 @@ function DeckCreateForm({ onClose, onImport }: { onClose: () => void; onImport: 
             </p>
           )}
         </div>
-        <ArchetypeChips legend="Archétype (facultatif)" value={archetype} onChange={setArchetype} testIdPrefix="deck-form-archetype" />
+        <ArchetypeChips legend={t("decks.archetypeOptional")} value={archetype} onChange={setArchetype} testIdPrefix="deck-form-archetype" />
         <Switch
           id={`${formId}-proxy-allowed`}
           checked={proxyAllowed}
           onChange={setProxyAllowed}
-          label="Proxies autorisés"
-          hint="Deck compatible avec un tournoi qui les accepte"
+          label={t("decks.proxiesAllowed")}
+          hint={t("decks.proxiesAllowedHint")}
           data-testid="deck-form-proxy-allowed"
         />
         <p className="hint">
-          Une liste existe déjà chez VDB ?{" "}
+          {t("decks.listOnVdb")}{" "}
           <button type="button" className="btn-text" data-testid="deck-form-import" onClick={onImport}>
-            Importer depuis VDB
+            {t("decks.importFromVdb")}
           </button>
         </p>
         <p className="quote-block">
-          Le deck est créé en préparation.
+          {t("decks.createdInPreparation")}
         </p>
         {action.error && (
           <p className="error-text" role="alert" data-testid="deck-form-error">
@@ -181,16 +185,16 @@ function DeckCreateForm({ onClose, onImport }: { onClose: () => void; onImport: 
         {isDesktop ? (
           <SheetFooter
             onCancel={onClose}
-            primaryLabel="Créer et ouvrir"
+            primaryLabel={t("decks.createAndOpen")}
             primaryDisabled={action.pending}
             primaryTestId="deck-form-submit"
           />
         ) : (
           <div className="sheet-form__footer">
             <Pill type="submit" disabled={action.pending} data-testid="deck-form-submit">
-              Créer le deck
+              {t("decks.createDeck")}
             </Pill>
-            <p className="floating-hint">Créé sur cet appareil, envoyé au prochain réseau</p>
+            <p className="floating-hint">{t("decks.createdLocally")}</p>
           </div>
         )}
       </form>
@@ -235,15 +239,15 @@ function DeckItem({
         <span className="row__name">{deck.name}</span>
         <span className="row__meta">
           <span data-testid="deck-discriminator">
-            {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"}
+            {deck.discriminator ? `#${deck.discriminator}` : t("decks.numberPending")}
           </span>
           {" · "}
-          {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+          {inlineStatus(deck)}
           <LentDeckNote deck={deck} />
-          {deck.archivedAt && " · archivé"}
+          {deck.archivedAt && ` · ${t("decks.archived")}`}
           {deck.archetype && ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}`}
           {counts && (
-            <span data-testid="deck-item-counts" title="Crypte / bibliothèque">
+            <span data-testid="deck-item-counts" title={t("decks.countsTitle")}>
               {` · ${counts.crypt} / ${counts.library}`}
             </span>
           )}
@@ -251,13 +255,13 @@ function DeckItem({
         {/* Sur sa propre ligne : la première ligne garde la même forme, avec ou sans proxies. */}
         {showsProxyAllowed(deck) && (
           <span className="row__meta" data-testid="deck-proxy-allowed-badge">
-            proxies autorisés
+            {t("decks.proxiesAllowedInline")}
           </span>
         )}
         {deck.pending && (
           <span className="row__pending" data-testid="pending-badge">
             <ClockCountdownIcon size={14} />
-            En attente de synchronisation
+            {t("decks.pendingSync")}
           </span>
         )}
         {catalogLoading && (
@@ -321,12 +325,12 @@ function DeckPreviewTables({ deck }: { deck: LocalDeck }) {
     return <CatalogLoadingComposition variant="tables" />;
   }
   if (lines === undefined || tables === null) {
-    return <LoadingState groups={2} caption="Lecture de la composition…" />;
+    return <LoadingState groups={2} caption={t("decks.readingComposition")} />;
   }
   if (lines.length === 0) {
     return (
       <p className="empty-state__body" data-testid="decks-detail-empty-composition">
-        Ce deck est vide.
+        {t("decks.deckEmpty")}
       </p>
     );
   }
@@ -344,7 +348,7 @@ function DeckDetailPanel({ deck }: { deck: LocalDeck }) {
   return (
     <>
       <div>
-        <p className="deck-preview__kicker">Aperçu</p>
+        <p className="deck-preview__kicker">{t("decks.previewKicker")}</p>
         <h2 className="page-title deck-preview__title" data-testid="decks-detail-title">
           {deck.name}
         </h2>
@@ -352,14 +356,14 @@ function DeckDetailPanel({ deck }: { deck: LocalDeck }) {
           <div className="deck-preview__meta">
             <span>
               <span data-testid="decks-detail-discriminator">
-                {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"}
+                {deck.discriminator ? `#${deck.discriminator}` : t("decks.numberPending")}
               </span>
               {" · "}
-              {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+              {inlineStatus(deck)}
               <LentDeckNote deck={deck} />
-              {deck.archivedAt && " · archivé"}
+              {deck.archivedAt && ` · ${t("decks.archived")}`}
               {deck.archetype && ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}`}
-              {showsProxyAllowed(deck) && " · proxies autorisés"}
+              {showsProxyAllowed(deck) && ` · ${t("decks.proxiesAllowedInline")}`}
             </span>
             <DeckLegalityBadge deck={deck} lines={lines} />
           </div>
@@ -370,7 +374,7 @@ function DeckDetailPanel({ deck }: { deck: LocalDeck }) {
             aria-keyshortcuts="Enter"
             onClick={() => navigate({ name: "deck", key: deck.key })}
           >
-            Ouvrir le deckbuilder
+            {t("decks.openDeckbuilder")}
             <Kbd>↵</Kbd>
           </button>
         </div>
@@ -483,7 +487,7 @@ export function DecksPage({
   // l'active au lieu d'être confisquée par ce raccourci (qui appelait
   // `preventDefault`). `ignoreTarget` est propre à ce binding, l'ordre
   // `preventDefault` / `onTrigger` du hook reste le même pour tous les autres.
-  useKeyboardShortcuts([{ keys: ["n"], onTrigger: () => setCreating(true), legend: "Nouveau deck" }], {
+  useKeyboardShortcuts([{ keys: ["n"], onTrigger: () => setCreating(true), legend: t("decks.newDeck") }], {
     enabled: !creating && !importing,
   });
   useKeyboardShortcuts(
@@ -494,7 +498,7 @@ export function DecksPage({
         onTrigger: () => {
           if (selectedDeck) navigate({ name: "deck", key: selectedDeck.key });
         },
-        legend: "Ouvrir le deck sélectionné",
+        legend: t("decks.openSelected"),
       },
     ],
     { enabled: isDesktop && !creating && !importing },
@@ -515,8 +519,8 @@ export function DecksPage({
         <div className="decks-master">
           <div className="decks-header">
             <div>
-              <h2 className="page-title">Decks</h2>
-              <p className="page-meta">{decks ? plural(decks.length, "deck") : "…"}</p>
+              <h2 className="page-title">{t("decks.decksTitle")}</h2>
+              <p className="page-meta">{decks ? t("decks.deckCount", { count: decks.length }) : "…"}</p>
               <HelpLink topic="decks" testId="help-link-decks" />
             </div>
             {isDesktop && (
@@ -527,7 +531,7 @@ export function DecksPage({
                   data-testid="decks-import-desktop"
                   onClick={() => setImporting(true)}
                 >
-                  Importer depuis VDB
+                  {t("decks.importFromVdb")}
                 </button>
                 <button
                   type="button"
@@ -536,7 +540,8 @@ export function DecksPage({
                   aria-keyshortcuts="n"
                   onClick={() => setCreating(true)}
                 >
-                  Nouveau
+                  {t("decks.newShort")}
+                  {/* i18n-ignore: keyboard shortcut */}
                   <Kbd>N</Kbd>
                 </button>
               </div>
@@ -546,7 +551,7 @@ export function DecksPage({
           <div className="search-field">
             <MagnifyingGlassIcon size={18} className="search-field__icon" />
             <label htmlFor={searchId} className="sr-only">
-              Filtrer par nom
+              {t("decks.filterByName")}
             </label>
             <input
               id={searchId}
@@ -554,11 +559,11 @@ export function DecksPage({
               value={term}
               onChange={(event) => setTerm(event.target.value)}
               autoComplete="off"
-              placeholder="Filtrer par nom"
+              placeholder={t("decks.filterByName")}
             />
           </div>
 
-          <fieldset className="tabs tabs--fieldset tabs--scroll" aria-label="Afficher" data-testid="decks-filter">
+          <fieldset className="tabs tabs--fieldset tabs--scroll" aria-label={t("decks.show")} data-testid="decks-filter">
             {FILTERS.map((option) => (
               <label key={option.value} className="tab-option">
                 <input
@@ -578,13 +583,13 @@ export function DecksPage({
           ) : decks.length === 0 ? (
             deferred || filter !== "played" ? (
               <p className="empty-state__body" data-testid="decks-empty">
-                Aucun deck ne correspond.
+                {t("decks.noDeckMatches")}
               </p>
             ) : (
               <div className="empty-state" data-testid="decks-empty">
-                <h3 className="empty-state__title">Aucun deck</h3>
+                <h3 className="empty-state__title">{t("decks.noDeck")}</h3>
                 <p className="empty-state__body">
-                  Aucun deck pour l'instant. Créez-en un pour commencer une composition.
+                  {t("decks.noDeckBody")}
                 </p>
                 <div className="empty-state__actions">
                   <button
@@ -594,7 +599,7 @@ export function DecksPage({
                     onClick={() => setCreating(true)}
                   >
                     <PlusIcon size={18} />
-                    Nouveau deck
+                    {t("decks.newDeck")}
                   </button>
                   <button
                     type="button"
@@ -602,7 +607,7 @@ export function DecksPage({
                     data-testid="decks-empty-import"
                     onClick={() => setImporting(true)}
                   >
-                    Importer depuis VDB
+                    {t("decks.importFromVdb")}
                   </button>
                 </div>
               </div>
@@ -631,7 +636,7 @@ export function DecksPage({
               <DeckDetailPanel deck={selectedDeck} />
             ) : (
               <p className="empty-state__body" data-testid="decks-detail-empty">
-                Aucun deck à prévisualiser. Créez-en un avec « Nouveau ».
+                {t("decks.noDeckToPreview")}
               </p>
             )}
           </div>
@@ -641,7 +646,7 @@ export function DecksPage({
       <div className="floating-actions">
         <Pill onClick={() => setCreating(true)} data-testid="deck-add">
           <PlusIcon size={20} />
-          Nouveau deck
+          {t("decks.newDeck")}
         </Pill>
       </div>
 

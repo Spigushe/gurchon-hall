@@ -1,10 +1,10 @@
-"""Schémas `*Create` / `*Update` : validation d'entrée.
+"""`*Create` / `*Update` schemas: input validation.
 
-Ce que le contrat promet à un client (et donc à la file offline qui rejoue des
-opérations) : champs requis, bornes, énumérations fermées, refus des champs
-inconnus (`extra="forbid"`). Les règles VtES multi-lignes (deck crypt >= 12,
-library 60-90, tournoi mono-deck, VP/GW) n'appartiennent pas à ces schémas et ne
-sont pas testées ici.
+What the contract promises to a client (and therefore to the offline queue that
+replays operations): required fields, bounds, closed enumerations, refusal of unknown
+fields (`extra="forbid"`). Multi-row VtES rules (deck crypt >= 12, library 60-90,
+single-deck tournament, VP/GW) do not belong to these schemas and are not tested
+here.
 """
 
 from datetime import UTC, date, datetime
@@ -76,10 +76,9 @@ from tests.helpers import (
 
 PLAYED_AT = datetime(2026, 2, 1, 14, 0, tzinfo=UTC)
 ME = {"player": {"me": True}}
-"""Ma ligne de table, la plus courte possible : une partie en a toujours une
-(Lot 7, A2)."""
+"""My table line, as short as possible: a game always has one (Lot 7, A2)."""
 
-# schéma de création -> charge utile minimale valide
+# creation schema -> minimal valid payload
 MINIMAL_CREATE = {
     LanguageCreate: {"code": "DE", "label": "Allemand"},
     VenueCreate: {"name": "Club"},
@@ -98,7 +97,7 @@ MINIMAL_CREATE = {
     GameCreate: {"played_at": PLAYED_AT, "player_count": 4, "participations": [ME]},
     GameTableReplace: {"participations": [ME]},
     TournamentCreate: {"name": "Open", "start_date": date(2026, 2, 1)},
-    # Lot 14 (A1, A6) : rangements et transfert.
+    # Lot 14 (A1, A6): storages and transfer.
     inventory.InventoryCreate: {"name": "Échanges", "kind": "binder"},
     collection.StockTransfer: {
         "source": {"inventory_id": 1},
@@ -108,13 +107,13 @@ MINIMAL_CREATE = {
         "card_set_id": 1,
         "quantity": 1,
     },
-    # Lot 18 (A1) : changer l'impression d'une part d'une ligne de deck.
+    # Lot 18 (A1): changing the printing of a share of a deck line.
     collection.DeckCardReprint: {
         "language_code": "FR",
         "card_set_id": 1,
         "proxy_quantity": 1,
     },
-    # Lot 14b (A1) : prêts de cartes.
+    # Lot 14b (A1): card loans.
     loan.LoanCreate: {
         "direction": "out",
         "player": {"player_id": 2},
@@ -176,7 +175,7 @@ def all_write_schemas() -> list[type[WriteModel]]:
 
 
 # --------------------------------------------------------------------------
-# Propriétés communes
+# Common properties
 # --------------------------------------------------------------------------
 
 
@@ -187,7 +186,7 @@ def test_minimal_payload_is_valid(schema):
 
 @pytest.mark.parametrize("schema", list(MINIMAL_CREATE), ids=lambda s: s.__name__)
 def test_create_schema_rejects_unknown_fields(schema):
-    """`extra="forbid"` : un client plus ancien/récent ne passe pas en silence."""
+    """`extra="forbid"`: an older/newer client does not get through silently."""
     with pytest.raises(ValidationError) as excinfo:
         schema.model_validate({**MINIMAL_CREATE[schema], "champ_inconnu": 1})
     assert error_locations(excinfo) == {("champ_inconnu",)}
@@ -202,7 +201,7 @@ def test_update_schema_rejects_unknown_fields(schema):
 
 @pytest.mark.parametrize("schema", UPDATE_SCHEMAS, ids=lambda s: s.__name__)
 def test_update_schema_accepts_an_empty_payload(schema):
-    """Tous les champs d'une modification sont optionnels."""
+    """All the fields of an update are optional."""
     update = schema.model_validate({})
     assert update.model_fields_set == set()
     assert update.model_dump(exclude_unset=True) == {}
@@ -229,7 +228,7 @@ def test_update_schema_has_only_optional_fields(schema):
     ],
 )
 def test_update_distinguishes_explicit_null_from_absent(schema, field):
-    """`None` explicite = « efface la valeur » ; absent = « ne touche pas »."""
+    """Explicit `None` = "clear the value"; absent = "do not touch"."""
     cleared = schema.model_validate({field: None})
     assert cleared.model_fields_set == {field}
     assert cleared.model_dump(exclude_unset=True) == {field: None}
@@ -237,14 +236,14 @@ def test_update_distinguishes_explicit_null_from_absent(schema, field):
 
 
 def test_every_write_schema_is_covered_by_this_module():
-    """Une classe d'écriture ajoutée au contrat doit venir avec ses tests."""
+    """A write class added to the contract must come with its tests."""
     covered = set(MINIMAL_CREATE) | set(UPDATE_SCHEMAS)
-    covered |= {collection.DeckCardWrite}  # base commune, testée via DeckCardCreate
+    covered |= {collection.DeckCardWrite}  # common base, tested via DeckCardCreate
     assert set(all_write_schemas()) == covered
 
 
 # --------------------------------------------------------------------------
-# Champs requis
+# Required fields
 # --------------------------------------------------------------------------
 
 
@@ -258,8 +257,8 @@ def test_every_write_schema_is_covered_by_this_module():
         (DeckCardCreate, {"card_id", "language_code", "card_set_id", "quantity"}),
         (BundleDeposit, {"language_code"}),
         (PlayerCreate, {"name"}),
-        # Aucun champ obligatoire depuis le Lot 8 : une ligne peut ne désigner
-        # aucun joueur (P6) ; « un siège ou un deck » est une règle du service.
+        # No required field since Lot 8: a line may designate no player (P6); "a seat or
+        # a deck" is a service rule.
         (ParticipationCreate, set()),
         (GameCreate, {"played_at", "player_count", "participations"}),
         (GameTableReplace, {"participations"}),
@@ -290,7 +289,7 @@ def test_empty_payload_reports_every_required_field(schema):
 
 
 # --------------------------------------------------------------------------
-# Bornes : chaînes
+# Bounds: strings
 # --------------------------------------------------------------------------
 
 
@@ -351,8 +350,9 @@ def test_identifying_strings_cannot_be_empty(schema, field):
 
 
 BLANKS = ["   ", "\t", "\n", "   "]
-"""Quatre façons d'écrire « rien » : espaces, tabulation, saut de ligne,
-espace insécable (celui que produit un copier-coller depuis une page web)."""
+"""Four ways of writing "nothing": spaces, tab, line break, non-breaking space (the one
+a copy and paste from a web page produces).
+"""
 
 BLANK_REFUSED = [
     (LanguageCreate, "label", 50),
@@ -374,10 +374,10 @@ BLANK_REFUSED = [
 )
 @pytest.mark.parametrize("blank", BLANKS)
 def test_a_name_made_only_of_spaces_is_refused(schema, field, limit, blank):
-    """Un nom d'espaces passait `min_length=1` : le deck devenait introuvable.
+    """A name of spaces passed `min_length=1`: the deck became impossible to find.
 
-    Rogné d'abord, mesuré ensuite (cf. `RequiredText`) : une saisie blanche est
-    donc vide, et vide est refusé — là où l'on attend un nom affichable.
+    Trimmed first, measured afterwards (see `RequiredText`): a blank entry is
+    therefore empty, and empty is refused, where a displayable name is expected.
     """
     base = MINIMAL_CREATE.get(schema, {})
     with pytest.raises(ValidationError) as excinfo:
@@ -392,7 +392,7 @@ def test_a_name_made_only_of_spaces_is_refused(schema, field, limit, blank):
     ids=lambda v: v.__name__ if isinstance(v, type) else None,
 )
 def test_a_name_keeps_its_inner_spaces_but_loses_its_edges(schema, field, limit):
-    """« Ventrue Grinder » entre avec ses bords rognés, pas son milieu."""
+    """"Ventrue Grinder" comes in with its edges trimmed, not its middle."""
     base = MINIMAL_CREATE.get(schema, {})
     parsed = schema.model_validate({**base, field: "  Ventrue Grinder \n"})
     assert getattr(parsed, field) == "Ventrue Grinder"
@@ -404,10 +404,10 @@ def test_a_name_keeps_its_inner_spaces_but_loses_its_edges(schema, field, limit)
     ids=lambda v: v.__name__ if isinstance(v, type) else None,
 )
 def test_trimming_does_not_move_the_length_ceiling(schema, field, limit):
-    """Le plafond se mesure après rognage, et ne bouge pas d'un caractère.
+    """The ceiling is measured after trimming, and does not move by a character.
 
-    Contre-épreuve du piège inverse : des espaces de bord ne doivent pas servir
-    à faire passer un nom trop long, ni un nom à la limite exacte à échouer.
+    Counter-test of the reverse trap: edge spaces must not serve to get a too long
+    name through, nor make a name at the exact limit fail.
     """
     base = MINIMAL_CREATE.get(schema, {})
     at_limit = schema.model_validate({**base, field: f"  {'x' * limit}  "})
@@ -418,7 +418,7 @@ def test_trimming_does_not_move_the_length_ceiling(schema, field, limit):
     assert excinfo.value.errors()[0]["type"] == "string_too_long"
 
 
-# Tout endroit du contrat où un code de langue entre, plafonné à 8 caractères.
+# Every place of the contract where a language code comes in, capped at 8 characters.
 LANGUAGE_CODE_FIELDS = [
     (LanguageCreate, "code"),
     (CardCopyCreate, "language_code"),
@@ -438,10 +438,10 @@ LANGUAGE_CODE_FIELDS = [
 )
 @pytest.mark.parametrize("blank", BLANKS)
 def test_a_language_code_made_only_of_blanks_is_refused(schema, field, blank):
-    """Une carte a toujours une langue d'impression : un code blanc n'en est pas.
+    """A card always has a printing language: a blank code is not one.
 
-    Sans rognage, `"  "` passait la validation puis échouait bien plus loin, en
-    404 « langue inconnue » — une saisie vide déguisée en ressource absente.
+    Without trimming, `"  "` passed validation then failed much further on, as a 404
+    "unknown language": an empty entry disguised as a missing resource.
     """
     base = MINIMAL_CREATE.get(schema, {})
     with pytest.raises(ValidationError) as excinfo:
@@ -456,7 +456,7 @@ def test_a_language_code_made_only_of_blanks_is_refused(schema, field, blank):
     ids=lambda v: v.__name__ if isinstance(v, type) else None,
 )
 def test_a_language_code_loses_its_surrounding_blanks(schema, field):
-    """« EN » copié-collé avec ses espaces reste « EN », pas « ␣␣EN␣␣ »."""
+    """"EN" copy-pasted with its spaces stays "EN", not "␣␣EN␣␣"."""
     base = MINIMAL_CREATE.get(schema, {})
     assert getattr(schema.model_validate({**base, field: "  EN  "}), field) == "EN"
     assert getattr(schema.model_validate({**base, field: "\tfr\n"}), field) == "fr"
@@ -468,7 +468,7 @@ def test_a_language_code_loses_its_surrounding_blanks(schema, field):
     ids=lambda v: v.__name__ if isinstance(v, type) else None,
 )
 def test_the_language_code_ceiling_is_measured_after_trimming(schema, field):
-    """Huit caractères après rognage : ni gagnés ni perdus par les bords."""
+    """Eight characters after trimming: neither gained nor lost through the edges."""
     base = MINIMAL_CREATE.get(schema, {})
     at_limit = schema.model_validate({**base, field: f"  {'x' * 8}  "})
     assert getattr(at_limit, field) == "x" * 8
@@ -480,11 +480,11 @@ def test_the_language_code_ceiling_is_measured_after_trimming(schema, field):
 
 
 def test_every_language_code_field_of_the_contract_is_covered():
-    """Un champ de langue ajouté au contrat doit rejoindre la liste ci-dessus.
+    """A language field added to the contract must join the list above.
 
-    Repéré par son nom (`code` sur `LanguageCreate`, `language_code` ailleurs)
-    parmi tous les schémas d'écriture : le plafond de 8 caractères n'est pas un
-    critère, c'est le fait d'être un code de langue qui l'est.
+    Found by its name (`code` on `LanguageCreate`, `language_code` elsewhere) among
+    all write schemas: the cap of 8 characters is not the criterion, being a language
+    code is.
     """
     found = {
         (schema, name)
@@ -496,12 +496,12 @@ def test_every_language_code_field_of_the_contract_is_covered():
 
 
 def test_optional_free_text_keeps_its_spaces():
-    """Les champs libres facultatifs ne sont pas touchés.
+    """Optional free fields are not touched.
 
-    `notes`, `city` et, depuis le Lot 8, le nom de deck adverse sont effaçables
-    par `null` ; leur contenu est de la prose, pas un identifiant d'affichage.
-    Les rogner serait une autre décision, à prendre pour de meilleures raisons
-    que la symétrie. `archetype` n'en est plus : c'est un des six codes.
+    `notes`, `city` and, since Lot 8, the opponent deck name can be cleared by
+    `null`; their content is prose, not a display identifier. Trimming them would be
+    another decision, to be taken for better reasons than symmetry. `archetype` is no
+    longer one of them: it is one of the six codes.
     """
     deck = DeckCreate.model_validate({"name": "D", "notes": "  Vote  "})
     assert deck.notes == "  Vote  "
@@ -529,21 +529,22 @@ NULL_ON_REQUIRED_COLUMN = [
 
 
 def test_the_null_on_required_column_matrix_is_not_empty():
-    """Garde-fou : la découverte automatique des colonnes NOT NULL trouve bien."""
+    """Safeguard: the automatic discovery of NOT NULL columns does find them."""
     assert len(NULL_ON_REQUIRED_COLUMN) >= 10
 
 
 @pytest.mark.parametrize(("schema", "field"), NULL_ON_REQUIRED_COLUMN)
 def test_update_refuses_explicit_null_on_a_not_null_column(schema, field):
-    """`null` explicite = « efface la valeur » n'a de sens que pour une colonne
-    nullable ; sur une colonne NOT NULL, il est refusé à l'entrée (422) plutôt
-    que par la base (500). Ces champs restent facultatifs (`UNSET`)."""
+    """Explicit `null` = "clear the value" only makes sense for a nullable column; on a
+    NOT NULL column it is refused on input (422) rather than by the database (500).
+    These fields stay optional (`UNSET`).
+    """
     with pytest.raises(ValidationError):
         schema.model_validate({field: None})
 
 
 # --------------------------------------------------------------------------
-# Bornes : nombres
+# Bounds: numbers
 # --------------------------------------------------------------------------
 
 
@@ -606,11 +607,11 @@ UPPER_BOUNDED = [
     ids=lambda v: v.__name__ if isinstance(v, type) else None,
 )
 def test_integers_are_capped_at_the_database_maximum(schema, field):
-    """Un entier hors des bornes d'une colonne doit valoir 422, pas 500.
+    """An integer out of a column's bounds must be a 422, not a 500.
 
-    Sans plafond, la valeur descend jusqu'au pilote SQLite, qui la refuse par
-    une erreur d'exécution : le client reçoit alors une erreur serveur pour une
-    saisie qui n'a jamais eu la moindre chance d'exister en base.
+    Without a ceiling, the value goes down to the SQLite driver, which refuses it
+    with an execution error: the client then receives a server error for an entry
+    that never had the slightest chance of existing in the database.
     """
     base = MINIMAL_CREATE.get(schema, {})
     schema.model_validate({**base, field: MAX_DB_INT})
@@ -638,7 +639,7 @@ def test_identifiers_in_the_body_start_at_one(schema, field):
 
 
 def test_proxy_quantity_is_capped_too():
-    """À part : le plafond doit rester sous la quantité, elle-même plafonnée."""
+    """Separately: the ceiling must stay under the quantity, itself capped."""
     line = {
         "card_id": 1,
         "language_code": "EN",
@@ -656,7 +657,7 @@ def test_max_db_int_is_the_signed_32_bit_ceiling():
 
 
 def test_victory_points_accept_half_points():
-    """0,5 VP par survivant en fin de partie ou par retrait (§5)."""
+    """0.5 VP per survivor at the end of a game or by withdrawal (§5)."""
     for value in (0, 0.5, 1, 2.5, 5):
         assert ParticipationCreate(**ME, victory_points=value).victory_points == value
 
@@ -669,9 +670,10 @@ def test_victory_points_are_half_points_only(value):
 
 
 def test_table_size_is_capped_at_six():
-    """Borne de saisie du Lot 7, pas règle VEKN : une table de tournoi compte
-    4 ou 5 joueurs, l'outil en accepte de 2 à 6 et refuse une faute de frappe.
-    Le plafond borne aussi les sièges et les VP d'une ligne."""
+    """Entry bound of Lot 7, not a VEKN rule: a tournament table has 4 or 5 players, the
+    tool accepts 2 to 6 and refuses a typo. The ceiling also bounds the seats and VP
+    of a line.
+    """
     assert MAX_TABLE_SIZE == 6
     game = {"played_at": PLAYED_AT, "participations": [ME]}
     assert GameCreate(**game, player_count=6).player_count == 6
@@ -687,7 +689,7 @@ def test_table_size_is_capped_at_six():
 
 
 # --------------------------------------------------------------------------
-# Défauts
+# Defaults
 # --------------------------------------------------------------------------
 
 
@@ -696,7 +698,7 @@ def test_create_defaults():
     copy = CardCopyCreate(card_id=1, language_code="EN", card_set_id=1)
     assert (copy.quantity_owned, copy.notes) == (0, None)
     deck = DeckCreate(name="D")
-    # `status` est déprécié depuis le Lot 17 : le lire avertit, et le test l'attend.
+    # `status` is deprecated since Lot 17: reading it warns, and the test expects it.
     with pytest.warns(DeprecationWarning):
         assert deck.status is DeckStatus.DRAFT
     assert deck.proxy_allowed is False
@@ -713,10 +715,10 @@ def test_create_defaults():
 
 
 def test_create_defaults_match_the_model_defaults(db):
-    """Le schéma et le modèle s'accordent sur les valeurs par défaut.
+    """The schema and the model agree on default values.
 
-    Le discriminant s'ajoute à la charge utile : c'est le service qui le tire,
-    le client ne le fournit jamais (cf. `DeckCreate`).
+    The discriminator is added to the payload: it is the service that draws it, the
+    client never provides it (see `DeckCreate`).
     """
     user_id = default_user_id(db)
     deck = Deck(
@@ -734,7 +736,7 @@ def test_create_defaults_match_the_model_defaults(db):
     )
     db.add(tournament)
     db.flush()
-    # `status` est calculé (Lot 17, P11) : la colonne héritée garde son défaut.
+    # `status` is computed (Lot 17, P11): the legacy column keeps its default.
     assert deck.legacy_status is DeckStatus.DRAFT
     assert (
         tournament.deck_policy
@@ -751,7 +753,7 @@ def test_create_defaults_match_the_model_defaults(db):
 
 
 # --------------------------------------------------------------------------
-# Énumérations
+# Enumerations
 # --------------------------------------------------------------------------
 
 
@@ -787,7 +789,9 @@ def test_enum_fields_accept_every_value_and_refuse_others(schema, field, enum):
 
 @pytest.mark.parametrize("schema", [DeckCreate, DeckUpdate])
 def test_deprecated_status_field_accepts_every_value_and_refuses_others(schema):
-    """`status` à part du test générique : déprécié (Lot 17), le lire avertit."""
+    """`status` set apart from the generic test: deprecated (Lot 17), reading it
+    warns.
+    """
     base = MINIMAL_CREATE.get(schema, {})
     for member in DeckStatus:
         deck = schema.model_validate({**base, "status": member.value})
@@ -801,7 +805,7 @@ def test_deprecated_status_field_accepts_every_value_and_refuses_others(schema):
 
 
 def test_enum_member_names_are_not_accepted_only_values():
-    """Le contrat parle en valeurs (« active »), pas en noms de membre (« ACTIVE »)."""
+    """The contract speaks in values ("active"), not member names ("ACTIVE")."""
     with pytest.raises(ValidationError):
         DeckCreate(name="D", status="ACTIVE")
     deck = DeckCreate(name="D", status="active")
@@ -810,12 +814,12 @@ def test_enum_member_names_are_not_accepted_only_values():
 
 
 def test_deck_list_state_has_exactly_three_values():
-    """Filtre de liste à trois positions ; les supprimés n'y figurent jamais."""
+    """List filter with three positions; the deleted ones never appear."""
     assert [state.value for state in DeckListState] == ["active", "archived", "all"]
 
 
 # --------------------------------------------------------------------------
-# Deck : discriminant tiré par le serveur, archivage par PATCH
+# Deck: discriminator drawn by the server, archiving by PATCH
 # --------------------------------------------------------------------------
 
 
@@ -828,7 +832,7 @@ def test_the_client_never_supplies_a_discriminator():
 
 
 def test_archiving_is_a_boolean_field_of_the_update():
-    """« Archivé » n'est pas un statut : c'est une bascule, donc un booléen."""
+    """"Archived" is not a status: it is a toggle, hence a boolean."""
     assert DeckUpdate.model_validate({"archived": True}).archived is True
     assert DeckUpdate.model_validate({"archived": False}).archived is False
     assert "archived" not in DeckUpdate.model_validate({}).model_fields_set
@@ -836,7 +840,7 @@ def test_archiving_is_a_boolean_field_of_the_update():
 
 
 def test_archived_refuses_an_explicit_null():
-    """`null` voudrait dire « efface » : `archived_at` s'efface avec `false`."""
+    """`null` would mean "clear": `archived_at` is cleared with `false`."""
     with pytest.raises(ValidationError):
         DeckUpdate.model_validate({"archived": None})
 
@@ -848,15 +852,16 @@ def test_deck_status_is_reduced_to_draft_and_active():
 
 
 def test_language_is_not_a_closed_enum_in_the_contract():
-    """`docs/lots/00-02-socle/decisions.md` (décision 2) : le code de langue est une
-    chaîne libre (liste ouverte)."""
+    """`docs/lots/00-02-socle/decisions.md` (decision 2): the language code is a free
+    string (open list).
+    """
     for code in ("EN", "FR", "ES", "XX", "DE", "pt-BR"):
         copy = CardCopyCreate(card_id=1, language_code=code, card_set_id=1)
         assert copy.language_code == code
 
 
 # --------------------------------------------------------------------------
-# Lignes de decklist : proxy_quantity <= quantity
+# Decklist lines: proxy_quantity <= quantity
 # --------------------------------------------------------------------------
 
 
@@ -900,7 +905,7 @@ def test_deck_card_create_rejects_proxy_above_quantity(quantity):
     ],
 )
 def test_deck_card_rules_agree_between_schema_and_database(db, quantity, proxy, valid):
-    """Le schéma refuse exactement ce que le CHECK de `deck_card` refuse."""
+    """The schema refuses exactly what the CHECK of `deck_card` refuses."""
     add_languages(db)
     card = make_card(db)
     copy = make_copy(db, card, "EN", quantity_owned=0)
@@ -939,7 +944,7 @@ def test_deck_card_rules_agree_between_schema_and_database(db, quantity, proxy, 
 
 
 # --------------------------------------------------------------------------
-# Types et coercition
+# Types and coercion
 # --------------------------------------------------------------------------
 
 
@@ -975,13 +980,14 @@ def test_dates_are_parsed_from_iso_8601():
 
 
 # --------------------------------------------------------------------------
-# Partie saisie d'un bloc (participations imbriquées)
+# Game entered in one block (nested participations)
 # --------------------------------------------------------------------------
 
 
 def test_game_create_accepts_a_whole_table_in_one_payload():
-    """Ma ligne, un adversaire connu, un adversaire créé hors ligne avec l'un de
-    mes decks prêté (P4), désignés par référence."""
+    """My line, a known opponent, an opponent created offline with one of my decks lent
+    (P4), designated by reference.
+    """
     game = GameCreate.model_validate(
         {
             "played_at": "2026-02-01T14:00:00Z",
@@ -1041,7 +1047,7 @@ def test_nested_participation_rejects_unknown_fields():
 
 @pytest.mark.parametrize("schema", [GameCreate, GameTableReplace])
 def test_a_table_is_never_empty(schema):
-    """Une partie contient toujours ma ligne (A2)."""
+    """A game always contains my line (A2)."""
     with pytest.raises(ValidationError) as excinfo:
         schema.model_validate({**MINIMAL_CREATE[schema], "participations": []})
     assert error_locations(excinfo) == {("participations",)}
@@ -1081,11 +1087,11 @@ RULE_BREAKING_GAMES = [
 
 @pytest.mark.parametrize("fields", RULE_BREAKING_GAMES)
 def test_game_rules_are_left_to_the_service(fields):
-    """Décision du 2026-10-29 : le schéma vérifie la forme, le service les
-    règles (table, ronde, VP, GW). Par `/sync`, un refus du schéma ferait
-    échouer le lot entier sans verdict ; au service, c'est le verdict `invalid`
-    d'une seule opération. Les règles ont leurs tests dans
-    `test_vtes_rules_play.py`."""
+    """Decision of 2026-10-29: the schema checks the shape, the service the rules
+    (table, round, VP, GW). Through `/sync`, a schema refusal would fail the whole
+    batch without verdict; at the service, it is the `invalid` verdict of a single
+    operation. The rules have their tests in `test_vtes_rules_play.py`.
+    """
     GameCreate.model_validate({**MINIMAL_CREATE[GameCreate], **fields})
 
 
@@ -1120,8 +1126,9 @@ def test_game_create_accepts_each_kind_of_round(fields):
 
 @pytest.mark.parametrize("value", [0, MAX_DB_INT + 1])
 def test_game_round_number_is_bounded(value):
-    """Garantie reprise d'avant le Lot 7 : la borne vaut quel que soit le reste
-    de la charge utile."""
+    """Guarantee carried over from before Lot 7: the bound holds whatever the rest of
+    the payload.
+    """
     with pytest.raises(ValidationError) as excinfo:
         GameCreate.model_validate({**MINIMAL_CREATE[GameCreate], "round_number": value})
     assert error_locations(excinfo) == {("round_number",)}
@@ -1129,7 +1136,7 @@ def test_game_round_number_is_bounded(value):
 
 @pytest.mark.parametrize("schema", [PlayerCreate, PlayerUpdate])
 def test_is_me_cannot_be_written(schema):
-    """Le « Moi » est créé par le serveur, jamais par l'API (A1)."""
+    """"Moi" is created by the server, never by the API (A1)."""
     with pytest.raises(ValidationError) as excinfo:
         schema.model_validate({"name": "Alice", "is_me": True})
     assert error_locations(excinfo) == {("is_me",)}
@@ -1147,43 +1154,44 @@ def test_is_me_cannot_be_written(schema):
     ],
 )
 def test_omitted_and_null_are_two_different_updates(schema, field):
-    """Le service lit `model_fields_set` : « retirer le lieu » n'est pas « ne
-    pas y toucher »."""
+    """The service reads `model_fields_set`: "remove the venue" is not "do not touch
+    it".
+    """
     assert schema.model_validate({}).model_fields_set == set()
     assert schema.model_validate({field: None}).model_fields_set == {field}
 
 
 # --------------------------------------------------------------------------
-# Cohérence des noms de champs avec les modèles ORM
+# Consistency of field names with the ORM models
 # --------------------------------------------------------------------------
 
 SCHEMA_TO_MODEL = [
     (LanguageCreate, Language, set()),
     (VenueCreate, Venue, set()),
     (VenueUpdate, Venue, set()),
-    # Lot 14 : `inventory` désigne le rangement, que le service résout.
+    # Lot 14: `inventory` designates the storage, which the service resolves.
     (CardCopyCreate, CardCopy, {"inventory"}),
     (CardCopyUpdate, CardCopy, set()),
-    # `status` est calculé à la lecture (Lot 17, P11) : accepté, sans colonne.
+    # `status` is computed at read time (Lot 17, P11): accepted, without column.
     (DeckCreate, Deck, {"status"}),
-    # `archived` n'est pas une colonne : le service le traduit en `archived_at`.
+    # `archived` is not a column: the service translates it into `archived_at`.
     (DeckUpdate, Deck, {"archived", "status"}),
-    # `acquired_quantity` n'est pas une colonne de la ligne : c'est un effet de
-    # bord sur l'entrée de collection (Lot 4b).
+    # `acquired_quantity` is not a column of the line: it is a side effect on the
+    # collection entry (Lot 4b).
     (DeckCardCreate, DeckCard, {"acquired_quantity"}),
     (DeckCardUpdate, DeckCard, {"acquired_quantity"}),
     (PlayerCreate, Player, set()),
     (PlayerUpdate, Player, set()),
-    # Lot 7 : les écritures désignent joueur, deck, lieu et tournoi par une
-    # référence (`app.schemas.refs`), que le service résout en identifiant ; le
-    # champ porte le nom de la relation, pas celui de la colonne.
+    # Lot 7: writes designate player, deck, venue and tournament by a reference
+    # (`app.schemas.refs`), which the service resolves into an identifier; the field
+    # bears the name of the relation, not of the column.
     (ParticipationCreate, Participation, {"player", "deck"}),
-    # Lot 20 : `played_decklist` devient une version du deck, pas une colonne.
+    # Lot 20: `played_decklist` becomes a deck version, not a column.
     (GameCreate, Game, {"participations", "venue", "tournament", "played_decklist"}),
     (GameUpdate, Game, {"venue", "tournament", "refreeze_decklists"}),
     (TournamentCreate, Tournament, {"venue"}),
-    # Lot Compte-rendu : `report` est une demande au compte-rendu, appliquée par
-    # le service après les autres champs, pas une colonne du tournoi.
+    # Tournament report lot: `report` is a request to the report, applied by the service
+    # after the other fields, not a column of the tournament.
     (TournamentUpdate, Tournament, {"venue", "report"}),
     (inventory.InventoryCreate, Inventory, set()),
     (inventory.InventoryUpdate, Inventory, set()),
@@ -1196,13 +1204,13 @@ SCHEMA_TO_MODEL = [
     ids=lambda v: v.__name__ if isinstance(v, type) else None,
 )
 def test_write_schema_fields_are_attributes_of_the_model(schema, model, extra):
-    """Un champ renommé d'un seul côté ferait échouer `Model(**payload)` au Lot 2."""
+    """A field renamed on one side only would make `Model(**payload)` fail at Lot 2."""
     attributes = set(model.__mapper__.attrs.keys())
     assert set(schema.model_fields) - extra <= attributes
 
 
 def test_string_limits_do_not_exceed_the_database_column_lengths():
-    """Un champ accepté par le schéma ne doit pas dépasser la colonne cible."""
+    """A field accepted by the schema must not exceed the target column."""
     pairs = [
         (LanguageCreate, "code", Language, "code"),
         (LanguageCreate, "label", Language, "label"),
@@ -1239,7 +1247,9 @@ def test_string_limits_do_not_exceed_the_database_column_lengths():
 def test_participation_bounds_agree_between_schema_and_database(
     db, field, value, valid
 ):
-    """Valeur limite acceptée par le schéma = acceptée par la base, et inversement."""
+    """Boundary value accepted by the schema = accepted by the database, and vice
+    versa.
+    """
     game = make_game(db)
     player = make_player(db, user_id=game.user_id)
 

@@ -7,6 +7,7 @@ import {
   type BorrowedSource,
 } from "../../offline/vtes";
 import { personName } from "./loansModel";
+import { t, compareText } from "../../i18n";
 
 /**
  * Les cartes empruntées proposées à un deck (v2.5.1, D24, C45) : un emprunt et une
@@ -88,19 +89,15 @@ function byLender(lenders: readonly LenderCount[]): LenderCount[] {
   for (const { lender, count } of lenders) totals.set(lender, (totals.get(lender) ?? 0) + count);
   return [...totals]
     .map(([lender, count]) => ({ lender, count }))
-    .sort((a, b) => b.count - a.count || a.lender.localeCompare(b.lender, "fr"));
+    .sort((a, b) => b.count - a.count || compareText(a.lender, b.lender));
 }
 
 /** « 1 carte empruntée à Paul entre dans le deck à la place d'un proxy : … » (C45, D35). */
 export function borrowedSentence(lenders: readonly LenderCount[]): string {
   const sorted = byLender(lenders);
   const total = sorted.reduce((sum, item) => sum + item.count, 0);
-  if (total === 1) {
-    return `1 carte empruntée à ${sorted[0].lender} entre dans le deck à la place d'un proxy : elle reste dans « Mes prêts » jusqu'à son retour.`;
-  }
-  const who =
-    sorted.length === 1
-      ? `à ${sorted[0].lender}`
-      : `(${sorted.map(({ lender, count }) => `${count} à ${lender}`).join(", ")})`;
-  return `${total} cartes empruntées ${who} entrent dans le deck à la place de proxies : elles restent dans « Mes prêts » jusqu'à leur retour.`;
+  if (total === 1) return t("loans.sentenceOne", { person: sorted[0].lender });
+  if (sorted.length === 1) return t("loans.sentenceFrom", { count: total, person: sorted[0].lender });
+  const shares = sorted.map(({ lender, count }) => t("loans.lenderShare", { count, person: lender }));
+  return t("loans.sentenceSeveral", { count: total, lenders: shares.join(", ") });
 }

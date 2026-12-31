@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { RefusalMessage } from "../../components/RefusalMessage";
-import { REJECTION_LABELS, formatDateTime, plural } from "../../labels";
+import { REJECTION_LABELS, formatDateTime } from "../../labels";
+import { rich, t } from "../../i18n";
+import { translateRejection } from "../../i18n/refusal";
 import { useRejectedOperations } from "../../offline/react";
 import { groupCascades, type OutboxEntry } from "../../offline/core";
 import { referencesOf, useVtesOffline, type VtesOperation } from "../../offline/vtes";
@@ -29,6 +31,14 @@ function useRejectedVtesOperations(): Entry[] | undefined {
 
 /** Référence stable : une liste vide recréée à chaque rendu relancerait les lectures. */
 const NO_ENTRIES: Entry[] = [];
+
+/** Reason of the rejection, followed by the server's message when it gives one. */
+function RejectionReason({ rejection }: { rejection: Entry["rejection"] }) {
+  const reason = rejection ? REJECTION_LABELS[rejection.code] : t("sync.rejectedOperation");
+  const message = rejection ? translateRejection(rejection) : "";
+  if (!message) return <>{reason}</>;
+  return <>{rich("sync.reasonWithMessage", { reason, message: <RefusalMessage message={message} /> })}</>;
+}
 
 function RejectedItem({
   entry,
@@ -80,17 +90,15 @@ function RejectedItem({
               {describe(entry.operation)}
             </p>
             <p className="error-text" data-testid="rejection-reason">
-              {rejection ? REJECTION_LABELS[rejection.code] : "Opération refusée"}
-              {rejection?.message ? " : " : ""}
-              <RefusalMessage message={rejection?.message ?? ""} />
+              <RejectionReason rejection={rejection} />
             </p>
             {cascadeOf && (
               <p className="row__meta" data-testid="rejected-cascade">
-                Suite du refus de : {cascadeOf}
+                {t("sync.cascadeDesktop", { label: cascadeOf })}
               </p>
             )}
             <p className="row__meta" data-testid="rejected-recorded-at">
-              Saisie du {formatDateTime(entry.recordedAt)}
+              {t("sync.enteredAt", { date: formatDateTime(entry.recordedAt) })}
             </p>
           </span>
         </button>
@@ -110,16 +118,14 @@ function RejectedItem({
         {describe(entry.operation)}
       </p>
       <p className="error-text" data-testid="rejection-reason">
-        {rejection ? REJECTION_LABELS[rejection.code] : "Opération refusée"}
-        {rejection?.message ? " : " : ""}
-        <RefusalMessage message={rejection?.message ?? ""} />
+        <RejectionReason rejection={rejection} />
       </p>
       {cascadeOf && (
         <p className="row__meta" data-testid="rejected-cascade">
-          Suite du refus de : {cascadeOf}. Corrigez d'abord celui-ci.
+          {t("sync.cascade", { label: cascadeOf })}
         </p>
       )}
-      <p className="row__meta">Saisie du {formatDateTime(entry.recordedAt)}</p>
+      <p className="row__meta">{t("sync.enteredAt", { date: formatDateTime(entry.recordedAt) })}</p>
 
       {action.error && (
         <p className="error-text" role="alert">
@@ -130,8 +136,8 @@ function RejectedItem({
       {mode === "correcting" && <CorrectionForm entry={entry} onDone={() => setMode("idle")} />}
 
       {mode === "confirm-discard" ? (
-        <div className="confirm-row" role="group" aria-label="Confirmer l'abandon">
-          <span className="hint">Abandonner définitivement cette saisie ?</span>
+        <div className="confirm-row" role="group" aria-label={t("sync.confirmDiscard")}>
+          <span className="hint">{t("sync.discardQuestion")}</span>
           <button
             type="button"
             className="chip-action chip-action--accent"
@@ -139,7 +145,7 @@ function RejectedItem({
             data-testid="discard-confirm"
             onClick={() => void action.run(() => outbox.discard(entry.operationId))}
           >
-            Oui, abandonner
+            {t("sync.discardYes")}
           </button>
           <button
             type="button"
@@ -147,7 +153,7 @@ function RejectedItem({
             disabled={action.pending}
             onClick={() => setMode("idle")}
           >
-            Garder
+            {t("sync.keep")}
           </button>
         </div>
       ) : (
@@ -161,7 +167,7 @@ function RejectedItem({
                 data-testid="correct-button"
                 onClick={() => setMode("correcting")}
               >
-                Corriger et renvoyer
+                {t("sync.correctAndResend")}
               </button>
             )}
             <button
@@ -171,7 +177,7 @@ function RejectedItem({
               data-testid="reissue-button"
               onClick={() => void action.run(() => outbox.reissue(entry.operationId))}
             >
-              Renvoyer tel quel
+              {t("sync.resendAsIs")}
             </button>
             <button
               type="button"
@@ -180,7 +186,7 @@ function RejectedItem({
               data-testid="discard-button"
               onClick={() => setMode("confirm-discard")}
             >
-              Abandonner
+              {t("sync.discard")}
             </button>
           </div>
         )
@@ -226,8 +232,8 @@ export function RejectedOperations({
 
   if (entries.length === 0) {
     return (
-      <section aria-label="Opérations refusées" data-testid="rejected-operations">
-        <p className="hint">Aucune opération refusée.</p>
+      <section aria-label={t("sync.rejectedSection")} data-testid="rejected-operations">
+        <p className="hint">{t("sync.noRejected")}</p>
       </section>
     );
   }
@@ -236,10 +242,10 @@ export function RejectedOperations({
     <section aria-labelledby="rejected-title" data-testid="rejected-operations">
       <div className="accent-block">
         <h2 id="rejected-title" className="accent-block__title">
-          {plural(entries.length, "opération refusée", "opérations refusées")}
+          {t("common.rejectedOperations", { count: entries.length })}
         </h2>
         <p className="accent-block__detail">
-          Ces saisies n'ont pas été enregistrées : corrigez puis renvoyez, ou abandonnez. Si une création (deck, rangement, joueur, lieu, tournoi, partie) a été refusée, renvoyez-la d'abord : ce qui en dépend a été refusé avec elle.
+          {t("sync.rejectedExplain")}
         </p>
       </div>
       <ul className="list">
@@ -286,8 +292,8 @@ function RejectedActions({ entry }: { entry: Entry }) {
         </p>
       )}
       {confirming ? (
-        <div className="confirm-row" role="group" aria-label="Confirmer l'abandon">
-          <span className="hint">Abandonner définitivement cette saisie ?</span>
+        <div className="confirm-row" role="group" aria-label={t("sync.confirmDiscard")}>
+          <span className="hint">{t("sync.discardQuestion")}</span>
           <button
             type="button"
             className="chip-action chip-action--accent"
@@ -295,7 +301,7 @@ function RejectedActions({ entry }: { entry: Entry }) {
             data-testid="discard-confirm"
             onClick={() => void action.run(() => outbox.discard(entry.operationId))}
           >
-            Oui, abandonner
+            {t("sync.discardYes")}
           </button>
           <button
             type="button"
@@ -303,7 +309,7 @@ function RejectedActions({ entry }: { entry: Entry }) {
             disabled={action.pending}
             onClick={() => setConfirming(false)}
           >
-            Garder
+            {t("sync.keep")}
           </button>
         </div>
       ) : (
@@ -315,7 +321,7 @@ function RejectedActions({ entry }: { entry: Entry }) {
             data-testid="reissue-button"
             onClick={() => void action.run(() => outbox.reissue(entry.operationId))}
           >
-            Renvoyer tel quel
+            {t("sync.resendAsIs")}
           </button>
           <button
             type="button"
@@ -324,7 +330,7 @@ function RejectedActions({ entry }: { entry: Entry }) {
             data-testid="discard-button"
             onClick={() => setConfirming(true)}
           >
-            Abandonner
+            {t("sync.discard")}
           </button>
         </div>
       )}
@@ -352,7 +358,7 @@ export function RejectedDetailPanel({
   if (!entry) {
     return (
       <p className="empty-state__body" data-testid="sync-detail-empty">
-        Aucune opération refusée à corriger.
+        {t("sync.nothingToCorrect")}
       </p>
     );
   }
@@ -362,7 +368,7 @@ export function RejectedDetailPanel({
     // Une clé pour tout le panneau : changer d'opération repart de ses valeurs, sans saisie héritée.
     <div key={entry.operationId} data-testid="sync-detail-content">
       <p className="row__meta" data-testid="sync-detail-recorded-at">
-        Saisie du {formatDateTime(entry.recordedAt)}
+        {t("sync.enteredAt", { date: formatDateTime(entry.recordedAt) })}
       </p>
       {correctable ? (
         <CorrectionForm entry={entry} onDone={onCorrected} />
@@ -372,9 +378,7 @@ export function RejectedDetailPanel({
             {describe(entry.operation)}
           </p>
           <p className="accent-block__detail error-text" data-testid="rejection-reason">
-            {entry.rejection ? REJECTION_LABELS[entry.rejection.code] : "Opération refusée"}
-            {entry.rejection?.message ? " : " : ""}
-            <RefusalMessage message={entry.rejection?.message ?? ""} />
+            <RejectionReason rejection={entry.rejection} />
           </p>
         </div>
       )}

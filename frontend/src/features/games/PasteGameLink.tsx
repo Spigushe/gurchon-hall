@@ -2,8 +2,9 @@ import { useState, type FormEvent } from "react";
 import { ClipboardTextIcon } from "@phosphor-icons/react";
 import { gameLinkQueryOf } from "./gameLink";
 import { receiveGameLink } from "./gameLinkStore";
+import { t } from "../../i18n/translate";
 
-const NOT_A_LINK = "Ce texte n'est pas un lien de partie.";
+const NOT_A_LINK = t("games.notALink");
 
 /**
  * « Coller un lien » (Lot 20, P1) : la voie de secours quand la plateforme
@@ -44,22 +45,22 @@ export function PasteGameLink() {
     <div className="games-paste">
       <button type="button" className="btn-text" data-testid="games-paste-link" onClick={() => void paste()}>
         <ClipboardTextIcon size={16} />
-        Coller un lien
+        {t("games.pasteLink")}
       </button>
       {fieldOpen && (
         <form className="games-paste__form" onSubmit={submit}>
           <input
             type="text"
             className="underline-field"
-            aria-label="Lien de la partie"
-            placeholder="Collez ici le lien du jeu"
+            aria-label={t("games.gameLinkAria")}
+            placeholder={t("games.pasteGameLinkHere")}
             value={text}
             onChange={(event) => setText(event.target.value)}
             autoFocus
             data-testid="games-paste-input"
           />
           <button type="submit" className="btn btn-secondary" data-testid="games-paste-open">
-            Ouvrir
+            {t("games.open")}
           </button>
         </form>
       )}

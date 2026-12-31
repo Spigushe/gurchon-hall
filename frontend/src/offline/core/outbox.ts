@@ -1,9 +1,11 @@
+import { t } from "../../i18n";
 import type { OfflineCoreDb } from "./db";
 import { newUuid, toLocalIso } from "./ids";
 import type {
   OperationEnvelope,
   OutboxEntry,
   OutboxState,
+  RefusalDetails,
   Rejection,
   SyncVerdict,
 } from "./types";
@@ -47,8 +49,8 @@ export interface ReissueOptions {
 export class DuplicateOperationError extends Error {
   constructor(operationId: string) {
     super(
-      `L'opération ${operationId} est déjà en file : une clé d'idempotence ne se ` +
-        `réutilise pas, et une opération en file ne se modifie pas.`,
+      `Operation ${operationId} is already queued: an idempotency key is never ` +
+        `reused, and a queued operation is never modified.`,
     );
     this.name = "DuplicateOperationError";
   }
@@ -56,19 +58,29 @@ export class DuplicateOperationError extends Error {
 
 export class DuplicateRefError extends Error {
   constructor(ref: string) {
-    super(`La référence client ${ref} est déjà utilisée : elle ne se réutilise jamais.`);
+    super(`Client reference ${ref} is already used: it is never reused.`);
     this.name = "DuplicateRefError";
   }
 }
 
 export class NotRejectedError extends Error {
   constructor(operationId: string) {
-    super(`L'opération ${operationId} n'existe pas ou n'est pas refusée.`);
+    super(`Operation ${operationId} does not exist or is not rejected.`);
     this.name = "NotRejectedError";
   }
 }
 
 const CHANNEL_PREFIX = "offline-outbox:";
+
+/** The details the server gave, absent ones omitted: old rows and new ones read alike. */
+function refusalDetails(error: SyncVerdict["error"]): RefusalDetails {
+  const { reason, params, causes } = error ?? {};
+  return {
+    ...(reason ? { reason } : {}),
+    ...(params ? { params } : {}),
+    ...(causes ? { causes } : {}),
+  };
+}
 
 /**
  * File d'attente persistante des écritures (pattern « outbox »).
@@ -354,8 +366,9 @@ export class Outbox<TOp extends OperationEnvelope = OperationEnvelope> {
         if (refused) {
           const rejection: Rejection = {
             code: verdict.error?.code ?? "invalid",
-            message: verdict.error?.message ?? "Opération refusée par le serveur.",
+            message: verdict.error?.message ?? t("offline.operationRefused"),
             replayed: verdict.outcome === "replayed",
+            ...refusalDetails(verdict.error),
           };
           await outbox.update(verdict.operationId, { state: "rejected", rejection });
           tally.rejected++;

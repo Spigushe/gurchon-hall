@@ -1,17 +1,16 @@
-"""Joueurs : le « Moi » du compte et les adversaires nommés (Lot 7, B1).
+"""Players: the account's “Moi” and the named opponents (Lot 7, B1).
 
-Tout est scopé au compte : un joueur d'un autre compte est introuvable (404),
-avec le message d'un identifiant inconnu.
+Everything is scoped to the account: a player of another account cannot be found (404),
+with the message of an unknown identifier.
 
-**Le « Moi » existe toujours (A1).** `get_or_create_me` le crée au besoin et ne
-fait que `flush` : l'appelant garde la main sur la transaction (l'inscription le
-crée avec le compte, `/sync` et les parties le résolvent pour `{"me": true}`).
+**“Moi” always exists (A1).** `get_or_create_me` creates it if needed and only
+`flush`es: the caller keeps control of the transaction (sign-up creates it with the
+account, `/sync` and games resolve it for `{"me": true}`).
 
-**Noms comparés repliés (P5).** « Marc » et « marc » sont le même joueur :
-création et renommage comparent par `fold_text` avant d'écrire, alors que la
-contrainte d'unicité de la base (`user_id`, `name`) reste sensible à la casse.
-La création en ligne refuse le doublon (409) ; l'upsert de `/sync` (B3)
-réutilise `find_by_name` et `ME_NAME_TAKEN`.
+**Names compared folded (P5).** “Marc” and “marc” are the same player: creation and
+renaming compare through `fold_text` before writing, whereas the database's unique
+constraint (`user_id`, `name`) stays case sensitive. Online creation refuses the
+duplicate (409); the `/sync` upsert (B3) reuses `find_by_name` and `ME_NAME_TAKEN`.
 """
 
 from sqlalchemy import func, select
@@ -23,17 +22,34 @@ from app.services.errors import ConflictError, NotFoundError
 from app.services.persistence import commit_or_conflict, integrity_as_conflict
 from app.services.text_search import contains_folded, equals_folded
 
-ME_NAME_TAKEN = "Ce nom est déjà porté par votre joueur Moi."
-"""Refus d'un nom replié identique à celui du « Moi » : création en ligne, et
-`player.create` de `/sync` (le « Moi » est exclu de l'upsert, P5)."""
+ME_NAME_TAKEN = "This name is already the one of your Me player."
+"""Refusal of a folded name identical to that of “Moi”: online creation, and
+`player.create` of `/sync` (“Moi” is excluded from the upsert, P5).
+"""
+
+
+def name_taken_by_me() -> ConflictError:
+    return ConflictError(ME_NAME_TAKEN, code="player_name_taken_by_me")
+
+
+def _name_taken(name: str) -> ConflictError:
+    return ConflictError(
+        f"A player named {name!r} already exists.",
+        code="player_name_taken",
+        name=name,
+    )
 
 
 def _not_found(player_id: int) -> NotFoundError:
-    return NotFoundError(f"Joueur {player_id} introuvable.")
+    return NotFoundError(
+        f"Player {player_id} not found.",
+        code="player_not_found",
+        player_id=player_id,
+    )
 
 
 def _game_count():
-    """Sous-requête corrélée : tables où le joueur figure."""
+    """Correlated subquery: tables where the player appears."""
     return (
         select(func.count(Participation.id))
         .where(
@@ -46,8 +62,9 @@ def _game_count():
 
 
 def _loan_count():
-    """Sous-requête corrélée : prêts qui désignent le joueur, en cours ou rendus
-    (Lot 14b, C13)."""
+    """Correlated subquery: loans that designate the player, running or returned (Lot
+    14b, C13).
+    """
     return (
         select(func.count(Loan.id))
         .where(Loan.player_id == Player.id, Loan.user_id == Player.user_id)
@@ -73,11 +90,11 @@ def get_me(db: Session, user_id: int) -> Player | None:
 
 
 def get_or_create_me(db: Session, user_id: int, username: str | None = None) -> Player:
-    """Le « Moi » du compte, créé s'il manque (nom de départ : `username`).
+    """The account's “Moi”, created if missing (starting name: `username`).
 
-    `username` est lu sur le compte quand il n'est pas fourni. Si un adversaire
-    porte déjà ce nom replié (compte ancien sans « Moi »), le nom reçoit un
-    suffixe plutôt que d'échouer. Ne valide pas : `flush` seulement.
+    `username` is read from the account when it is not given. If an opponent already has
+    that folded name (an old account without “Moi”), the name gets a suffix rather than
+    failing. Does not commit: `flush` only.
     """
     me = get_me(db, user_id)
     if me is not None:
@@ -85,7 +102,11 @@ def get_or_create_me(db: Session, user_id: int, username: str | None = None) -> 
     if username is None:
         account = db.get(UserAccount, user_id)
         if account is None:
-            raise NotFoundError(f"Compte {user_id} introuvable.")
+            raise NotFoundError(
+                f"Account {user_id} not found.",
+                code="account_not_found",
+                user_id=user_id,
+            )
         username = account.username
     name = username
     suffix = 1
@@ -101,7 +122,7 @@ def get_or_create_me(db: Session, user_id: int, username: str | None = None) -> 
 def find_by_name(
     db: Session, user_id: int, name: str, *, exclude_id: int | None = None
 ) -> Player | None:
-    """Joueur du compte dont le nom replié égale `name` replié, « Moi » compris."""
+    """Player of the account whose folded name equals `name` folded, “Moi” included."""
     stmt = select(Player).where(
         Player.user_id == user_id, equals_folded(Player.name, name)
     )
@@ -117,8 +138,8 @@ def _check_name_free(
     if existing is None:
         return
     if existing.is_me:
-        raise ConflictError(ME_NAME_TAKEN)
-    raise ConflictError(f"Un joueur nommé {existing.name!r} existe déjà.")
+        raise name_taken_by_me()
+    raise _name_taken(existing.name)
 
 
 def _load(db: Session, user_id: int, player_id: int) -> Player:
@@ -156,7 +177,7 @@ def _loans_for(db: Session, player: Player) -> int:
 def list_players(
     db: Session, user_id: int, *, q: str | None = None
 ) -> list[PlayerRead]:
-    """Joueurs du compte, « Moi » en tête, puis par nom replié."""
+    """Players of the account, “Moi” first, then by folded name."""
     stmt = select(Player, _game_count(), _loan_count()).where(
         Player.user_id == user_id
     )
@@ -172,11 +193,11 @@ def get_player(db: Session, user_id: int, player_id: int) -> PlayerRead:
 
 
 def create_player(db: Session, user_id: int, payload: PlayerCreate) -> PlayerRead:
-    """Crée un adversaire ; 409 si un joueur de même nom replié existe."""
+    """Creates an opponent; 409 if a player with the same folded name exists."""
     _check_name_free(db, user_id, payload.name)
     player = Player(user_id=user_id, name=payload.name, is_me=False)
     db.add(player)
-    commit_or_conflict(db, f"Un joueur nommé {payload.name!r} existe déjà.")
+    commit_or_conflict(db, _name_taken(payload.name))
     db.refresh(player)
     return _read(player, 0)
 
@@ -184,40 +205,52 @@ def create_player(db: Session, user_id: int, payload: PlayerCreate) -> PlayerRea
 def update_player(
     db: Session, user_id: int, player_id: int, payload: PlayerUpdate
 ) -> PlayerRead:
-    """Renomme un joueur, « Moi » compris ; 409 si le nom replié est pris par un
-    autre joueur."""
+    """Renames a player, “Moi” included; 409 if the folded name is taken by another
+    player.
+    """
     player = _load(db, user_id, player_id)
     changes = payload.model_dump(exclude_unset=True)
     name = changes.get("name")
     if name is not None and name != player.name:
         _check_name_free(db, user_id, name, exclude_id=player.id)
         player.name = name
-        commit_or_conflict(db, f"Un joueur nommé {name!r} existe déjà.")
+        commit_or_conflict(db, _name_taken(name))
     return _read(player, _count_for(db, player), _loans_for(db, player))
 
 
 def delete_player(db: Session, user_id: int, player_id: int) -> None:
-    """Supprime un adversaire ; 409 pour le « Moi » et pour un joueur présent à
-    une table (A9)."""
+    """Deletes an opponent; 409 for “Moi” and for a player present at a table (A9)."""
     player = _load(db, user_id, player_id)
     if player.is_me:
-        raise ConflictError("Votre joueur Moi est renommable, jamais supprimé.")
+        raise ConflictError(
+            "Your Me player can be renamed, never deleted.",
+            code="player_me_not_deletable",
+        )
     count = _count_for(db, player)
     if count:
         tables = "1 table" if count == 1 else f"{count} tables"
         raise ConflictError(
-            f"{player.name} figure à {tables} : retirez-le d'abord de ces parties "
-            "pour le supprimer."
+            f"{player.name} appears at {tables}: remove them from those games "
+            "first to delete them.",
+            code="player_at_tables",
+            name=player.name,
+            tables_count=count,
         )
     loans = _loans_for(db, player)
     if loans:
-        noun = "1 prêt" if loans == 1 else f"{loans} prêts"
+        noun = "1 loan" if loans == 1 else f"{loans} loans"
         raise ConflictError(
-            f"{player.name} a {noun} (en cours ou rendus) : supprimez-les d'abord "
-            "pour le supprimer."
+            f"{player.name} has {noun} (running or returned): delete them first "
+            "to delete them.",
+            code="player_has_loans",
+            name=player.name,
+            loans_count=loans,
         )
     db.delete(player)
-    with integrity_as_conflict(
-        db, f"{player.name} figure à une table : impossible de le supprimer."
-    ):
+    refusal = ConflictError(
+        f"{player.name} appears at a table: cannot be deleted.",
+        code="player_still_referenced",
+        name=player.name,
+    )
+    with integrity_as_conflict(db, refusal):
         db.commit()

@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { TourStep } from "./tours";
 
 /**
@@ -49,5 +50,6 @@ export const TOUR_ACTIVE_ATTR = "data-tour-active";
 
 /** Le texte lu par le lecteur d'écran à chaque changement d'étape. */
 export function announcementFor(step: TourStep, index: number, total: number, missingText: string | null): string {
-  return `Étape ${index + 1} sur ${total} : ${step.title}.${missingText ? ` ${missingText}` : ""}`;
+  const announcement = t("tour.announcement", { index: index + 1, total, title: step.title });
+  return missingText ? `${announcement} ${missingText}` : announcement;
 }

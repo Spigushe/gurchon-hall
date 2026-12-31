@@ -90,6 +90,6 @@ describe("groupCascades", () => {
 
 describe("assertNever", () => {
   it("échoue bruyamment avec le contexte et la valeur", () => {
-    expect(() => assertNever("zzz" as never, "Type inconnu")).toThrow('Type inconnu : "zzz"');
+    expect(() => assertNever("zzz" as never, "Type inconnu")).toThrow('Type inconnu: "zzz"');
   });
 });

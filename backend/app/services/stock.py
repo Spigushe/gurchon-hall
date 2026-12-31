@@ -1,59 +1,54 @@
-"""Collection possédée (`/stock`) : une entrée par rangement, carte, langue et
-extension.
+"""Owned collection (`/stock`): one entry per storage location, card, language and set.
 
-Lot 4 : la clé (carte, langue, extension) est propagée dans les recherches et
-les écritures. `create_copy` vérifie que l'impression (carte × extension)
-existe dans le catalogue avant d'écrire (`catalog.get_printing`, 404
-lisible) ; la clé étrangère composite vers `card_printing` reste le dernier
-filet (409 par `commit_or_conflict`) pour une course entre deux requêtes.
+Lot 4: the key (card, language, set) is propagated to searches and writes. `create_copy`
+checks that the printing (card × set) exists in the catalogue before writing
+(`catalog.get_printing`, readable 404); the composite foreign key to `card_printing`
+remains the last safety net (409 through `commit_or_conflict`) for a race between two
+requests.
 
-Sémantique du proxy, tranchée au Lot 2 puis déplacée au Lot 4 : l'autorisation
-de jouer une carte en proxy n'est plus portée par l'entrée de collection, mais
-par le deck (`Deck.proxy_allowed`, cf. `app.services.decks`), choisie selon le
-tournoi visé. Le *nombre* de proxies reste porté par la ligne de deck
-(`DeckCard.proxy_quantity`) — un proxy n'est pas un exemplaire possédé.
+Proxy semantics, settled at Lot 2 then moved at Lot 4: the permission to play a card as
+a proxy is no longer carried by the collection entry, but by the deck
+(`Deck.proxy_allowed`, see `app.services.decks`), chosen according to the targeted
+tournament. The *number* of proxies remains carried by the deck line
+(`DeckCard.proxy_quantity`): a proxy is not an owned copy.
 
-D'où la comptabilité des exemplaires réels : dans un deck, une ligne consomme
-`quantity - proxy_quantity` exemplaires du stock ; la somme sur les decks qui
-puisent dans un rangement ne doit jamais dépasser `quantity_owned` de l'entrée
-de ce rangement (`allocated_real`).
+Hence the accounting of real copies: in a deck, a line consumes `quantity -
+proxy_quantity` copies of the stock; the sum over the decks that draw from a storage
+location must never exceed `quantity_owned` of the entry of that storage location
+(`allocated_real`).
 
-Les decks supprimés logiquement ne comptent plus, sans filtre à écrire : leur
-decklist a migré vers `deleted_deck_card`, qui ne référence pas la collection,
-leurs lignes vivantes n'existent plus et leur `inventory_id` est nul. Une
-entrée de collection n'est retenue que par des decks vivants (archivés
-compris) : la supprimer n'est jamais bloquée par un deck supprimé.
+Logically deleted decks no longer count, with no filter to write: their decklist moved
+to `deleted_deck_card`, which does not reference the collection, their live lines no
+longer exist and their `inventory_id` is null. A collection entry is only held by live
+decks (archived included): deleting it is never blocked by a deleted deck.
 
-**Portée par compte (Lot 6).** Toute fonction de ce module prend `user_id` en
-paramètre obligatoire, **sans valeur par défaut** : un oubli doit échouer au
-typage, pas compter globalement (`docs/lots/06-comptes/decisions.md`,
-`docs/lots/06-comptes/plan.md`,
-risques). La comptabilité du stock est reformulée par compte : la somme des
-exemplaires réels alloués par les decks vivants **de ce compte** ne dépasse pas
-`quantity_owned` de ce compte — jamais les decks d'un autre compte dans la
-somme, et le message d'un 409 ne révèle jamais ce qu'un autre compte possède ou
-joue (`DeckCard.user_id`, copie de celui du deck, cf. `app.models.collection`).
+**Scope by account (Lot 6).** Every function of this module takes `user_id` as a
+mandatory parameter, **without a default value**: an omission must fail type checking,
+not count globally (`docs/lots/06-comptes/decisions.md`, `docs/lots/06-comptes/plan.md`,
+risks). Stock accounting is restated per account: the sum of real copies allocated by
+the live decks **of this account** does not exceed `quantity_owned` of this account. The
+decks of another account are never in the sum, and the message of a 409 never reveals
+what another account owns or plays (`DeckCard.user_id`, a copy of that of the deck, see
+`app.models.collection`).
 
-**Limite connue (reportée au Lot 3, `/sync`)** : la comptabilité du stock est un
-« vérifier puis écrire » non atomique. Deux requêtes concurrentes peuvent
-chacune constater assez d'exemplaires disponibles et, ensemble, sur-allouer une
-entrée (`allocated_real` > `quantity_owned`) ; de même pour la baisse de
-`quantity_owned` face à un ajout en deck. Aucune contrainte de base ne
-l'interdit (la somme porte sur plusieurs lignes). Sans risque en usage
-mono-utilisateur séquentiel, à traiter avec la file de synchronisation, qui
-sérialisera les écritures. Les doublons de clé, eux, sont rattrapés par la base
-et rendus en 409 (`app.services.persistence`).
+**Known limit (deferred to Lot 3, `/sync`)**: stock accounting is a non-atomic “check
+then write”. Two concurrent requests can each observe enough available copies and,
+together, over-allocate an entry (`allocated_real` > `quantity_owned`); likewise for the
+lowering of `quantity_owned` against an addition to a deck. No database constraint
+forbids it (the sum spans several rows). No risk in sequential single-user use, to be
+handled with the synchronisation queue, which will serialise writes. Duplicate keys, for
+their part, are caught by the database and returned as 409 (`app.services.persistence`).
 
-**Rangements (Lot 14, A4).** Le rangement est dans la clé de `card_copy` depuis
-R20. Toute fonction de ce module le prend en paramètre **obligatoire, sans
-valeur par défaut**, après `user_id` : un oubli échoue au typage, comme le
-compte au Lot 6. Le service vérifie qu'il est bien au compte (404 sinon, avec
-le message d'un identifiant inconnu) ; « Non rangé » par défaut est l'affaire
-des routes (`app.services.inventories.resolve_id`), jamais d'ici.
-`allocated_real` et `proxies_allocated` ne somment que les decks qui puisent
-dans ce rangement (`deck.inventory_id`). Une carte jouée dans un deck ne se
-transfère pas : `transfer` est borné par le disponible de la source, et
-`/sync` (`stock.transfer`, B2) l'appellera tel quel.
+**Storage locations (Lot 14, A4).** The storage location is in the key of `card_copy`
+since R20. Every function of this module takes it as a **mandatory parameter, without a
+default value**, after `user_id`: an omission fails type checking, like the account in
+Lot 6. The service checks that it does belong to the account (404 otherwise, with the
+message of an unknown identifier); defaulting to "Non rangé" is the business of the
+routes (`app.services.inventories.resolve_id`), never of this module. `allocated_real`
+and `proxies_allocated` only sum the decks that draw from this storage location
+(`deck.inventory_id`). A card played in a deck is not transferred: `transfer` is bounded
+by what is available at the source, and `/sync` (`stock.transfer`, B2) will call it as
+is.
 """
 
 from sqlalchemy import func, select
@@ -81,8 +76,9 @@ def _deck_card_sum_stmt(
     card_set_id: int,
     excluding_deck_id: int | None = None,
 ):
-    """Requête : somme d'une colonne de `deck_card` sur les decks du compte qui puisent
-    dans ce rangement, pour cette clé."""
+    """Query: sum of a `deck_card` column over the account's decks that draw from this
+    storage location, for this key.
+    """
     stmt = (
         select(func.coalesce(func.sum(column), 0))
         .select_from(DeckCard)
@@ -111,16 +107,16 @@ def allocated_real(
     excluding_deck_id: int | None = None,
     excluding_loan_id: int | None = None,
 ) -> int:
-    """Exemplaires de ce rangement qui ne sont plus libres : ceux que prennent
-    les decks vivants du compte qui y puisent (réels possédés, hors proxies et
-    hors cartes empruntées), plus les exemplaires non rendus des lignes prêtées
-    depuis ce rangement (Lot 14b, C5).
+    """Copies of this storage location that are no longer free: those taken by the live
+    decks of the account that draw from it (owned real ones, excluding proxies and
+    borrowed cards), plus the unreturned copies of the lines lent from this storage
+    location (Lot 14b, C5).
 
-    Une ligne prêtée depuis un deck n'y ajoute rien : ses exemplaires sont déjà
-    comptés dans le deck (D12). Une carte empruntée qui tient la place d'un
-    proxy dans un deck compte parmi les réels de sa ligne mais ne prend rien à
-    la collection : `loans.borrowed_in_inventory_decks` la retire (C20).
-    `excluding_loan_id` écarte un prêt qu'on s'apprête à réécrire.
+    A line lent from a deck adds nothing: its copies are already counted in the deck
+    (D12). A borrowed card that takes the place of a proxy in a deck counts among the
+    real ones of its line but takes nothing from the collection:
+    `loans.borrowed_in_inventory_decks` removes it (C20). `excluding_loan_id` sets aside
+    a loan about to be rewritten.
     """
     stmt = _deck_card_sum_stmt(
         DeckCard.quantity - DeckCard.proxy_quantity,
@@ -163,8 +159,9 @@ def proxies_allocated(
     language_code: str,
     card_set_id: int,
 ) -> int:
-    """Proxies présents dans les decks vivants du compte qui puisent dans ce
-    rangement, pour cette entrée."""
+    """Proxies present in the account's live decks that draw from this storage location,
+    for this entry.
+    """
     stmt = _deck_card_sum_stmt(
         DeckCard.proxy_quantity,
         user_id,
@@ -188,9 +185,10 @@ def list_stock(
     limit: int = 50,
     offset: int = 0,
 ) -> list[CardCopy]:
-    """Les entrées du compte. `inventory_id` est obligatoire mais nullable :
-    `None` rend tous les rangements, un identifiant restreint à celui-ci (404
-    s'il n'est pas au compte)."""
+    """The account's entries. `inventory_id` is mandatory but nullable: `None` returns
+    all storage locations, an identifier restricts to that one (404 if it does not
+    belong to the account).
+    """
     stmt = (
         select(CardCopy)
         .join(Card, Card.id == CardCopy.card_id)
@@ -232,8 +230,9 @@ def get_copy(
     language_code: str,
     card_set_id: int,
 ) -> CardCopy:
-    """L'entrée de ce rangement pour cette clé (404 si le rangement n'est pas au
-    compte, avec le message d'un identifiant inconnu)."""
+    """The entry of this storage location for this key (404 if the storage location does
+    not belong to the account, with the message of an unknown identifier).
+    """
     inventories.load(db, user_id, inventory_id)
     code = catalog.normalize_language_code(language_code)
     copy = db.scalars(
@@ -249,29 +248,52 @@ def get_copy(
     ).one_or_none()
     if copy is None:
         raise NotFoundError(
-            f"Aucune entrée de collection pour la carte {card_id} en {code} "
-            f"dans l'extension {card_set_id} de ce rangement."
+            f"No collection entry for card {card_id} in {code} from set "
+            f"{card_set_id} in this storage.",
+            code="card_copy_not_found",
+            card_id=card_id,
+            language_code=code,
+            card_set_id=card_set_id,
         )
     return copy
+
+
+def _copy_exists(card_id: int, language_code: str) -> ConflictError:
+    return ConflictError(
+        f"Card {card_id} is already in the collection in {language_code} in this "
+        "storage: change the existing entry.",
+        code="card_copy_exists",
+        card_id=card_id,
+        language_code=language_code,
+    )
+
+
+def _concurrent_copy() -> ConflictError:
+    return ConflictError(
+        "A collection entry was created at the same time.",
+        code="card_copy_concurrent_creation",
+    )
 
 
 def create_copy(
     db: Session, user_id: int, inventory_id: int, payload: CardCopyCreate
 ) -> CardCopy:
-    """Crée l'entrée dans ce rangement. `payload.inventory` n'est pas relu ici :
-    l'appelant l'a résolu (`inventories.resolve_ref`)."""
+    """Creates the entry in this storage location. `payload.inventory` is not reread
+    here: the caller resolved it (`inventories.resolve_ref`).
+    """
     inventories.load(db, user_id, inventory_id)
     code = catalog.normalize_language_code(payload.language_code)
     if db.get(Card, payload.card_id) is None:
-        raise NotFoundError(f"Carte {payload.card_id} introuvable.")
+        raise NotFoundError(
+            f"Card {payload.card_id} not found.",
+            code="card_not_found",
+            card_id=payload.card_id,
+        )
     catalog.get_language(db, code)
     catalog.get_printing(db, payload.card_id, payload.card_set_id)
     copy_key = (user_id, inventory_id, payload.card_id, code, payload.card_set_id)
     if db.get(CardCopy, copy_key) is not None:
-        raise ConflictError(
-            f"La carte {payload.card_id} est déjà en collection en {code} dans "
-            "ce rangement : modifier l'entrée existante."
-        )
+        raise _copy_exists(payload.card_id, code)
     copy = CardCopy(
         user_id=user_id,
         inventory_id=inventory_id,
@@ -282,9 +304,7 @@ def create_copy(
         notes=payload.notes,
     )
     db.add(copy)
-    commit_or_conflict(
-        db, f"La carte {payload.card_id} est déjà en collection en {code}."
-    )
+    commit_or_conflict(db, _copy_exists(payload.card_id, code))
     return get_copy(db, user_id, inventory_id, copy.card_id, code, copy.card_set_id)
 
 
@@ -306,8 +326,11 @@ def update_copy(
         )
         if changes["quantity_owned"] < used:
             raise ConflictError(
-                f"{used} exemplaire(s) sont alloués à des decks ou prêtés : "
-                f"impossible de descendre à {changes['quantity_owned']} possédé(s)."
+                f"{used} copy(ies) are allocated to decks or lent: cannot go down "
+                f"to {changes['quantity_owned']} owned.",
+                code="card_copy_below_allocated",
+                allocated_count=used,
+                requested_count=changes["quantity_owned"],
             )
     for field, value in changes.items():
         setattr(copy, field, value)
@@ -323,17 +346,15 @@ def delete_copy(
     language_code: str,
     card_set_id: int,
 ) -> None:
-    """Supprime une entrée, sauf si un deck vivant du compte qui puise dans ce
-    rangement en consomme un exemplaire réel.
+    """Deletes an entry, unless a live deck of the account that draws from this storage
+    location consumes a real copy of it.
 
-    Depuis le Lot 4b
-    (piste A1, `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
-    une ligne de deck peut exister sans entrée de collection (ligne
-    tout-proxy) : la seule
-    présence d'une ligne référençant cette clé ne suffit plus à refuser la
-    suppression, seule sa consommation réelle (`quantity - proxy_quantity`)
-    compte. Sans ça, une ligne née sans entrée empêcherait malgré tout la
-    disparition d'une entrée qu'elle ne réserve pas.
+    Since Lot 4b (track A1,
+    `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`), a deck line
+    can exist without a collection entry (all-proxy line): the mere presence of a line
+    referencing this key is no longer enough to refuse the deletion, only its real
+    consumption (`quantity - proxy_quantity`) counts. Without that, a line born without
+    an entry would still prevent the disappearance of an entry it does not reserve.
     """
     copy = get_copy(db, user_id, inventory_id, card_id, language_code, card_set_id)
     allocated = allocated_real(
@@ -341,13 +362,18 @@ def delete_copy(
     )
     if allocated:
         raise ConflictError(
-            f"{allocated} exemplaire(s) réel(s) sont alloués par des ligne(s) "
-            "de deck (decks archivés compris) : les retirer des decks d'abord, "
-            "ou mettre sa quantité à 0."
+            f"{allocated} real copy(ies) are allocated by deck line(s) (archived "
+            "decks included): remove them from the decks first, or set its "
+            "quantity to 0.",
+            code="card_copy_allocated",
+            allocated_count=allocated,
         )
     db.delete(copy)
-    # Course possible avec un ajout en deck : la base refuse la suppression.
-    commit_or_conflict(db, "Cette entrée est utilisée par un deck.")
+    # Possible race with an addition to a deck: the database refuses the deletion.
+    refusal = ConflictError(
+        "This entry is used by a deck.", code="card_copy_used_by_deck"
+    )
+    commit_or_conflict(db, refusal)
 
 
 def deposit_bundle(
@@ -357,33 +383,33 @@ def deposit_bundle(
     bundle_id: int,
     payload: BundleDeposit,
 ) -> list[CardCopy]:
-    """Verse le contenu d'un produit dans ce rangement du compte, dans la langue
-    donnée.
+    """Pours the contents of a product into this storage location of the account, in the
+    given language.
 
-    Additionne au stock existant de ce rangement (créant les entrées
-    manquantes), en une seule transaction. **Non idempotent** : rejouer l'appel
-    ajoute le produit une seconde fois — l'idempotence des écritures rejouées
-    est l'affaire de `/sync` (Lot 3).
+    Adds to the existing stock of this storage location (creating the missing entries),
+    in a single transaction. **Not idempotent**: replaying the call adds the product a
+    second time. Idempotency of replayed writes is the business of `/sync` (Lot 3).
 
-    409 si le résultat dépasserait `MAX_DB_INT` pour une entrée quelconque du
-    produit (le plafond que les schémas imposent à `quantity_owned`) : rien
-    n'est alors écrit.
+    409 if the result would exceed `MAX_DB_INT` for any entry of the product (the
+    ceiling the schemas impose on `quantity_owned`): nothing is then written.
     """
     inventories.load(db, user_id, inventory_id)
     code = catalog.normalize_language_code(payload.language_code)
     catalog.get_language(db, code)
     bundle = catalog.get_bundle(db, bundle_id)
-    # Chaque carte est rangée sous l'extension du produit (Lot 4) : toute
-    # occurrence `precon` d'un produit désigne une impression de cette
-    # extension (vérifié sur le catalogue, cf. docs/lots/04-inventaire/plan.md).
+    # Each card is filed under the set of the product (Lot 4): every `precon` occurrence
+    # of a product designates a printing of that set (checked on the catalogue, see
+    # docs/lots/04-inventaire/plan.md).
     card_set_id = bundle.card_set_id
     contents = catalog.bundle_contents(db, bundle_id)
     if not contents:
         raise ConflictError(
-            f"Le produit {bundle_id} n'a pas de contenu connu : rien à verser."
+            f"Product {bundle_id} has no known content: nothing to add.",
+            code="bundle_empty",
+            bundle_id=bundle_id,
         )
 
-    # Une seule requête pour les entrées déjà en collection (pas de N+1).
+    # A single query for the entries already in the collection (no N+1).
     existing = {
         copy.card_id: copy
         for copy in db.scalars(
@@ -398,23 +424,28 @@ def deposit_bundle(
             .options(joinedload(CardCopy.card).joinedload(Card.clan))
         )
     }
-    # Contrôle de plafond avant toute écriture : aucune entrée n'est créée ni
-    # modifiée si un seul des totaux dépasserait ce que les schémas acceptent.
+    # Ceiling check before any write: no entry is created or modified if a single one of
+    # the totals would exceed what the schemas accept.
     for card, per_bundle in contents:
         current = existing[card.id].quantity_owned if card.id in existing else 0
         total = current + per_bundle * payload.count
         if total > MAX_DB_INT:
             raise ConflictError(
-                f"Le versement porterait la carte {card.id} à {total} exemplaire(s) "
-                f"en {code}, au-delà du plafond de {MAX_DB_INT} : réduire le "
-                "nombre de produits."
+                f"The deposit would bring card {card.id} to {total} copy(ies) in "
+                f"{code}, beyond the limit of {MAX_DB_INT}: lower the number of "
+                "products.",
+                code="bundle_deposit_overflow",
+                card_id=card.id,
+                language_code=code,
+                total=total,
+                maximum=MAX_DB_INT,
             )
 
     copies = []
     for card, per_bundle in contents:
         copy = existing.get(card.id)
         if copy is None:
-            # `card` (clan préchargé par `bundle_contents`) sert à la réponse.
+            # `card` (clan preloaded by `bundle_contents`) serves the response.
             copy = CardCopy(
                 user_id=user_id,
                 inventory_id=inventory_id,
@@ -428,15 +459,16 @@ def deposit_bundle(
             db.add(copy)
         copy.quantity_owned += per_bundle * payload.count
         copies.append(copy)
-    commit_or_conflict(db, "Une entrée de collection a été créée en parallèle.")
+    commit_or_conflict(db, _concurrent_copy())
     return copies
 
 
 def _transfer_destination(
     db: Session, source: CardCopy, destination_id: int, quantity: int
 ) -> CardCopy:
-    """L'entrée qui reçoit `quantity` exemplaires, créée au besoin ; 409 si elle
-    dépasserait le plafond."""
+    """The entry that receives `quantity` copies, created if needed; 409 if it would
+    exceed the ceiling.
+    """
     key = (
         source.user_id,
         destination_id,
@@ -458,9 +490,14 @@ def _transfer_destination(
     total = target.quantity_owned + quantity
     if total > MAX_DB_INT:
         raise ConflictError(
-            f"Le transfert porterait la carte {source.card_id} à {total} "
-            f"exemplaire(s) en {source.language_code} dans la destination, "
-            f"au-delà du plafond de {MAX_DB_INT}."
+            f"The transfer would bring card {source.card_id} to {total} "
+            f"copy(ies) in {source.language_code} in the destination, beyond the "
+            f"limit of {MAX_DB_INT}.",
+            code="transfer_overflow",
+            card_id=source.card_id,
+            language_code=source.language_code,
+            total=total,
+            maximum=MAX_DB_INT,
         )
     return target
 
@@ -475,22 +512,22 @@ def transfer(
     card_set_id: int,
     quantity: int,
 ) -> tuple[CardCopy | None, CardCopy]:
-    """Transfère `quantity` exemplaires d'un rangement à un autre (A5), en une
-    transaction ; rend (source, destination), la source étant `None` si le
-    transfert l'a vidée (entrée supprimée, note rapprochée de la destination,
-    P5).
+    """Transfers `quantity` copies from one storage location to another (A5), in one
+    transaction; returns (source, destination), the source being `None` if the
+    transfer emptied it (entry deleted, note reconciled with the destination, P5).
 
-    404 pour un rangement hors du compte ou une entrée source absente, 409 si
-    `quantity` dépasse le disponible à la source (possédé moins ce que les
-    decks qui y puisent jouent) ou le plafond de la destination, 422 si source
-    et destination sont le même rangement : le schéma ne compare que les deux
-    désignations reçues, un identifiant et une référence peuvent viser le même
-    rangement. C'est la fonction que `/sync` appellera (`stock.transfer`).
+    404 for a storage location outside the account or a missing source entry, 409 if
+    `quantity` exceeds what is available at the source (owned minus what the decks that
+    draw from it play) or the ceiling of the destination, 422 if source and destination
+    are the same storage location: the schema only compares the two designations
+    received, an identifier and a reference can point to the same storage location. This
+    is the function `/sync` will call (`stock.transfer`).
     """
     if source_id == destination_id:
         raise InvalidRequestError(
-            "source et destination désignent le même rangement : rien à "
-            "transférer.",
+            "source and destination designate the same storage: nothing to "
+            "transfer.",
+            code="transfer_same_inventory",
             loc=("body", "destination"),
         )
     inventories.load(db, user_id, destination_id)
@@ -501,10 +538,13 @@ def transfer(
     available = source.quantity_owned - allocated
     if quantity > available:
         raise ConflictError(
-            f"Exemplaires insuffisants : {quantity} à transférer, "
-            f"{max(available, 0)} disponible(s) dans ce rangement sur "
-            f"{source.quantity_owned} possédé(s) (le reste est joué dans des decks "
-            "ou prêté)."
+            f"Not enough copies: {quantity} to transfer, {max(available, 0)} "
+            f"available in this storage out of {source.quantity_owned} owned (the "
+            "rest is played in decks or lent).",
+            code="transfer_copies_insufficient",
+            requested_count=quantity,
+            available_count=max(available, 0),
+            owned_count=source.quantity_owned,
         )
     target = _transfer_destination(db, source, destination_id, quantity)
     target.quantity_owned += quantity
@@ -514,7 +554,7 @@ def transfer(
     if emptied:
         target.notes = inventories.merge_notes(target.notes, source.notes)
         db.delete(source)
-    commit_or_conflict(db, "Une entrée de collection a été créée en parallèle.")
+    commit_or_conflict(db, _concurrent_copy())
     destination = get_copy(
         db, user_id, destination_id, card_id, target.language_code, card_set_id
     )

@@ -1,8 +1,8 @@
-"""Decks et composition : `/decks`, `/decks/{id}/cartes`, légalité.
+"""Decks and composition: `/decks`, `/decks/{id}/cartes`, legality.
 
-Depuis le Lot 6, toutes les routes exigent une session et ne voient que les
-decks du compte. Un deck d'un autre compte, vivant ou supprimé, rend 404 sur
-toutes les routes, `/legalite` comprise, avec le message d'un deck inexistant.
+Since Lot 6, all the routes require a session and only see the account's decks. A deck
+of another account, live or deleted, returns 404 on all routes, `/legalite` included,
+with the message of a deck that does not exist.
 """
 
 from datetime import date
@@ -49,14 +49,13 @@ router = APIRouter(
     "",
     response_model=list[DeckRead],
     operation_id="listDecks",
-    summary="Liste les decks",
+    summary="List the decks",
     description=(
-        "`state` choisit les decks listés : `active` (défaut, les non archivés), "
-        "`archived` ou `all` (archivés compris). Les decks supprimés n'apparaissent "
-        "jamais, quel que soit `state` ; `status` (draft, active, sur le statut "
-        "calculé à la lecture, Lot 17) et `q` (sous-chaîne du nom, sans tenir "
-        "compte de la casse ni des accents) filtrent en plus. Tri par nom puis "
-        "discriminant."
+        "`state` chooses the decks listed: `active` (default, the non-archived ones), "
+        "`archived` or `all` (archived included). Deleted decks never appear, "
+        "whatever `state` is; `status` (draft, active, on the status computed at read "
+        "time, Lot 17) and `q` (substring of the name, ignoring case and accents) "
+        "filter in addition. Sorted by name then discriminator."
     ),
 )
 def list_decks(
@@ -74,15 +73,14 @@ def list_decks(
     response_model=DeckRead,
     status_code=201,
     operation_id="createDeck",
-    summary="Crée un deck",
+    summary="Create a deck",
     description=(
-        "Le serveur tire un discriminant de quatre chiffres (« Malkavien "
-        "2022#8561 ») : deux decks peuvent porter le même nom, il n'y a jamais de "
-        "409 pour un nom déjà pris. Le statut ne se choisit pas : il se calcule "
-        "à la lecture (Lot 17), et `status`, déprécié, est sans effet ; un deck "
-        "neuf, vide, est donc `draft`. 409 si aucun discriminant libre ne peut "
-        "être attribué au nom (espace saturé, ou écritures concurrentes "
-        "répétées)."
+        "The server draws a four-digit discriminator (“Malkavien 2022#8561”): two "
+        "decks can have the same name, there is never a 409 for a name already taken. "
+        "The status is not chosen: it is computed at read time (Lot 17), and "
+        "`status`, deprecated, has no effect; a new, empty deck is therefore `draft`. "
+        "409 if no free discriminator can be given to the name (space full, or "
+        "repeated concurrent writes)."
     ),
     responses={**CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -94,12 +92,12 @@ def create_deck(payload: DeckCreate, db: DbSession, user: CurrentUser):
     "/{deck_id}",
     response_model=DeckDetailRead,
     operation_id="getDeck",
-    summary="Un deck et sa composition",
+    summary="A deck and its composition",
     description=(
-        "Renvoie aussi les decks supprimés, en lecture seule : `deleted_at` est "
-        "alors renseigné et `cards` vient de la decklist figée à la suppression "
-        "(même forme et même tri qu'un deck vivant : crypt d'abord, puis nom, "
-        "puis langue). Un identifiant inconnu est un 404."
+        "Also returns deleted decks, read-only: `deleted_at` is then set and `cards` "
+        "comes from the decklist frozen at deletion (same shape and same sort as a "
+        "live deck: crypt first, then name, then language). An unknown identifier is "
+        "a 404."
     ),
     responses={**NOT_FOUND},
 )
@@ -111,18 +109,18 @@ def get_deck(deck_id: PathId, db: DbSession, user: CurrentUser):
     "/{deck_id}",
     response_model=DeckRead,
     operation_id="updateDeck",
-    summary="Modifie un deck",
+    summary="Change a deck",
     description=(
-        "`archived: true` archive le deck (`archived_at` posé s'il ne l'est pas : "
-        "rejouer la requête garde la date d'origine) ; `archived: false` le sort "
-        "de l'archive. Un deck archivé n'est modifiable que pour être désarchivé : "
-        "tout autre champ est refusé (409) sauf si la requête contient "
-        "`archived: false` (le désarchivage précède alors les autres "
-        "modifications) ; `{\"archived\": true}` seul reste un 200 sans effet. "
-        "`status`, déprécié, est accepté et sans effet : le statut se calcule à "
-        "la lecture (Lot 17). Renommer conserve le discriminant, "
-        "sauf si le couple (nom, discriminant) est déjà pris : un autre est alors "
-        "tiré. Un deck supprimé n'est plus modifiable (409)."
+        "`archived: true` archives the deck (`archived_at` set if it is not: "
+        "replaying the request keeps the original date); `archived: false` takes it "
+        "out of the archive. An archived deck can only be changed to be unarchived: "
+        "any other field is refused (409) unless the request contains `archived: "
+        "false` (unarchiving then comes before the other changes); `{\"archived\": "
+        "true}` alone stays a 200 without effect. `status`, deprecated, is accepted "
+        "and has no effect: the status is computed at read time (Lot 17). Renaming "
+        "keeps the discriminator, unless the pair (name, discriminator) is already "
+        "taken: another one is then drawn. A deleted deck can no longer be changed "
+        "(409)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -136,14 +134,14 @@ def update_deck(
     "/{deck_id}",
     status_code=204,
     operation_id="deleteDeck",
-    summary="Supprime un deck archivé (suppression logique)",
+    summary="Delete an archived deck (soft deletion)",
     description=(
-        "Réservé aux decks archivés (409 sinon, et 409 si le deck est déjà "
-        "supprimé). Suppression logique : la decklist est figée (recopiée dans "
-        "la decklist du deck supprimé) et les lignes vivantes disparaissent, ce "
-        "qui rend les exemplaires et les proxies au stock ; le deck et ses "
-        "participations restent en base. Le deck n'apparaît plus dans aucune "
-        "liste mais reste lisible par `GET /decks/{id}`."
+        "Reserved to archived decks (409 otherwise, and 409 if the deck is already "
+        "deleted). Soft deletion: the decklist is frozen (copied into the decklist of "
+        "the deleted deck) and the live lines disappear, which gives the copies and "
+        "proxies back to the stock; the deck and its participations stay in the "
+        "database. The deck no longer appears in any list but remains readable "
+        "through `GET /decks/{id}`."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -156,12 +154,12 @@ def delete_deck(deck_id: PathId, db: DbSession, user: CurrentUser, response: Res
     "/{deck_id}/legalite",
     response_model=DeckLegality,
     operation_id="getDeckLegality",
-    summary="Légalité du deck",
+    summary="Legality of the deck",
     description=(
-        "Calculée à la demande, à la date du jour (UTC, rappelée dans "
-        "`evaluated_on`) : tailles de crypt et de library, groupes adjacents, "
-        "cartes bannies, cartes pas encore légales. Les seuils voyagent dans la "
-        "réponse. Portée par la composition vivante : 409 pour un deck supprimé."
+        "Computed on demand, at today's date (UTC, recalled in `evaluated_on`): crypt "
+        "and library sizes, adjacent groups, banned cards, cards not yet legal. The "
+        "thresholds travel in the response. About the live composition: 409 for a "
+        "deleted deck."
     ),
     responses={**NOT_FOUND, **CONFLICT},
 )
@@ -173,12 +171,12 @@ def get_deck_legality(deck_id: PathId, db: DbSession, user: CurrentUser):
     "/{deck_id}/versions",
     response_model=list[DeckVersionRead],
     operation_id="listDeckVersions",
-    summary="Versions jouées d'un deck",
+    summary="Played versions of a deck",
     description=(
-        "Les listes que le deck a eues quand une partie l'a joué (Lot 8), par "
-        "numéro croissant, chacune avec ses cartes (carte × quantité totale, par "
-        "identifiant de carte croissant) et ses comptes crypte et bibliothèque. "
-        "Vide pour un deck jamais joué. Lisible aussi pour un deck supprimé."
+        "The lists the deck had when a game played it (Lot 8), by increasing number, "
+        "each with its cards (card × total quantity, by increasing card identifier) "
+        "and its crypt and library counts. Empty for a deck never played. Also "
+        "readable for a deleted deck."
     ),
     responses={**NOT_FOUND},
 )
@@ -190,12 +188,12 @@ def list_deck_versions(deck_id: PathId, db: DbSession, user: CurrentUser):
     "/{deck_id}/versions/{number}/legalite",
     response_model=DeckVersionLegality,
     operation_id="getDeckVersionLegality",
-    summary="Légalité d'une version jouée à une date",
+    summary="Legality of a played version at a date",
     description=(
-        "Les cinq règles de la légalité d'un deck, évaluées sur la liste figée de "
-        "la version `number` (Lot 8, P11), à la date `on` (celle du tournoi, en "
-        "général ; le jour UTC si elle manque). Lisible pour un deck supprimé, "
-        "comme ses versions ; 404 pour un numéro que le deck n'a pas."
+        "The five rules of deck legality, evaluated on the frozen list of version "
+        "`number` (Lot 8, P11), at date `on` (usually that of the tournament; the UTC "
+        "day if missing). Readable for a deleted deck, like its versions; 404 for a "
+        "number the deck does not have."
     ),
     responses={**NOT_FOUND},
 )
@@ -206,7 +204,7 @@ def get_deck_version_legality(
     user: CurrentUser,
     on: Annotated[
         date | None,
-        Query(description="Date d'évaluation, `AAAA-MM-JJ` ; le jour UTC par défaut."),
+        Query(description="Evaluation date, `YYYY-MM-DD`; the UTC day by default."),
     ] = None,
 ):
     return decks.get_version_legality(db, user.id, deck_id, number, on)
@@ -217,19 +215,17 @@ def get_deck_version_legality(
     response_model=DeckCardRead,
     status_code=201,
     operation_id="addDeckCard",
-    summary="Ajoute une carte au deck",
+    summary="Add a card to the deck",
     description=(
-        "Les exemplaires réels que la ligne consomme "
-        "(`quantity - proxy_quantity`) doivent être disponibles en collection "
-        "dans la langue et l'extension demandées ; sinon 409. Une ligne "
-        "entièrement jouée en proxy n'en consomme aucun et n'exige donc aucune "
-        "entrée de collection — seulement un deck qui autorise les proxies. "
-        "`acquired_quantity` fait entrer des exemplaires physiques en "
-        "collection avec la ligne, dans la même transaction : l'entrée est "
-        "créée à ce nombre si elle manque, incrémentée sinon (409 au-delà de "
-        "2³¹ − 1 exemplaires, 404 pour une langue inconnue, 422 s'il dépasse "
-        "`quantity - proxy_quantity`). Aussi 409 si le deck est archivé ou "
-        "supprimé. 404 si la carte n'a pas été imprimée dans cette extension."
+        "The real copies the line consumes (`quantity - proxy_quantity`) must be "
+        "available in the collection in the requested language and set; otherwise "
+        "409. A line played entirely as proxies consumes none and therefore requires "
+        "no collection entry, only a deck that allows proxies. `acquired_quantity` "
+        "brings physical copies into the collection with the line, in the same "
+        "transaction: the entry is created with that number if it is missing, "
+        "incremented otherwise (409 beyond 2³¹ − 1 copies, 404 for an unknown "
+        "language, 422 if it exceeds `quantity - proxy_quantity`). Also 409 if the "
+        "deck is archived or deleted. 404 if the card was not printed in that set."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -243,16 +239,15 @@ def add_deck_card(
     "/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}",
     response_model=DeckCardRead,
     operation_id="updateDeckCard",
-    summary="Modifie une ligne du deck",
+    summary="Change a line of the deck",
     description=(
-        "Refusé (409) si le deck est archivé ou supprimé, si le proxy n'est pas "
-        "autorisé ou si les exemplaires disponibles ne suffisent pas. "
-        "`acquired_quantity` ajoute des exemplaires physiques à l'entrée de "
-        "collection de la ligne, dans la même transaction ; il ne peut dépasser "
-        "les exemplaires réels que la modification ajoute à la ligne (422). "
-        "Remplacer `n` proxies par de vraies cartes : "
-        "`{\"proxy_quantity\": p - n, \"acquired_quantity\": n}`. Rejouer ce "
-        "`PATCH` à l'identique rend un 422, jamais un double comptage."
+        "Refused (409) if the deck is archived or deleted, if the proxy is not "
+        "allowed or if the available copies are not enough. `acquired_quantity` adds "
+        "physical copies to the collection entry of the line, in the same "
+        "transaction; it cannot exceed the real copies the change adds to the line "
+        "(422). Replacing `n` proxies with real cards: `{\"proxy_quantity\": p - n, "
+        "\"acquired_quantity\": n}`. Replaying this `PATCH` identically returns a "
+        "422, never a double count."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -274,8 +269,8 @@ def update_deck_card(
     "/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}",
     status_code=204,
     operation_id="removeDeckCard",
-    summary="Retire une carte du deck",
-    description="Un deck archivé ou supprimé n'est pas modifiable (409).",
+    summary="Remove a card from the deck",
+    description="An archived or deleted deck cannot be changed (409).",
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
 def remove_deck_card(
@@ -295,22 +290,20 @@ def remove_deck_card(
     "/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression",
     response_model=DeckCardReprintResult,
     operation_id="reprintDeckCard",
-    summary="Change l'impression d'une part de la ligne",
+    summary="Change the printing of part of a line",
     description=(
-        "Lot 18. Fait passer `proxy_quantity` proxies et `real_quantity` "
-        "exemplaires réels de la ligne désignée par le chemin sous la nouvelle "
-        "impression du corps (langue × extension), d'un bloc : la ligne "
-        "d'origine baisse d'autant et disparaît si elle tombe à zéro (`source` "
-        "nul), la ligne de la nouvelle impression est créée ou fusionnée, "
-        "possédés et proxies gardés séparés. Les exemplaires réels de la "
-        "nouvelle impression doivent être libres dans le rangement d'où le deck "
-        "puise ; ceux de l'ancienne y redeviennent libres. 404 si la ligne "
-        "d'origine, la nouvelle impression ou sa langue n'existe pas ; 409 si la "
-        "ligne d'origine ne tient plus ces parts, si les exemplaires libres ne "
-        "suffisent pas, si le deck n'autorise pas les proxies ou s'il est archivé "
-        "ou supprimé ; 422 si la nouvelle impression est celle d'origine ou si "
-        "rien ne change. Rien n'est écrit en cas de refus. Équivalent hors ligne : "
-        "`deck_card.reprint` (`POST /sync`)."
+        "Lot 18. Moves `proxy_quantity` proxies and `real_quantity` real copies of "
+        "the line designated by the path under the new printing of the body (language "
+        "× set), in one block: the original line goes down by as much and disappears "
+        "if it falls to zero (`source` null), the line of the new printing is created "
+        "or merged, owned copies and proxies kept separate. The real copies of the "
+        "new printing must be available in the storage the deck draws from; those of "
+        "the old one become available there again. 404 if the original line, the new "
+        "printing or its language does not exist; 409 if the original line no longer "
+        "holds these parts, if the available copies are not enough, if the deck does "
+        "not allow proxies or if it is archived or deleted; 422 if the new printing "
+        "is the original one or if nothing changes. Nothing is written in case of "
+        "refusal. Offline equivalent: `deck_card.reprint` (`POST /sync`)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

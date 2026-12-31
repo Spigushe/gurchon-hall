@@ -1,7 +1,7 @@
-"""Désignations et opérations `/sync` du Lot 7 : validation d'entrée seulement.
+"""Designations and `/sync` operations of Lot 7: input validation only.
 
-Les douze opérations sont écrites à l'étape A2 et jointes à `AnySyncOperation`
-à l'étape B3 : ces tests vérifient leur forme, l'effet est dans `test_sync_lot7.py`.
+The twelve operations are written at step A2 and joined to `AnySyncOperation` at step
+B3: these tests check their shape, the effect is in `test_sync_lot7.py`.
 """
 
 from typing import get_args
@@ -32,7 +32,7 @@ IDENTIFIED_REFS = [
 
 
 def test_deck_ref_is_still_importable_from_the_sync_schemas():
-    """Né dans `app.schemas.sync` au Lot 3, il s'y importe toujours."""
+    """Born in `app.schemas.sync` at Lot 3, it is still imported from there."""
     assert sync.DeckRef is DeckRef
 
 
@@ -81,7 +81,7 @@ def test_a_participant_is_me_or_a_designated_player(payload):
     ],
 )
 def test_a_participant_needs_exactly_one_designation(payload):
-    """`me: false` ne désigne personne : on omet `me` pour un adversaire."""
+    """`me: false` designates nobody: `me` is omitted for an opponent."""
     with pytest.raises(ValidationError):
         ParticipantRef.model_validate(payload)
 
@@ -101,7 +101,7 @@ def test_participant_designations_are_bounded(payload):
 
 
 # --------------------------------------------------------------------------
-# Les douze opérations
+# The twelve operations
 # --------------------------------------------------------------------------
 
 ME = {"player": {"me": True}}
@@ -183,20 +183,23 @@ def test_twelve_operations_one_per_new_type():
         "deck_card.upsert",
         "deck_card.delete",
         "bundle.deposit",
-        # Lot 14 (A7) : rangements et transfert, couverts par `test_lot14_contract`.
+        # Lot 14 (A7): storages and transfer, covered by `test_lot14_contract`.
         "inventory.create",
         "inventory.update",
         "inventory.delete",
         "stock.transfer",
-        # Lot 18 (A1) : couvert par `test_lot18_reprint`.
+        # Lot 18 (A1): covered by `test_lot18_reprint`.
         "deck_card.reprint",
-        # Lot 14b (A1) : couverts par `test_lot14b_loans`.
+        # Lot 14b (A1): covered by `test_lot14b_loans`.
         "loan.create",
         "loan.update",
         "loan.return",
         "loan.delete",
-        # Lot 19 (A7) : couvert par `test_lot19_tutorials`.
+        # Lot 19 (A7): covered by `test_lot19_tutorials`.
         "tutorial.record",
+        # R24: covered by `test_account_locale`.
+        "account.set_locale",
+        "account.set_card_language",
     }
     assert kinds == lot7_types == set(BODIES)
     assert len(sync.LOT7_SYNC_OPERATIONS) == 12
@@ -217,7 +220,7 @@ def test_a_creation_requires_its_client_ref(kind):
 
 
 def test_the_new_operations_are_accepted_by_sync():
-    """Étape B3 : les douze types sont joints à l'union, avec leur exécution."""
+    """Step B3: the twelve types are joined to the union, with their execution."""
     for kind in BODIES:
         sync.SyncRequest.model_validate({"operations": [envelope(kind)]})
 
@@ -229,7 +232,7 @@ def test_a_game_update_without_table_leaves_it_alone():
 
 
 def test_a_game_update_may_carry_only_its_table():
-    """Corriger mes VP sans toucher au reste : `data` omis vaut « rien »."""
+    """Correcting my VP without touching the rest: `data` omitted means "nothing"."""
     body = envelope("game.update")
     del body["data"]
     operation = operation_class("game.update").model_validate(body)
@@ -238,7 +241,7 @@ def test_a_game_update_may_carry_only_its_table():
 
 
 def test_a_game_update_table_is_the_put_body_as_is():
-    """Principe du Lot 3 : la charge utile de la route, reprise telle quelle."""
+    """Lot 3 principle: the route's payload, taken as is."""
     from app.schemas.play import GameTableReplace
 
     operation = operation_class("game.update").model_validate(envelope("game.update"))
@@ -259,9 +262,9 @@ def test_a_game_update_table_is_never_empty():
     ],
 )
 def test_rules_do_not_fail_the_batch_at_the_schema(kind, change):
-    """Une règle contredite donne le verdict `invalid` de cette opération, au
-    service, et non un 422 qui ferait échouer tout le lot (décision du
-    2026-10-29)."""
+    """A contradicted rule gives the `invalid` verdict for that operation, at the
+    service, and not a 422 that would fail the whole batch (decision of 2026-10-29).
+    """
     body = envelope(kind)
     body["data"] = body["data"] | change
     operation_class(kind).model_validate(body)

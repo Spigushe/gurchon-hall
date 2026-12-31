@@ -1,149 +1,149 @@
-# Décisions : Lot 6, Comptes et multi-utilisateur
+# Decisions: Lot 6, Accounts and multi-user
 
-> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Lot 6, Comptes et multi-utilisateur
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed, text copied on 2026-11-28 from the “Decisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation touched up on 2026-11-29
+> Lot: Lot 6, Accounts and multi-user
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+The substance of this text is frozen: only its punctuation (em dashes, bold in
+bullets) was touched up on 2026-11-29. A decision replaced since then stays in it, with its
+“*Amended*” or “*Settled*” note from the time. What applies today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it
+stood at commit `5376a8c`.
 
-Tranchées pendant le Lot 6 (décisions prises le 2026-10-01 ; plan, justifications et
-points d'interprétation dans `docs/lots/06-comptes/plan.md`, qui fait foi pour le détail) :
+Settled during Lot 6 (decisions taken on 2026-10-01; plan, justifications and
+points of interpretation in `docs/lots/06-comptes/plan.md`, which is authoritative for the detail):
 
-- Ordre des lots (D0). Le Lot 6 a démarré juste après le Lot 5c, **avant** le lot
-  Chercher, qui reste reporté. Écart assumé à l'ordre proposé à l'ouverture du Lot 5bis
-  (5c, Chercher, Lot 6), noté comme un fait. Venu après le breakpoint bureau, le Lot 6 a
-  livré ses écrans dans les deux dispositions et ne laisse rien à un lot de symétrie.
-- Une session serveur unique, pas de JWT (D1, P3). Un jeton opaque de 32 octets dans
-  un cookie `HttpOnly`, `Secure`, `SameSite=Lax`, dont seule l'empreinte SHA-256 est en
-  base (`auth_session`) : une copie de `vtes.db` ne donne aucune session utilisable.
-  Durée **14 jours fixes** à compter de la connexion, jamais repoussée ; une requête
-  authentifiée n'écrit donc rien et n'attend pas le verrou d'écriture. Révoquer, c'est
-  supprimer la ligne, avec effet immédiat. Pas de paire access/refresh : un JWT aurait
-  porté la validité dans le jeton et demandé une liste noire pour révoquer, sans rien
-  gagner sur une application à une seule API. *Amendé au Lot 12 (P10, A10)* : la
-  session glisse, 14 jours sans usage et 90 jours au plus, et une requête
-  authentifiée écrit au plus une fois par jour et par session, hors du verrou de
-  `/sync` ; le jeton ne change toujours pas.
-- Hachage et protection de la connexion, alignés sur barrins-project (P1). Argon2id
-  par `argon2-cffi`, coûts de Barrin surchargeables (`ARGON2_MEMORY_COST_KIB`,
-  `ARGON2_TIME_COST`, `ARGON2_PARALLELISM`), `needs_rehash` à chaque connexion réussie.
-  Une vérification factice (`dummy_verify`) égalise le temps de réponse d'une adresse
-  inconnue, et un seul message 401 couvre les deux cas. Limitation de débit `slowapi`
-  par IP sur `POST /connexion` et `POST /inscription` (`LOGIN_RATE_LIMIT`,
-  `SIGNUP_RATE_LIMIT`, 5 par minute par défaut). En CI, les coûts Argon2 sont abaissés
-  pour la vitesse de la suite pytest, presque tous les tests passant désormais par un
-  hachage.
-- Périmètre du compte (P2). L'adresse e-mail est l'identifiant de connexion, un nom
-  d'utilisateur séparé sert de handle public. *Amendé le 2026-11-21* : le nom
-  d'utilisateur permet aussi de se connecter (`docs/lots/06-comptes/decisions.md`, correction hors lot). Inscription ouverte, sans invitation ni
-  vérification d'e-mail : le compte est actif et la session ouverte dès la réponse. Le
-  serveur pose le rôle `user` lui-même. Oracle accepté : un 409 « adresse déjà
-  utilisée » révèle qu'un compte existe, ce qui est inhérent à une inscription ouverte.
-  Pas de changement de mot de passe par l'API, pas de suppression de compte :
-  réinitialisation, rôles et sessions passent par `backend/scripts/manage_accounts.py`
-  (`set-password` révoque toutes les sessions du compte).
-- Rôle à deux niveaux, `user` et `admin` (P4). `StrEnum` avec une propriété
-  `.level` et une dépendance fabriquée `require_role(min_role)`, comme chez Barrin, pour
-  qu'un niveau intermédiaire puisse s'insérer plus tard. Il ne sert qu'à réserver
-  `POST /langues`, la table `language` étant partagée. Aucune route ne modifie un rôle :
-  un second administrateur se crée par `set-role`.
-- Partagé ou privé (P5). Le catalogue, les extensions, les produits et les langues
-  restent partagés et lisibles sans session. Collection, decks, journal de sync, et
-  `venue`, sont privés à chaque compte : un lieu est une saisie de l'utilisateur, pas une
-  référence publique.
-- **Discriminant de deck unique par compte (D2)**, et non plus sur toute la base :
-  reformulation de la règle du Lot 2 passe 2 ci-dessus, détail au §6. Avec une unicité
-  globale, les decks d'un compte auraient pu épuiser les 9999 discriminants d'un nom
-  chez un autre, et le 409 serait devenu un oracle.
-- **Comptabilité du stock par compte** : nouvelle formulation au §6. Une somme restée
-  globale aurait laissé les decks de B empêcher A de baisser sa quantité, et le message
-  du 409 aurait révélé à A ce que B joue.
-- Les données existantes sont converties, pas refusées (D5). Le Lot 4 refusait de
-  migrer des tables non vides parce qu'il n'y avait rien à convertir et qu'un
-  rattachement à une extension aurait exigé une heuristique ; ici la base contient la
-  vraie collection et chaque ligne n'a qu'un seul propriétaire possible, si bien que la
-  conversion se réduit à un `UPDATE` à valeur constante. C'est aussi le modèle que
-  Barrin suivra pour son propre passage au multi-utilisateur sur une base en service.
-  Le journal `sync_operation` est converti comme le reste, sans quoi une opération déjà
-  tranchée qui attend encore dans une file (réponse perdue) serait réappliquée.
-- **Un compte historique reçoit ces données (D6)** : `id = 1`, rôle `admin`, adresse
-  `compte-historique@gurchon-hall.invalid` (domaine réservé), mot de passe inutilisable.
-  Il se réclame par `manage_accounts.py claim-legacy`, jamais par la première
-  inscription, qui aurait sinon hérité de la collection. La migration ne connaît aucun
-  secret et se rejoue à l'identique partout.
-- **Propriétaire posé dès maintenant sur les tables du Lot 7 (D7)** : `player`,
-  `tournament`, `game`, `participation` et `venue`, encore vides, ont leur `user_id`.
-  Le Lot 7 n'aura aucune migration de propriété à écrire et ses routes naîtront scopées.
-- **Côté client, une base IndexedDB par compte** (`gurchon-hall-offline-u<id>`, par
-  l'option `dbName` du runtime). Si la session de A expire et que B se connecte sur le
-  même navigateur, la file de A dort dans la base de A et n'est jamais envoyée sous la
-  session de B. La base d'avant le Lot 6 n'est adoptée par aucun compte d'office : à la
-  première connexion, l'application propose de rattacher ses opérations en file, qui
-  sont recopiées sans modification (mêmes clés, mêmes empreintes, un rejeu reste un
-  rejeu). Le client garde une copie non secrète du dernier `GET /moi` pour savoir, hors
-  ligne, qui est connecté.
-- 401 = pause du moteur de sync. Le transport gagne un état `unauthenticated`,
-  générique et donc réutilisable par Barrin. Le moteur se met en pause (statut
-  `auth_required`) : pas de backoff, **jamais de bissection**, **jamais de refus
-  local**, aucune opération ne sort de la file ; le rejeu reprend après une connexion
-  réussie. Les rafraîchissements de miroir qui reçoivent un 401 gardent les miroirs
-  tels quels. Hors ligne, la session ne compte pas : l'application lit et saisit comme
-  avant. Un 401 constaté avec une file non vide laisse l'application ouverte avec un
-  bandeau de reconnexion ; avec une file vide, il affiche l'écran de connexion sans
-  purger la base locale.
-- Déconnexion : avertir, puis purger sur confirmation (D3). Si la file contient des
-  opérations non tranchées, en attente ou refusées, la déconnexion en donne le nombre et
-  prévient qu'elles seront perdues. Sur confirmation, `POST /deconnexion` part d'abord,
-  puis la base IndexedDB du compte est supprimée en entier (miroirs, file, `settled`,
-  correspondances `client_ref`) ; sans confirmation, rien ne bouge. La déconnexion est
-  **refusée hors ligne** : le cookie étant `HttpOnly`, le client ne peut ni l'effacer ni
-  faire supprimer la session, et purger la base en le laissant en place renverrait au
-  retour du réseau des requêtes sous le compte précédent. Le precache du service worker
-  ne contient que la coquille et n'est pas purgé. C'est la seule purge de la file que le
-  projet s'autorise, et elle est demandée explicitement par l'utilisateur ; elle ne
-  contredit pas la décision du 2026-10-01 de ne pas purger la file à la suppression
-  d'un deck.
-- **Ordre de mise en service** : migrer, puis réclamer le compte historique, **avant**
-  d'ouvrir l'application. Migration et réclamation faites le 2026-10-02 sur
-  `backend/vtes.db` (en-tête de ce fichier).
+- Order of the lots (D0). Lot 6 started right after Lot 5c, **before** the Search
+  lot, which stays postponed. An accepted departure from the order proposed when Lot 5bis was opened
+  (5c, Search, Lot 6), recorded as a fact. Coming after the desktop breakpoint, Lot 6
+  delivered its screens in both layouts and leaves nothing for a symmetry lot.
+- A single server session, no JWT (D1, P3). An opaque 32-byte token in
+  an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, of which only the SHA-256 digest is in
+  the database (`auth_session`): a copy of `vtes.db` yields no usable session.
+  Lifetime of **14 fixed days** from sign-in, never pushed back; an authenticated
+  request therefore writes nothing and does not wait for the write lock. Revoking means
+  deleting the row, with immediate effect. No access/refresh pair: a JWT would have
+  carried its validity in the token and required a deny list to revoke, without gaining
+  anything on an application with a single API. *Amended in Lot 12 (P10, A10)*: the
+  session slides, 14 days without use and 90 days at most, and an authenticated
+  request writes at most once per day and per session, outside the `/sync`
+  lock; the token still does not change.
+- Hashing and sign-in protection, aligned with barrins-project (P1). Argon2id
+  through `argon2-cffi`, Barrin's costs, overridable (`ARGON2_MEMORY_COST_KIB`,
+  `ARGON2_TIME_COST`, `ARGON2_PARALLELISM`), `needs_rehash` on every successful sign-in.
+  A dummy verification (`dummy_verify`) evens out the response time for an unknown
+  address, and a single 401 message covers both cases. `slowapi` rate limiting
+  per IP on `POST /connexion` and `POST /inscription` (`LOGIN_RATE_LIMIT`,
+  `SIGNUP_RATE_LIMIT`, 5 per minute by default). In CI, the Argon2 costs are lowered
+  for the speed of the pytest suite, almost all tests now going through a
+  hash.
+- Scope of the account (P2). The e-mail address is the sign-in identifier, a separate
+  username serves as the public handle. *Amended on 2026-11-21*: the username
+  can also be used to sign in (`docs/lots/06-comptes/decisions.md`, fix outside a lot). Open sign-up, with neither invitation nor
+  e-mail verification: the account is active and the session open as soon as the response arrives. The
+  server sets the `user` role itself. Accepted oracle: a 409 “address already
+  used” reveals that an account exists, which is inherent in open sign-up.
+  No password change through the API, no account deletion:
+  resets, roles and sessions go through `backend/scripts/manage_accounts.py`
+  (`set-password` revokes all of the account's sessions).
+- Two-level role, `user` and `admin` (P4). `StrEnum` with a `.level`
+  property and a factory-built `require_role(min_role)` dependency, as at Barrin, so that
+  an intermediate level can be inserted later. It only serves to restrict
+  `POST /langues`, the `language` table being shared. No route changes a role:
+  a second administrator is created with `set-role`.
+- Shared or private (P5). The catalogue, sets, products and languages
+  remain shared and readable without a session. Collection, decks, sync log, and
+  `venue`, are private to each account: a venue is something the user enters, not a
+  public reference.
+- **Deck discriminator unique per account (D2)**, and no longer across the whole database:
+  rewording of the Lot 2 pass 2 rule above, detail in §6. With global
+  uniqueness, one account's decks could have exhausted the 9999 discriminators of a name
+  at another's, and the 409 would have become an oracle.
+- **Stock accounting per account**: new wording in §6. A sum left
+  global would have let B's decks prevent A from lowering their quantity, and the message
+  of the 409 would have revealed to A what B plays.
+- Existing data is converted, not refused (D5). Lot 4 refused to
+  migrate non-empty tables because there was nothing to convert and because
+  attaching to a set would have required a heuristic; here the database holds the
+  real collection and every row has only one possible owner, so that the
+  conversion comes down to an `UPDATE` with a constant value. It is also the model that
+  Barrin will follow for its own move to multi-user on a database in service.
+  The `sync_operation` log is converted like the rest, without which an already
+  settled operation still waiting in a queue (lost response) would be applied again.
+- **A legacy account receives this data (D6)**: `id = 1`, role `admin`, address
+  `compte-historique@gurchon-hall.invalid` (reserved domain), unusable password.
+  It is claimed with `manage_accounts.py claim-legacy`, never by the first
+  sign-up, which would otherwise have inherited the collection. The migration knows no
+  secret and replays identically everywhere.
+- **Owner set right now on the Lot 7 tables (D7)**: `player`,
+  `tournament`, `game`, `participation` and `venue`, still empty, have their `user_id`.
+  Lot 7 will have no ownership migration to write and its routes will be born scoped.
+- **On the client side, one IndexedDB database per account** (`gurchon-hall-offline-u<id>`, through
+  the runtime's `dbName` option). If A's session expires and B signs in on the
+  same browser, A's queue sleeps in A's database and is never sent under B's
+  session. The pre-Lot 6 database is not adopted by any account automatically: at the
+  first sign-in, the application offers to attach its queued operations, which
+  are copied over unchanged (same keys, same digests, a replay remains a
+  replay). The client keeps a non-secret copy of the last `GET /moi` to know, offline,
+  who is signed in.
+- 401 = pause of the sync engine. The transport gains an `unauthenticated` state,
+  generic and therefore reusable by Barrin. The engine pauses (status
+  `auth_required`): no backoff, **never any bisection**, **never a local
+  refusal**, no operation leaves the queue; the replay resumes after a successful
+  sign-in. Mirror refreshes that receive a 401 keep the mirrors
+  as they are. Offline, the session does not count: the application reads and records as
+  before. A 401 observed with a non-empty queue leaves the application open with a
+  reconnection banner; with an empty queue, it displays the sign-in screen without
+  purging the local database.
+- Sign-out: warn, then purge on confirmation (D3). If the queue holds
+  unsettled operations, pending or refused, sign-out gives their number and
+  warns that they will be lost. On confirmation, `POST /deconnexion` goes first,
+  then the account's IndexedDB database is deleted in full (mirrors, queue, `settled`,
+  `client_ref` mappings); without confirmation, nothing moves. Sign-out is
+  **refused offline**: the cookie being `HttpOnly`, the client can neither erase it nor
+  have the session deleted, and purging the database while leaving it in place would send, when the
+  network returns, requests under the previous account. The service worker precache
+  holds only the shell and is not purged. It is the only purge of the queue that the
+  project allows itself, and it is explicitly requested by the user; it does not
+  contradict the decision of 2026-10-01 not to purge the queue when a deck is
+  deleted.
+- **Commissioning order**: migrate, then claim the legacy account, **before**
+  opening the application. Migration and claim done on 2026-10-02 on
+  `backend/vtes.db` (header of this file).
 
-Limites connues à la clôture du Lot 6 :
+Known limitations at the closing of Lot 6:
 
-- **Le verrou d'écriture de `/sync` reste global à la base SQLite**, limite acceptée :
-  le lot d'un compte fait attendre celui d'un autre, au pire jusqu'au 503 +
-  `Retry-After` après 5 s (environ une seconde pour un lot plein de 200). Les invariants
-  étant tous par compte, un portage Postgres pourrait prendre un verrou consultatif par
-  compte (`pg_advisory_xact_lock(user_id)`). La course entre un lot et une écriture en
-  ligne (`docs/lots/03-sync/decisions.md`, `xfail` de `test_sync_online_race.py`) reste ouverte, sans
-  s'élargir entre comptes puisque deux comptes ne partagent aucune ligne écrite.
-- **Flakiness vitest résiduelle, même nature qu'au Lot 5c, pas une régression du
-  Lot 6** : deux exécutions de la suite complète sur quatre ont vu échouer un test,
-  chaque fois différent et sans rapport avec l'authentification, sans reproduction en
-  isolation. Toujours à attribuer s'il revient.
-- **Cookie `Secure` sur `http://localhost`** : Chrome et Firefox sont documentés comme
-  l'acceptant ; *vérifié à la main le 2026-10-28* sur le navigateur en usage (connexion
-  puis application utilisable, sans 401 sur `GET /moi`). Un autre navigateur ou une
-  autre version pourrait se comporter autrement. Symptôme d'un refus : connexion
-  réussie puis 401 immédiat sur `GET /moi`. Repli :
-  `SESSION_COOKIE_SECURE=false` en développement local (`backend/.env.example`). Mélanger
-  `localhost` et `127.0.0.1` casse aussi la session sans message (deux sites distincts).
-- **Limitation de débit en mémoire du processus** : compteurs remis à zéro au
-  redémarrage et non partagés entre processus, acceptable pour un uvicorn à un seul
-  processus ; derrière le proxy de Barrin, l'IP viendra de `X-Forwarded-For`, à
-  configurer au Lot 11.
-- **Identifiants séquentiels sur toute la base** : un compte peut estimer le nombre total
-  de decks créés en regardant croître les siens. Rien d'autre n'en découle, tout
-  identifiant étranger rendant 404.
-- **Les descentes de R8 et R9 sont bloquées dès qu'un second compte existe** (§6). Les
-  formes de migration écrites à la main (renommage puis copie) et les FK composites
-  sont propres à SQLite et seraient à réécrire pour Postgres.
-- **Tests de référence** : la matrice d'autorisation complète, route par route, est dans
-  `backend/tests/test_lot6_authorization_matrix.py` (401 sans session, 404 pour un autre
-  compte, 403 de rôle sur `POST /langues`, isolation de `/sync`) ; les tests d'isolation
-  ciblés de l'étape A3 restent dans `backend/tests/test_lot6_isolation.py`, de portée
-  plus réduite ; les trois scénarios de bout en bout sont dans
+- **The `/sync` write lock stays global to the SQLite database**, an accepted limitation:
+  one account's batch makes another's wait, at worst up to the 503 +
+  `Retry-After` after 5 s (about one second for a full batch of 200). The invariants
+  all being per account, a Postgres port could take an advisory lock per
+  account (`pg_advisory_xact_lock(user_id)`). The race between a batch and an online
+  write (`docs/lots/03-sync/decisions.md`, `xfail` of `test_sync_online_race.py`) stays open, without
+  widening across accounts since two accounts share no written row.
+- **Residual vitest flakiness, of the same nature as in Lot 5c, not a Lot 6
+  regression**: two runs of the full suite out of four saw one test fail,
+  a different one each time and unrelated to authentication, with no reproduction in
+  isolation. Still to be attributed if it comes back.
+- **`Secure` cookie on `http://localhost`**: Chrome and Firefox are documented as
+  accepting it; *checked by hand on 2026-10-28* on the browser in use (sign-in
+  then usable application, without a 401 on `GET /moi`). Another browser or
+  another version might behave differently. Symptom of a refusal: successful
+  sign-in then an immediate 401 on `GET /moi`. Fallback:
+  `SESSION_COOKIE_SECURE=false` in local development (`backend/.env.example`). Mixing
+  `localhost` and `127.0.0.1` also breaks the session without a message (two distinct sites).
+- **Rate limiting in process memory**: counters reset on
+  restart and not shared between processes, acceptable for a single-process
+  uvicorn; behind Barrin's proxy, the IP will come from `X-Forwarded-For`, to be
+  configured in Lot 11.
+- **Sequential identifiers across the whole database**: an account can estimate the total number
+  of decks created by watching its own grow. Nothing else follows from it, any
+  foreign identifier returning 404.
+- **The downgrades of R8 and R9 are blocked as soon as a second account exists** (§6). The
+  hand-written migration forms (rename then copy) and the composite FKs
+  are specific to SQLite and would have to be rewritten for Postgres.
+- **Reference tests**: the complete authorisation matrix, route by route, is in
+  `backend/tests/test_lot6_authorization_matrix.py` (401 without a session, 404 for another
+  account, role 403 on `POST /langues`, `/sync` isolation); the targeted isolation
+  tests of step A3 stay in `backend/tests/test_lot6_isolation.py`, narrower
+  in scope; the three end-to-end scenarios are in
   `frontend/tests/e2e-real/lot6-comptes.spec.ts`.

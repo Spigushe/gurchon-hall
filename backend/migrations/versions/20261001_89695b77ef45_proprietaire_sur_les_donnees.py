@@ -1,99 +1,92 @@
-"""Propriétaire sur les données
+"""Owner on the data
 
-Neuvième révision, seconde du Lot 6 (`docs/lot6-plan-comptes.md`, « R9 »).
-Toute donnée privée reçoit un `user_id` NOT NULL, et toutes les lignes
-existantes sont rattachées au compte historique (`1`), créé par la révision
-précédente (`32d62f354d89`).
+Ninth revision, second of Lot 6 (`docs/lot6-plan-comptes.md`, "R9"). All private data
+receives a NOT NULL `user_id`, and all existing rows are attached to the legacy
+account (`1`), created by the previous revision (`32d62f354d89`).
 
-Neuf tables, dans l'ordre imposé par les clés (`deck` avant `deck_card`,
-`venue` et `tournament` avant `game`, `game` avant `participation`) :
+Nine tables, in the order imposed by the keys (`deck` before `deck_card`, `venue` and
+`tournament` before `game`, `game` before `participation`):
 
-* `venue` — `user_id` ; `name` unique par compte (`uq_venue_user_id_name`) ;
-  `uq_venue_id_user_id`, cible des clés composites de `tournament` et `game` ;
-* `player` — `user_id` ; `name` unique par compte ; `ux_player_is_me` devient
-  un index unique partiel sur `user_id` (`WHERE is_me = 1`) : un « Moi » par
-  compte ; `uq_player_id_user_id`, cible de `participation` ;
-* `deck` — `user_id` ; `uq_deck_name_discriminator` cède la place à
-  `uq_deck_user_id_name_discriminator` (le discriminant est unique par compte,
-  D2) ; `uq_deck_id_user_id`, cible de `deck_card` et `participation` ;
-* `tournament` — `user_id` (indexé) ; `(venue_id, user_id)` → `venue` ;
-  `uq_tournament_id_user_id` ;
-* `game` — `user_id` (indexé) ; `(venue_id, user_id)` → `venue`,
-  `(tournament_id, user_id)` → `tournament` ; `uq_game_id_user_id` ;
-* `participation` — `user_id` ; `(game_id, user_id)` → `game` (cascade),
-  `(player_id, user_id)` → `player`, `(deck_id, user_id)` → `deck` ;
-* `deck_card` — `user_id`, copie de celui du deck : la clé simple vers `deck`
-  devient la composite `(deck_id, user_id)` → `deck (id, user_id)` (cascade),
-  et l'index de réconciliation commence par le compte
-  (`ix_deck_card_user_id_card_id_language_code_card_set_id`) ;
-* `card_copy` — `user_id` en tête de la clé primaire ;
-* `sync_operation` — `user_id` **sans** clé étrangère (le journal n'en a
-  aucune, par conception) ; l'idempotence et les références client deviennent
-  par compte (`uq_sync_operation_user_id_operation_id`,
-  `ux_sync_operation_client_ref` sur `(user_id, client_ref)`).
+* `venue`: `user_id`; `name` unique per account (`uq_venue_user_id_name`);
+  `uq_venue_id_user_id`, target of the composite keys of `tournament` and `game`;
+* `player`: `user_id`; `name` unique per account; `ux_player_is_me` becomes a partial
+  unique index on `user_id` (`WHERE is_me = 1`): one "Moi" per account;
+  `uq_player_id_user_id`, target of `participation`;
+* `deck`: `user_id`; `uq_deck_name_discriminator` gives way to
+  `uq_deck_user_id_name_discriminator` (the discriminator is unique per account, D2);
+  `uq_deck_id_user_id`, target of `deck_card` and `participation`;
+* `tournament`: `user_id` (indexed); `(venue_id, user_id)` → `venue`;
+  `uq_tournament_id_user_id`;
+* `game`: `user_id` (indexed); `(venue_id, user_id)` → `venue`, `(tournament_id,
+  user_id)` → `tournament`; `uq_game_id_user_id`;
+* `participation`: `user_id`; `(game_id, user_id)` → `game` (cascade), `(player_id,
+  user_id)` → `player`, `(deck_id, user_id)` → `deck`;
+* `deck_card`: `user_id`, copy of the deck's: the simple key to `deck` becomes the
+  composite `(deck_id, user_id)` → `deck (id, user_id)` (cascade), and the
+  reconciliation index starts with the account
+  (`ix_deck_card_user_id_card_id_language_code_card_set_id`);
+* `card_copy`: `user_id` at the head of the primary key;
+* `sync_operation`: `user_id` **without** a foreign key (the journal has none, by
+  design); idempotency and client references become per account
+  (`uq_sync_operation_user_id_operation_id`, `ux_sync_operation_client_ref` on
+  `(user_id, client_ref)`).
 
-`deleted_deck_card` ne change pas : une decklist figée ne réserve rien et ne se
-lit qu'à travers son deck. Partout ailleurs, `user_id` pointe `user_account.id`
-sans `ON DELETE` (une suppression de compte passera par un service explicite).
-La clé `participation (player_id, user_id)` → `player` n'est pas dans le
-tableau du brief, qui ne cite que la partie et le deck ; elle suit la même
-intention (une participation ne peut pas désigner le joueur d'un autre compte).
+`deleted_deck_card` does not change: a frozen decklist reserves nothing and is only
+read through its deck. Everywhere else, `user_id` points to `user_account.id` without
+`ON DELETE` (an account deletion will go through an explicit service). The key
+`participation (player_id, user_id)` → `player` is not in the table of the brief,
+which only mentions the game and the deck; it follows the same intention (a
+participation cannot designate the player of another account).
 
-**Conversion, pas refus (D5).** C'est la première révision du projet qui
-réécrit des données métier, à l'inverse des gardes de vacuité du Lot 4 : toute
-ligne existante n'a qu'un propriétaire possible, puisqu'il n'y a jamais eu
-qu'un utilisateur. La conversion est une constante (`user_id = 1`), sans
-heuristique, et la même règle vaut pour les tables vides ou non — une ligne de
-test oubliée dans une table du Lot 7 est rattachée au compte historique au lieu
-de bloquer la migration. Le journal `sync_operation` est converti comme le
-reste : une opération déjà tranchée qui attend encore dans une file doit rester
-un rejeu après la migration.
+**Conversion, not refusal (D5).** This is the first revision of the project that
+rewrites business data, unlike the emptiness guards of Lot 4: every existing row has
+only one possible owner, since there has only ever been one user. The conversion is a
+constant (`user_id = 1`), without heuristic, and the same rule applies to tables
+empty or not: a forgotten test row in a Lot 7 table is attached to the legacy account
+instead of blocking the migration. The `sync_operation` journal is converted like the
+rest: an operation already decided that still waits in a queue must remain a replay
+after the migration.
 
-**Recréation à la main, pas de mode batch**, pour la raison mesurée à
-`f3a91c47b2de` : le mode batch recopie les contraintes dans un ordre qui varie
-d'un processus à l'autre, et l'aller-retour comparé au texte près ne serait vert
-qu'une fois sur deux. Pour chaque table : supprimer ses index nommés, renommer
-la table (`<table>_avant_89695b77ef45`), créer la nouvelle avec un DDL fixe,
-recopier les lignes (`INSERT … SELECT`, `user_id` posé à la constante), supprimer
-l'ancienne. Les noms de contraintes existants sont recopiés à l'identique.
+**Recreation by hand, no batch mode**, for the reason measured at `f3a91c47b2de`:
+batch mode copies constraints in an order that varies from one process to another,
+and the round trip compared to the letter would be green only one time in two. For
+each table: drop its named indexes, rename the table (`<table>_avant_89695b77ef45`),
+create the new one with a fixed DDL, copy the rows (`INSERT … SELECT`, `user_id` set
+to the constant), drop the old one. Existing constraint names are copied identically.
 
-`PRAGMA legacy_alter_table = ON` le temps de la révision : depuis SQLite 3.26,
-`ALTER TABLE … RENAME` réécrit aussi les clés étrangères des **autres** tables
-qui visent la table renommée. Renommer `deck` ferait alors pointer
-`deleted_deck_card` — que cette révision ne recrée pas — vers
-`deck_avant_89695b77ef45`, puis vers une table supprimée. En mode hérité, avec
-les clés étrangères coupées par `migrations/env.py`, seul le nom de la table
-change ; les références des autres tables restent textuellement `deck` et
-désignent la nouvelle table dès qu'elle existe. Le `foreign_key_check` final de
-`env.py` le vérifie.
+`PRAGMA legacy_alter_table = ON` for the duration of the revision: since SQLite 3.26,
+`ALTER TABLE … RENAME` also rewrites the foreign keys of **other** tables that target
+the renamed table. Renaming `deck` would then make `deleted_deck_card` (which this
+revision does not recreate) point to `deck_avant_89695b77ef45`, then to a dropped
+table. In legacy mode, with foreign keys cut by `migrations/env.py`, only the table
+name changes; the references of other tables stay textually `deck` and designate the
+new table as soon as it exists. The final `foreign_key_check` of `env.py` verifies
+it.
 
-**Chaque `user_id` recopié désigne un compte existant**, par deux contrôles :
+**Every copied `user_id` designates an existing account**, through two checks:
 
-* sur les huit tables dont `user_id` porte une clé étrangère (`deck_card` par
-  sa composite vers `deck`), c'est le `foreign_key_check` final de `env.py` ;
-* `sync_operation` n'a aucune clé étrangère, par conception : aucun contrôle
-  de clé ne la couvre. La montée vérifie donc **avant toute modification** que
-  le compte historique existe (`_require_the_legacy_account`), ce qui suffit
-  puisque toutes les lignes reçoivent cette constante.
+* on the eight tables whose `user_id` carries a foreign key (`deck_card` through its
+  composite one to `deck`), it is the final `foreign_key_check` of `env.py`;
+* `sync_operation` has no foreign key, by design: no key check covers it. The upgrade
+  therefore checks **before any change** that the legacy account exists
+  (`_require_the_legacy_account`), which is enough since all rows receive this
+  constant.
 
-Sans réflexion de schéma, la **montée se rend hors ligne**
-(`upgrade 32d62f354d89:89695b77ef45 --sql`) : la vérification préalable est
-alors sautée, le script SQL suivant celui de la révision précédente, qui
-insère le compte.
+Without schema reflection, the **upgrade renders offline** (`upgrade
+32d62f354d89:89695b77ef45 --sql`): the prior check is then skipped, the SQL script
+following that of the previous revision, which inserts the account.
 
-**Descente** : refusée (`RuntimeError`, avant toute modification, avec le
-nombre de lignes par table) dès qu'une ligne de l'une des neuf tables
-appartient à un autre compte que `1`. C'est le critère exact de ce que le
-schéma d'avant ne sait pas représenter : deux decks homonymes au même
-discriminant dans deux comptes, deux entrées de stock de même clé, deux
-opérations de même `operation_id`. Sinon, la descente retire les colonnes et
-restaure les unicités globales sans perte. Elle ne se rend pas hors ligne : sa
-garde lit les données.
+**Downgrade**: refused (`RuntimeError`, before any change, with the number of rows
+per table) as soon as a row of one of the nine tables belongs to an account other
+than `1`. This is the exact criterion of what the previous schema cannot represent:
+two namesake decks with the same discriminator in two accounts, two stock entries
+with the same key, two operations with the same `operation_id`. Otherwise, the
+downgrade removes the columns and restores the global uniquenesses without loss. It
+does not render offline: its guard reads the data.
 
 Revision ID: 89695b77ef45
 Revises: 32d62f354d89
 Create Date: 2026-10-01 19:10:44.894507
-
 """
 
 from collections.abc import Callable, Sequence
@@ -101,7 +94,7 @@ from collections.abc import Callable, Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = '89695b77ef45'
 down_revision: str | Sequence[str] | None = '32d62f354d89'
 branch_labels: str | Sequence[str] | None = None
@@ -112,10 +105,10 @@ OLD_SUFFIX = '_avant_89695b77ef45'
 
 APPLIED_CLIENT_REF = sa.text("client_ref IS NOT NULL AND status = 'applied'")
 IS_ME = sa.text('is_me = 1')
-# Postgres ne compare pas un booléen à un entier ; SQLite ignore cette variante.
+# Postgres does not compare a boolean to an integer; SQLite ignores this variant.
 IS_ME_POSTGRES = sa.text('is_me')
 
-# Ordre de montée ; la descente le parcourt à l'envers.
+# Upgrade order; the downgrade walks it backwards.
 OWNED_TABLES = (
     'venue',
     'player',
@@ -130,12 +123,12 @@ OWNED_TABLES = (
 
 
 # --------------------------------------------------------------------------
-# Colonnes communes aux deux formes de chaque table
+# Columns common to both shapes of each table
 # --------------------------------------------------------------------------
 #
-# Fonctions et non listes : un `sa.Column` ne s'attache qu'à une table. Les noms
-# servent aussi à la recopie des lignes (`INSERT … SELECT`), d'où le tuple de
-# noms qui les accompagne, dans le même ordre.
+# Functions and not lists: an `sa.Column` attaches to only one table. The names also
+# serve to copy the rows (`INSERT … SELECT`), hence the tuple of names that comes with
+# them, in the same order.
 
 
 def _timestamps() -> list[sa.Column]:
@@ -1025,7 +1018,7 @@ def _drop_sync_operation_indexes() -> None:
 
 
 # --------------------------------------------------------------------------
-# Recréation
+# Recreation
 # --------------------------------------------------------------------------
 
 
@@ -1033,8 +1026,8 @@ def _no_index() -> None:
     return None
 
 
-# table -> (index de la forme partagée, index de la forme possédée,
-#           création possédée, création partagée)
+# table -> (indexes of the shared shape, indexes of the owned shape, owned creation,
+# shared creation)
 STEPS: dict[str, tuple[Callable[[], None], ...]] = {
     'venue': (_no_index, _no_index, _create_venue_owned, _create_venue_shared),
     'player': (
@@ -1090,12 +1083,12 @@ def _rebuild(
     *,
     with_owner: bool,
 ) -> None:
-    """Recrée `table` sous sa nouvelle forme, lignes comprises.
+    """Recreates `table` in its new shape, rows included.
 
-    Les index nommés partent d'abord : ils suivraient la table renommée et leur
-    nom serait pris quand la nouvelle table voudrait les recréer. Les index
-    implicites des contraintes `UNIQUE` et de la clé primaire, eux, suivent la
-    table et disparaissent avec elle.
+    The named indexes go first: they would follow the renamed table and their name
+    would be taken when the new table wanted to recreate them. The implicit indexes
+    of the `UNIQUE` constraints and of the primary key follow the table and disappear
+    with it.
     """
     old = f'{table}{OLD_SUFFIX}'
     columns = ', '.join(COPIED_COLUMNS[table])
@@ -1114,21 +1107,20 @@ def _rebuild(
 
 
 def _require_every_row_owned_by_the_legacy_account() -> None:
-    """Refuse la descente dès qu'une ligne appartient à un autre compte que 1.
+    """Refuses the downgrade as soon as a row belongs to an account other than 1.
 
-    Le schéma d'avant ne sait pas représenter deux comptes : deux decks
-    homonymes au même discriminant, deux entrées de stock de même clé ou deux
-    opérations de même `operation_id` n'y tiennent pas ensemble. La garde
-    précède toute modification : la transaction est annulée et la base reste à
-    sa révision de départ.
+    The previous schema cannot represent two accounts: two namesake decks with the
+    same discriminator, two stock entries with the same key or two operations with
+    the same `operation_id` do not fit together in it. The guard precedes any change:
+    the transaction is rolled back and the database stays at its starting revision.
     """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration 89695b77ef45 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il retire le propriétaire des données et doit "
-            "d'abord vérifier que toutes appartiennent au compte historique. "
-            'Redescendez sur une connexion réelle. La montée, elle, se rend '
-            'hors ligne.'
+            'Migration 89695b77ef45 (downgrade): this direction does not render '
+            "offline (`--sql`). It removes the owner of the data and must "
+            "first check that all of it belongs to the legacy account. "
+            'Downgrade on a real connection. The upgrade does render '
+            'offline.'
         )
     bind = op.get_bind()
     foreign = {}
@@ -1141,25 +1133,25 @@ def _require_every_row_owned_by_the_legacy_account() -> None:
             foreign[table] = count
     if not foreign:
         return
-    detail = ', '.join(f'{table} : {count}' for table, count in foreign.items())
+    detail = ', '.join(f'{table}: {count}' for table, count in foreign.items())
     raise RuntimeError(
-        'Migration 89695b77ef45 (downgrade) interrompue : des lignes appartiennent '
-        f'à un autre compte que le compte historique ({detail}). Le schéma '
-        "d'avant le Lot 6 ne connaît qu'un utilisateur et ne saurait pas les "
-        "représenter. On ne redescend pas sous le Lot 6 tant qu'il existe des "
-        'données d\'un autre compte.'
+        'Migration 89695b77ef45 (downgrade) aborted: rows belong '
+        f'to an account other than the legacy account ({detail}). The schema '
+        "from before Lot 6 only knows one user and could not "
+        "represent them. One does not go back below Lot 6 as long as there is "
+        'data of another account.'
     )
 
 
 def _require_the_legacy_account() -> None:
-    """Refuse la montée si le compte historique n'existe pas.
+    """Refuses the upgrade if the legacy account does not exist.
 
-    Toutes les lignes recopiées reçoivent `user_id = 1`. Sur les tables à clé
-    étrangère, un compte absent serait relevé par le `foreign_key_check` final
-    de `env.py`, mais pas sur `sync_operation`, qui n'en a aucune : le journal
-    serait rattaché en silence à un compte inexistant. Le contrôle précède
-    toute modification. Hors ligne (`--sql`), il est sauté : la base n'est pas
-    lisible, et le script suit celui de `32d62f354d89`, qui insère le compte.
+    All copied rows receive `user_id = 1`. On the tables with a foreign key, a
+    missing account would be caught by the final `foreign_key_check` of `env.py`, but
+    not on `sync_operation`, which has none: the journal would be silently attached
+    to a nonexistent account. The check precedes any change. Offline (`--sql`), it is
+    skipped: the database is not readable, and the script follows that of
+    `32d62f354d89`, which inserts the account.
     """
     if context.is_offline_mode():
         return
@@ -1173,11 +1165,11 @@ def _require_the_legacy_account() -> None:
     )
     if not found:
         raise RuntimeError(
-            'Migration 89695b77ef45 (upgrade) interrompue : le compte historique '
-            f'(id {LEGACY_ACCOUNT_ID}) est absent de user_account. Toutes les '
-            'données existantes lui sont rattachées, journal sync_operation '
-            'compris, qui n\'a pas de clé étrangère pour le signaler. Il est créé '
-            'par la révision 32d62f354d89 : rien ne devrait l\'avoir supprimé.'
+            'Migration 89695b77ef45 (upgrade) aborted: the legacy account '
+            f'(id {LEGACY_ACCOUNT_ID}) is missing from user_account. All '
+            'existing data is attached to it, the sync_operation journal '
+            'included, which has no foreign key to report it. It is created '
+            'by revision 32d62f354d89: nothing should have removed it.'
         )
 
 

@@ -1,716 +1,716 @@
-# Lot Compte-rendu de tournoi (v1.2.1) : plan d'implémentation
+# Report lot, tournament report (v1.2.1): implementation plan
 
-> Statut : clos le 2026-11-27, v1.2.1 en production depuis le 2026-11-26
-> Lot : Compte-rendu de tournoi (v1.2.1)
-> Voir aussi : [handoff/COMPTE-RENDU.md](handoff/COMPTE-RENDU.md), [../13c-retours-usage/plan.md](../13c-retours-usage/plan.md)
+> Status: closed on 27/11/2026, v1.2.1 in production since 2026-11-26
+> Lot: Tournament report (v1.2.1)
+> See also: [handoff/COMPTE-RENDU.md](handoff/COMPTE-RENDU.md), [../13c-retours-usage/plan.md](../13c-retours-usage/plan.md)
 
-Statut : **ouvert le 2026-11-23, P1 à P12 tranchées le même jour (A0),
-handoff d'impression reçu le même jour, A1 à E livrées le 2026-11-23 sur la
-branche `issue71-compte-rendu`** (cf. « Livré le 2026-11-23 »), commitées le
-même jour (`3f9d1e0`, puis `928466e` et `b0a90ed`) et poussées ; **F ouverte le
-2026-11-26, v1.2.1 en production le même jour (PR #74, tag `v1.2.1` sur
-`a9573ea`), lot clos le 2026-11-27** (cf. « Avancement de F »). Rédigé sur `main` à `48cd1a4` (v1.2.0
-en production depuis le 2026-11-22, Lot 13 clos le 2026-11-23). Les décisions A1 à A9 sont des
-décisions de conception que les agents de couche reprendront ou amenderont
-dans ce fichier. La forme suit `docs/lots/13-partage/plan.md`.
+Status: **opened on 2026-11-23, P1 to P12 settled the same day (A0),
+print handoff received the same day, A1 to E delivered on 2026-11-23 on the
+branch `issue71-compte-rendu`** (see “Delivered on 2026-11-23”), committed the
+same day (`3f9d1e0`, then `928466e` and `b0a90ed`) and pushed; **F opened on
+2026-11-26, v1.2.1 in production the same day (PR #74, tag `v1.2.1` on
+`a9573ea`), lot closed on 2026-11-27** (see “Progress on F”). Written on `main` at `48cd1a4` (v1.2.0
+in production since 2026-11-22, Lot 13 closed on 2026-11-23). The decisions A1 to A9 are
+design decisions that the layer agents will take up or amend
+in this file. The form follows `docs/lots/13-partage/plan.md`.
 
-A0 amende trois points de la décision V7 (`docs/roadmap.md`) :
-le PDF ne vient plus du serveur mais de l'impression de la page (P6, P11), et
-aucune adresse ne porte plus `?v=<n>` (P9).
+A0 amends three points of decision V7 (`docs/roadmap.md`):
+the PDF no longer comes from the server but from printing the page (P6, P11), and
+no address carries `?v=<n>` any more (P9).
 
-**Version** : décision de l'utilisateur du 2026-11-23, la v1.2.1 reprend tous
-les changements de la branche, soit l'issue #71 (image de la carte sur une
-liste partagée), l'ordre des types de bibliothèque repris de VDB et ce lot.
-La v1.3 prévue par V7 disparaît.
+**Version**: user decision of 2026-11-23, v1.2.1 takes in all
+the changes of the branch, that is issue #71 (card image on a
+shared list), the order of library types taken from VDB and this lot.
+The v1.3 planned by V7 disappears.
 
-## Portée
+## Scope
 
-Le lot répond à l'issue #68, sauf ses commentaires, reportés en v2.x. La
-feuille de route (`docs/roadmap.md`, point 16) et la décision V7, avec ses dix
-précisions du 2026-11-21, en fixent le contenu, amendé par A0 :
+The lot answers issue #68, except its comments, postponed to v2.x. The
+roadmap (`docs/roadmap.md`, point 16) and decision V7, with its ten
+clarifications of 2026-11-21, fix its content, amended by A0:
 
-- un compte-rendu sur un tournoi (`#/tournois/<clé>/compte-rendu`), généré
-  dans une trame fixe de l'application, qui s'ouvre, se génère et se modifie
-  hors ligne ;
-- des versions, coupées seulement par « Mettre à jour le compte-rendu », et
-  seulement si l'un des éléments de la génération a changé (notes du tournoi
-  et des parties, parties, classement, listes jouées). Une version verrouille
-  ce qu'elle contient ; la suivante peut tout changer ;
-- un lien public toujours vivant, qui montre la dernière version ;
-- les versions antérieures lisibles par le visiteur du lien, si le
-  propriétaire l'autorise, choisies dans la page et jamais dans l'adresse ;
-- un PDF obtenu en imprimant la page, sur une feuille de styles d'impression
-  dédiée, mise en page par Claude Design.
+- a report on a tournament (`#/tournois/<clé>/compte-rendu`), generated
+  in a fixed template of the application, which opens, generates and is modified
+  offline;
+- versions, cut only by “Update the report”, and
+  only if one of the elements of the generation has changed (notes of the tournament
+  and of the games, games, standings, lists played). A version locks
+  what it contains; the next one can change everything;
+- an always-live public link, which shows the latest version;
+- earlier versions readable by the visitor of the link, if the
+  owner allows it, chosen in the page and never in the address;
+- a PDF obtained by printing the page, on a dedicated print
+  stylesheet, laid out by Claude Design.
 
-Une version désigne les versions de decklist du Lot 8 qu'elle montre. Après
-un « Figer sur la liste actuelle », la nouvelle liste n'apparaît qu'à la
-mise à jour suivante (point 10 de V7).
+A version points to the Lot 8 decklist versions it shows. After
+a “Freeze on the current list”, the new list only appears at the
+next update (point 10 of V7).
 
-Ce que le lot ne fait pas :
+What the lot does not do:
 
-- pas de commentaires (v2.x, entrée 21 de `docs/roadmap.md`) ;
-- pas de compte-rendu d'une partie amicale, seulement d'un tournoi ;
-- pas de points de tournoi ni de score des adversaires : l'outil ne les a pas
-  (P7 du Lot 7), le compte-rendu ne les invente pas ;
-- pas de PDF fabriqué par le serveur, ni de dépendance de rendu côté back ;
-- pas de résultats importés d'Archon (lot conditionnel, entrée 23) ;
-- pas de compte-rendu modifiable à plusieurs, ni de compteur de lectures.
+- no comments (v2.x, entry 21 of `docs/roadmap.md`);
+- no report of a friendly game, only of a tournament;
+- no tournament points or opponents' scores: the tool does not have them
+  (P7 of Lot 7), the report does not invent them;
+- no PDF made by the server, nor any rendering dependency on the backend side;
+- no results imported from Archon (conditional lot, entry 23);
+- no report editable by several people, nor a read counter.
 
-### État de départ relevé le 2026-11-23
+### Starting state recorded on 2026-11-23
 
-Production : v1.2.0 sur `gurchon.spigushe.com`, tag `v1.2.0` sur `2b26ab1`.
-`main` a un commit de plus (`48cd1a4`, clôture du Lot 13 dans la doc).
+Production: v1.2.0 on `gurchon.spigushe.com`, tag `v1.2.0` on `2b26ab1`.
+`main` has one more commit (`48cd1a4`, closure of Lot 13 in the docs).
 
-Ce que l'outil sait d'un tournoi :
+What the tool knows about a tournament:
 
-- `tournament` : nom, dates de début et de fin, lieu (`venue`, avec ville),
-  mono ou multi-deck, format, niveau (`event_tier`), règle du deck de
-  finale, nombre de rondes et de joueurs, mon classement (`my_ranking`) et
-  des notes (`notes`, texte libre) ;
-- `game` : date et heure, ronde ou finale, nombre de joueurs à la table,
-  notes ; `participation`, une ligne par siège : joueur du carnet ou
-  adversaire non nommé, siège, deck (un des miens, prêté ou non), version
-  figée, mes VP et mon GW sur la ligne du « Moi », deck adverse (clan,
-  archétype, nom) et des notes ;
-- `tournament_deck_version` : la version de chaque deck joué dans le
-  tournoi, une par deck (Lot 8), et la partie qui l'a figée ;
-- le bilan des préliminaires (`my_summary`) est calculé par le serveur et
-  recalculé hors ligne.
+- `tournament`: name, start and end dates, venue (`venue`, with city),
+  single or multi-deck, format, level (`event_tier`), final deck
+  rule, number of rounds and players, my standing (`my_ranking`) and
+  notes (`notes`, free text);
+- `game`: date and time, round or final, number of players at the table,
+  notes; `participation`, one row per seat: player from the address book or
+  unnamed opponent, seat, deck (one of mine, lent or not), frozen
+  version, my VP and my GW on the “Me” row, opponent's deck (clan,
+  archetype, name) and notes;
+- `tournament_deck_version`: the version of each deck played in the
+  tournament, one per deck (Lot 8), and the game that froze it;
+- the preliminaries record (`my_summary`) is computed by the server and
+  recomputed offline.
 
-Une partie se supprime physiquement, table comprise ; un tournoi aussi, mais
-seulement quand il ne contient plus de partie (409 sinon, A9 du Lot 7). Une
-version de decklist ne se modifie ni ne se supprime jamais.
+A game is physically deleted, table included; a tournament too, but
+only when it contains no more games (409 otherwise, A9 of Lot 7). A
+decklist version is never modified or deleted.
 
-Côté client, le miroir Dexie (version 7) a les tournois, les parties avec
-leur table, et les versions de decklist des decks que ces parties désignent
-(`deckVersions`). Une partie encore en file n'a pas de version : l'écran dit
-« liste figée à la synchronisation ». L'application est uniquement sombre
-(Lot 5) et n'a aucune feuille de styles d'impression.
+Client side, the Dexie mirror (version 7) has the tournaments, the games with
+their table, and the decklist versions of the decks these games point to
+(`deckVersions`). A game still queued has no version: the screen says
+“list frozen on sync”. The application is dark only
+(Lot 5) and has no print stylesheet.
 
-Le Lot 13 a posé le patron d'une page publique : jeton de huit caractères
-sur `[A-Za-z0-9_]`, en clair en base ; `GET /listes/{token}` sans session,
-422 pour un jeton mal formé, puis 429 au-delà de 60 lectures par minute et
-par IP, puis 404 identique pour tout jeton inconnu ou purgé ;
-`Cache-Control: public, max-age=60` et `X-Robots-Tag: noindex` ; page
-interceptée par `src/app/Root.tsx` avant `AuthGate`, sans base IndexedDB ni
-moteur de sync ; la purge est le seul moyen de révoquer. Les journaux de
-l'API n'écrivent que le gabarit de route, ceux de nginx le chemin complet.
+Lot 13 laid down the pattern of a public page: token of eight characters
+from `[A-Za-z0-9_]`, in clear text in the database; `GET /listes/{token}` without session,
+422 for a malformed token, then 429 beyond 60 reads per minute and
+per IP, then an identical 404 for any unknown or purged token;
+`Cache-Control: public, max-age=60` and `X-Robots-Tag: noindex`; page
+intercepted by `src/app/Root.tsx` before `AuthGate`, without IndexedDB database or
+sync engine; purging is the only way to revoke. The API's logs
+only write the route template, nginx's the full path.
 
-Chiffres de départ, à recompter à A1 : 3161 tests backend (2 `xfail`), 1942
-tests vitest sur 111 fichiers, 108 e2e Playwright, 768 `data-testid`
-distincts, références CRAP vides, 62 opérations sur 39 chemins au contrat,
-30 tables, seize révisions (tête `dda2c510a2f2`), Dexie version 7, vingt
-types d'opérations `/sync`.
+Starting figures, to be recounted at A1: 3161 backend tests (2 `xfail`), 1942
+vitest tests in 111 files, 108 Playwright e2e, 768 distinct
+`data-testid`, empty CRAP baselines, 62 operations on 39 paths in the contract,
+30 tables, sixteen revisions (head `dda2c510a2f2`), Dexie version 7, twenty
+`/sync` operation types.
 
-## Propositions tranchées par l'utilisateur (A0)
+## Proposals settled by the user (A0)
 
-L'ordre suit le parcours : de quoi est fait un compte-rendu, comment il se
-modifie et se fige, ce qui devient public, puis le PDF et le design. Chaque
-point garde les options proposées, recommandation en premier, puis la
-décision.
+The order follows the journey: what a report is made of, how it is
+modified and frozen, what becomes public, then the PDF and the design. Each
+point keeps the options proposed, recommendation first, then the
+decision.
 
-**Tranché le 2026-11-23** :
+**Settled on 2026-11-23**:
 
-| Point | Sujet | Décision |
+| Point | Subject | Decision |
 | --- | --- | --- |
-| P1 | ce qu'on modifie | recommandation : texte entièrement généré, modifié par les notes depuis l'écran du compte-rendu |
-| P2 | format | **autre** : une trame type de l'application, les notes y entrent en texte |
-| P3 | contenu et ordre | ordre proposé, **plus le nom du ou des decks joués dans l'en-tête** |
-| P4 | ce qui devient public | **autre** : notes des lignes d'adversaire au choix, dans les options du compte-rendu |
-| P5 | qui fige une version | recommandation : le serveur, à l'application de l'opération |
-| P6 | forme d'une version | recommandation (instantané structuré), **PDF par l'impression de la page**, avec une feuille de styles `print` |
-| P7 | hors ligne | recommandation |
-| P8 | le lien | recommandation : un seul par compte-rendu, créé en ligne, révoqué par la purge |
-| P9 | versions antérieures | recommandation (éteint par défaut), **et jamais de `?v=<n>` dans une adresse** |
-| P10 | suppressions | recommandation : tournoi non supprimable tant qu'il a un compte-rendu |
-| P11 | PDF | **autre** : impression en PDF de la page client, styles dédiés |
-| P12 | design | **autre** : handoff pour la mise en page imprimée seulement |
+| P1 | what is modified | recommendation: entirely generated text, modified through the notes from the report screen |
+| P2 | format | **other**: a standard template of the application, the notes go into it as text |
+| P3 | content and order | proposed order, **plus the name of the deck or decks played in the header** |
+| P4 | what becomes public | **other**: notes of opponent rows optional, in the report's options |
+| P5 | who freezes a version | recommendation: the server, when the operation is applied |
+| P6 | form of a version | recommendation (structured snapshot), **PDF by printing the page**, with a `print` stylesheet |
+| P7 | offline | recommendation |
+| P8 | the link | recommendation: only one per report, created online, revoked by purge |
+| P9 | earlier versions | recommendation (off by default), **and never `?v=<n>` in an address** |
+| P10 | deletions | recommendation: tournament cannot be deleted as long as it has a report |
+| P11 | PDF | **other**: printing the client page to PDF, dedicated styles |
+| P12 | design | **other**: handoff for the printed layout only |
 
-### P1. Que modifie-t-on, au juste ?
+### P1. What exactly is modified?
 
-V7 dit à la fois que le compte-rendu « se modifie hors ligne » (point 1),
-qu'une mise à jour « intègre les changements de notes » (point 6) et qu'elle
-peut tout changer du texte (point 8). Ces trois phrases ne tiennent ensemble
-que si l'on sait où vit ce qu'on écrit.
+V7 says at once that the report “is modified offline” (point 1),
+that an update “takes in the changes of notes” (point 6) and that it
+can change everything in the text (point 8). These three sentences only hold together
+if one knows where what is written lives.
 
-1. Recommandé : le texte est entièrement généré, et on le modifie par les
-   notes. Le compte-rendu est une fonction des données du tournoi. Ce
-   qu'on y écrit, ce sont les notes qui existent déjà : celles du tournoi
-   (introduction, conclusion) et celles de chaque partie (récit de la
-   ronde). L'écran du compte-rendu les rend modifiables sur place, et chaque
-   modification part par les opérations existantes (`tournament.update`,
-   `game.update`), donc hors ligne, sans type `/sync` nouveau pour l'édition.
-   « Mettre à jour » coupe une version de ce que ces données sont devenues.
-   Rien n'est jamais perdu à la régénération, puisqu'il n'y a aucun texte
-   propre au compte-rendu à fusionner.
-2. Le même, plus deux champs propres au compte-rendu (titre, chapeau), pour
-   ne pas mêler au récit public les notes du tournoi, qui peuvent servir de
-   pense-bête.
-3. Un texte libre, généré une fois puis réécrit à la main. Une mise à jour
-   devrait fusionner trois textes (l'ancienne génération, la nouvelle, les
-   retouches), et finirait tôt ou tard par écraser une retouche.
+1. Recommended: the text is entirely generated, and is modified through the
+   notes. The report is a function of the tournament data. What
+   one writes in it is the notes that already exist: those of the tournament
+   (introduction, conclusion) and those of each game (account of the
+   round). The report screen makes them editable in place, and each
+   change goes through the existing operations (`tournament.update`,
+   `game.update`), hence offline, with no new `/sync` type for editing.
+   “Update” cuts a version of what this data has become.
+   Nothing is ever lost on regeneration, since there is no text
+   proper to the report to merge.
+2. The same, plus two fields proper to the report (title, standfirst), so as
+   not to mix into the public account the tournament notes, which may serve as
+   memos.
+3. Free text, generated once then rewritten by hand. An update
+   would have to merge three texts (the old generation, the new one, the
+   retouches), and would sooner or later end up overwriting a retouch.
 
-**Décision** : option 1.
+**Decision**: option 1.
 
-### P2. Le format
+### P2. The format
 
-Les notes sont aujourd'hui du texte brut, dont le détail d'un deck garde les
-sauts de ligne depuis le Lot 9. Options proposées : un Markdown restreint dans
-les notes (recommandé), ou du texte brut partout.
+Notes are today plain text, whose line breaks the deck detail has kept
+since Lot 9. Options proposed: a restricted Markdown in
+the notes (recommended), or plain text everywhere.
 
-**Décision** : **le compte-rendu est généré dans une trame type, propre à
-l'application.** Titres, sections, ordre et mise en forme des données
-(tables, scores, listes) viennent de la trame ; l'utilisateur n'en écrit
-aucun. Les notes y entrent comme du texte, sauts de ligne gardés, sans
-Markdown : la mise en forme est l'affaire de la trame, pas de la saisie. Une
-note écrite avant le lot s'affiche telle quelle. La trame est la même pour
-l'écran, la page publique et l'impression ; seule la feuille de styles
-change (P6).
+**Decision**: **the report is generated in a standard template, proper to
+the application.** Headings, sections, order and formatting of the data
+(tables, scores, lists) come from the template; the user writes none of
+them. The notes go into it as text, line breaks kept, without
+Markdown: formatting is the business of the template, not of entry. A
+note written before the lot is displayed as is. The template is the same for
+the screen, the public page and printing; only the stylesheet
+changes (P6).
 
-### P3. Contenu et ordre
+### P3. Content and order
 
-Proposition retenue, avec un ajout dans l'en-tête :
+Proposal adopted, with one addition in the header:
 
-1. en-tête : nom du tournoi, **nom du ou des decks joués**, dates, lieu et
-   ville, niveau, format, mono ou multi-deck, nombre de joueurs et de rondes,
-   auteur (`@username`) ;
-2. résultat : mon classement, le bilan des préliminaires (GW, VP, rondes
-   jouées), la finale si je l'ai jouée ;
-3. notes du tournoi ;
-4. une section par ronde, puis la finale : la table dans l'ordre des
-   sièges (joueur ou « Joueur non nommé », deck adverse : clan, archétype,
-   nom), ma position (proie et prédateur, calculées comme au Lot 8), mes VP
-   et mon GW, puis les notes de la partie ;
-5. les listes jouées, une par deck en multi-deck, crypte puis bibliothèque
-   par type, avec leur numéro de version, sans langue, extension ni proxy
-   (même règle que la page publique du Lot 13).
+1. header: tournament name, **name of the deck or decks played**, dates, venue and
+   city, level, format, single or multi-deck, number of players and rounds,
+   author (`@username`);
+2. result: my standing, the preliminaries record (GW, VP, rounds
+   played), the final if I played it;
+3. tournament notes;
+4. one section per round, then the final: the table in seat
+   order (player or “Unnamed player”, opponent's deck: clan, archetype,
+   name), my position (prey and predator, computed as in Lot 8), my VP
+   and my GW, then the game notes;
+5. the lists played, one per deck in multi-deck, crypt then library
+   by type, with their version number, without language, set or proxy
+   (same rule as the Lot 13 public page).
 
-Jamais de pourcentage (P8 du Lot 8). Une ronde sans table ni notes s'affiche
-quand même, réduite à son numéro et à mon score s'il existe.
+Never a percentage (P8 of Lot 8). A round with no table or notes is still
+displayed, reduced to its number and to my score if it exists.
 
-**Décision** : l'ordre proposé, avec le nom du ou des decks joués dans
-l'en-tête. Le nom d'un deck s'y écrit sans discriminant, comme sur la page
-publique du Lot 13, avec son archétype.
+**Decision**: the proposed order, with the name of the deck or decks played in
+the header. A deck name is written there without discriminator, as on the Lot 13
+public page, with its archetype.
 
-### P4. Ce qui devient public
+### P4. What becomes public
 
-V7 a tranché que les noms des adversaires et leurs decks sont publics.
-Restaient les notes portées par une ligne d'adversaire
-(`participation.notes`), qui servent souvent à se souvenir de quelqu'un et
-ne sont pas écrites pour être lues par lui. Options proposées : ces notes
-privées, le reste public (recommandé) ; tout public ; une case de plus pour
-masquer les noms.
+V7 settled that opponents' names and their decks are public.
+There remained the notes carried by an opponent row
+(`participation.notes`), which often serve to remember someone and
+are not written to be read by them. Options proposed: these notes
+private, the rest public (recommended); everything public; one more checkbox to
+hide the names.
 
-**Décision** : **au choix de l'utilisateur, dans les options du
-compte-rendu**, case « Inclure les notes sur les adversaires », décochée par
-défaut. Le reste suit la recommandation : notes du tournoi et des parties
-publiques, notes de mes propres lignes de participation avec celles de la
-partie, lieu public (nom et ville) sans ses notes, noms des adversaires
-toujours publics. L'option est un élément de la génération : la changer,
-puis « Mettre à jour », coupe une version si l'instantané en change (A3).
+**Decision**: **at the user's choice, in the report's
+options**, checkbox “Include notes on opponents”, unticked by
+default. The rest follows the recommendation: tournament and game notes
+public, notes of my own participation rows with those of the
+game, public venue (name and city) without its notes, opponents' names
+always public. The option is an element of the generation: changing it,
+then “Update”, cuts a version if the snapshot changes (A3).
 
-### P5. Qui fige une version ?
+### P5. Who freezes a version?
 
-« Mettre à jour » se clique au club, donc parfois hors ligne. Une partie
-saisie juste avant n'a pas encore de version de decklist : c'est le serveur
-qui la fige (P3 du Lot 8).
+“Update” is clicked at the club, hence sometimes offline. A game
+entered just before has no decklist version yet: it is the server
+that freezes it (P3 of Lot 8).
 
-1. Recommandé : le serveur fige, à l'application de l'opération. Le
-   bouton met en file une opération `tournament_report.update`. Le serveur
-   l'applique dans l'ordre de la file : les parties et les notes saisies
-   avant sont déjà passées, si bien qu'il voit ce que l'utilisateur voyait.
-   Il construit l'instantané depuis la base, le compare au dernier et coupe
-   une version seulement s'il diffère. En attendant, l'écran montre un
-   aperçu local marqué « version figée à la synchronisation », sur le patron
-   des listes du Lot 8. Limite, la même qu'au Lot 8 : sur deux appareils,
-   c'est l'ordre d'arrivée au serveur qui décide.
-2. Le client fige et envoie l'instantané, avec des listes inconnues pour les
-   parties encore en file.
+1. Recommended: the server freezes, when the operation is applied. The
+   button queues a `tournament_report.update` operation. The server
+   applies it in queue order: the games and notes entered
+   before have already gone through, so that it sees what the user saw.
+   It builds the snapshot from the database, compares it with the last one and cuts
+   a version only if it differs. Meanwhile, the screen shows a
+   local preview marked “version frozen on sync”, on the pattern of
+   the Lot 8 lists. Limit, the same as in Lot 8: on two devices,
+   it is the order of arrival at the server that decides.
+2. The client freezes and sends the snapshot, with unknown lists for the
+   games still queued.
 
-**Décision** : option 1.
+**Decision**: option 1.
 
-### P6. La forme d'une version
+### P6. The form of a version
 
-1. **Recommandé : un instantané structuré** (JSON versionné, `format_version`)
-   de tout ce qu'affiche le compte-rendu : en-tête, résultat, rondes et
-   tables, notes, listes jouées avec les faits de carte nécessaires. Aucune
-   lecture ne dépend de l'état de la base après coup : une partie supprimée
-   reste dans la version qui la montrait. L'égalité de deux versions est
-   l'égalité de leurs instantanés.
-2. Le texte rendu, stocké tel quel.
+1. **Recommended: a structured snapshot** (versioned JSON, `format_version`)
+   of everything the report displays: header, result, rounds and
+   tables, notes, lists played with the card facts needed. No
+   read depends on the state of the database afterwards: a deleted game
+   stays in the version that showed it. The equality of two versions is
+   the equality of their snapshots.
+2. The rendered text, stored as is.
 
-**Décision** : option 1, et **le PDF s'obtient en imprimant la page de
-l'application**. La trame (P2) est mise en forme une seule fois, côté client,
-pour l'écran privé, la page publique et l'impression ; une feuille de styles
-`@media print` (P11) l'adapte au papier. Le serveur n'a plus à savoir mettre
-en page un instantané, et les deux rendus qu'aurait demandés un PDF serveur
-disparaissent.
+**Decision**: option 1, and **the PDF is obtained by printing the application's
+page**. The template (P2) is formatted only once, client side,
+for the private screen, the public page and printing; an `@media print`
+stylesheet (P11) adapts it to paper. The server no longer has to know how to lay
+out a snapshot, and the two renderings a server PDF would have required
+disappear.
 
-### P7. Ce qui marche hors ligne
+### P7. What works offline
 
-1. **Recommandé** : hors ligne, on ouvre le compte-rendu et ses versions
-   (miroir, Dexie version 8), on modifie les notes, on voit l'aperçu de la
-   prochaine version et on demande la mise à jour. En ligne seulement :
-   créer et purger le lien, régler les versions antérieures, et la page
-   publique.
-2. Régler les versions antérieures hors ligne aussi, par la file.
+1. **Recommended**: offline, one opens the report and its versions
+   (mirror, Dexie version 8), modifies the notes, sees the preview of the
+   next version and requests the update. Online only:
+   creating and purging the link, setting earlier versions, and the public
+   page.
+2. Setting earlier versions offline too, through the queue.
 
-**Décision** : option 1. Conséquence de P6 et P11 : l'impression en PDF
-marche aussi hors ligne, puisqu'elle ne demande que la page déjà ouverte.
-L'option des notes d'adversaire (P4) se règle hors ligne, parce qu'elle
-voyage avec la demande de mise à jour (A1).
+**Decision**: option 1. Consequence of P6 and P11: printing to PDF
+also works offline, since it only needs the page already open.
+The opponent notes option (P4) can be set offline, because it
+travels with the update request (A1).
 
-### P8. Le lien
+### P8. The link
 
-1. **Recommandé : un seul lien par compte-rendu**, créé en ligne depuis
-   l'écran du compte-rendu une fois une première version coupée, au jeton du
-   Lot 13 (huit caractères, en clair, même 404, même limite de débit). Il
-   montre toujours la dernière version. La purge est le seul moyen de le
-   révoquer, depuis le compte-rendu ou depuis l'écran Compte, où « Listes
-   partagées » devient « Partages » et liste aussi les comptes-rendus.
-   Repartager après une purge tire un jeton neuf. Page publique sur
-   `#/compte-rendu/<jeton>`, interceptée par `Root.tsx` comme `#/liste/…` ;
+1. **Recommended: a single link per report**, created online from
+   the report screen once a first version has been cut, with the Lot 13
+   token (eight characters, in clear text, same 404, same rate limit). It
+   always shows the latest version. Purging is the only way to
+   revoke it, from the report or from the Account screen, where “Shared
+   lists” becomes “Shares” and also lists the reports.
+   Sharing again after a purge draws a new token. Public page on
+   `#/compte-rendu/<jeton>`, intercepted by `Root.tsx` like `#/liste/…`;
    route `GET /comptes-rendus/{token}`.
-2. Plusieurs liens par compte-rendu.
+2. Several links per report.
 
-**Décision** : option 1.
+**Decision**: option 1.
 
-### P9. Les versions antérieures
+### P9. Earlier versions
 
-Proposition : un réglage du compte-rendu, éteint par défaut, en ligne
-seulement. Éteint, une version qui n'est pas la dernière rend le même 404
-qu'un jeton inconnu et la page publique ne montre aucun sélecteur. Allumé, la
-page liste les versions avec leur date. Le propriétaire voit toujours toutes
-ses versions dans l'application.
+Proposal: a setting of the report, off by default, online
+only. Off, a version that is not the latest returns the same 404
+as an unknown token and the public page shows no selector. On, the
+page lists the versions with their date. The owner always sees all
+their versions in the application.
 
-**Décision** : la proposition, **sans aucune adresse en `?v=<n>`**, ni dans
-la page publique, ni dans l'application, ni dans ce que l'application donne
-à copier. Le suffixe disparaît du projet : le choix d'une version se fait
-dans la page et ne se voit pas dans l'adresse, qui reste
-`#/compte-rendu/<jeton>` et montre toujours la dernière version à
-l'ouverture. Côté API, une version se lit par un chemin à part
-(`GET /comptes-rendus/{token}/versions/{n}`, A1), que la page appelle sans
-jamais le mettre dans le hash. Amende le point 1 de V7, qui écrivait
+**Decision**: the proposal, **with no address in `?v=<n>`**, neither in
+the public page, nor in the application, nor in what the application gives
+to copy. The suffix disappears from the project: the choice of a version is made
+in the page and is not seen in the address, which stays
+`#/compte-rendu/<jeton>` and always shows the latest version on
+opening. On the API side, a version is read by a separate path
+(`GET /comptes-rendus/{token}/versions/{n}`, A1), which the page calls without
+ever putting it in the hash. Amends point 1 of V7, which wrote
 `…/compte-rendu?v=1`.
 
-### P10. Suppressions
+### P10. Deletions
 
-Une partie supprimée après une version reste dans cette version (P6). Pour
-le tournoi :
+A game deleted after a version stays in that version (P6). For
+the tournament:
 
-1. **Recommandé** : un tournoi ne se supprime pas tant qu'il a un
-   compte-rendu, comme il ne se supprime pas tant qu'il a des parties (409
-   en ligne, `conflict` par `/sync`). Le compte-rendu se supprime
-   explicitement, versions et lien compris, avec une confirmation qui le
-   dit. Hors ligne par la file, comme la suppression d'une partie.
-2. La suppression du tournoi emporte le compte-rendu.
+1. **Recommended**: a tournament cannot be deleted as long as it has a
+   report, just as it cannot be deleted as long as it has games (409
+   online, `conflict` through `/sync`). The report is deleted
+   explicitly, versions and link included, with a confirmation that
+   says so. Offline through the queue, like the deletion of a game.
+2. Deleting the tournament takes the report with it.
 
-**Décision** : option 1.
+**Decision**: option 1.
 
-### P11. Le PDF
+### P11. The PDF
 
-Proposition : PDF rendu par le serveur à la demande, bibliothèque choisie à
-A1 parmi Typst, fpdf2 et WeasyPrint.
+Proposal: PDF rendered by the server on demand, library chosen at
+A1 among Typst, fpdf2 and WeasyPrint.
 
-**Décision** : **pas de PDF serveur. Le PDF est l'impression de la page
-client** (« Enregistrer au format PDF » du navigateur), sur un fichier de
-styles d'impression dédié. Amende les points 2 et 9 de V7. Ce que ça
-implique :
+**Decision**: **no server PDF. The PDF is the printing of the client
+page** (“Save as PDF” of the browser), on a dedicated print
+style file. Amends points 2 and 9 of V7. What this
+implies:
 
-- un bouton « Imprimer ou enregistrer en PDF » sur le compte-rendu (privé)
-  et sur la page publique, qui appelle `window.print()` ;
-- une feuille de styles chargée sous `@media print`, propre au compte-rendu :
-  papier blanc, encre sombre, sans barre haute, tab bar, boutons, bandeaux
-  ni alerte de synchronisation ; sauts de page maîtrisés (`break-inside:
-  avoid` sur une ronde, une table, l'en-tête d'une liste ; `break-before`
-  pour les listes jouées si le handoff le demande) ; marges et format A4
-  par `@page` ;
-- les icônes de clan et de discipline (polices de krcg, déjà précachées)
-  s'impriment en noir, avec leur nom en texte quand le handoff le prévoit ;
-- l'impression montre la version affichée, avec son numéro et sa date en
-  pied ou en en-tête ; l'aperçu non synchronisé s'imprime marqué comme tel,
-  ou pas du tout (à trancher avec le handoff) ;
-- aucune dépendance au back, aucune route PDF, aucune limite de débit à
-  prévoir pour le PDF ; marche hors ligne.
+- a button “Print or save as PDF” on the report (private)
+  and on the public page, which calls `window.print()`;
+- a stylesheet loaded under `@media print`, proper to the report:
+  white paper, dark ink, no top bar, tab bar, buttons, banners
+  or sync alert; controlled page breaks (`break-inside:
+  avoid` on a round, a table, the header of a list; `break-before`
+  for the lists played if the handoff asks for it); margins and A4 format
+  through `@page`;
+- the clan and discipline icons (krcg fonts, already precached)
+  print in black, with their name as text when the handoff provides for it;
+- printing shows the displayed version, with its number and date in the
+  footer or header; the unsynced preview prints marked as such,
+  or not at all (to be settled with the handoff);
+- no dependency on the backend, no PDF route, no rate limit to
+  provide for the PDF; works offline.
 
-Le rendu dépend du navigateur (Chrome sur Android et Windows d'abord, les
-deux de l'usage réel) : la vérification de F se fait sur ces deux-là.
+The rendering depends on the browser (Chrome on Android and Windows first, the
+two of real use): the check of F is done on those two.
 
 ### P12. Design
 
-Proposition : un handoff qui couvre le PDF et les écrans.
+Proposal: a handoff covering the PDF and the screens.
 
-**Décision** : **un handoff Claude Design pour la mise en forme imprimée
-seulement** : comment les informations structurées du compte-rendu se
-disposent sur un papier blanc (hiérarchie, en-tête, résultat, tables de
-ronde, listes jouées, notes), dans une structure propre à l'impression et
-non une copie de l'écran sombre. Les écrans (compte-rendu dans
-l'application, page publique) se font avec les composants existants et se
-valident sur captures, comme au Lot 13.
+**Decision**: **a Claude Design handoff for the printed layout
+only**: how the structured information of the report is
+arranged on white paper (hierarchy, header, result, round
+tables, lists played, notes), in a structure proper to printing and
+not a copy of the dark screen. The screens (report in
+the application, public page) are made with the existing components and are
+validated on screenshots, as in Lot 13.
 
-## Décisions de conception
+## Design decisions
 
-### A1. Contrat
+### A1. Contract
 
-Sous session : `GET /tournois/{id}/compte-rendu` (le compte-rendu, ses
-réglages, la liste de ses versions avec numéro et date) et
-`GET /tournois/{id}/compte-rendu/versions/{n}` (instantané) ;
-`PATCH /tournois/{id}/compte-rendu` (versions antérieures visibles, en ligne
-seulement) ; `POST /tournois/{id}/compte-rendu/lien` ; la purge, rattachée à
-celle du Lot 13 (`DELETE /moi/partages`, `scope` étendu) ou à part, à
-trancher à A1, `GET /moi/partages` listant alors aussi les comptes-rendus.
+Under session: `GET /tournois/{id}/compte-rendu` (the report, its
+settings, the list of its versions with number and date) and
+`GET /tournois/{id}/compte-rendu/versions/{n}` (snapshot);
+`PATCH /tournois/{id}/compte-rendu` (earlier versions visible, online
+only); `POST /tournois/{id}/compte-rendu/lien`; the purge, attached to
+that of Lot 13 (`DELETE /moi/partages`, `scope` extended) or separate, to
+be settled at A1, `GET /moi/partages` then also listing the reports.
 
-Publiques : `GET /comptes-rendus/{token}` (dernière version, plus la liste
-des versions si le réglage l'autorise) et
-`GET /comptes-rendus/{token}/versions/{n}` (404 si le réglage est éteint et
-que `n` n'est pas la dernière). Même ordre de contrôles et mêmes en-têtes
-que `GET /listes/{token}`, sous une limite de débit propre. Aucun paramètre
-de requête de version, aucune route PDF. `/comptes-rendus` rejoint
+Public: `GET /comptes-rendus/{token}` (latest version, plus the list
+of versions if the setting allows it) and
+`GET /comptes-rendus/{token}/versions/{n}` (404 if the setting is off and
+`n` is not the latest). Same order of checks and same headers
+as `GET /listes/{token}`, under its own rate limit. No version query
+parameter, no PDF route. `/comptes-rendus` joins
 `API_ROUTE_PREFIXES`.
 
-Par `/sync`, deux types : `tournament_report.update` (porte la référence du
-tournoi et l'option `include_opponent_notes`, facultative, absente = valeur
-courante ; la première crée le compte-rendu ; coupe une version si
-l'instantané a changé) et `tournament_report.delete`. Une opération plus
-ancienne se rejoue avec la même empreinte, aucun champ existant ne changeant.
+Through `/sync`, two types: `tournament_report.update` (carries the reference of the
+tournament and the `include_opponent_notes` option, optional, absent = current
+value; the first one creates the report; cuts a version if
+the snapshot has changed) and `tournament_report.delete`. An older
+operation is replayed with the same fingerprint, no existing field changing.
 
-*Amendé à l'implémentation (2026-11-23)* : **aucun type `/sync` nouveau**.
-`sync_operation` porte un CHECK sur `operation_type` ; deux types auraient
-obligé R17 à recréer la table, donc à recopier le journal de production. La
-demande voyage dans `tournament.update`, champ `report`
-(`{action: "update", include_opponent_notes?}` ou `{action: "delete"}`), sur
-le patron de `refreeze_decklists` du Lot 8, et s'applique après les autres
-champs de la même écriture. La purge du lien est à part
-(`DELETE /tournois/{id}/compte-rendu/lien`), et l'écran Compte lit
-`GET /moi/comptes-rendus` : `/moi/partages` du Lot 13 ne change pas. Huit
-opérations sur six chemins : 70 opérations sur 45 chemins.
+*Amended at implementation (2026-11-23)*: **no new `/sync` type**.
+`sync_operation` carries a CHECK on `operation_type`; two types would have
+forced R17 to recreate the table, hence to copy the production journal. The
+request travels in `tournament.update`, field `report`
+(`{action: "update", include_opponent_notes?}` or `{action: "delete"}`), on
+the pattern of `refreeze_decklists` of Lot 8, and is applied after the other
+fields of the same write. The purge of the link is separate
+(`DELETE /tournois/{id}/compte-rendu/lien`), and the Account screen reads
+`GET /moi/comptes-rendus`: Lot 13's `/moi/partages` does not change. Eight
+operations on six paths: 70 operations on 45 paths.
 
-### A2. Révision R17
+### A2. Revision R17
 
-Deux tables neuves, sans conversion : `tournament_report` (`id`, `user_id`,
-`tournament_id` unique, FK composite vers `tournament`, `token` nullable et
-unique sous le CHECK du Lot 13, `include_opponent_notes`,
-`show_previous_versions`, `created_at`) et `tournament_report_version`
-(`report_id`, `number` unique par compte-rendu, `created_at`, `snapshot` en
-JSON, en `AUTOINCREMENT`). Les versions de decklist que montre une version
-sont dans son instantané, par identifiant. La descente refuse de tourner dès
-qu'un compte-rendu existe, comme celle de R16.
+Two new tables, no conversion: `tournament_report` (`id`, `user_id`,
+`tournament_id` unique, composite FK to `tournament`, `token` nullable and
+unique under the Lot 13 CHECK, `include_opponent_notes`,
+`show_previous_versions`, `created_at`) and `tournament_report_version`
+(`report_id`, `number` unique per report, `created_at`, `snapshot` in
+JSON, in `AUTOINCREMENT`). The decklist versions that a version shows
+are in its snapshot, by identifier. The downgrade refuses to run as soon as
+a report exists, like that of R16.
 
-### A3. Instantané
+### A3. Snapshot
 
-Construit par une fonction du service à partir de la base seule, puis
-sérialisé de façon canonique (clés triées, listes ordonnées), si bien que
-la comparaison de deux versions est une égalité de texte. Il contient les
-notes d'adversaire si et seulement si l'option est cochée. `format_version`
-permet de faire évoluer la forme sans réécrire les anciennes versions ; la
-trame du client sait lire toutes les formes publiées.
+Built by a function of the service from the database alone, then
+serialised canonically (sorted keys, ordered lists), so that
+comparing two versions is a text equality. It contains the
+opponent notes if and only if the option is ticked. `format_version`
+lets the form evolve without rewriting old versions; the
+client's template can read all published forms.
 
-### A4. Client : miroir et aperçu
+### A4. Client: mirror and preview
 
-Dexie version 8 : *amendé*, un seul magasin, `reportVersions` (clé
-`<tournoi>:<numéro>`), ajouté sans changement de clé ; le compte-rendu
-lui-même voyage dans `TournamentDetailRead.report` et se range dans la ligne
-du tournoi (`TournamentRow.report`), si bien qu'aucune lecture de plus n'est
-nécessaire. L'aperçu de la
-prochaine version est construit par une fonction pure jumelle de A3, à
-partir du miroir, et comparé à la dernière version pour dire si « Mettre à
-jour » couperait une version ou ne changerait rien, sur une table de cas
-commune aux deux couches (patron de
+Dexie version 8: *amended*, a single store, `reportVersions` (key
+`<tournoi>:<numéro>`), added without a key change; the report
+itself travels in `TournamentDetailRead.report` and is stored in the
+tournament row (`TournamentRow.report`), so that no further read is
+needed. The preview of the
+next version is built by a pure twin function of A3, from
+the mirror, and compared with the latest version to say whether “Update”
+would cut a version or change nothing, on a table of cases
+common to both layers (pattern of
 `backend/tests/fixtures/decklist_freeze_cases.json`).
 
-### A5. Client : trame
+### A5. Client: template
 
-Un seul composant de trame, qui prend un instantané et rend le compte-rendu,
-utilisé par l'écran privé (dernière version, versions passées, aperçu) et
-par la page publique. Les notes s'y affichent en texte, sauts de ligne
-gardés (`white-space: pre-line`), jamais interprétées. La page publique
-réutilise l'interception de `Root.tsx` et le jeton du Lot 13.
+A single template component, which takes a snapshot and renders the report,
+used by the private screen (latest version, past versions, preview) and
+by the public page. The notes are displayed there as text, line breaks
+kept (`white-space: pre-line`), never interpreted. The public page
+reuses the interception of `Root.tsx` and the Lot 13 token.
 
-### A6. Client : impression
+### A6. Client: printing
 
-Feuille de styles d'impression propre au compte-rendu, écrite d'après le
-handoff (P12), chargée sous `@media print`. Elle masque toute la coquille,
-passe au fond blanc et à l'encre sombre, règle `@page` (A4, marges) et les
-sauts de page. Un e2e Playwright imprime la page en PDF (`page.pdf()`, en
-émulation `print`) pour vérifier que la coquille n'y est pas et que chaque
-ronde y figure ; la qualité de la mise en page se vérifie à la main.
+Print stylesheet proper to the report, written from the
+handoff (P12), loaded under `@media print`. It hides the whole shell,
+switches to a white background and dark ink, sets `@page` (A4, margins) and the
+page breaks. A Playwright e2e prints the page to PDF (`page.pdf()`, in
+`print` emulation) to check that the shell is not in it and that each
+round appears; the quality of the layout is checked by hand.
 
-### A7. Export du compte
+### A7. Account export
 
-`format_version` 3 : les comptes-rendus et leurs versions y entrent, jamais
-le jeton.
+`format_version` 3: the reports and their versions go into it, never
+the token.
 
-### A8. Ce qui ne change pas
+### A8. What does not change
 
-Les règles de score, de tournoi et de gel des listes ; les opérations
-`/sync` existantes et leur forme ; la page publique des listes ; les
-dépendances du back.
+The score, tournament and list freezing rules; the existing `/sync`
+operations and their shape; the public page of the lists; the
+backend dependencies.
 
 ### A9. Version
 
-*Amendé le 2026-11-23* (décision de l'utilisateur) : le lot sort en v1.2.1,
-avec l'issue #71 et l'ordre des types de VDB, au lieu d'une v1.3.0.
+*Amended on 2026-11-23* (user decision): the lot comes out as v1.2.1,
+with issue #71 and the VDB type order, instead of a v1.3.0.
 
-## Découpage en étapes ordonnées
+## Breakdown into ordered steps
 
-- **A0** : fait le 2026-11-23.
-- **Handoff** : demande à Claude Design pour la mise en page imprimée, en
-  parallèle de A1. Brief écrit le 2026-11-23,
-  `docs/lots/13b-compte-rendu/handoff/brief-claude-design.md`, avec deux
-  exemples (mono et multi-deck, une table à cinq, une finale, des notes
-  longues) ; le handoff reçu se versera dans `docs/design/`.
-- **A1** : contrat, R17, forme de l'instantané et table de cas commune.
-- **B1** : service, routes privées, `/sync` ; **B2** : routes publiques.
-- **C1** : miroir, opérations, aperçu local.
-- **D1** : écran du compte-rendu dans l'application, aux deux largeurs ;
-  **D2** : page publique ; **D3** : feuille d'impression d'après le handoff ;
-  **D4** : « Partages » dans l'écran Compte.
-- **E** : QA, dont un e2e « au club sans réseau » : partie saisie, notes
-  modifiées et mise à jour demandée en mode avion, puis version coupée au
-  retour du réseau avec la liste figée par le serveur ; et l'e2e
-  d'impression de A6.
-- **F** : mise en service v1.2.1, R17 essayée sur une copie de la production,
-  impression en PDF vérifiée sur Chrome Android et Chrome Windows, **ouverte
-  le 2026-11-26, close le 2026-11-27** (cf. « Avancement de F »).
+- **A0**: done on 2026-11-23.
+- **Handoff**: request to Claude Design for the printed layout, in
+  parallel with A1. Brief written on 2026-11-23,
+  `docs/lots/13b-compte-rendu/handoff/brief-claude-design.md`, with two
+  examples (single and multi-deck, a table of five, a final, long
+  notes); the handoff received will go into `docs/design/`.
+- **A1**: contract, R17, snapshot form and common table of cases.
+- **B1**: service, private routes, `/sync`; **B2**: public routes.
+- **C1**: mirror, operations, local preview.
+- **D1**: report screen in the application, at both widths;
+  **D2**: public page; **D3**: print sheet from the handoff;
+  **D4**: “Shares” in the Account screen.
+- **E**: QA, including an e2e “at the club without network”: game entered, notes
+  modified and update requested in airplane mode, then version cut on
+  return of the network with the list frozen by the server; and the printing
+  e2e of A6.
+- **F**: release of v1.2.1, R17 tried on a copy of production,
+  printing to PDF checked on Chrome Android and Chrome Windows, **opened
+  on 2026-11-26, closed on 2026-11-27** (see “Progress on F”).
 
-### Livré le 2026-11-23
+### Delivered on 2026-11-23
 
-**Back.** `app/models/report.py`, R17 (`b3f1c7a9e2d4`),
-`app/schemas/report.py` (instantané typé : le client TypeScript en connaît la
-forme), `app/services/tournament_reports.py`, `app/routers/reports.py`,
-`REPORT_RATE_LIMIT`. `tournaments.update_tournament` applique `report` après
-les autres champs, dans la même transaction ; `delete_tournament` refuse un
-tournoi qui a un compte-rendu ; `TournamentDetailRead.report`. Une version
-coupée avance `tournament.updated_at`. Export du compte en forme 3. Tests :
-`tests/test_tournament_reports.py` (versions, contenu de l'instantané, notes
-sur les adversaires, permanence, `/sync` et rejeu, lien, lecture publique,
-versions antérieures, isolation, export), section R17 de
-`test_migrations.py`, matrice d'autorisation, contrat.
+**Backend.** `app/models/report.py`, R17 (`b3f1c7a9e2d4`),
+`app/schemas/report.py` (typed snapshot: the TypeScript client knows its
+shape), `app/services/tournament_reports.py`, `app/routers/reports.py`,
+`REPORT_RATE_LIMIT`. `tournaments.update_tournament` applies `report` after
+the other fields, in the same transaction; `delete_tournament` refuses a
+tournament that has a report; `TournamentDetailRead.report`. A version
+cut moves `tournament.updated_at` forward. Account export in form 3. Tests:
+`tests/test_tournament_reports.py` (versions, snapshot content, notes
+on opponents, permanence, `/sync` and replay, link, public read,
+earlier versions, isolation, export), R17 section of
+`test_migrations.py`, authorisation matrix, contract.
 
 **Client.** Dexie version 8 (`reportVersions`), `refreshReportVersions`
-après les tournois, `TournamentPatch.report`, `reportState` dans la
-surcouche (`report`, `reportRequest`). `features/report/` :
-`reportModel.ts` (aperçu `buildPreview`, `sameSnapshot`, libellés),
-`ReportView.tsx` (la trame d'écran), `NotesEditor.tsx`,
-`TournamentReportPage.tsx`, `PublicReportPage.tsx` et `publicReportRoute.ts`
-(`#/compte-rendu/<jeton>`, interceptée par `Root.tsx`), `AccountReports.tsx`
-(« Comptes-rendus partagés »), `reportApi.ts`. Entrée « Compte-rendu » dans
-le détail du tournoi, refus local de suppression.
+after the tournaments, `TournamentPatch.report`, `reportState` in the
+overlay (`report`, `reportRequest`). `features/report/`:
+`reportModel.ts` (`buildPreview` preview, `sameSnapshot`, labels),
+`ReportView.tsx` (the screen template), `NotesEditor.tsx`,
+`TournamentReportPage.tsx`, `PublicReportPage.tsx` and `publicReportRoute.ts`
+(`#/compte-rendu/<jeton>`, intercepted by `Root.tsx`), `AccountReports.tsx`
+(“Shared reports”), `reportApi.ts`. “Report” entry in
+the tournament detail, local refusal of deletion.
 
-**Impression (handoff `COMPTE-RENDU.md`).** `ReportPrint.tsx` et
-`printModel.ts` rendent `.cr-print`, frère de la trame d'écran (`.cr-screen`),
-qui reste celle qu'on lit et partage dans l'application ;
-`reportPrint.css` reprend `compte-rendu-print.css` (coquille masquée
-étendue au lien d'évitement, à l'alerte de synchronisation et au bandeau de
-mise à jour ; rondes dans `.cr-rounds`). Pied et bandeau par une règle
-`@page` écrite par le composant. Les libellés du handoff valent aussi à
-l'écran : dates en capitale avec « 1er », scores sans « pas de GW ».
-L'ancienne feuille d'impression provisoire de `index.css` est retirée.
+**Printing (handoff `COMPTE-RENDU.md`).** `ReportPrint.tsx` and
+`printModel.ts` render `.cr-print`, sibling of the screen template (`.cr-screen`),
+which remains the one read and shared in the application;
+`reportPrint.css` takes up `compte-rendu-print.css` (hidden shell
+extended to the skip link, the sync alert and the update
+banner; rounds in `.cr-rounds`). Footer and banner through an
+`@page` rule written by the component. The handoff's labels also apply on
+screen: capitalised dates with “1er”, scores without “no GW”.
+The old provisional print sheet of `index.css` is removed.
 
-**Écarts.** « +F » du format quand une finale figure au compte-rendu : l'outil
-ne sait pas si un tournoi avait une finale que je n'ai pas jouée. Le nom libre
-d'un deck à la table est entre guillemets même pour un de mes decks prêté,
-l'instantané ne les distinguant pas. Pas de table de cas commune entre
-`build_snapshot` et `buildPreview` : l'aperçu reste une estimation, testée de
-son côté.
+**Deviations.** “+F” of the format when a final appears in the report: the tool
+does not know whether a tournament had a final that I did not play. The free name
+of a deck at the table is in quotation marks even for one of my decks that was lent,
+the snapshot not distinguishing them. No common table of cases between
+`build_snapshot` and `buildPreview`: the preview remains an estimate, tested on
+its own side.
 
-**E2E.** `compte-rendu.spec.ts` aux deux largeurs : note modifiée et mise à
-jour demandée hors ligne, version 1 coupée au retour du réseau avec la note,
-lien créé et lu sans session, impression émulée (`.cr-print` visible, trame
-d'écran cachée), purge.
+**E2E.** `compte-rendu.spec.ts` at both widths: note modified and update
+requested offline, version 1 cut on return of the network with the note,
+link created and read without session, emulated printing (`.cr-print` visible, screen
+template hidden), purge.
 
-## Risques et points d'attention
+## Risks and points of attention
 
-- Première publication du carnet. Un nom d'adversaire part sur une page
-  publique ; la confirmation de création du lien doit le dire, et l'option
-  des notes d'adversaire dire ce qu'elle publie.
-- Impression selon le navigateur. Les moteurs gèrent inégalement les
-  sauts de page et `@page` ; Safari sur iOS passe par le partage. Cible :
-  Chrome, les deux appareils de l'usage réel. Une impression ratée ailleurs
-  reste lisible, la trame étant du HTML simple.
-- **Thème sombre à l'écran, blanc à l'impression** : toute couleur de la
-  trame doit avoir son pendant d'impression, sans quoi un texte clair sort
-  blanc sur blanc. La feuille d'impression repart de zéro plutôt que de
-  surcharger les variables Nocturne une à une.
-- **Instantanés qui grossissent** : une version avec deux listes complètes
-  et leurs faits de carte pèse quelques dizaines de Ko. À mesurer à A1.
-- **Deux constructions d'instantané** (serveur, aperçu client) peuvent
-  diverger. La table de cas commune de A4 les tient ensemble.
-- **Notes saisies par un autre compte** affichées sur une page publique :
-  toujours en texte, jamais en HTML.
+- First publication of the address book. An opponent's name goes onto a public
+  page; the confirmation of link creation must say so, and the opponent
+  notes option must say what it publishes.
+- Printing depending on the browser. Engines handle page breaks and `@page`
+  unevenly; Safari on iOS goes through sharing. Target:
+  Chrome, the two devices of real use. A failed print elsewhere
+  stays readable, the template being simple HTML.
+- **Dark theme on screen, white on paper**: every colour of the
+  template must have its print counterpart, otherwise light text comes out
+  white on white. The print sheet starts from scratch rather than
+  overriding the Nocturne variables one by one.
+- **Growing snapshots**: a version with two full lists
+  and their card facts weighs a few tens of KB. To be measured at A1.
+- **Two snapshot constructions** (server, client preview) can
+  diverge. The common table of cases of A4 holds them together.
+- **Notes entered by another account** displayed on a public page:
+  always as text, never as HTML.
 
-## Critère de fin de lot
+## Lot completion criterion
 
-Un tournoi joué au club, saisi hors ligne, donne un compte-rendu dont la
-première version est coupée au retour du réseau avec les bonnes listes ; une
-note modifiée puis « Mettre à jour » donne une v2, et « Mettre à jour » sans
-changement n'en donne pas ; l'option des notes d'adversaire les fait
-apparaître à la version suivante ; le lien s'ouvre sans compte en HTTPS et
-montre la dernière version, les antérieures seulement si le réglage
-l'autorise, sans `?v=` dans aucune adresse ; l'impression en PDF depuis
-l'application et depuis la page publique suit le handoff sur Chrome Android
-et Chrome Windows ; une purge fait tomber le lien.
+A tournament played at the club, entered offline, gives a report whose
+first version is cut on return of the network with the right lists; a
+modified note then “Update” gives a v2, and “Update” without
+a change gives none; the opponent notes option makes them
+appear at the next version; the link opens without an account over HTTPS and
+shows the latest version, earlier ones only if the setting
+allows it, without `?v=` in any address; printing to PDF from
+the application and from the public page follows the handoff on Chrome Android
+and Chrome Windows; a purge takes the link down.
 
-### Avancement de F
+### Progress on F
 
-Checklist ouverte le 2026-11-26, sur le modèle de celle du Lot 13, tenue à
-jour au fil de la mise en service. Les étapes sont dans l'ordre où elles se
-font. Les commandes `ansible-playbook` se lancent depuis `ops/` (WSL), les
-commandes `uv` depuis `backend/`. La v1.2.1 porte trois sujets : l'issue #71
-(`fcf5949`), l'ordre des types de VDB (`5574989`) et le compte-rendu (#68,
+Checklist opened on 2026-11-26, on the model of that of Lot 13, kept
+up to date as the release to production went. The steps are in the order in which they
+are done. The `ansible-playbook` commands are run from `ops/` (WSL), the
+`uv` commands from `backend/`. v1.2.1 carries three subjects: issue #71
+(`fcf5949`), the VDB type order (`5574989`) and the report (#68,
 `3f9d1e0`, `928466e`, `b0a90ed`).
 
-#### 0. Relevé de départ (2026-11-26)
+#### 0. Starting readings (2026-11-26)
 
-- [X] Production et staging : `/health` à `1.2.0`, tag `v1.2.0` sur `2b26ab1`,
-  release « Latest » du 2026-11-23.
-- [X] `origin/main` à `48cd1a4` ; `issue71-compte-rendu` six commits devant,
-  rien derrière, poussée jusqu'à `b0a90ed`, sans PR. La PR Dependabot #64
-  (`@types/node` 22 → 26), écartée de la v1.2.0, entre dans la v1.2.1 :
-  commit d'origine `3b20524` fusionné dans la branche le 2026-11-26
-  (`0d62c3c`), si bien que la #64 se fermera avec la fusion sur `main`. Son
-  échec en CI venait de `stock.test.tsx` et `gamesLot8.test.tsx` sur une base
-  antérieure à la #66 (jsdom 31) ; sur la branche, `tsc` (application,
-  configuration Vite, tests) et le lint passent. Le VPS et la CI restent en
-  Node 22 : les types ne changent rien à l'exécution.
-- [X] Trois documents hors du lot (« Prendre au stock » rangé au Lot 15 :
-  la feuille de route et la réserve d'idées, aujourd'hui réunies dans `docs/roadmap.md`,
-  et `docs/lots/a-venir/prendre-au-stock-plan.md`),
-  commités à part le 2026-11-26 (`204abb7`).
-- [X] **Avant de toucher à la production**, sur le téléphone encore en v1.2.0 :
-  laisser une saisie hors ligne en file (mode avion, fermer l'application),
-  pour vérifier au 5 que le bandeau attend et qu'elle se rejoue sans perte à la
-  montée en Dexie version 8.
+- [X] Production and staging: `/health` at `1.2.0`, tag `v1.2.0` on `2b26ab1`,
+  “Latest” release of 2026-11-23.
+- [X] `origin/main` at `48cd1a4`; `issue71-compte-rendu` six commits ahead,
+  nothing behind, pushed up to `b0a90ed`, without a PR. Dependabot PR #64
+  (`@types/node` 22 → 26), set aside from v1.2.0, goes into v1.2.1:
+  original commit `3b20524` merged into the branch on 2026-11-26
+  (`0d62c3c`), so that #64 will close with the merge into `main`. Its
+  CI failure came from `stock.test.tsx` and `gamesLot8.test.tsx` on a base
+  earlier than #66 (jsdom 31); on the branch, `tsc` (application,
+  Vite configuration, tests) and lint pass. The VPS and the CI stay on
+  Node 22: the types change nothing at runtime.
+- [X] Three documents outside the lot (“Take from stock” filed under Lot 15:
+  the roadmap and the idea backlog, now combined in `docs/roadmap.md`,
+  and `docs/lots/a-venir/prendre-au-stock-plan.md`),
+  committed separately on 2026-11-26 (`204abb7`).
+- [X] **Before touching production**, on the phone still on v1.2.0:
+  leave an offline entry in the queue (airplane mode, close the application),
+  to check at 5 that the banner waits and that the entry is replayed without loss at the
+  upgrade to Dexie version 8.
 
-#### 1. Préparation sur le poste
+#### 1. Preparation on the computer
 
-- [X] Versions à `1.2.1` dans `frontend/package.json`, `backend/pyproject.toml`
-  et les deux lockfiles. Contrat réexporté : seule sa version change ; client
-  TS inchangé.
-- [X] README, `docs/reference/deploiement.md` (vérifications après déploiement, retour
-  arrière vers `v1.2.0`), `backend/.env.example` (`REPORT_RATE_LIMIT`),
-  CLAUDE.md (en-tête, `docs/roadmap.md`).
-- [X] Suites relancées le 2026-11-26 sur l'arbre préparé, `@types/node` 26
-  compris : `ruff` propre, pytest **3212 verts et 2 `xfail`**,
-  `export_openapi.py --check` à jour, aucune régression CRAP ; lint, `tsc`
-  (application, configuration Vite, tests) propres, vitest **2015 verts sur
-  118 fichiers** (un échec de `decks.test.tsx` sous charge à un passage, vert
-  seul puis au passage suivant), aucune régression CRAP, aucun `data-testid`
-  disparu par rapport à la référence du Lot 13. e2e : **110 sur 112** après
-  correction. Sept tests e2e étaient restés en retard sur le lot ou venaient
-  du correctif de l'issue #71 : Dexie en version 8 (`reportVersions`) dans
-  `offline-db-schema` et les deux `chercher-filtres` (dont `rebuildAsDexieV5`),
-  export du compte en forme 3 dans les deux `lot12-compte`, et le toucher sur
-  une cellule vide, sans taille, dans `issue71-apercu-carte`. Les deux échecs
-  restants, `navigation` du projet `desktop`, tombent sur « Reconnexion
-  nécessaire » parce qu'un back de développement tourne et que
-  `frontend/.env.local` pointe dessus (cas connu, CLAUDE.md).
-- [X] **Retour de l'utilisateur du 2026-11-26, corrigé** : issue #71, au
-  téléphone, un toucher n'importe où sur la ligne d'une liste partagée ouvre
-  l'image, sauf sur un contrôle et, en révision, sur la quantité (`wholeRow`
-  de `CardNamePreview`, `cardRowTrigger.ts`). Sept cas vitest, e2e
-  `issue71-apercu-carte` complété au toucher.
-- [X] Référence de clôture des `data-testid` du lot
-  (`docs/qa-baselines/testids-compte-rendu-cloture.txt`) : 825 littéraux
-  statiques distincts (768 à la clôture du Lot 13), 965 identifiants en tout,
-  aucun disparu ; la commande de contrôle de CLAUDE.md la vise.
-- [X] **Vérification à l'œil** faite par l'utilisateur le 2026-11-26, par `scripts\run.ps1 preview`, aux deux
-  largeurs : écran du compte-rendu (aperçu, notes éditées sur place, options,
-  « Mettre à jour », versions), page publique, « Comptes-rendus partagés » de
-  l'écran Compte ; aperçu de carte de l'issue #71 au survol et au toucher ;
-  ordre des types de bibliothèque dans les tableaux et les exports ;
-  impression depuis l'application et depuis la page publique, comparée au
-  handoff (pied, numéros de page, bandeau d'aperçu et de version antérieure,
-  aucune couleur claire sur blanc).
-- [X] Relecture et commit.
+- [X] Versions at `1.2.1` in `frontend/package.json`, `backend/pyproject.toml`
+  and the two lockfiles. Contract re-exported: only its version changes; TS
+  client unchanged.
+- [X] README, `docs/reference/deploiement.md` (post-deployment checks, rollback
+  to `v1.2.0`), `backend/.env.example` (`REPORT_RATE_LIMIT`),
+  CLAUDE.md (header, `docs/roadmap.md`).
+- [X] Suites rerun on 2026-11-26 on the prepared tree, `@types/node` 26
+  included: `ruff` clean, pytest **3212 green and 2 `xfail`**,
+  `export_openapi.py --check` up to date, no CRAP regression; lint, `tsc`
+  (application, Vite configuration, tests) clean, vitest **2015 green in
+  118 files** (one failure of `decks.test.tsx` under load in one run, green
+  alone then in the next run), no CRAP regression, no `data-testid`
+  disappeared compared with the Lot 13 baseline. e2e: **110 out of 112** after
+  correction. Seven e2e tests had been left behind by the lot or came
+  from the fix of issue #71: Dexie in version 8 (`reportVersions`) in
+  `offline-db-schema` and the two `chercher-filtres` (including `rebuildAsDexieV5`),
+  account export in form 3 in the two `lot12-compte`, and the tap on
+  an empty cell, with no size, in `issue71-apercu-carte`. The two remaining
+  failures, `navigation` of the `desktop` project, fail on “Reconnection
+  required” because a development backend is running and
+  `frontend/.env.local` points to it (known case, CLAUDE.md).
+- [X] **User feedback of 2026-11-26, fixed**: issue #71, on
+  phone, a tap anywhere on the line of a shared list opens
+  the image, except on a control and, in revision, on the quantity (`wholeRow`
+  of `CardNamePreview`, `cardRowTrigger.ts`). Seven vitest cases, e2e
+  `issue71-apercu-carte` completed for the tap.
+- [X] Closing baseline of the lot's `data-testid`
+  (`docs/qa-baselines/testids-compte-rendu-cloture.txt`): 825 distinct static
+  literals (768 at the close of Lot 13), 965 identifiers in all,
+  none disappeared; the check command in CLAUDE.md targets it.
+- [X] **Visual check** done by the user on 2026-11-26, with `scripts\run.ps1 preview`, at both
+  widths: report screen (preview, notes edited in place, options,
+  “Update”, versions), public page, “Shared reports” of
+  the Account screen; card preview of issue #71 on hover and on tap;
+  order of library types in the tables and the exports;
+  printing from the application and from the public page, compared with the
+  handoff (footer, page numbers, preview and earlier-version banner,
+  no light colour on white).
+- [X] Review and commit.
 
-#### 2. Fusion et staging
+#### 2. Merge and staging
 
-- [X] PR `issue71-compte-rendu` → `main`, CI verte, fusion.
-- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` : R17 s'y
-  applique.
-- [X] Sur `gurchon-staging.spigushe.com` :
-  - bandeau « nouvelle version » sur un appareil déjà venu ;
-  - pied de Compte à `1.2.1`, comme `/health` ;
-  - un tournoi avec ses parties : aperçu, « Mettre à jour » (v1), note modifiée
-    puis « Mettre à jour » (v2), « Mettre à jour » sans changement (pas de v3) ;
-  - ~~option des notes d'adversaire, visible à la version suivante
-    seulement~~ : **non vérifiable dans l'interface**. Relevé le 2026-11-26 :
-    aucun écran ne saisit les notes d'une ligne de la table
-    (`participation.notes`), ni pour un adversaire ni pour moi, depuis le
-    Lot 7 ; le formulaire de partie garde celles qui existent et crée chaque
-    ligne sans note. La case marche (tests de service et vitest) mais n'a
-    rien à publier. Champ « Note » par ligne renvoyé à la v1.2.2, avec les
-    issues #72 et #73 (décision de l'utilisateur) ;
-  - lien créé, ouvert dans une fenêtre privée, sans compte ; versions
-    antérieures cachées, puis montrées une fois le réglage coché, sans `?v=`
-    dans l'adresse ;
-  - purge depuis le compte-rendu et depuis « Comptes-rendus partagés » ;
-  - suppression du tournoi refusée tant qu'il a un compte-rendu, puis
-    suppression du compte-rendu ;
-  - aperçu de carte sur une liste partagée (#71), au bureau et au téléphone.
-- [X] Relevé le 2026-11-26 par l'utilisateur : tous les contrôles ci-dessus
-  faits et conformes, sauf l'option des notes d'adversaire, non vérifiable.
+- [X] PR `issue71-compte-rendu` → `main`, CI green, merge.
+- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging`: R17 is
+  applied there.
+- [X] On `gurchon-staging.spigushe.com`:
+  - “new version” banner on a device that has been before;
+  - Account footer at `1.2.1`, like `/health`;
+  - a tournament with its games: preview, “Update” (v1), note modified
+    then “Update” (v2), “Update” without change (no v3);
+  - ~~opponent notes option, visible at the next version
+    only~~: **not verifiable in the interface**. Noted on 2026-11-26:
+    no screen enters the notes of a table row
+    (`participation.notes`), neither for an opponent nor for me, since
+    Lot 7; the game form keeps those that exist and creates each
+    row without a note. The checkbox works (service and vitest tests) but has
+    nothing to publish. A “Note” field per row is pushed back to v1.2.2, with
+    issues #72 and #73 (user decision);
+  - link created, opened in a private window, without an account; earlier
+    versions hidden, then shown once the setting is ticked, without `?v=`
+    in the address;
+  - purge from the report and from “Shared reports”;
+  - deletion of the tournament refused as long as it has a report, then
+    deletion of the report;
+  - card preview on a shared list (#71), on desktop and on phone.
+- [X] Noted on 2026-11-26 by the user: all the checks above
+  done and compliant, except the opponent notes option, not verifiable.
 
-#### 3. Essai de R17 sur une copie de la production
+#### 3. Trial of R17 on a copy of production
 
-- [X] Fait le 2026-11-26 sur `vtes-20261125T033011Z.db` (sauvegarde de la
-  nuit du 2026-11-25, v1.2.0, la plus récente sur le poste), copiée dans
-  `ops/sauvegardes/essai-r17/copie.db` par `compare_db.py backup`.
-- [X] `upgrade head` : `dda2c510a2f2` → `b3f1c7a9e2d4`. Les **30 tables
-  existantes identiques ligne à ligne** (11 decks, 387 lignes, 2 comptes,
-  1 lien partagé, 417 opérations au journal ; aucun tournoi ni aucune partie
-  en production), `tournament_report` et `tournament_report_version` vides,
-  `integrity_check` à `ok`, `foreign_key_check` vide.
-- [X] Contrôle fonctionnel sur une seconde copie, jetée ensuite : l'API
-  démarre (`/health` à `1.2.1`, `/decks` en 401 sans session). La production
-  n'ayant aucun tournoi, un compte jetable y reçoit un tournoi et une
-  partie. « Mettre à jour » coupe la v1, et une seconde mise à jour sans
-  changement n'en coupe pas d'autre. Le lien se lit sans cookie (200,
-  `public, max-age=60`, sans `Set-Cookie`), un jeton inconnu rend 404
-  « Compte-rendu introuvable. », la suppression du tournoi est refusée (409),
-  et la descente est refusée avant toute modification (1 compte-rendu cité).
-- [ ] Facultatif : rejouer l'essai sur la sauvegarde de la nuit du
-  2026-11-26 (`bash ops/fetch_backups.sh`), si des saisies ont eu lieu
-  depuis.
+- [X] Done on 2026-11-26 on `vtes-20261125T033011Z.db` (backup from the
+  night of 2026-11-25, v1.2.0, the most recent on the computer), copied into
+  `ops/sauvegardes/essai-r17/copie.db` by `compare_db.py backup`.
+- [X] `upgrade head`: `dda2c510a2f2` → `b3f1c7a9e2d4`. The **30 existing
+  tables identical row by row** (11 decks, 387 rows, 2 accounts,
+  1 shared link, 417 journal operations; no tournament or game
+  in production), `tournament_report` and `tournament_report_version` empty,
+  `integrity_check` `ok`, `foreign_key_check` empty.
+- [X] Functional check on a second copy, thrown away afterwards: the API
+  starts (`/health` at `1.2.1`, `/decks` 401 without session). Since production
+  has no tournament, a disposable account receives a tournament and a
+  game there. “Update” cuts v1, and a second update without
+  a change cuts no other. The link is read without a cookie (200,
+  `public, max-age=60`, without `Set-Cookie`), an unknown token returns 404
+  “Report not found.”, deleting the tournament is refused (409),
+  and the downgrade is refused before any change (1 report quoted).
+- [ ] Optional: replay the trial on the backup of the night of
+  2026-11-26 (`bash ops/fetch_backups.sh`), if entries were made
+  since.
 
-#### 4. Release et production
+#### 4. Release and production
 
-- [X] Tag `v1.2.1` sur la tête de `main`, **release complète, pas en
-  pré-release** (`fastapi_backend` ignore les pré-releases).
-- [X] `ansible-playbook gurchon_hall.yml --tags backend` puis
-  `--tags frontend` ; sauvegarde d'avant déploiement présente et recopiée sur
-  le poste.
-- [X] `/health` à `1.2.1` et `/comptes-rendus/zzzzzzzz` en 404 « Compte-rendu
-  introuvable. », sans `Set-Cookie`, relevés depuis le poste le 2026-11-26 ;
-  release v1.2.1 « Latest » sur GitHub. Base de production intacte.
+- [X] Tag `v1.2.1` on the head of `main`, **full release, not a
+  pre-release** (`fastapi_backend` ignores pre-releases).
+- [X] `ansible-playbook gurchon_hall.yml --tags backend` then
+  `--tags frontend`; pre-deployment backup present and copied to
+  the computer.
+- [X] `/health` at `1.2.1` and `/comptes-rendus/zzzzzzzz` 404 “Report
+  not found.”, without `Set-Cookie`, read from the computer on 2026-11-26;
+  release v1.2.1 “Latest” on GitHub. Production database intact.
 
-**Consigne de l'utilisateur du 2026-11-26** : les scénarios qui écrivent des
-données (compte-rendu, lien, purge) se jouent sur le staging seulement, pour ne
-pas polluer le compte de production avec des actions qui ne correspondent pas à
-la pratique réelle. En production, seuls des relevés en lecture seule ou sur des
-saisies réelles. Les trois contrôles de l'étape 5 qui suivent sont donc
-reportés sur le staging, où l'étape 2 en a déjà fait l'essentiel.
+**User instruction of 2026-11-26**: scenarios that write
+data (report, link, purge) are played on staging only, so as
+not to pollute the production account with actions that do not correspond to
+real practice. In production, only read-only readings or readings on
+real entries. The three checks of step 5 that follow are therefore
+moved to staging, where step 2 has already done the essentials.
 
-#### 5. Sur le téléphone et sans compte
+#### 5. On the phone and without an account
 
-- [X] Le bandeau du mode `prompt` attend la saisie laissée en file au 0, puis
-  propose la mise à jour ; saisie rejouée sans refus ni perte ; base IndexedDB
-  montée en version 8 ; ouverture en mode avion ; pied « Application 1.2.1 ·
-  Serveur 1.2.1 ».
-- [X] **Sur le staging** : compte-rendu d'un tournoi de test, notes modifiées
-  et mise à jour demandée en mode avion, version coupée au retour du réseau
-  avec les bonnes listes. En production, à la première vraie utilisation
-  seulement.
-- [X] **Sur le staging** : impression en PDF sur Chrome Android et sur Chrome
-  Windows, depuis l'application et depuis la page publique.
-- [X] **Sur le staging** : lien ouvert sans compte en HTTPS, purge qui le fait
-  tomber (fait à l'étape 2).
-- [X] Clôture le 2026-11-27 : CLAUDE.md (en-tête et commandes, §6 pour R17, `docs/lots/13b-compte-rendu/decisions.md`
-  « Appliqué le 2026-11-26 » et limites connues, `docs/roadmap.md`), ce plan.
+- [X] The `prompt` mode banner waits for the entry left in the queue at 0, then
+  offers the update; entry replayed without refusal or loss; IndexedDB database
+  upgraded to version 8; opening in airplane mode; footer “Application 1.2.1 ·
+  Server 1.2.1”.
+- [X] **On staging**: report of a test tournament, notes modified
+  and update requested in airplane mode, version cut on return of the network
+  with the right lists. In production, at the first real use
+  only.
+- [X] **On staging**: printing to PDF on Chrome Android and on Chrome
+  Windows, from the application and from the public page.
+- [X] **On staging**: link opened without an account over HTTPS, purge that takes it
+  down (done at step 2).
+- [X] Closing on 2026-11-27: CLAUDE.md (header and commands, §6 for R17, `docs/lots/13b-compte-rendu/decisions.md`
+  “Applied on 2026-11-26” and known limits, `docs/roadmap.md`), this plan.
 
-**Lot clos le 2026-11-27.** Reste ouvert, hors du lot : le champ « Note » par
-ligne de la table, sans lequel l'option des notes d'adversaire n'a rien à
-publier, prévu en v1.2.2 avec les issues #72 et #73. L'essai facultatif de R17
-sur la sauvegarde du 2026-11-26 (étape 3) devient sans objet, R17 étant
-appliquée en production.
+**Lot closed on 2026-11-27.** Still open, outside the lot: the “Note” field per
+table row, without which the opponent notes option has nothing to
+publish, planned in v1.2.2 with issues #72 and #73. The optional trial of R17
+on the backup of 2026-11-26 (step 3) becomes moot, R17 being
+applied in production.

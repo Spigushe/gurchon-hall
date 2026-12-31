@@ -11,7 +11,6 @@ import {
   deckAxis,
   DEFAULT_BILAN_FILTERS,
   filterFacts,
-  gamesCount,
   monthAxis,
   opponentAxis,
   pointsLine,
@@ -35,28 +34,29 @@ import {
 } from "./bilanView";
 import { BarsLegend } from "./BilanParts";
 import { useBilanData, type BilanData } from "./useBilanData";
+import { t } from "../../i18n/translate";
 
 type AxisKey = "deck" | "position" | "opponents" | "venue" | "month";
 const AXES: readonly AxisKey[] = ["deck", "position", "opponents", "venue", "month"];
 const AXIS_LABELS: Record<AxisKey, string> = {
-  deck: "Decks",
-  position: "Position",
-  opponents: "Adversaires",
-  venue: "Lieux",
-  month: "Mois",
+  deck: t("analysis.axisDecks"),
+  position: t("analysis.axisPosition"),
+  opponents: t("analysis.axisOpponents"),
+  venue: t("analysis.axisVenues"),
+  month: t("analysis.axisMonths"),
 };
 /** Le nom d'un seul élément de l'axe, en tête du panneau, et l'identifiant de sa liste. */
 const LISTS: Record<Exclude<AxisKey, "position">, { title: string; testId: string }> = {
-  deck: { title: "Deck", testId: "bilan-axis-deck" },
-  opponents: { title: "Adversaire", testId: "bilan-axis-opponents" },
-  venue: { title: "Lieu", testId: "bilan-axis-venue" },
-  month: { title: "Mois", testId: "bilan-axis-month" },
+  deck: { title: t("analysis.deck"), testId: "bilan-axis-deck" },
+  opponents: { title: t("analysis.opponent"), testId: "bilan-axis-opponents" },
+  venue: { title: t("analysis.venue"), testId: "bilan-axis-venue" },
+  month: { title: t("analysis.month"), testId: "bilan-axis-month" },
 };
 const POSITION_TITLES: Record<PositionState["near"] | PositionState["far"], string> = {
-  prey: "Ma proie",
-  predator: "Mon prédateur",
-  grandPrey: "Grande proie",
-  grandPredator: "Grand prédateur",
+  prey: t("analysis.myPrey"),
+  predator: t("analysis.myPredator"),
+  grandPrey: t("analysis.grandPreyTitle"),
+  grandPredator: t("analysis.grandPredatorTitle"),
 };
 
 /** Les axes calculés sur les parties filtrées, et la décoration de leurs lignes. */
@@ -90,7 +90,7 @@ function Summary({ facts }: { facts: readonly GameFact[] }) {
       <h3 className="game-hero__result" data-testid="bilan-summary-games">
         <span className="game-hero__vp">
           {summary.gameWins}
-          <small> GW sur {gamesCount(summary.games)}</small>
+          <small> {t("analysis.gwOutOf", { count: summary.games })}</small>
         </span>
       </h3>
       <p className="game-hero__meta">
@@ -105,12 +105,12 @@ function Summary({ facts }: { facts: readonly GameFact[] }) {
 function NoGames() {
   return (
     <div className="empty-state" data-testid="bilan-empty">
-      <h3 className="empty-state__title">Rien à analyser pour l'instant</h3>
-      <p className="empty-state__body">Le bilan se remplit dès votre première partie : votre deck et vos VP suffisent.</p>
+      <h3 className="empty-state__title">{t("analysis.nothingYet")}</h3>
+      <p className="empty-state__body">{t("analysis.nothingYetBody")}</p>
       <div className="empty-state__actions">
         <Link to={{ name: "games", intent: "new" }} className="btn btn-primary btn--pill" data-testid="bilan-empty-new">
           <PlusIcon size={18} />
-          Nouvelle partie
+          {t("analysis.newGame")}
         </Link>
       </div>
     </div>
@@ -120,10 +120,10 @@ function NoGames() {
 function NoMatch({ onClear }: { onClear: () => void }) {
   return (
     <div className="empty-state" data-testid="bilan-no-match">
-      <p className="empty-state__body">Aucune partie ne correspond à ces filtres.</p>
+      <p className="empty-state__body">{t("analysis.noGameMatches")}</p>
       <div className="empty-state__actions">
         <button type="button" className="btn btn-secondary" onClick={onClear} data-testid="bilan-no-match-clear">
-          Effacer les filtres
+          {t("analysis.clearFilters")}
         </button>
       </div>
     </div>
@@ -178,7 +178,7 @@ function Axes({ data, facts, isDesktop, now }: { data: BilanData; facts: readonl
       <AxisChips testId="bilan-axis-tab" options={AXES} labels={AXIS_LABELS} value={axis} onChange={setAxis} />
       <div className="play-grid">
         <div className="play-list">
-          {axis === "opponents" && <p className="bilan-note">Mes résultats aux tables où il était.</p>}
+          {axis === "opponents" && <p className="bilan-note">{t("analysis.opponentsNote")}</p>}
           {axis === "position" ? (
             <>
               <PositionControls state={position} onChange={setPosition} />
@@ -247,13 +247,13 @@ export function BilanPage({ initialDeck }: { initialDeck: DeckKey | null }) {
       <div className="bilan-main">
         <div className="decks-header play-header">
           <div>
-            <h2 className="page-title">Parties</h2>
-            <p className="page-meta">Bilan</p>
+            <h2 className="page-title">{t("analysis.gamesTitle")}</h2>
+            <p className="page-meta">{t("analysis.statsTitle")}</p>
           </div>
           <div className="play-header__actions">
             <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
               <AddressBookIcon size={16} />
-              Carnet
+              {t("analysis.addressBook")}
             </Link>
           </div>
         </div>
@@ -262,7 +262,7 @@ export function BilanPage({ initialDeck }: { initialDeck: DeckKey | null }) {
         </div>
 
         {!data ? (
-          <LoadingState variant={isDesktop ? "table" : "list"} caption="Lecture des parties…" />
+          <LoadingState variant={isDesktop ? "table" : "list"} caption={t("analysis.readingGames")} />
         ) : data.facts.length === 0 ? (
           <NoGames />
         ) : (

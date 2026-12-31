@@ -1,17 +1,26 @@
 import { useId, type ReactNode } from "react";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import {
-  gamesCount,
   positionAxis,
   type GameFact,
   type PositionAxis,
   type PositionGrouping,
 } from "./bilanModel";
 import type { PositionState } from "./bilanView";
+import { t } from "../../i18n/translate";
 
-const NEAR_LABELS: Record<PositionState["near"], string> = { prey: "Ma proie", predator: "Mon prédateur" };
-const FAR_LABELS: Record<PositionState["far"], string> = { grandPrey: "Grande proie", grandPredator: "Grand prédateur" };
-const GROUPING_LABELS: Record<PositionGrouping, string> = { archetype: "Archétype", clan: "Clan" };
+const NEAR_LABELS: Record<PositionState["near"], string> = {
+  prey: t("analysis.myPrey"),
+  predator: t("analysis.myPredator"),
+};
+const FAR_LABELS: Record<PositionState["far"], string> = {
+  grandPrey: t("analysis.grandPreyTitle"),
+  grandPredator: t("analysis.grandPredatorTitle"),
+};
+const GROUPING_LABELS: Record<PositionGrouping, string> = {
+  archetype: t("analysis.groupArchetype"),
+  clan: t("analysis.groupClan"),
+};
 
 // --- Choix de l'axe ------------------------------------------------------------
 
@@ -31,7 +40,7 @@ export function AxisChips<T extends string>({
 }) {
   const name = useId();
   return (
-    <fieldset className="bilan-axis-chips" aria-label="Axe du bilan" data-testid={testId}>
+    <fieldset className="bilan-axis-chips" aria-label={t("analysis.axisAria")} data-testid={testId}>
       {options.map((option) => (
         <label key={option} className="chip">
           <input
@@ -135,7 +144,7 @@ export function PositionControls({
   return (
     <div className="bilan-position__controls">
       <Segmented
-        legend="Position"
+        legend={t("analysis.position")}
         options={NEAR_OPTIONS}
         labels={NEAR_LABELS}
         value={state.near}
@@ -143,9 +152,9 @@ export function PositionControls({
         testId="bilan-position"
       />
       <div className="bilan-position__grouping">
-        <span className="bilan-position__grouping-label">Regrouper par</span>
+        <span className="bilan-position__grouping-label">{t("analysis.groupBy")}</span>
         <UnderlineTabs
-          legend="Regrouper par"
+          legend={t("analysis.groupBy")}
           options={GROUPING_OPTIONS}
           labels={GROUPING_LABELS}
           value={state.grouping}
@@ -157,11 +166,9 @@ export function PositionControls({
   );
 }
 
-const unseatedNote = (count: number) =>
-  `${gamesCount(count)} sans siège ${count > 1 ? "ne sont pas comptées" : "n'est pas comptée"} ici.`;
+const unseatedNote = (count: number) => t("analysis.unseated", { count });
 
-const withoutGrandNote = (count: number) =>
-  `${gamesCount(count)} à trois joueurs ou moins : les parties à trois joueurs ou moins n'ont pas de grande position.`;
+const withoutGrandNote = (count: number) => t("analysis.withoutGrand", { count });
 
 /**
  * Corps de l'axe Position : groupes de la position proche, note des parties
@@ -186,7 +193,7 @@ export function PositionBody({
     <div className="bilan-position" data-testid="bilan-axis-position">
       {noSeat ? (
         <p className="empty-state__body" data-testid="bilan-position-no-seat">
-          Aucune de ces parties ne porte votre siège : notez-le à la saisie pour savoir qui était votre proie.
+          {t("analysis.noSeat")}
         </p>
       ) : (
         renderGroups(near, false)
@@ -205,13 +212,13 @@ export function PositionBody({
           data-testid="bilan-far-toggle"
         >
           {state.farOpen ? <CaretDownIcon size={16} /> : <CaretRightIcon size={16} />}
-          <span>Plus loin à la table</span>
-          <span className="bilan-far__hint">· Grande proie, grand prédateur</span>
+          <span>{t("analysis.furtherAway")}</span>
+          <span className="bilan-far__hint">{t("analysis.furtherHint")}</span>
         </button>
         {state.farOpen && (
           <div className="bilan-far__body" data-testid="bilan-far">
             <UnderlineTabs
-              legend="Position éloignée"
+              legend={t("analysis.farPosition")}
               options={FAR_OPTIONS}
               labels={FAR_LABELS}
               value={state.far}
@@ -221,7 +228,7 @@ export function PositionBody({
             />
             {far.groups.length === 0 ? (
               <p className="bilan-note" data-testid="bilan-far-empty">
-                Aucune partie à quatre joueurs ou plus avec votre siège.
+                {t("analysis.noFarGame")}
               </p>
             ) : (
               renderGroups(far, true)

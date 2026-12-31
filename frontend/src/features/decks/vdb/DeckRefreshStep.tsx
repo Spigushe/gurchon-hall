@@ -23,6 +23,7 @@ import {
   type DecklistHeader,
   type DecklistMatch,
 } from "../import";
+import { useDefaultCardLanguage } from "../../stock/useCardLanguageChoice";
 import { vdbDeckUrl } from "../import/vdbLinks";
 import { StockServeForm } from "../stockServe/StockServeForm";
 import { withStockServe } from "../stockServe/stockServeNeeds";
@@ -43,6 +44,7 @@ import {
 import { ImportFooter } from "./ImportFooter";
 import { ImportReportDetails } from "./ImportReportDetails";
 import { useReadVdbDeck, type VdbDeckRead } from "./useReadVdbDeck";
+import { t } from "../../../i18n/translate";
 
 /** Exemplaires pris à la collection, par carte, selon le plan du formulaire (vide tant que la collection n'est pas lue). */
 const takenByCard = (serve: StockServePlan | null): Map<number, number> =>
@@ -52,7 +54,8 @@ const takenByCard = (serve: StockServePlan | null): Map<number, number> =>
 const borrowedByCard = (serve: StockServePlan | null): Map<number, number> =>
   new Map((serve?.cards ?? []).map((card) => [card.cardId, borrowedCount(card)]));
 
-const choicesOf = (deck: LocalDeck, index: CardIndex): DeckRefreshChoices => ({
+const choicesOf = (deck: LocalDeck, index: CardIndex, languageCode: string): DeckRefreshChoices => ({
+  languageCode,
   proxyAllowed: deck.proxyAllowed,
   cardOf: (cardId) => index.byId.get(cardId),
 });
@@ -93,7 +96,7 @@ function ChangeList({
   );
 }
 
-/** Les notes du deck face à celles de VDB, et le choix de les remplacer (v2.7.1). */
+/** The deck's notes against those of VDB, and the choice to replace them (v2.7.1). */
 function NotesChoice({
   current,
   proposed,
@@ -107,25 +110,25 @@ function NotesChoice({
 }) {
   const id = useId();
   return (
-    <section className="deck-refresh__notes" aria-label="Notes" data-testid="deck-refresh-notes">
+    <section className="deck-refresh__notes" aria-label={t("decks.notes")} data-testid="deck-refresh-notes">
       <Switch
         id={id}
         checked={replace}
         onChange={onChange}
-        label="Remplacer les notes par celles de VDB"
-        hint={current?.trim() ? "Les notes actuelles du deck seront perdues" : "Le deck n'a pas de notes"}
+        label={t("decks.replaceNotes")}
+        hint={current?.trim() ? t("decks.replaceNotesHint") : t("decks.replaceNotesNone")}
         data-testid="deck-refresh-notes-replace"
       />
       {current?.trim() && (
         <div>
-          <h3 className="deck-refresh__notes-title">Notes du deck</h3>
+          <h3 className="deck-refresh__notes-title">{t("decks.deckNotes")}</h3>
           <p className="deck-refresh__notes-text" data-testid="deck-refresh-notes-current">
             {current}
           </p>
         </div>
       )}
       <div>
-        <h3 className="deck-refresh__notes-title">Notes chez VDB</h3>
+        <h3 className="deck-refresh__notes-title">{t("decks.vdbNotes")}</h3>
         <p className="deck-refresh__notes-text" data-testid="deck-refresh-notes-vdb">
           {proposed}
         </p>
@@ -134,7 +137,7 @@ function NotesChoice({
   );
 }
 
-/** Le choix sur les notes : celui de l'utilisateur, à défaut la présélection selon les notes du deck. */
+/** The choice about the notes: the user's, failing that the default set by the deck's notes. */
 function useNotesChoice(current: string | null, header: DecklistHeader) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const proposed = vdbNotesProposal(current, header);
@@ -167,7 +170,8 @@ function RefreshPlanView({
   const action = useGuardedAction();
   const decklist = useMemo(() => decklistFromVdbDeck(vdbDeck), [vdbDeck]);
   const match: DecklistMatch = useMemo(() => matchDecklist(decklist.lines, index), [decklist, index]);
-  const plan = useMemo(() => planDeckRefresh(lines, match.cards, choicesOf(deck, index)), [lines, match, deck, index]);
+  const languageCode = useDefaultCardLanguage();
+  const plan = useMemo(() => planDeckRefresh(lines, match.cards, choicesOf(deck, index, languageCode)), [lines, match, deck, index, languageCode]);
   const serve = useStockServe(plan.needs, plan.otherProxies);
   const notes = useNotesChoice(deck.notes, decklist.header);
   const nothingToWrite = plan.empty && !notes.replace;
@@ -175,9 +179,9 @@ function RefreshPlanView({
   const apply = async () => {
     const done = await action.run(async () => {
       const current = await readDeck(db, deck.key);
-      if (!current) throw new Error("Ce deck n'est plus sur cet appareil.");
+      if (!current) throw new Error(t("decks.deckGone"));
       const currentLines = await readDeckCards(db, deck.key);
-      const fresh = planDeckRefresh(currentLines, match.cards, choicesOf(current, index));
+      const fresh = planDeckRefresh(currentLines, match.cards, choicesOf(current, index, languageCode));
       // La collection est relue ici : le service se recalcule sur le stock de cet instant (P5).
       const servePlan = await serve.planNow({ needs: fresh.needs, otherProxies: fresh.otherProxies });
       const input = withStockServe(fresh, servePlan);
@@ -203,11 +207,11 @@ function RefreshPlanView({
         </p>
       )}
       <ImportFooter
-        label={plan.empty && notes.proposed === null ? "Rien à mettre à jour" : "Appliquer"}
+        label={plan.empty && notes.proposed === null ? t("decks.nothingToUpdate") : t("decks.apply")}
         disabled={nothingToWrite || action.pending}
         onClick={() => void apply()}
         onCancel={onCancel}
-        hint={nothingToWrite ? undefined : "Écrit sur cet appareil, envoyé au prochain réseau"}
+        hint={nothingToWrite ? undefined : t("decks.writtenLocally")}
         testId="deck-refresh-apply"
       />
     </>
@@ -275,17 +279,17 @@ export function DeckRefreshStep({
   const vdbDeckId = deck?.vdbDeckId ?? null;
   const vdb = useVdbDeckOnce(vdbDeckId, online && !archived, preloaded);
 
-  if (deck === undefined || lines === undefined) return <LoadingState caption="Lecture du deck…" />;
+  if (deck === undefined || lines === undefined) return <LoadingState caption={t("decks.readingDeck")} />;
 
   return (
     <div className="sheet-form deck-import" data-testid="deck-refresh">
       {deck && vdbDeckId && (
         <p className="hint" data-testid="deck-refresh-source">
-          Deck VDB{" "}
+          {t("decks.vdbDeck")}{" "}
           <a href={vdbDeckUrl(vdbDeckId)} target="_blank" rel="noopener noreferrer">
             {vdbDeckId}
           </a>
-          {vdb.vdbDeck?.name ? ` · « ${vdb.vdbDeck.name} »` : ""}
+          {vdb.vdbDeck?.name ? ` · ${t("decks.quotedName", { name: vdb.vdbDeck.name })}` : ""}
         </p>
       )}
       <RefreshContent
@@ -324,10 +328,10 @@ function RefreshContent({
   const blocked = (message: string, testId: string) => (
     <>
       <RefreshBlocked message={message} testId={testId} />
-      <ImportFooter label="Appliquer" disabled onClick={() => undefined} onCancel={onCancel} testId="deck-refresh-apply" />
+      <ImportFooter label={t("decks.apply")} disabled onClick={() => undefined} onCancel={onCancel} testId="deck-refresh-apply" />
     </>
   );
-  if (deck === null || deck.vdbDeckId === null) return blocked("Ce deck n'est pas lié à un deck VDB sur cet appareil.", "deck-refresh-unlinked");
+  if (deck === null || deck.vdbDeckId === null) return blocked(t("decks.notLinked"), "deck-refresh-unlinked");
   if (archived) return blocked(VDB_REFRESH_ARCHIVED_MESSAGE, "deck-refresh-archived");
   if (vdb.vdbDeck) {
     return <RefreshPlanView deck={deck} lines={lines} vdbDeck={vdb.vdbDeck} index={index} onDone={onDone} onCancel={onCancel} />;
@@ -339,9 +343,9 @@ function RefreshContent({
         <p className="error-text" role="alert" data-testid="deck-refresh-error">
           {vdb.state.message}
         </p>
-        <ImportFooter label="Réessayer" disabled={false} onClick={vdb.retry} onCancel={onCancel} testId="deck-refresh-retry" />
+        <ImportFooter label={t("decks.retry")} disabled={false} onClick={vdb.retry} onCancel={onCancel} testId="deck-refresh-retry" />
       </>
     );
   }
-  return <LoadingState caption="Lecture du deck chez VDB…" />;
+  return <LoadingState caption={t("decks.readingFromVdb")} />;
 }

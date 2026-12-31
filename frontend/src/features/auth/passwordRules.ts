@@ -11,6 +11,8 @@
  * pas en silence.
  */
 
+import { t } from "../../i18n";
+
 export type PasswordRuleKey = "length" | "lower" | "upper" | "digit" | "symbol";
 
 export interface PasswordRule {
@@ -30,21 +32,21 @@ function characterCount(value: string): number {
 const RULES: Array<{ key: PasswordRuleKey; label: string; test: (value: string) => boolean }> = [
   {
     key: "length",
-    label: `De ${PASSWORD_MIN_LENGTH} à ${PASSWORD_MAX_LENGTH} caractères`,
+    label: t("auth.ruleLength", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH }),
     test: (value) => {
       const count = characterCount(value);
       return count >= PASSWORD_MIN_LENGTH && count <= PASSWORD_MAX_LENGTH;
     },
   },
-  { key: "lower", label: "Une minuscule", test: (value) => /[a-z]/.test(value) },
-  { key: "upper", label: "Une majuscule", test: (value) => /[A-Z]/.test(value) },
+  { key: "lower", label: t("auth.ruleLower"), test: (value) => /[a-z]/.test(value) },
+  { key: "upper", label: t("auth.ruleUpper"), test: (value) => /[A-Z]/.test(value) },
   // `\d` de Python 3 accepte tout chiffre Unicode ; le drapeau `u` et `\p{Nd}` font de même.
-  { key: "digit", label: "Un chiffre", test: (value) => /\p{Nd}/u.test(value) },
+  { key: "digit", label: t("auth.ruleDigit"), test: (value) => /\p{Nd}/u.test(value) },
   // Symbole : ni lettre, ni chiffre, ni `_`, ni espace (`[^\w\s]` de Python, où `\w`
   // couvre les lettres et toutes les catégories numériques, mais pas les marques).
   {
     key: "symbol",
-    label: "Un symbole",
+    label: t("auth.ruleSymbol"),
     test: (value) => /[^\p{L}\p{N}_\s]/u.test(value),
   },
 ];

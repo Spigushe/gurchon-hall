@@ -1,7 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
-import { plural } from "../../labels";
 import {
   todayLocal,
   useLocalLoans,
@@ -14,6 +13,7 @@ import { useLastDefined } from "../decks/useLastDefined";
 import { InlineEditorHold } from "../games/InlineEditorHold";
 import { loansServing } from "./borrowDeckModel";
 import { formatDay, personName } from "./loansModel";
+import { t } from "../../i18n";
 
 /**
  * « Rendre » depuis la ligne d'un deck (Lot 14b, D19, C24) : une carte empruntée qui sert
@@ -63,7 +63,7 @@ export function ReturnFromDeck({
   if (!current) {
     return (
       <div className="deck-card-borrow" data-testid="deck-card-return-none">
-        <p className="hint">Aucun emprunt en cours ne sert cette ligne.</p>
+        <p className="hint">{t("loans.noServingLoan")}</p>
       </div>
     );
   }
@@ -74,7 +74,7 @@ export function ReturnFromDeck({
       <InlineEditorHold />
       {serving.length > 1 && (
         <div className="field">
-          <label htmlFor={`${id}-loan`}>Emprunt à rendre</label>
+          <label htmlFor={`${id}-loan`}>{t("loans.loanToReturn")}</label>
           <select
             id={`${id}-loan`}
             className="underline-field"
@@ -87,7 +87,11 @@ export function ReturnFromDeck({
           >
             {serving.map((item) => (
               <option key={item.loan.key} value={item.loan.key}>
-                {`Emprunté à ${personName(players, item.loan)} le ${formatDay(item.loan.lentOn)} (${plural(item.line.outstanding, "à rendre", "à rendre")})`}
+                {t("loans.servingOption", {
+                  person: personName(players, item.loan),
+                  day: formatDay(item.loan.lentOn),
+                  count: item.line.outstanding,
+                })}
               </option>
             ))}
           </select>
@@ -95,13 +99,13 @@ export function ReturnFromDeck({
       )}
       {serving.length === 1 && (
         <p className="hint" data-testid="deck-card-return-loan-name">
-          Emprunté à {personName(players, current.loan)} le {formatDay(current.loan.lentOn)}
+          {t("loans.servingName", { person: personName(players, current.loan), day: formatDay(current.loan.lentOn) })}
         </p>
       )}
       <div className="deck-card-borrow__row">
-        <Stepper label={`Exemplaires à rendre : ${who}`} value={quantity} min={1} max={max} variant="row" onChange={setCount} />
+        <Stepper label={t("loans.copiesToReturn", { card: who })} value={quantity} min={1} max={max} variant="row" onChange={setCount} />
         <div className="field">
-          <label htmlFor={`${id}-day`}>Jour du retour</label>
+          <label htmlFor={`${id}-day`}>{t("loans.returnDay")}</label>
           <input
             id={`${id}-day`}
             type="date"
@@ -114,14 +118,14 @@ export function ReturnFromDeck({
         </div>
       </div>
       <p className="hint" data-testid="deck-card-return-hint">
-        {`Le deck retrouve ${plural(quantity, "proxy", "proxies")} à la place de cette carte.`}
+        {t("loans.deckGetsProxies", { count: quantity })}
       </p>
       <div className="confirm-row">
         <button type="button" className="chip-action chip-action--accent" disabled={action.pending || players === undefined} data-testid="deck-card-return-confirm" onClick={() => void confirm()}>
-          {`Rendre ${plural(quantity, "carte")}`}
+          {t("loans.returnCards", { count: quantity })}
         </button>
         <button type="button" className="chip-action chip-action--neutral" disabled={action.pending} data-testid="deck-card-return-cancel" onClick={onDone}>
-          Annuler
+          {t("loans.cancel")}
         </button>
       </div>
       {action.error && (

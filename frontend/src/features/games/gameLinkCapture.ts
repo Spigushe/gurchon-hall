@@ -7,6 +7,7 @@ import { isPublicListHash } from "../share/publicListRoute";
 import { gameLinkQueryOfHash } from "./gameLink";
 import { receiveGameLink } from "./gameLinkStore";
 
+// i18n-ignore: route
 const PARTIES = "#/parties";
 
 /** L'adresse à rétablir : la précédente, ou Parties si elle ne mène pas à l'application. */

@@ -27,6 +27,7 @@ const LEGAL: DeckLegality = {
   not_yet_legal_cards: [],
   is_legal: true,
   issues: [],
+  issue_details: [],
 };
 
 describe("legalityTag", () => {

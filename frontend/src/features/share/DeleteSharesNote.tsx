@@ -3,6 +3,7 @@ import { useConnectivity } from "../../offline/react";
 import type { LocalDeck } from "../../offline/vtes";
 import { deleteSharesNote } from "./shareModel";
 import { useShares } from "./useShares";
+import { rich } from "../../i18n/rich";
 
 /**
  * Ce que la suppression d'un deck fait de ses liens de partage (Lot 13, D2 ;
@@ -20,11 +21,14 @@ export function DeleteSharesNote({ deck }: { deck: Pick<LocalDeck, "id"> }) {
   if (enabled && state.kind === "loading") return null;
   return (
     <p className="hint share-delete-note" data-testid="deck-delete-shares">
-      {deleteSharesNote(known)}{" "}
-      <Link to={{ name: "account" }} data-testid="deck-delete-shares-link">
-        Listes partagées
-      </Link>
-      , dans Compte, permet de les purger.
+      {rich("share.deleteNotePurge", {
+        note: deleteSharesNote(known),
+        link: (text) => (
+          <Link to={{ name: "account" }} data-testid="deck-delete-shares-link">
+            {text}
+          </Link>
+        ),
+      })}
     </p>
   );
 }

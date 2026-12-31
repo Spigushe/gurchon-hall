@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { hrefFor } from "../../app/routes";
 import { readActiveAccountId } from "../../offline/vtes";
+import { t } from "../../i18n/translate";
 
 /**
  * « Dupliquer » et « Comparer » sur la page publique d'une liste (Lot 13, D5, P7,
@@ -22,21 +23,21 @@ export function PublicListAccountActions({ token, revision }: { token: string; r
   if (!known) {
     return (
       <a className="btn btn-secondary" href={duplicate} data-testid="public-list-sign-in">
-        Se connecter pour dupliquer ou comparer
+        {t("share.signInToCopy")}
       </a>
     );
   }
   return (
     <>
       <a className="btn btn-secondary" href={duplicate} data-testid="public-list-duplicate">
-        Dupliquer
+        {t("share.duplicate")}
       </a>
       <a
         className="btn btn-secondary"
         href={hrefFor({ name: "decks", intent: "compare", list })}
         data-testid="public-list-compare"
       >
-        Comparer
+        {t("share.compare")}
       </a>
     </>
   );

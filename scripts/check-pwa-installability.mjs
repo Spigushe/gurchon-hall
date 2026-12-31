@@ -1,33 +1,31 @@
 #!/usr/bin/env node
 /**
- * Vérifie les critères réels d'installabilité PWA d'un build frontend
- * (`frontend/dist`), et optionnellement d'un déploiement en ligne.
+ * Checks the real PWA installability criteria of a front end build
+ * (`frontend/dist`), and optionally of a live deployment.
  *
- * Rappel factuel important (cf. CLAUDE.md §3, §8, skill ci-cd-deploiement) :
- * la catégorie "PWA" de Lighthouse a été retirée en v12 — il n'existe plus de
- * "score PWA" à viser. Ce script ne s'appuie pas sur Lighthouse : il contrôle
- * directement les critères connus d'installabilité (manifest valide,
- * icônes présentes aux bonnes tailles, service worker généré, HTTPS pour un
- * déploiement en ligne hors localhost).
+ * Reminder (see CLAUDE.md §3, §8, skill ci-cd-deploiement): the "PWA" category
+ * of Lighthouse was removed in v12, so there is no "PWA score" to aim for. This
+ * script does not rely on Lighthouse: it checks the known installability criteria
+ * directly (valid manifest, icons present at the right sizes, service worker
+ * generated, HTTPS for a live deployment outside localhost).
  *
- * Usage :
+ * Usage:
  *   node scripts/check-pwa-installability.mjs
- *     Vérifie frontend/dist (build local, doit exister — lancer
- *     `npm run build` dans frontend/ au préalable).
+ *     Checks frontend/dist (local build, which must exist: run
+ *     `npm run build` in frontend/ first).
  *
- *   node scripts/check-pwa-installability.mjs --dist <chemin>
- *     Vérifie un autre dossier de build.
+ *   node scripts/check-pwa-installability.mjs --dist <path>
+ *     Checks another build directory.
  *
- *   node scripts/check-pwa-installability.mjs --url https://exemple.tld
- *     Vérifie en plus, sur un déploiement joignable, le protocole (HTTPS
- *     hors localhost) et l'accessibilité réseau de la page, du manifest et
- *     du service worker. Peut se combiner avec --dist ou s'utiliser seul.
+ *   node scripts/check-pwa-installability.mjs --url https://example.tld
+ *     Also checks, on a reachable deployment, the protocol (HTTPS outside
+ *     localhost) and that the page, the manifest and the service worker can be
+ *     reached. Can be combined with --dist or used alone.
  *
- * Limites (voir note de démarrage / retour DevOps) : ce script contrôle des
- * fichiers et, en mode --url, une accessibilité réseau — il ne remplace pas
- * une vérification dans un navigateur réel (panneau Application de Chrome
- * DevTools : enregistrement effectif du service worker, test d'installation
- * sur téléphone). Ces points restent manuels, voir la note de démarrage.
+ * Limits: this script checks files and, with --url, network access. It does not
+ * replace a check in a real browser (Application panel of Chrome DevTools: actual
+ * registration of the service worker, installation test on a phone). Those remain
+ * manual.
  */
 
 import { readFileSync, existsSync } from "node:fs";
@@ -52,17 +50,17 @@ function parseArgs(argv) {
 
 const REQUIRED_MANIFEST_FIELDS = ["name", "short_name", "start_url", "display", "icons"];
 const INSTALLABLE_DISPLAY_MODES = new Set(["standalone", "fullscreen", "minimal-ui"]);
-// Tailles couramment exigées par les navigateurs (Chrome/Android) pour
-// proposer l'installation : au moins une icône >= 192 et une >= 512.
+// Sizes browsers (Chrome/Android) commonly require before offering the
+// installation: at least one icon >= 192 and one >= 512.
 const REQUIRED_MIN_ICON_SIZES = [192, 512];
 
 let failed = false;
 const ok = (msg) => console.log(`  [OK]      ${msg}`);
 const fail = (msg) => {
   failed = true;
-  console.error(`  [ECHEC]   ${msg}`);
+  console.error(`  [FAILED]  ${msg}`);
 };
-const warn = (msg) => console.warn(`  [A NOTER] ${msg}`);
+const warn = (msg) => console.warn(`  [NOTE]    ${msg}`);
 
 function readPngDimensions(filePath) {
   const buf = readFileSync(filePath);
@@ -73,9 +71,9 @@ function readPngDimensions(filePath) {
     buf[2] === 0x4e &&
     buf[3] === 0x47;
   if (!isPng) return null;
-  // Signature PNG (8 octets) + longueur du chunk IHDR (4 octets) + type "IHDR"
-  // (4 octets) = décalage 16. Largeur et hauteur : deux entiers 32 bits
-  // big-endian consécutifs. Pas de dépendance externe nécessaire.
+  // PNG signature (8 bytes) + length of the IHDR chunk (4 bytes) + "IHDR" type
+  // (4 bytes) = offset 16. Width and height: two consecutive big-endian 32-bit
+  // integers. No external dependency needed.
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
@@ -88,8 +86,8 @@ function findManifestPath(distDir) {
 }
 
 function findServiceWorkerPath(distDir) {
-  // Nom de fichier dépendant de la config vite-plugin-pwa (registerType,
-  // injectManifest vs generateSW…) ; on couvre les deux sorties usuelles.
+  // The file name depends on the vite-plugin-pwa configuration (registerType,
+  // injectManifest vs generateSW…); both usual outputs are covered.
   for (const name of ["sw.js", "registerSW.js"]) {
     const p = path.join(distDir, name);
     if (existsSync(p)) return p;
@@ -98,84 +96,84 @@ function findServiceWorkerPath(distDir) {
 }
 
 function checkBuildOutput(distDir) {
-  console.log(`Vérification du build : ${distDir}`);
+  console.log(`Checking the build: ${distDir}`);
 
   if (!existsSync(distDir)) {
-    fail(`Dossier de build introuvable (${distDir}) — lancer 'npm run build' dans frontend/ avant ce contrôle.`);
+    fail(`Build directory not found (${distDir}): run 'npm run build' in frontend/ before this check.`);
     return;
   }
 
   const indexPath = path.join(distDir, "index.html");
   if (!existsSync(indexPath)) {
-    fail("index.html absent du build.");
+    fail("index.html missing from the build.");
   } else {
-    ok("index.html présent.");
+    ok("index.html present.");
     const html = readFileSync(indexPath, "utf-8");
     if (!/<link[^>]+rel=["']manifest["']/.test(html)) {
-      fail('index.html ne référence aucun <link rel="manifest">.');
+      fail('index.html has no <link rel="manifest">.');
     } else {
-      ok("index.html référence le manifest.");
+      ok("index.html links to the manifest.");
     }
   }
 
   const manifestPath = findManifestPath(distDir);
   if (!manifestPath) {
-    fail("Aucun manifest.webmanifest (ou manifest.json) trouvé dans le build.");
+    fail("No manifest.webmanifest (or manifest.json) found in the build.");
     return;
   }
-  ok(`Manifest trouvé : ${path.relative(distDir, manifestPath)}`);
+  ok(`Manifest found: ${path.relative(distDir, manifestPath)}`);
 
   let manifest = null;
   try {
     manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
   } catch (e) {
-    fail(`Manifest illisible (JSON invalide) : ${e.message}`);
+    fail(`Manifest unreadable (invalid JSON): ${e.message}`);
   }
 
   if (manifest) {
     for (const field of REQUIRED_MANIFEST_FIELDS) {
       if (manifest[field] === undefined || manifest[field] === null) {
-        fail(`Champ manifest requis absent : "${field}".`);
+        fail(`Required manifest field missing: "${field}".`);
       } else {
-        ok(`Champ manifest présent : "${field}".`);
+        ok(`Manifest field present: "${field}".`);
       }
     }
 
     if (manifest.display && !INSTALLABLE_DISPLAY_MODES.has(manifest.display)) {
       warn(
-        `display="${manifest.display}" n'est pas un mode qui autorise l'installation ` +
-          "(attendu : standalone, fullscreen ou minimal-ui).",
+        `display="${manifest.display}" is not a mode that allows installation ` +
+          "(expected: standalone, fullscreen or minimal-ui).",
       );
     }
 
     const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
     if (icons.length === 0) {
-      fail("Manifest sans icône déclarée.");
+      fail("The manifest declares no icon.");
     }
 
     const validSizes = new Set();
     for (const icon of icons) {
       if (!icon.src) {
-        fail('Icône du manifest sans champ "src".');
+        fail('Manifest icon without a "src" field.');
         continue;
       }
       const iconPath = path.join(distDir, icon.src);
       if (!existsSync(iconPath)) {
-        fail(`Icône déclarée introuvable dans le build : ${icon.src}`);
+        fail(`Declared icon not found in the build: ${icon.src}`);
         continue;
       }
       const dims = readPngDimensions(iconPath);
       if (!dims) {
-        warn(`Icône ${icon.src} : format non reconnu comme PNG (dimensions non vérifiées).`);
+        warn(`Icon ${icon.src}: not recognised as PNG (dimensions not checked).`);
         continue;
       }
       const [declW, declH] = (icon.sizes || "").split("x").map(Number);
       if (declW && declH && (declW !== dims.width || declH !== dims.height)) {
         fail(
-          `Icône ${icon.src} : taille déclarée ${icon.sizes} mais fichier réel ${dims.width}x${dims.height}.`,
+          `Icon ${icon.src}: declared size ${icon.sizes} but the file is ${dims.width}x${dims.height}.`,
         );
       } else {
-        ok(`Icône ${icon.src} : ${dims.width}x${dims.height} conforme au manifest.`);
+        ok(`Icon ${icon.src}: ${dims.width}x${dims.height}, as the manifest says.`);
         validSizes.add(dims.width);
       }
     }
@@ -183,53 +181,53 @@ function checkBuildOutput(distDir) {
     for (const required of REQUIRED_MIN_ICON_SIZES) {
       if (!validSizes.has(required)) {
         fail(
-          `Aucune icône valide de taille ${required}x${required} ` +
-            "(requise par Chrome/Android pour proposer l'installation).",
+          `No valid icon of size ${required}x${required} ` +
+            "(Chrome/Android requires it before offering the installation).",
         );
       } else {
-        ok(`Icône de taille ${required}x${required} présente et valide.`);
+        ok(`Icon of size ${required}x${required} present and valid.`);
       }
     }
 
     const hasMaskable = icons.some((i) => (i.purpose || "").includes("maskable"));
     if (!hasMaskable) {
       warn(
-        'Aucune icône "maskable" déclarée (recommandé pour un rendu correct sur Android, pas strictement bloquant).',
+        'No "maskable" icon declared (recommended to look right on Android, not strictly blocking).',
       );
     } else {
-      ok("Icône maskable présente.");
+      ok("Maskable icon present.");
     }
   }
 
   const swPath = findServiceWorkerPath(distDir);
   if (!swPath) {
-    fail("Aucun service worker généré dans le build (sw.js absent).");
+    fail("No service worker generated in the build (sw.js missing).");
   } else {
-    ok(`Service worker généré : ${path.relative(distDir, swPath)}`);
+    ok(`Service worker generated: ${path.relative(distDir, swPath)}`);
   }
 }
 
 async function checkLiveDeployment(url) {
-  console.log(`\nVérification en ligne : ${url}`);
+  console.log(`\nChecking online: ${url}`);
   let parsed;
   try {
     parsed = new URL(url);
   } catch {
-    fail(`URL invalide : ${url}`);
+    fail(`Invalid URL: ${url}`);
     return;
   }
 
   const isLocalhost = ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname);
   if (parsed.protocol !== "https:" && !isLocalhost) {
     fail(
-      `URL non-HTTPS (${parsed.protocol}) sur un hôte non local — l'installation PWA est bloquée hors localhost.`,
+      `Non-HTTPS URL (${parsed.protocol}) on a non-local host: PWA installation is blocked outside localhost.`,
     );
   } else {
-    ok(`Protocole ${parsed.protocol} acceptable (${isLocalhost ? "localhost" : "HTTPS"}).`);
+    ok(`Protocol ${parsed.protocol} accepted (${isLocalhost ? "localhost" : "HTTPS"}).`);
   }
 
   const targets = [
-    ["Page principale", url],
+    ["Main page", url],
     ["Manifest", new URL("/manifest.webmanifest", url).toString()],
     ["Service worker", new URL("/sw.js", url).toString()],
   ];
@@ -237,12 +235,12 @@ async function checkLiveDeployment(url) {
     try {
       const res = await fetch(target);
       if (!res.ok) {
-        fail(`${label} inaccessible en ligne (${target}, statut ${res.status}).`);
+        fail(`${label} cannot be reached online (${target}, status ${res.status}).`);
       } else {
-        ok(`${label} accessible en ligne (${target}).`);
+        ok(`${label} reachable online (${target}).`);
       }
     } catch (e) {
-      fail(`${label} inaccessible en ligne (${target}) : ${e.message}`);
+      fail(`${label} cannot be reached online (${target}): ${e.message}`);
     }
   }
 }
@@ -251,7 +249,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log(
-      "Usage: node scripts/check-pwa-installability.mjs [--dist <chemin>] [--url <https://...>]",
+      "Usage: node scripts/check-pwa-installability.mjs [--dist <path>] [--url <https://...>]",
     );
     return;
   }
@@ -263,14 +261,14 @@ async function main() {
 
   console.log("");
   if (failed) {
-    console.error("Validation d'installabilité : ECHEC (voir détails ci-dessus).");
+    console.error("Installability check: FAILED (see details above).");
     process.exitCode = 1;
   } else {
-    console.log("Validation d'installabilité : OK sur les critères automatisables.");
+    console.log("Installability check: OK on the criteria that can be automated.");
     console.log(
-      "Reste à vérifier manuellement (panneau Application de Chrome DevTools, et un test\n" +
-        "d'installation sur téléphone) : enregistrement effectif du service worker dans un\n" +
-        "navigateur réel, comportement hors-ligne après premier chargement, invite d'installation.",
+      "Left to check by hand (Application panel of Chrome DevTools, and an installation\n" +
+        "test on a phone): actual registration of the service worker in a real browser,\n" +
+        "offline behaviour after the first load, installation prompt.",
     );
   }
 }

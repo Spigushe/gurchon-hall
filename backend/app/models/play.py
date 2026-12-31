@@ -1,40 +1,38 @@
-"""Pratique de jeu : joueurs, parties, tournois, participations.
+"""Play: players, games, tournaments, participations.
 
-Portée volontairement réduite côté adversaires (`docs/lots/00-02-socle/decisions.md`
-(décision 3)) : on
-suit **mes** parties et **mes** résultats, VP et GW seulement (Lot 7, P7 : ni
-points de tournoi, ni place à la table). `Player` sert surtout à identifier
-« Moi » et, au besoin, à mettre un nom en face d'un siège ; on ne modélise pas
-les résultats des adversaires. Une `Participation` d'adversaire reste donc
-sans VP ni GW, ce que le service impose (Lot 7, A13) ; elle peut porter l'un
-de **mes** decks, prêté pour la partie (P4), ou, depuis le Lot 8, une
-description du deck adverse (clan principal, archétype, nom), et peut même ne
-désigner aucun joueur du carnet (P6 : « Joueur non nommé »).
+Deliberately narrow scope on the opponents' side
+(`docs/lots/00-02-socle/decisions.md` (decision 3)): **my** games and **my** results
+are tracked, VP and GW only (Lot 7, P7: neither tournament points nor table place).
+`Player` mostly serves to identify "Moi" and, if needed, to put a name on a seat;
+opponents' results are not modelled. An opponent's `Participation` therefore stays
+without VP or GW, which the service enforces (Lot 7, A13); it may carry one of **my**
+decks, lent for the game (P4), or, since Lot 8, a description of the opponent's deck
+(main clan, archetype, name), and may even designate no player of the address book
+(P6: "unnamed player").
 
-**Versions jouées (Lot 8).** Toute ligne qui désigne un deck pointe la
-version figée de ce deck (`deck_version_id`). Dans un tournoi, un deck n'a
-qu'une version, figée à sa première partie : `TournamentDeckVersion` la porte,
-avec la partie qui l'a figée (A9).
+**Played versions (Lot 8).** Any row that designates a deck points to the frozen
+version of that deck (`deck_version_id`). In a tournament, a deck has only one
+version, frozen at its first game: `TournamentDeckVersion` carries it, with the game
+that froze it (A9).
 
-**« Moi » existe toujours (Lot 7, A1).** Un compte a exactement un joueur
-`is_me`, créé par le serveur : par la révision R10 pour les comptes
-antérieurs, à l'inscription pour les suivants.
+**"Moi" always exists (Lot 7, A1).** An account has exactly one `is_me` player,
+created by the server: by revision R10 for earlier accounts, at sign-up for later
+ones.
 
-**Propriétaire (Lot 6, décision D7).** Les quatre tables portent un `user_id`
-dès maintenant, alors qu'elles sont encore vides et sans route : le Lot 7
-n'aura aucune migration de propriété à écrire. Les adversaires restent des noms
-propres au compte. Les liens entre ces tables passent par des clés étrangères
-**composites** (`(x_id, user_id)` vers `(id, user_id)`) : la base refuse
-qu'une partie pointe le tournoi ou le lieu d'un autre compte, ou qu'une
-participation pointe sa partie, son joueur ou son deck. Une colonne `x_id`
-nulle désactive le contrôle (`MATCH SIMPLE` de SQLite) : c'est voulu pour une
-partie amicale sans tournoi ni lieu, ou un adversaire sans deck.
+**Owner (Lot 6, decision D7).** All four tables carry a `user_id` from now on,
+although they are still empty and without routes: Lot 7 will have no ownership
+migration to write. Opponents remain names private to the account. The links between
+these tables go through **composite** foreign keys (`(x_id, user_id)` to `(id,
+user_id)`): the database refuses that a game point to the tournament or venue of
+another account, or that a participation point to its game, player or deck. A null
+`x_id` column disables the check (SQLite's `MATCH SIMPLE`): this is intended for a
+casual game without tournament or venue, or an opponent without a deck.
 
-Les relations ORM correspondantes ne recopient que `x_id` : la condition sur
-`user_id` figure dans leur jointure mais n'y est pas « étrangère ». Sans cela,
-deux relations d'une même table (partie → tournoi, partie → lieu)
-prétendraient chacune écrire `user_id`, ce que SQLAlchemy signale comme un
-conflit. Le compte est posé par le service, une fois, sur chaque ligne.
+The corresponding ORM relationships only copy `x_id`: the condition on `user_id`
+appears in their join but is not "foreign" there. Without that, two relationships of
+one table (game → tournament, game → venue) would each claim to write `user_id`,
+which SQLAlchemy reports as a conflict. The account is set by the service, once, on
+each row.
 """
 
 from datetime import date, datetime
@@ -66,25 +64,25 @@ from app.models.enums import (
 from app.models.reference import Clan, Venue
 from app.models.types import UtcDateTime
 
-# Condition de l'index partiel « un seul Moi par compte ». `is_me = 1` est
-# l'écriture SQLite d'un booléen vrai ; Postgres refuserait de comparer un
-# booléen à un entier, d'où sa variante propre.
+# Condition of the partial index "a single Moi per account". `is_me = 1` is the SQLite
+# spelling of a true boolean; Postgres would refuse to compare a boolean to an integer,
+# hence its own variant.
 _IS_ME = text("is_me = 1")
 _IS_ME_POSTGRES = text("is_me")
 
-# Conditions des index partiels de `game` (Lot 7, A6) : une préliminaire par
-# numéro de ronde, une finale par tournoi. Même texte pour les deux moteurs.
+# Conditions of the partial indexes of `game` (Lot 7, A6): one preliminary per round
+# number, one final per tournament. Same text for both engines.
 _PRELIMINARY = text("round_type = 'preliminary'")
 _FINAL = text("round_type = 'final'")
 
 
 class Player(Base):
-    """Un joueur. Au minimum « Moi » (`is_me = True`), un par compte."""
+    """A player. At least "Moi" (`is_me = True`), one per account."""
 
     __tablename__ = "player"
     __table_args__ = (
-        # Un seul « Moi » **par compte**. Index unique partiel sur `user_id` :
-        # les lignes `is_me = False` ne sont pas contraintes.
+        # A single "Moi" **per account**. Partial unique index on `user_id`: rows with
+        # `is_me = False` are not constrained.
         Index(
             "ux_player_is_me",
             "user_id",
@@ -93,9 +91,9 @@ class Player(Base):
             postgresql_where=_IS_ME_POSTGRES,
         ),
         UniqueConstraint("user_id", "name"),
-        # Cible de la clé composite de `participation`.
+        # Target of the composite key of `participation`.
         UniqueConstraint("id", "user_id"),
-        # Identifiant jamais réattribué après une suppression (Lot 7, R11).
+        # Identifier never reassigned after a deletion (Lot 7, R11).
         NEVER_REUSE_IDS,
     )
 
@@ -106,12 +104,11 @@ class Player(Base):
 
 
 class Tournament(Base, TimestampMixin):
-    """Un tournoi : des parties consécutives, éventuellement une finale.
+    """A tournament: consecutive games, possibly a final.
 
-    Niveau et règle du deck de finale (Lot 7, A11) : les deux contraintes
-    croisées ci-dessous ne portent que sur la ligne, et la base les tient. Le
-    contrôle des decks joués, lui, porte sur plusieurs parties et reste au
-    service.
+    Level and final deck rule (Lot 7, A11): the two cross constraints below only
+    concern the row, and the database holds them. The check of the decks played spans
+    several games and stays in the service.
     """
 
     __tablename__ = "tournament"
@@ -119,20 +116,20 @@ class Tournament(Base, TimestampMixin):
         CheckConstraint("round_count >= 1", name="round_count_positive"),
         CheckConstraint("my_ranking >= 1", name="my_ranking_positive"),
         CheckConstraint("player_count >= 2", name="player_count_minimum"),
-        # La règle du deck de finale n'a de sens qu'en multi-deck.
+        # The final deck rule only makes sense in multi-deck.
         CheckConstraint(
             "deck_policy = 'multi' OR final_deck_rule IS NULL",
             name="final_deck_rule_only_multi",
         ),
-        # Multi-deck interdit hors tournoi standard (VEKN 3.1.5).
+        # Multi-deck forbidden outside a standard tournament (VEKN 3.1.5).
         CheckConstraint(
             "deck_policy = 'mono' OR event_tier = 'standard'",
             name="multi_only_standard_tier",
         ),
         ForeignKeyConstraint(["venue_id", "user_id"], ["venue.id", "venue.user_id"]),
-        # Cible de la clé composite de `game`.
+        # Target of the composite key of `game`.
         UniqueConstraint("id", "user_id"),
-        # Identifiant jamais réattribué après une suppression (Lot 7, R11).
+        # Identifier never reassigned after a deletion (Lot 7, R11).
         NEVER_REUSE_IDS,
     )
 
@@ -150,8 +147,8 @@ class Tournament(Base, TimestampMixin):
         enum_column(TournamentFormat, "tournament_format"),
         default=TournamentFormat.CONSTRUCTED,
     )
-    # Défaut aussi côté base, comme `deck.proxy_allowed` : une insertion qui
-    # ignore le niveau (SQL brut, outil) obtient le tournoi standard.
+    # Database-side default too, like `deck.proxy_allowed`: an insert that ignores the
+    # level (raw SQL, tool) gets the standard tournament.
     event_tier: Mapped[EventTier] = mapped_column(
         enum_column(EventTier, "event_tier"),
         default=EventTier.STANDARD,
@@ -162,8 +159,9 @@ class Tournament(Base, TimestampMixin):
     )
     round_count: Mapped[int | None] = mapped_column()
     player_count: Mapped[int | None] = mapped_column()
-    """Nombre d'inscrits (Lot 7, P6) : souvent inconnu à l'arrivée, d'où nul
-    permis ; borne du classement saisi."""
+    """Number of entrants (Lot 7, P6): often unknown on arrival, hence nullable; upper
+    bound of the entered standing.
+    """
     my_ranking: Mapped[int | None] = mapped_column()
     notes: Mapped[str | None] = mapped_column(Text())
 
@@ -173,11 +171,10 @@ class Tournament(Base, TimestampMixin):
         ),
         foreign_keys="Tournament.venue_id",
     )
-    # `passive_deletes="all"` : supprimer un tournoi qui contient des parties
-    # doit échouer, pas détacher les parties en silence. Sans cette option,
-    # l'ORM tenterait de passer `game.tournament_id` à NULL — une partie
-    # perdrait sa ronde et son classement sans que personne ne l'ait demandé.
-    # La base refuse déjà (pas de ON DELETE), l'ORM s'aligne.
+    # `passive_deletes="all"`: deleting a tournament that contains games must fail, not
+    # silently detach the games. Without this option, the ORM would try to set
+    # `game.tournament_id` to NULL, and a game would lose its round and standing without
+    # anyone asking. The database already refuses (no ON DELETE); the ORM falls in line.
     games: Mapped[list[Game]] = relationship(
         back_populates="tournament",
         passive_deletes="all",
@@ -190,17 +187,17 @@ class Tournament(Base, TimestampMixin):
 
 
 class Game(Base, TimestampMixin):
-    """Une partie, en tournoi (`tournament_id` renseigné) ou en amical."""
+    """A game, in a tournament (`tournament_id` set) or casual."""
 
     __tablename__ = "game"
     __table_args__ = (
-        # Volontairement large : 4 à 5 joueurs est le standard (§5), pas une
-        # contrainte de schéma. On refuse seulement l'absurde.
+        # Deliberately wide: 4 to 5 players is the standard (§5), not a schema
+        # constraint. Only the absurd is refused.
         CheckConstraint("player_count >= 2", name="player_count_minimum"),
         CheckConstraint("round_number >= 1", name="round_number_positive"),
-        # Tournoi et ronde se tiennent (Lot 7, A6) : une amicale n'a pas de
-        # tournoi, une partie de tournoi est une préliminaire ou la finale, et
-        # seule une préliminaire porte un numéro de ronde.
+        # Tournament and round go together (Lot 7, A6): a casual game has no tournament,
+        # a tournament game is a preliminary or the final, and only a preliminary
+        # carries a round number.
         CheckConstraint(
             "(round_type = 'casual') = (tournament_id IS NULL)",
             name="casual_iff_no_tournament",
@@ -231,16 +228,16 @@ class Game(Base, TimestampMixin):
             ["tournament_id", "user_id"],
             ["tournament.id", "tournament.user_id"],
         ),
-        # Cible de la clé composite de `participation`.
+        # Target of the composite key of `participation`.
         UniqueConstraint("id", "user_id"),
-        # Identifiant jamais réattribué après une suppression (Lot 7, R11).
+        # Identifier never reassigned after a deletion (Lot 7, R11).
         NEVER_REUSE_IDS,
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), index=True)
-    # UTC naïf, comme toute date-heure du modèle : un instant *aware* est
-    # converti à l'écriture (cf. `app.models.types.UtcDateTime`).
+    # Naive UTC, like every date-time of the model: an *aware* instant is converted on
+    # write (see `app.models.types.UtcDateTime`).
     played_at: Mapped[datetime] = mapped_column(UtcDateTime())
     venue_id: Mapped[int | None] = mapped_column()
     tournament_id: Mapped[int | None] = mapped_column(index=True)
@@ -256,8 +253,8 @@ class Game(Base, TimestampMixin):
         primaryjoin="and_(Game.venue_id == Venue.id, Game.user_id == Venue.user_id)",
         foreign_keys="Game.venue_id",
     )
-    # `lazy="joined"` : `GameRead.tournament_name` lit le tournoi de chaque
-    # partie d'une liste ; sans jointure, une requête par partie (Lot 7, B2).
+    # `lazy="joined"`: `GameRead.tournament_name` reads the tournament of each game of a
+    # list; without a join, one query per game (Lot 7, B2).
     tournament: Mapped[Tournament | None] = relationship(
         back_populates="games",
         primaryjoin=(
@@ -277,13 +274,13 @@ class Game(Base, TimestampMixin):
         foreign_keys="Participation.game_id",
     )
 
-    # Lectures dérivées pour `GameRead` (Lot 7) : de la navigation, aucun
-    # calcul. Le service charge `participations`, leurs joueurs et le tournoi
-    # d'avance, sans quoi une liste ferait une requête par partie.
+    # Derived reads for `GameRead` (Lot 7): navigation only, no computation. The service
+    # loads `participations`, their players and the tournament ahead, otherwise a list
+    # would make one query per game.
 
     @property
     def me(self) -> Participation | None:
-        """Ma ligne de la table ; une partie en a toujours une (A2)."""
+        """My line of the table; a game always has one (A2)."""
         return next((p for p in self.participations if p.is_me), None)
 
     @property
@@ -292,27 +289,25 @@ class Game(Base, TimestampMixin):
 
 
 class Participation(Base):
-    """La place et le résultat d'un joueur sur une partie.
+    """The place and result of a player in a game.
 
-    `victory_points` est un flottant : le barème du §5 accorde des demi-points
-    (0,5 VP par survivant en fin de partie ou par retrait). `game_win` est
-    déclaré par le joueur et stocké : sans les VP des adversaires, le serveur ne
-    peut le déduire que lorsqu'il est certain (plus de la moitié des VP que la
-    table peut distribuer et au moins 2, CLAUDE.md §5). Ces contrôles, comme
-    l'absence de VP et de GW sur la ligne d'un adversaire, sont des règles de
-    service (Lot 7, A4 et A13).
+    `victory_points` is a float: the §5 scale grants half points (0.5 VP per survivor
+    at the end of the game or on withdrawal). `game_win` is declared by the player
+    and stored: without the opponents' VPs, the server can only deduce it when it is
+    certain (more than half of the VPs the table can distribute and at least 2,
+    CLAUDE.md §5). These checks, like the absence of VP and GW on an opponent's line,
+    are service rules (Lot 7, A4 and A13).
 
-    **Lot 8.** `deck_version_id` désigne la liste figée du deck joué ; la clé
-    composite (`deck_version_id`, `deck_id`, `user_id`) garantit qu'elle est
-    une version **de ce deck** et de ce compte, et le CHECK
-    `version_requires_deck` couvre le cas où `deck_id` est nul, que
-    `MATCH SIMPLE` laisserait passer. Les trois champs `opponent_*` décrivent
-    le deck d'un adversaire (P5) ; `player_id` devient facultatif (P6).
-    Restent au service, comme A13 : champs adverses refusés sur ma ligne et
-    sur une ligne qui joue un de mes decks prêtés, une ligne sans joueur
-    porte un siège ou un deck, exactement une ligne du « Moi » par partie.
-    L'unicité (`game_id`, `player_id`) tient avec plusieurs lignes sans
-    joueur : SQLite ne compare pas les NULL entre eux.
+    **Lot 8.** `deck_version_id` designates the frozen list of the deck played; the
+    composite key (`deck_version_id`, `deck_id`, `user_id`) guarantees it is a
+    version **of this deck** and of this account, and the CHECK
+    `version_requires_deck` covers the case where `deck_id` is null, which `MATCH
+    SIMPLE` would let through. The three `opponent_*` fields describe an opponent's
+    deck (P5); `player_id` becomes optional (P6). Left to the service, like A13:
+    opponent fields refused on my line and on a line that plays one of my lent decks,
+    a line without a player carries a seat or a deck, exactly one "Moi" line per
+    game. The uniqueness (`game_id`, `player_id`) holds with several lines without a
+    player: SQLite does not compare NULLs with one another.
     """
 
     __tablename__ = "participation"
@@ -341,15 +336,15 @@ class Participation(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
     game_id: Mapped[int] = mapped_column()
-    # Nul pour un adversaire dont on ignore le nom (Lot 8, P6).
+    # Null for an opponent whose name is unknown (Lot 8, P6).
     player_id: Mapped[int | None] = mapped_column()
     deck_id: Mapped[int | None] = mapped_column(index=True)
     deck_version_id: Mapped[int | None] = mapped_column()
     seat: Mapped[int | None] = mapped_column()
     victory_points: Mapped[float | None] = mapped_column(Float())
     game_win: Mapped[bool | None] = mapped_column()
-    # Deck d'un adversaire (Lot 8, P5) : le nom est gardé pour mémoire et
-    # n'entre dans aucun axe d'analyse ; clan principal et archétype, si.
+    # An opponent's deck (Lot 8, P5): the name is kept for the record and enters no
+    # analysis axis; main clan and archetype do.
     opponent_deck_name: Mapped[str | None] = mapped_column(String(120))
     opponent_deck_archetype: Mapped[DeckArchetype | None] = mapped_column(
         enum_column(DeckArchetype, "deck_archetype")
@@ -365,7 +360,7 @@ class Participation(Base):
         ),
         foreign_keys="Participation.game_id",
     )
-    # `lazy="joined"` : `is_me` et `Game.me` lisent le joueur de chaque ligne.
+    # `lazy="joined"`: `is_me` and `Game.me` read the player of each line.
     player: Mapped[Player | None] = relationship(
         primaryjoin=(
             "and_(Participation.player_id == Player.id, "
@@ -381,10 +376,9 @@ class Participation(Base):
         ),
         foreign_keys="Participation.deck_id",
     )
-    # Lecture seule : `deck_version_id` est posé par le service de gel, et la
-    # version ne s'écrit jamais à travers la ligne qui la joue. `lazy="joined"`
-    # : `ParticipationSummary.deck_version_number` la lit pour chaque partie
-    # d'une liste.
+    # Read only: `deck_version_id` is set by the freezing service, and the version is
+    # never written through the line that plays it. `lazy="joined"`:
+    # `ParticipationSummary.deck_version_number` reads it for each game of a list.
     deck_version: Mapped[DeckVersion | None] = relationship(
         primaryjoin="Participation.deck_version_id == DeckVersion.id",
         foreign_keys="Participation.deck_version_id",
@@ -395,33 +389,33 @@ class Participation(Base):
 
     @property
     def is_me(self) -> bool:
-        """Ma ligne, la seule à porter VP et GW (A13) ; lu pour
-        `ParticipationRead`. Une ligne sans joueur (P6) n'est jamais la
-        mienne."""
+        """My line, the only one to carry VP and GW (A13); read for `ParticipationRead`.
+        A line without a player (P6) is never mine.
+        """
         return self.player is not None and self.player.is_me
 
     @property
     def deck_version_number(self) -> int | None:
-        """Numéro de la version jouée (« v3 »), lu pour `ParticipationRead`."""
+        """Number of the version played ("v3"), read for `ParticipationRead`."""
         return self.deck_version.number if self.deck_version is not None else None
 
 
 class TournamentDeckVersion(Base):
-    """La version d'un deck dans un tournoi, et la partie qui l'a figée (A9).
+    """The version of a deck in a tournament, and the game that froze it (A9).
 
-    Règle de P3 : dans un tournoi, la liste figée à la première partie où un
-    deck est joué est la version de ce deck pour toutes les autres parties du
-    tournoi, finale comprise. La clé primaire (`tournament_id`, `deck_id`) la
-    tient en base : une seule version par deck et par tournoi. « Première »
-    veut dire la première **figée**, pas la ronde au plus petit numéro, d'où
-    `frozen_by_game_id`, que l'écran nomme (« figée à la ronde 2 ») et que
-    rien d'autre ne permettrait de retrouver après un regel.
+    P3 rule: in a tournament, the list frozen at the first game where a deck is
+    played is the version of that deck for all the other games of the tournament,
+    final included. The primary key (`tournament_id`, `deck_id`) holds it in the
+    database: a single version per deck and per tournament. "First" means the first
+    **frozen**, not the round with the smallest number, hence `frozen_by_game_id`,
+    which the screen names ("frozen at round 2") and which nothing else would allow
+    finding after a refreeze.
 
-    Clés composites vers le tournoi, la version (qui doit être celle du deck,
-    par `deck_id`) et la partie, toutes du même compte. Aucune ne cascade :
-    supprimer la partie qui a figé est refusé par la base tant que la ligne la
-    désigne, et c'est au service de la faire passer à la partie suivante du
-    tournoi avec ce deck, ou de la retirer s'il n'en reste aucune.
+    Composite keys to the tournament, the version (which must be that of the deck,
+    through `deck_id`) and the game, all of the same account. None cascades: deleting
+    the game that froze is refused by the database as long as the row designates it,
+    and it is up to the service to move it to the next game of the tournament with
+    this deck, or to remove it if none remains.
     """
 
     __tablename__ = "tournament_deck_version"
@@ -442,11 +436,10 @@ class TournamentDeckVersion(Base):
 
     tournament_id: Mapped[int] = mapped_column(primary_key=True)
     deck_id: Mapped[int] = mapped_column(primary_key=True)
-    # Pas de clé étrangère simple : les composites l'impliquent toutes.
+    # No simple foreign key: the composite ones imply them all.
     user_id: Mapped[int] = mapped_column()
     deck_version_id: Mapped[int] = mapped_column()
-    # Indexée : supprimer une partie demande « quelles versions a-t-elle
-    # figées ? ».
+    # Indexed: deleting a game asks "which versions did it freeze?".
     frozen_by_game_id: Mapped[int] = mapped_column(index=True)
 
     deck_version: Mapped[DeckVersion] = relationship(
@@ -463,5 +456,5 @@ class TournamentDeckVersion(Base):
 
     @property
     def deck_version_number(self) -> int:
-        """Numéro de la version du tournoi, lu pour `TournamentDeckVersionRead`."""
+        """Number of the tournament's version, read for `TournamentDeckVersionRead`."""
         return self.deck_version.number

@@ -1,49 +1,45 @@
-"""Export complet d'un compte : `GET /moi/export` (Lot 12, P3, A4).
+"""Full export of an account: `GET /moi/export` (Lot 12, P3, A4).
 
-Le fichier sert de **sauvegarde lisible**, pas de format d'échange : rien ne
-le réimporte. Il se lit sans la base, d'où trois choix :
+The file serves as a **readable backup**, not as an exchange format: nothing
+reimports it. It reads without the database, hence three choices:
 
-* une carte est désignée par son identifiant VEKN et son nom anglais
-  (`vekn_id`, `card_name`), une extension par son abréviation
-  (`card_set_abbrev`), un clan par son nom ; jamais par un identifiant interne
-  du catalogue, qui ne veut rien dire hors de la base ;
-* les ressources privées gardent leur identifiant (`id`), parce que le
-  fichier s'y réfère d'une section à l'autre : une partie nomme son tournoi
-  et son lieu, une ligne de table son joueur et son deck. Ces identifiants ne
-  valent que dans le fichier ;
-* les versions jouées sont rangées sous leur deck, et la version d'une ligne
-  de table se donne par son numéro (`deck_version_number`), celui que l'écran
-  affiche (« v2 »).
+* a card is designated by its VEKN identifier and English name (`vekn_id`,
+  `card_name`), a set by its abbreviation (`card_set_abbrev`), a clan by its name;
+  never by an internal identifier of the catalogue, which means nothing outside the
+  database;
+* private resources keep their identifier (`id`), because the file refers to it from
+  one section to another: a game names its tournament and venue, a table line its
+  player and deck. These identifiers are only valid within the file;
+* played versions are filed under their deck, and the version of a table line is
+  given by its number (`deck_version_number`), the one the screen displays ("v2").
 
-Contenu (P3) : le compte sans hachage ni session, la collection, les decks
-(archivés et supprimés compris, un deck supprimé avec sa liste figée), leurs
-versions, les joueurs, les lieux, les tournois (avec la version de chaque deck
-joué) et les parties avec leurs tables. Le journal `sync_operation` et les
-sessions n'y entrent pas.
+Content (P3): the account without hash or session, the collection, the decks
+(archived and deleted included, a deleted deck with its frozen list), their versions,
+the players, the venues, the tournaments (with the version of each deck played) and
+the games with their tables. The `sync_operation` journal and the sessions are not
+included.
 
-`format_version` change si la forme du fichier change d'une façon qu'un
-lecteur doit connaître (champ retiré ou renommé) ; un champ ajouté ne la
-change pas. Elle est passée à 2 au Lot 13 (A5), à l'ajout des liens publics
-(`shares`), par décision de l'utilisateur plutôt que par nécessité : la forme 1,
-sans ce champ, reste lisible telle quelle. Les liens n'y portent **jamais leur
-jeton** : le fichier peut traîner, et un jeton suffit à lire la liste.
-`schema_revision` dit à quelle révision Alembic était la base.
+`format_version` changes if the shape of the file changes in a way a reader must know
+about (field removed or renamed); an added field does not change it. It went to 2 in
+Lot 13 (A5), when the public links (`shares`) were added, by the user's decision
+rather than by necessity: form 1, without that field, stays readable as is. The links
+there **never carry their token**: the file may lie around, and a token is enough to
+read the list. `schema_revision` says which Alembic revision the database was at.
 
-Passée à 4 au Lot 14 (A9) : la collection compte une entrée **par rangement**
-(`collection[].inventory`, le nom du rangement), si bien qu'une même carte ×
-langue × extension peut y figurer plusieurs fois, ce qu'un lecteur de la forme 3
-ne prévoit pas. Les rangements eux-mêmes sont dans `inventories`, « Non rangé »
-compris, désignés par leur nom, unique par compte.
+Went to 4 in Lot 14 (A9): the collection has one entry **per storage**
+(`collection[].inventory`, the storage name), so the same card × language × set may
+appear several times, which a form 3 reader does not expect. The storages themselves
+are in `inventories`, "Non rangé" included, designated by their name, unique per
+account.
 
-Passée à 5 au Lot 14b (D10, C14 du plan du lot) : les prêts entrent dans le
-fichier (`loans`), en cours et rendus, avec leurs lignes et leurs retours. Une
-ligne nomme sa source comme le reste du fichier : un rangement par son nom, un
-deck par son identifiant dans le fichier (`decks[].id`), la personne par
-`players[].id`. Depuis l'étape A2 du lot (D19), une ligne d'emprunt peut aussi
-nommer, par `deck_id`, le deck qu'elle sert ; la forme ne change pas. Un
-lecteur de la forme 4 ignorerait des cartes prêtées, sorties de la collection,
-d'où le changement de forme plutôt qu'un champ ajouté sans bruit. Le service
-remplit `loans` depuis l'étape B1 ; à A1, aucun prêt ne pouvait exister.
+Went to 5 in Lot 14b (D10, C14 of the lot plan): loans enter the file (`loans`),
+ongoing and returned, with their lines and returns. A line names its source like the
+rest of the file: a storage by its name, a deck by its identifier in the file
+(`decks[].id`), the person by `players[].id`. Since step A2 of the lot (D19), a
+borrowing line may also name, by `deck_id`, the deck it serves; the form does not
+change. A form 4 reader would ignore lent cards, out of the collection, hence the
+change of form rather than a quietly added field. The service fills `loans` since
+step B1; at A1, no loan could exist.
 """
 
 from datetime import date, datetime
@@ -62,6 +58,7 @@ from app.models.enums import (
     InventoryIcon,
     InventoryKind,
     LoanDirection,
+    Locale,
     RoundType,
     TournamentFormat,
     UserRole,
@@ -71,13 +68,13 @@ from app.schemas.report import ReportSnapshot
 
 ACCOUNT_EXPORT_FORMAT_VERSION = 5
 
-_VEKN_ID = "Identifiant VEKN de la carte, stable d'une base à l'autre."
-_CARD_NAME = "Nom anglais de la carte, tel que le catalogue le porte."
-_CARD_SET_ABBREV = "Abréviation de l'extension de l'impression (« KoT »)."
+_VEKN_ID = "VEKN identifier of the card, stable from one database to another."
+_CARD_NAME = "English name of the card, as the catalogue carries it."
+_CARD_SET_ABBREV = "Abbreviation of the printing's set (\"KoT\")."
 
 
 class ExportedAccount(ReadModel):
-    """Le compte, sans identifiant, hachage ni session."""
+    """The account, without identifier, hash or session."""
 
     email: str
     username: str
@@ -86,14 +83,28 @@ class ExportedAccount(ReadModel):
     display_name: str | None = Field(
         default=None,
         description=(
-            "Nom à afficher dans les comptes-rendus (v1.2.2, A10), nul s'il "
-            "n'a pas été choisi ; champ ajouté sans changer `format_version`."
+            "Display name in reports (v1.2.2, A10), null if it "
+            "has not been chosen; field added without changing `format_version`."
+        ),
+    )
+    locale: Locale | None = Field(
+        default=None,
+        description=(
+            "Interface language, null if never chosen; added without changing "
+            "`format_version`."
+        ),
+    )
+    card_language: str | None = Field(
+        default=None,
+        description=(
+            "Default card language, null if never chosen; added without changing "
+            "`format_version`."
         ),
     )
 
 
 class ExportedInventory(ReadModel):
-    """Un rangement de la collection (Lot 14), « Non rangé » compris."""
+    """A collection storage (Lot 14), "Non rangé" included."""
 
     name: str
     kind: InventoryKind
@@ -104,12 +115,12 @@ class ExportedInventory(ReadModel):
 
 
 class ExportedCollectionEntry(ReadModel):
-    """Une entrée de collection : rangement × carte × langue × extension."""
+    """A collection entry: storage × card × language × set."""
 
     inventory: str = Field(
         description=(
-            "Nom du rangement de l'entrée (Lot 14, forme 4), unique par compte : "
-            "il désigne un élément d'`inventories`."
+            "Name of the entry's storage (Lot 14, form 4), unique per account: "
+            "it designates an element of `inventories`."
         )
     )
     vekn_id: int = Field(description=_VEKN_ID)
@@ -121,7 +132,7 @@ class ExportedCollectionEntry(ReadModel):
 
 
 class ExportedDeckLine(ReadModel):
-    """Une ligne de deck. Pour un deck supprimé, une ligne de sa liste figée."""
+    """A deck line. For a deleted deck, a line of its frozen list."""
 
     vekn_id: int = Field(description=_VEKN_ID)
     card_name: str = Field(description=_CARD_NAME)
@@ -132,8 +143,9 @@ class ExportedDeckLine(ReadModel):
 
 
 class ExportedDeckVersionCard(ReadModel):
-    """Une carte d'une version jouée : carte × quantité, sans langue ni
-    extension (Lot 8, P1)."""
+    """A card of a played version: card × quantity, without language or set (Lot 8,
+    P1).
+    """
 
     vekn_id: int = Field(description=_VEKN_ID)
     card_name: str = Field(description=_CARD_NAME)
@@ -141,7 +153,7 @@ class ExportedDeckVersionCard(ReadModel):
 
 
 class ExportedDeckVersion(ReadModel):
-    """Une version jouée d'un deck, figée au jeu."""
+    """A played version of a deck, frozen at play."""
 
     number: int
     created_at: datetime
@@ -149,17 +161,17 @@ class ExportedDeckVersion(ReadModel):
 
 
 class ExportedDeck(ReadModel):
-    """Un deck, archivé et supprimé compris, avec ses lignes et ses versions."""
+    """A deck, archived and deleted included, with its lines and versions."""
 
-    id: int = Field(description="Identifiant du deck, valable dans ce fichier.")
+    id: int = Field(description="Deck identifier, valid within this file.")
     name: str
     discriminator: str
     status: DeckStatus = Field(
         description=(
-            "Calculé à l'export comme à toute lecture (Lot 17, P11) : `active` "
-            "(complet) si le deck est légal ce jour et ne joue aucun proxy, "
-            "`draft` (en préparation) sinon ; pour un deck supprimé, sur sa "
-            "liste figée."
+            "Computed at export as on any read (Lot 17, P11): `active` "
+            "(complete) if the deck is legal that day and plays no proxy, "
+            "`draft` (in preparation) otherwise; for a deleted deck, on its "
+            "frozen list."
         )
     )
     archetype: DeckArchetype | None = None
@@ -174,17 +186,17 @@ class ExportedDeck(ReadModel):
     cards: list[ExportedDeckLine] = Field(
         default=[],
         description=(
-            "Composition du deck ; pour un deck supprimé, sa liste figée à la "
-            "suppression."
+            "Composition of the deck; for a deleted deck, its list frozen at "
+            "deletion."
         ),
     )
     versions: list[ExportedDeckVersion] = Field(
-        default=[], description="Versions jouées, par numéro croissant."
+        default=[], description="Played versions, by increasing number."
     )
 
 
 class ExportedDeckShareCard(ReadModel):
-    """Une carte de la liste copiée d'un lien figé."""
+    """A card of the copied list of a frozen link."""
 
     vekn_id: int = Field(description=_VEKN_ID)
     card_name: str = Field(description=_CARD_NAME)
@@ -192,10 +204,10 @@ class ExportedDeckShareCard(ReadModel):
 
 
 class ExportedDeckShare(ReadModel):
-    """Un lien public du compte (Lot 13), sans son jeton."""
+    """A public link of the account (Lot 13), without its token."""
 
-    id: int = Field(description="Identifiant du lien, valable dans ce fichier.")
-    deck_id: int = Field(description="Deck du lien (`decks[].id` de ce fichier).")
+    id: int = Field(description="Link identifier, valid within this file.")
+    deck_id: int = Field(description="Deck of the link (`decks[].id` of this file).")
     kind: DeckShareKind
     show_notes: bool
     created_at: datetime
@@ -204,32 +216,35 @@ class ExportedDeckShare(ReadModel):
     frozen_notes: str | None = None
     deck_version_number: int | None = Field(
         default=None,
-        description="Numéro de la version jouée copiée par un figé, nul sinon.",
+        description=(
+            "Number of the played version copied by a frozen link, null "
+            "otherwise."
+        ),
     )
     cards: list[ExportedDeckShareCard] = Field(
-        default=[], description="Liste copiée d'un lien figé ; vide pour un vivant."
+        default=[], description="Copied list of a frozen link; empty for a live one."
     )
 
 
 class ExportedPlayer(ReadModel):
-    """Un joueur du carnet, « Moi » compris."""
+    """A player of the address book, "Moi" included."""
 
-    id: int = Field(description="Identifiant du joueur, valable dans ce fichier.")
+    id: int = Field(description="Player identifier, valid within this file.")
     name: str
     is_me: bool
 
 
 class ExportedVenue(ReadModel):
-    """Un lieu."""
+    """A venue."""
 
-    id: int = Field(description="Identifiant du lieu, valable dans ce fichier.")
+    id: int = Field(description="Venue identifier, valid within this file.")
     name: str
     city: str | None = None
     notes: str | None = None
 
 
 class ExportedTournamentDeckVersion(ReadModel):
-    """La version d'un deck dans un tournoi (Lot 8, A9)."""
+    """The version of a deck in a tournament (Lot 8, A9)."""
 
     deck_id: int
     deck_version_number: int
@@ -237,9 +252,9 @@ class ExportedTournamentDeckVersion(ReadModel):
 
 
 class ExportedTournament(ReadModel):
-    """Un tournoi, sans bilan : le bilan se recalcule depuis les parties."""
+    """A tournament, without a record: the record is recomputed from the games."""
 
-    id: int = Field(description="Identifiant du tournoi, valable dans ce fichier.")
+    id: int = Field(description="Tournament identifier, valid within this file.")
     name: str
     start_date: date
     end_date: date | None = None
@@ -258,11 +273,11 @@ class ExportedTournament(ReadModel):
 
 
 class ExportedParticipation(ReadModel):
-    """Une ligne de la table d'une partie."""
+    """A line of the table of a game."""
 
     player_id: int | None = Field(
         default=None,
-        description="Joueur de la ligne ; nul pour un adversaire non nommé.",
+        description="Player of the line; null for an unnamed opponent.",
     )
     is_me: bool
     seat: int | None = None
@@ -273,15 +288,15 @@ class ExportedParticipation(ReadModel):
     opponent_deck_name: str | None = None
     opponent_deck_archetype: DeckArchetype | None = None
     opponent_clan: str | None = Field(
-        default=None, description="Nom du clan principal du deck adverse."
+        default=None, description="Name of the main clan of the opponent's deck."
     )
     notes: str | None = None
 
 
 class ExportedGame(ReadModel):
-    """Une partie et sa table."""
+    """A game and its table."""
 
-    id: int = Field(description="Identifiant de la partie, valable dans ce fichier.")
+    id: int = Field(description="Game identifier, valid within this file.")
     played_at: datetime
     venue_id: int | None = None
     tournament_id: int | None = None
@@ -295,7 +310,7 @@ class ExportedGame(ReadModel):
 
 
 class ExportedTournamentReportVersion(ReadModel):
-    """Une version d'un compte-rendu et son instantané (lot Compte-rendu)."""
+    """A version of a report and its snapshot (tournament report lot)."""
 
     number: int
     created_at: datetime
@@ -303,32 +318,33 @@ class ExportedTournamentReportVersion(ReadModel):
 
 
 class ExportedTournamentReport(ReadModel):
-    """Le compte-rendu d'un tournoi, **sans le jeton** de son lien : un jeton
-    suffit à le lire, et le fichier peut traîner (comme les liens du Lot 13)."""
+    """The report of a tournament, **without the token** of its link: a token is enough
+    to read it, and the file may lie around (like the Lot 13 links).
+    """
 
     tournament_id: int
     include_opponent_notes: bool
     include_my_notes: bool = Field(
         description=(
-            "Mes notes de table entrent au compte-rendu (v1.2.2, A8) ; champ "
-            "ajouté sans changer `format_version`."
+            "My table notes enter the report (v1.2.2, A8); field "
+            "added without changing `format_version`."
         )
     )
     show_previous_versions: bool
-    shared: bool = Field(description="Le compte-rendu a un lien public.")
+    shared: bool = Field(description="The report has a public link.")
     created_at: datetime
     versions: list[ExportedTournamentReportVersion] = []
 
 
 class ExportedLoanReturn(ReadModel):
-    """Un retour d'une ligne de prêt (Lot 14b, D6)."""
+    """A return of a loan line (Lot 14b, D6)."""
 
     returned_on: date
     quantity: int
 
 
 class ExportedLoanLine(ReadModel):
-    """Une ligne de prêt : impression, quantité, source et retours."""
+    """A loan line: printing, quantity, source and returns."""
 
     vekn_id: int = Field(description=_VEKN_ID)
     card_name: str = Field(description=_CARD_NAME)
@@ -338,28 +354,29 @@ class ExportedLoanLine(ReadModel):
     inventory: str | None = Field(
         default=None,
         description=(
-            "Rangement source d'une ligne prêtée depuis un rangement, par son nom "
-            "(`inventories[].name`) ; nul sinon."
+            "Source storage of a line lent from a storage, by its name "
+            "(`inventories[].name`); null otherwise."
         ),
     )
     deck_id: int | None = Field(
         default=None,
         description=(
-            "Deck source d'une ligne prêtée depuis un deck, ou deck que sert la "
-            "ligne d'un emprunt à la place d'un proxy (D19), par `decks[].id`. "
-            "La ligne de ce deck compte alors parmi ses exemplaires réels ceux de "
-            "l'emprunt qui ne sont pas rendus, sans les prendre à la collection."
+            "Source deck of a line lent from a deck, or deck that the "
+            "line of a borrowing serves in place of a proxy (D19), by `decks[].id`. "
+            "That deck's line then counts among its real copies those of "
+            "the borrowing that are not returned, without taking them from the "
+            "collection."
         ),
     )
     returns: list[ExportedLoanReturn] = []
 
 
 class ExportedLoan(ReadModel):
-    """Un prêt (Lot 14b, forme 5), en cours ou rendu."""
+    """A loan (Lot 14b, form 5), ongoing or returned."""
 
-    id: int = Field(description="Identifiant du prêt, valable dans ce fichier.")
+    id: int = Field(description="Loan identifier, valid within this file.")
     direction: LoanDirection
-    player_id: int = Field(description="La personne (`players[].id`).")
+    player_id: int = Field(description="The person (`players[].id`).")
     lent_on: date
     due_on: date | None = None
     notes: str | None = None
@@ -369,21 +386,21 @@ class ExportedLoan(ReadModel):
 
 
 class AccountExport(ReadModel):
-    """Toutes les données d'un compte, lisibles sans la base (P3, A4)."""
+    """All the data of an account, readable without the database (P3, A4)."""
 
     format_version: Literal[1, 2, 3, 4, 5] = Field(
         description=(
-            "Version de la forme du fichier ; change si un champ est retiré ou "
-            "renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens "
-            "publics (`shares`), 3 depuis celui des comptes-rendus "
-            "(`tournament_reports`), 4 depuis les rangements (`inventories`, "
-            "`collection[].inventory`), 5 depuis les prêts (`loans`) ; les "
-            "formes antérieures restent décrites, sans ces champs."
+            "Version of the file form; changes if a field is removed or "
+            "renamed, not when a field is added. 2 since the addition of public "
+            "links (`shares`), 3 since that of reports "
+            "(`tournament_reports`), 4 since storages (`inventories`, "
+            "`collection[].inventory`), 5 since loans (`loans`); the "
+            "earlier forms remain described, without these fields."
         )
     )
-    exported_at: datetime = Field(description="Instant de l'export, en UTC.")
+    exported_at: datetime = Field(description="Instant of the export, in UTC.")
     schema_revision: str = Field(
-        description="Révision Alembic de la base au moment de l'export."
+        description="Alembic revision of the database at the time of the export."
     )
     account: ExportedAccount
     inventories: list[ExportedInventory] = []
@@ -397,5 +414,5 @@ class AccountExport(ReadModel):
     tournament_reports: list[ExportedTournamentReport] = []
     loans: list[ExportedLoan] = Field(
         default=[],
-        description="Prêts et emprunts, en cours et rendus (Lot 14b, forme 5).",
+        description="Loans and borrowings, ongoing and returned (Lot 14b, form 5).",
     )

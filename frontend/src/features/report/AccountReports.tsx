@@ -5,6 +5,7 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import type { ResourceKey } from "../../offline/vtes";
 import { browserClipboard, copyText } from "../decks/export/exportFile";
 import { listMyReports, reportLink, revokeReportLink, type MyTournamentReport } from "./reportApi";
+import { t } from "../../i18n/translate";
 
 type State = { kind: "loading" } | { kind: "ready"; reports: MyTournamentReport[] } | { kind: "error" };
 
@@ -37,17 +38,17 @@ export function AccountReports({ online }: { online: boolean }) {
   return (
     <section className="account-section" aria-labelledby="account-reports-title" data-testid="account-reports">
       <h3 id="account-reports-title" className="kicker">
-        Comptes-rendus partagés
+        {t("report.accountTitle")}
       </h3>
       {!online ? (
-        <p className="hint">La liste des liens demande une connexion.</p>
+        <p className="hint">{t("report.accountOffline")}</p>
       ) : state.kind === "loading" ? (
-        <p className="hint">Chargement…</p>
+        <p className="hint">{t("report.accountLoading")}</p>
       ) : state.kind === "error" ? (
-        <p className="error-text">La liste n'a pas pu être lue.</p>
+        <p className="error-text">{t("report.accountError")}</p>
       ) : shared.length === 0 ? (
         <p className="account-text" data-testid="account-reports-empty">
-          Aucun compte-rendu partagé.
+          {t("report.accountEmpty")}
         </p>
       ) : (
         <ul className="account-reports" data-testid="account-reports-list">
@@ -57,7 +58,7 @@ export function AccountReports({ online }: { online: boolean }) {
                 {report.tournament_name}
               </Link>
               <span className="page-meta">
-                {report.latest_number === null ? "sans version" : `version ${report.latest_number}`}
+                {report.latest_number === null ? t("report.noVersion") : t("report.versionNumber", { version: report.latest_number })}
               </span>
               <span className="account-reports__actions">
                 <button
@@ -65,27 +66,27 @@ export function AccountReports({ online }: { online: boolean }) {
                   className="btn-ghost"
                   onClick={async () => {
                     const outcome = await copyText(reportLink(report.token as string), browserClipboard());
-                    setFeedback(outcome === "copied" ? "Lien copié." : reportLink(report.token as string));
+                    setFeedback(outcome === "copied" ? t("report.linkCopied") : reportLink(report.token as string));
                   }}
                   data-testid="account-report-copy"
                 >
-                  Copier le lien
+                  {t("report.copyLink")}
                 </button>
                 <button
                   type="button"
                   className="btn-danger-text"
                   disabled={action.pending}
                   onClick={() => {
-                    if (!window.confirm(`Purger le lien du compte-rendu de ${report.tournament_name} ?`)) return;
+                    if (!window.confirm(t("report.confirmPurge", { name: report.tournament_name }))) return;
                     void action.run(async () => {
                       await revokeReportLink(client, report.tournament_id);
-                      setFeedback("Lien purgé.");
+                      setFeedback(t("report.linkPurged"));
                       setReloadKey((key) => key + 1);
                     });
                   }}
                   data-testid="account-report-purge"
                 >
-                  Purger
+                  {t("report.purge")}
                 </button>
               </span>
             </li>

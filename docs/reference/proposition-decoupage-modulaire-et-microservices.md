@@ -1,59 +1,59 @@
-# Proposition — Découpage modulaire et trajectoire éventuelle vers des microservices
+# Proposal — Modular breakdown and possible path towards microservices
 
-> Statut : proposition, non décidée.
-> Lot : transverse
-> Voir aussi : [vision architecturale de l'écosystème](vision-architecturale-ecosysteme.md), [modèle de données](modele-donnees.md), [contrat API](contrat-api.md), [synchronisation](sync.md), [couche offline](../../frontend/src/offline/README.md)
+> Status: proposal, not decided.
+> Lot: cross-cutting
+> See also: [architectural vision of the ecosystem](vision-architecturale-ecosysteme.md), [data model](modele-donnees.md), [API contract](contrat-api.md), [sync](sync.md), [offline layer](../../frontend/src/offline/README.md)
 
-## 1. Objet
+## 1. Purpose
 
-Ce document propose un ordre raisonnable pour structurer Gurchon Hall autour de modules métier autonomes, tout en restant dans un **monolithe modulaire**. Il décrit également une trajectoire possible d'extraction vers des microservices si des besoins futurs le justifient.
+This document proposes a reasonable order for structuring Gurchon Hall around autonomous business modules, while remaining a **modular monolith**. It also describes a possible path of extraction towards microservices if future needs justify it.
 
-La recommandation est de **ne pas viser les microservices comme objectif immédiat**. Le premier objectif est de rendre les frontières de domaines réelles dans le code, les contrats et la propriété des données. Une architecture modulaire bien conçue permet de rester durablement en monolithe ; elle rend aussi une extraction ultérieure moins risquée si elle devient nécessaire.
+The recommendation is **not to aim for microservices as an immediate goal**. The first goal is to make the domain boundaries real in the code, the contracts and the ownership of data. A well-designed modular architecture makes it possible to stay a monolith for good; it also makes a later extraction less risky if it becomes necessary.
 
-Ce document est une proposition de travail. Il ne décrit pas l'état actuel exact du code et ne vaut pas décision de migration ou de création de nouveaux services.
+This document is a working proposal. It does not describe the exact current state of the code and does not amount to a decision to migrate or to create new services.
 
-## 2. Décision d'orientation proposée
+## 2. Proposed direction
 
-### Trajectoire recommandée
+### Recommended path
 
-1. Conserver un seul backend déployable et une seule application PWA au départ.
-2. Organiser le backend en modules métier isolés, avec des interfaces explicites.
-3. Organiser le frontend par domaines fonctionnels, sans faire porter les règles métier par les composants d'interface.
-4. Clarifier la propriété des données et les dépendances entre modules.
-5. Extraire un service seulement lorsqu'un besoin indépendant est démontré.
+1. Keep a single deployable back end and a single PWA application at first.
+2. Organise the back end into isolated business modules, with explicit interfaces.
+3. Organise the front end by functional domains, without putting business rules into the interface components.
+4. Clarify data ownership and the dependencies between modules.
+5. Extract a service only when an independent need is demonstrated.
 
-Le monolithe modulaire n'est pas une étape provisoire obligatoirement destinée à devenir des microservices. Il peut rester l'architecture cible à long terme.
+The modular monolith is not a temporary stage necessarily meant to become microservices. It can remain the long-term target architecture.
 
-### Pourquoi ne pas distribuer immédiatement ?
+### Why not distribute immediately?
 
-Chaque service supplémentaire introduit des responsabilités opérationnelles : déploiement, configuration, secrets, supervision, alertes, sauvegardes, sécurité réseau, compatibilité de versions, gestion des pannes partielles et contrats inter-services. Les transactions locales deviennent des échanges distribués, avec des stratégies de reprise et de cohérence à concevoir.
+Each additional service brings operational responsibilities: deployment, configuration, secrets, monitoring, alerts, backups, network security, version compatibility, handling of partial failures and inter-service contracts. Local transactions become distributed exchanges, with recovery and consistency strategies to design.
 
-Pour une application dont les domaines Collection et Deck building échangent fréquemment des informations de disponibilité et d'assemblage, cette complexité pourrait dépasser les bénéfices d'une séparation physique précoce.
+For an application whose Collection and Deck building domains frequently exchange information on availability and assembly, this complexity could outweigh the benefits of an early physical separation.
 
-## 3. Cible logique du monolithe modulaire
+## 3. Logical target of the modular monolith
 
-Les domaines doivent être séparés logiquement même s'ils sont compilés et déployés ensemble.
+The domains must be separated logically even if they are compiled and deployed together.
 
 ```mermaid
 flowchart TB
   subgraph App["Application / PWA"]
-    UI["Shell et navigation"]
-    F1["Fonctionnalités Collection"]
-    F2["Fonctionnalités Deck building"]
-    F3["Fonctionnalités Results"]
+    UI["Shell and navigation"]
+    F1["Collection features"]
+    F2["Deck building features"]
+    F3["Results features"]
     UI --> F1
     UI --> F2
     UI --> F3
   end
 
-  subgraph Backend["Backend modulaire — un déploiement"]
-    API["API / contrôleurs"]
-    C["Module Collection"]
-    D["Module Deck building"]
-    R["Module Results"]
-    K["Module Catalogue / références"]
-    I["Module Identity adapter"]
-    S["Infrastructure de synchronisation"]
+  subgraph Backend["Modular back end — one deployment"]
+    API["API / controllers"]
+    C["Collection module"]
+    D["Deck building module"]
+    R["Results module"]
+    K["Catalogue / reference data module"]
+    I["Identity adapter module"]
+    S["Sync infrastructure"]
     API --> C
     API --> D
     API --> R
@@ -71,47 +71,47 @@ flowchart TB
   F3 --> API
 ```
 
-Le diagramme illustre des dépendances possibles, pas une prescription d'appels synchrones directs. Les modules devraient communiquer par des interfaces de cas d'usage et des contrats documentés. Les relations inter-domaines doivent rester limitées et orientées vers le propriétaire de la donnée.
+The diagram illustrates possible dependencies, not a prescription of direct synchronous calls. The modules should communicate through use-case interfaces and documented contracts. Relationships between domains must remain limited and directed towards the owner of the data.
 
-## 4. Découpage des modules
+## 4. Module breakdown
 
-### 4.1 Modules métier
+### 4.1 Business modules
 
-| Module | Données dont il est propriétaire | Responsabilités principales |
+| Module | Data it owns | Main responsibilities |
 | --- | --- | --- |
-| Catalogue / références VTES | Référentiel des cartes et métadonnées importées | Import, normalisation, recherche et publication des références communes |
-| Collection | Possessions, exemplaires, langues, éditions, rangements, inventaires et opérations de stock | Inventaire personnel, localisation physique, disponibilité et mouvements |
-| Deck building | Decklists, versions, lignes de deck, préférences et métadonnées propres aux decks | Création, validation, import/export, partage et historique des versions |
-| Results | Parties, résultats, sièges, scores et instantanés des decks joués | Saisie des parties, calculs et statistiques individuelles |
+| Catalogue / VTES reference data | Card reference data and imported metadata | Import, normalisation, search and publication of the shared references |
+| Collection | Possessions, copies, languages, editions, storage places, inventories and stock operations | Personal inventory, physical location, availability and movements |
+| Deck building | Decklists, versions, deck lines, preferences and metadata specific to decks | Creation, validation, import/export, sharing and version history |
+| Results | Games, results, seats, scores and snapshots of played decks | Game entry, calculations and individual statistics |
 
-Le découpage est fonctionnel. Il faudra confirmer les tables et entités exactes en examinant le modèle de données et les usages du code avant toute extraction de fichiers ou migration de schéma.
+The breakdown is functional. The exact tables and entities will have to be confirmed by examining the data model and the uses of the code before any file extraction or schema migration.
 
-### 4.2 Modules de plateforme
+### 4.2 Platform modules
 
-| Module / composant | Rôle | Limite de responsabilité |
+| Module / component | Role | Limit of responsibility |
 | --- | --- | --- |
-| Identité (client/adaptateur au départ) | Valider une identité ou une session fournie par le service identity | Ne pas déplacer les règles métier ni les autorisations propres aux produits dans l'identité |
-| Synchronisation | Réceptionner les opérations clientes, gérer idempotence, rejeu et orchestration | Les validations métier et décisions de conflit restent dans le domaine propriétaire |
-| Persistance | Transactions, accès DB, migrations et configuration | Les modules métier gardent la propriété de leurs requêtes et entités |
-| API / transport | Authentification technique, validation de transport, sérialisation et exposition des cas d'usage | Les contrôleurs ne deviennent pas un second endroit où résideraient les règles métier |
-| Observabilité | Logs structurés, métriques, traces et corrélation | Pas de dépendance fonctionnelle des domaines à l'outil d'observabilité |
+| Identity (client/adapter at first) | Validate an identity or a session provided by the identity service | Do not move business rules or product-specific permissions into identity |
+| Sync | Receive client operations, handle idempotence, replay and orchestration | Business validations and conflict decisions remain in the owning domain |
+| Persistence | Transactions, DB access, migrations and configuration | The business modules keep ownership of their queries and entities |
+| API / transport | Technical authentication, transport validation, serialisation and exposure of use cases | Controllers must not become a second place where business rules would live |
+| Observability | Structured logs, metrics, traces and correlation | No functional dependency of the domains on the observability tool |
 
-Le catalogue est un domaine de référence partagé, mais il doit avoir un propriétaire clair. Si les données proviennent d'une source externe, il faut distinguer la source de vérité externe, le processus d'import et la représentation locale utilisée par l'application.
+The catalogue is a shared reference domain, but it must have a clear owner. If the data comes from an external source, the external source of truth, the import process and the local representation used by the application must be distinguished.
 
-### 4.3 Structure indicative du code
+### 4.3 Indicative code structure
 
-Les noms et chemins sont indicatifs. Ils devront être adaptés à la structure réelle du dépôt et aux conventions déjà établies.
+Names and paths are indicative. They will have to be adapted to the actual structure of the repository and to the conventions already established.
 
-Backend :
+Back end:
 
 ```text
 backend/
   app/
-    api/                 # routes, schémas de transport, dépendances HTTP
+    api/                 # routes, transport schemas, HTTP dependencies
     platform/
-      persistence/       # moteur DB, sessions, transactions
-      identity/          # adaptateur vers le service d'identité
-      sync/               # orchestration du protocole de synchronisation
+      persistence/       # DB engine, sessions, transactions
+      identity/          # adapter to the identity service
+      sync/               # orchestration of the sync protocol
       observability/
     modules/
       catalog/
@@ -136,7 +136,7 @@ backend/
         api/
 ```
 
-Frontend :
+Front end:
 
 ```text
 frontend/src/
@@ -153,244 +153,244 @@ frontend/src/
     results/
 ```
 
-Cette proposition ne demande pas de déplacer immédiatement tous les fichiers. Le premier travail est d'identifier les frontières et les dépendances actuelles ; la réorganisation doit être incrémentale, testée et sans changement fonctionnel non nécessaire.
+This proposal does not ask for all files to be moved immediately. The first piece of work is to identify the current boundaries and dependencies; the reorganisation must be incremental, tested and without unnecessary functional change.
 
-## 5. Règles de dépendance entre modules
+## 5. Dependency rules between modules
 
-### 5.1 Règles générales
+### 5.1 General rules
 
-- Un module possède ses entités, ses règles et ses opérations d'écriture.
-- Un module ne lit ni ne modifie directement les tables privées d'un autre module.
-- Les interfaces publiques d'un module sont limitées à des cas d'usage utiles aux autres domaines.
-- Les objets internes ne sont pas partagés comme modèles communs par commodité.
-- Les dépendances doivent être orientées ; les cycles entre modules sont interdits.
-- Les échanges passent par des identifiants stables et des contrats versionnés.
-- Les contrôleurs API et composants frontend orchestrent l'expérience, mais ne réimplémentent pas les règles métier.
+- A module owns its entities, its rules and its write operations.
+- A module neither reads nor modifies another module's private tables directly.
+- A module's public interfaces are limited to use cases useful to the other domains.
+- Internal objects are not shared as common models for convenience.
+- Dependencies must be directed; cycles between modules are forbidden.
+- Exchanges go through stable identifiers and versioned contracts.
+- API controllers and front-end components orchestrate the experience, but do not reimplement the business rules.
 
-### 5.2 Dépendances autorisées proposées
+### 5.2 Proposed allowed dependencies
 
-| Consommateur | Peut demander à | Exemples |
+| Consumer | May ask | Examples |
 | --- | --- | --- |
-| Collection | Catalogue | Résoudre une référence de carte, rechercher dans le catalogue |
-| Deck building | Catalogue | Valider une référence et afficher les informations d'une carte |
-| Deck building | Collection | Obtenir un état de disponibilité ou demander une opération de réservation si ce cas est conçu |
-| Results | Deck building | Obtenir ou enregistrer un instantané de deck/version |
-| Results | Catalogue | Résoudre des libellés historiques si l'instantané ne contient pas toutes les informations nécessaires |
+| Collection | Catalogue | Resolve a card reference, search the catalogue |
+| Deck building | Catalogue | Validate a reference and display a card's information |
+| Deck building | Collection | Obtain an availability state or request a reservation operation if that case is designed |
+| Results | Deck building | Obtain or record a deck/version snapshot |
+| Results | Catalogue | Resolve historical labels if the snapshot does not contain all the necessary information |
 
-Collection ne doit pas dépendre de Results. Results ne doit pas recalculer le passé à partir de la collection courante ou du deck courant.
+Collection must not depend on Results. Results must not recompute the past from the current collection or the current deck.
 
-### 5.3 Données historiques et snapshots
+### 5.3 Historical data and snapshots
 
-Lorsqu'une partie est enregistrée, Results doit conserver un snapshot suffisant pour restituer le deck réellement joué, même si le deck est modifié, archivé ou supprimé ensuite.
+When a game is recorded, Results must keep a snapshot sufficient to reproduce the deck actually played, even if the deck is later modified, archived or deleted.
 
-La référence vers le deck d'origine peut être conservée pour la navigation et l'analyse, mais elle ne doit pas être l'unique moyen de reconstruire l'historique.
+The reference to the original deck can be kept for navigation and analysis, but it must not be the only way of reconstructing history.
 
-## 6. Ordre recommandé de modularisation
+## 6. Recommended order of modularisation
 
-L'ordre ci-dessous vise à réduire le risque et les dépendances. Il ne s'agit pas de l'ordre des fonctionnalités à livrer aux utilisateurs.
+The order below aims to reduce risk and dependencies. It is not the order of the features to deliver to users.
 
-### Phase 0 — Cartographier l'existant
+### Phase 0 — Map what exists
 
-- Inventorier routes API, services, modèles, tables et migrations.
-- Relier chaque fonctionnalité à son domaine propriétaire.
-- Repérer les imports croisés, requêtes multi-domaines et transactions transverses.
-- Cartographier le chemin de synchronisation offline : types d'opérations, validation, idempotence, conflits et persistance.
-- Identifier les modèles historiques déjà figés, notamment les decks joués.
-- Établir des tests de caractérisation des comportements existants.
+- Take stock of API routes, services, models, tables and migrations.
+- Link each feature to its owning domain.
+- Spot cross imports, multi-domain queries and cross-cutting transactions.
+- Map the offline sync path: operation types, validation, idempotence, conflicts and persistence.
+- Identify the historical models already frozen, notably played decks.
+- Establish characterisation tests of the existing behaviour.
 
-**Sortie attendue :** carte des domaines, des données, des dépendances et des risques, validée avant refactorisation.
+**Expected output:** a map of domains, data, dependencies and risks, validated before refactoring.
 
-### Phase 1 — Poser les conventions et les garde-fous
+### Phase 1 — Lay down conventions and guard rails
 
-- Définir la structure d'un module : domaine, cas d'usage, infrastructure et interface publique.
-- Établir les règles de dépendance et interdire les cycles.
-- Introduire des tests d'architecture ou contrôles statiques adaptés au dépôt.
-- Définir comment les transactions et migrations sont organisées par propriétaire de données.
-- Définir la convention d'identifiants et d'erreurs inter-modules.
+- Define the structure of a module: domain, use cases, infrastructure and public interface.
+- Establish the dependency rules and forbid cycles.
+- Introduce architecture tests or static checks suited to the repository.
+- Define how transactions and migrations are organised by data owner.
+- Define the convention for inter-module identifiers and errors.
 
-**Sortie attendue :** un squelette de module reproductible et des règles vérifiées automatiquement.
+**Expected output:** a reproducible module skeleton and automatically checked rules.
 
-### Phase 2 — Isoler le Catalogue
+### Phase 2 — Isolate the Catalogue
 
-- Clarifier la propriété des données de référence VTES.
-- Isoler l'import KRCG et les mécanismes de normalisation.
-- Exposer des opérations de recherche et de résolution stables.
-- Éviter que Collection, Deck building et Results dépendent des détails internes de stockage du catalogue.
+- Clarify ownership of the VTES reference data.
+- Isolate the KRCG import and the normalisation mechanisms.
+- Expose stable search and resolution operations.
+- Avoid Collection, Deck building and Results depending on the internal storage details of the catalogue.
 
-**Pourquoi en premier ?** Le catalogue est transversal, relativement stable et majoritairement consulté. Une interface claire réduit les dépendances de plusieurs domaines à la fois.
+**Why first?** The catalogue is cross-cutting, relatively stable and mostly read. A clear interface reduces the dependencies of several domains at once.
 
-**Sortie attendue :** les autres modules utilisent une interface Catalogue, sans accès direct à ses détails de persistance.
+**Expected output:** the other modules use a Catalogue interface, without direct access to its persistence details.
 
-### Phase 3 — Isoler Collection
+### Phase 3 — Isolate Collection
 
-- Rassembler les cas d'usage d'inventaire, possession, rangement et mouvement de stock.
-- Définir les invariants de quantité, d'emplacement et de disponibilité.
-- Exposer une interface de consultation du stock aux autres modules.
-- Encadrer les opérations de réservation ou d'affectation si elles sont nécessaires.
-- Maintenir les opérations offline et leur idempotence.
+- Gather the use cases for inventory, possession, storage and stock movement.
+- Define the invariants of quantity, location and availability.
+- Expose a stock lookup interface to the other modules.
+- Frame the reservation or allocation operations if they are necessary.
+- Keep the offline operations and their idempotence.
 
-**Pourquoi avant Deck building ?** Les fonctions de stock et de disponibilité sont une responsabilité de Collection. Deck building doit les consommer sans devenir propriétaire des possessions.
+**Why before Deck building?** Stock and availability functions are a responsibility of Collection. Deck building must consume them without becoming the owner of the possessions.
 
-**Sortie attendue :** aucune autre partie du backend ne modifie directement les possessions ou rangements.
+**Expected output:** no other part of the back end modifies possessions or storage places directly.
 
-### Phase 4 — Isoler Deck building
+### Phase 4 — Isolate Deck building
 
-- Rassembler les opérations de création, modification, validation, import/export et partage.
-- Définir la gestion des versions et des decks archivés.
-- Consommer Catalogue pour les références de cartes.
-- Consommer Collection pour les informations de disponibilité, sans coupler la validité intrinsèque d'un deck à la possession.
-- Exposer une lecture de version ou un snapshot utilisable par Results.
+- Gather the operations of creation, modification, validation, import/export and sharing.
+- Define the handling of versions and archived decks.
+- Consume Catalogue for card references.
+- Consume Collection for availability information, without coupling the intrinsic validity of a deck to possession.
+- Expose a version read or a snapshot usable by Results.
 
-**Sortie attendue :** les règles de deck et leurs données sont maîtrisées dans un seul module.
+**Expected output:** deck rules and their data are controlled in a single module.
 
-### Phase 5 — Isoler Results
+### Phase 5 — Isolate Results
 
-- Rassembler parties, scores, sièges, calculs et agrégations.
-- Définir le contrat de sélection d'un deck joué.
-- Persister le snapshot historique nécessaire à la restitution d'une partie.
-- Découpler les statistiques de l'état courant des decks et de la collection.
+- Gather games, scores, seats, calculations and aggregations.
+- Define the contract for selecting a played deck.
+- Persist the historical snapshot needed to reproduce a game.
+- Decouple statistics from the current state of decks and collection.
 
-**Pourquoi après Deck building ?** Results doit pouvoir consommer une version de deck figée et stable. Il peut être préparé plus tôt, mais son contrat historique doit être défini avec le propriétaire des decks.
+**Why after Deck building?** Results must be able to consume a frozen, stable deck version. It can be prepared earlier, but its historical contract must be defined with the owner of the decks.
 
-**Sortie attendue :** Results possède son historique et ne dépend pas de requêtes directes aux tables de Deck building ou Collection.
+**Expected output:** Results owns its history and does not depend on direct queries to the tables of Deck building or Collection.
 
-### Phase 6 — Clarifier les composants de plateforme
+### Phase 6 — Clarify the platform components
 
-- Séparer l'adaptateur d'identité des règles d'autorisation métier.
-- Isoler l'orchestration de synchronisation de la logique métier des opérations.
-- Vérifier que les modules peuvent être testés sans démarrer l'ensemble de l'application.
-- Documenter les responsabilités de persistance, migrations et observabilité.
+- Separate the identity adapter from the business permission rules.
+- Isolate sync orchestration from the business logic of the operations.
+- Check that the modules can be tested without starting the whole application.
+- Document the responsibilities for persistence, migrations and observability.
 
-**Sortie attendue :** les capacités transverses ont des interfaces propres sans devenir des fourre-tout.
+**Expected output:** the cross-cutting capabilities have their own interfaces without becoming catch-alls.
 
-### Phase 7 — Consolider
+### Phase 7 — Consolidate
 
-- Éliminer les accès inter-modules résiduels.
-- Vérifier les règles de dépendance en CI.
-- Mesurer la complexité, les performances et les points de contention.
-- Mettre à jour le modèle de données, les contrats API et la documentation.
-- Décider explicitement si le monolithe modulaire répond toujours aux besoins.
+- Eliminate the remaining inter-module accesses.
+- Check the dependency rules in CI.
+- Measure complexity, performance and points of contention.
+- Update the data model, the API contracts and the documentation.
+- Decide explicitly whether the modular monolith still meets the needs.
 
-**Sortie attendue :** architecture modulaire stable. À ce stade, il est parfaitement acceptable de s'arrêter et de rester en monolithe.
+**Expected output:** a stable modular architecture. At this stage, it is perfectly acceptable to stop and remain a monolith.
 
-## 7. Offline-first : règles de découpage
+## 7. Offline-first: breakdown rules
 
-La couche offline existante est une capacité structurante. Il ne faut pas la transformer en un microservice réseau dont dépendrait le fonctionnement local.
+The existing offline layer is a structuring capability. It must not be turned into a network microservice on which local operation would depend.
 
-- Le frontend conserve une couche offline générique, indépendante des domaines.
-- Chaque domaine fournit ou consomme des adaptateurs et types d'opérations propres à son périmètre.
-- Les opérations locales sont validées autant que possible avec les règles disponibles sur l'appareil, puis revalidées côté serveur.
-- Le serveur de synchronisation route les opérations vers le module propriétaire ; il ne possède pas les règles métier de tous les domaines.
-- Les conflits sont résolus par le domaine propriétaire, avec des réponses de synchronisation explicites.
-- Une opération créée hors ligne ne doit pas supposer qu'un autre produit ou service est joignable.
-- Les contrats d'opération et leur compatibilité doivent être versionnés.
+- The front end keeps a generic offline layer, independent of the domains.
+- Each domain provides or consumes adapters and operation types specific to its scope.
+- Local operations are validated as far as possible with the rules available on the device, then revalidated on the server side.
+- The sync server routes operations to the owning module; it does not own the business rules of all domains.
+- Conflicts are resolved by the owning domain, with explicit sync responses.
+- An operation created offline must not assume that another product or service is reachable.
+- Operation contracts and their compatibility must be versioned.
 
-La séparation des domaines ne doit pas multiplier inutilement les files locales ni rendre les données d'un domaine dépendantes de la disponibilité réseau d'un autre.
+Separating the domains must not needlessly multiply local queues or make one domain's data depend on the network availability of another.
 
-## 8. Si une extraction en microservices devient nécessaire
+## 8. If extraction into microservices becomes necessary
 
-Une extraction n'est pertinente que si elle répond à un besoin mesurable. Les critères possibles sont :
+An extraction is only relevant if it meets a measurable need. The possible criteria are:
 
-- plusieurs produits ou clients ont besoin du même service avec des cycles de livraison différents ;
-- le domaine nécessite un déploiement, une capacité ou une disponibilité indépendante ;
-- les exigences de sécurité imposent une isolation réelle ;
-- le volume ou les profils de charge justifient une mise à l'échelle indépendante ;
-- l'équipe peut assumer l'exploitation distribuée et ses coûts.
+- several products or clients need the same service with different delivery cycles;
+- the domain requires independent deployment, capacity or availability;
+- security requirements impose real isolation;
+- volume or load profiles justify independent scaling;
+- the team can take on distributed operations and their costs.
 
-Ne pas extraire un module simplement parce qu'il possède son propre dossier, sa propre table ou une API interne.
+Do not extract a module simply because it has its own folder, its own table or an internal API.
 
-### 8.1 Ordre indicatif d'extraction
+### 8.1 Indicative order of extraction
 
-Cet ordre est une hypothèse de travail, à réévaluer selon les besoins et les dépendances réelles. Il ne signifie pas que tous ces services doivent exister.
+This order is a working hypothesis, to be reassessed according to actual needs and dependencies. It does not mean that all these services must exist.
 
-| Rang indicatif | Candidat | Pourquoi potentiellement extractible | Conditions préalables |
+| Indicative rank | Candidate | Why potentially extractable | Preconditions |
 | --- | --- | --- | --- |
-| 1 | Identity | Service transversal consommé par plusieurs applications, avec cycle de vie et exigences de sécurité propres | Contrat SSO standard, gestion des clients et sessions, stratégie de disponibilité et de récupération |
-| 2 | Catalogue VTES | Référentiel partagé, lectures nombreuses, mises à jour/imports pouvant être indépendants | Source de vérité, versionnement des données, cache local et comportement offline définis |
-| 3 | Results | Domaine relativement autonome si les snapshots de decks sont complets | Contrat de snapshot stable, historique autonome, absence de jointures directes vers les tables Decks/Collection |
-| 4 | Collection | Peut être partagé entre plusieurs expériences ou clients, mais porte des opérations de stock et de synchronisation sensibles | API d'inventaire stable, cohérence des quantités, idempotence, règles de conflit et reprise distribuée |
-| 5 | Deck building | Domaine central, fortement relié au Catalogue, à Collection et à Results | Contrats stables avec Catalogue et Collection ; snapshots/versions consommables sans accès DB direct |
+| 1 | Identity | Cross-cutting service consumed by several applications, with its own life cycle and security requirements | Standard SSO contract, management of clients and sessions, availability and recovery strategy |
+| 2 | VTES Catalogue | Shared reference data, many reads, updates/imports that can be independent | Source of truth, data versioning, local cache and offline behaviour defined |
+| 3 | Results | Relatively autonomous domain if deck snapshots are complete | Stable snapshot contract, autonomous history, no direct joins to the Decks/Collection tables |
+| 4 | Collection | Can be shared between several experiences or clients, but carries sensitive stock and sync operations | Stable inventory API, quantity consistency, idempotence, conflict rules and distributed recovery |
+| 5 | Deck building | Central domain, strongly linked to Catalogue, Collection and Results | Stable contracts with Catalogue and Collection; snapshots/versions consumable without direct DB access |
 
-Ce classement n'est pas absolu. Si plusieurs applications nécessitent rapidement l'identité, Identity peut être extrait plus tôt. Si le catalogue doit rester embarqué et mis en cache dans les clients offline, son extraction réseau n'est pas forcément souhaitable. Si Results reste peu sollicité indépendamment, il peut rester un module interne.
+This ranking is not absolute. If several applications quickly need identity, Identity can be extracted earlier. If the catalogue must remain embedded and cached in offline clients, extracting it over the network is not necessarily desirable. If Results remains little used on its own, it can remain an internal module.
 
-**Collection et Deck building sont à ne pas séparer trop tôt** : leurs cas d'usage de disponibilité, manques, assemblage et affectation du stock créent une interaction métier importante. Une API interne de module peut suffire durablement.
+**Collection and Deck building should not be separated too early**: their use cases of availability, missing cards, assembly and stock allocation create a significant business interaction. An internal module API may be enough for good.
 
-### 8.2 Ce qui ne devrait pas devenir un microservice par défaut
+### 8.2 What should not become a microservice by default
 
-- **La synchronisation offline** : conserver un moteur client générique et une orchestration serveur ; les traitements métier restent dans leurs domaines.
-- **La persistance** : ce n'est pas un domaine métier à exposer comme service de données générique.
-- **L'API gateway** : elle peut être une couche de transport ou de routage, mais ne doit pas absorber les règles métier.
-- **Les statistiques** : commencer comme lectures/projections du domaine Results ; un service analytique distinct n'est justifié que par des besoins de volume ou de calcul.
-- **Les composants UI partagés** : les mutualiser dans des bibliothèques ou packages ne nécessite pas de microservice.
+- **Offline sync**: keep a generic client engine and a server orchestration; business processing stays in its domains.
+- **Persistence**: it is not a business domain to expose as a generic data service.
+- **The API gateway**: it can be a transport or routing layer, but must not absorb the business rules.
+- **Statistics**: start as reads/projections of the Results domain; a distinct analytics service is justified only by volume or computation needs.
+- **Shared UI components**: pooling them in libraries or packages does not require a microservice.
 
-## 9. Méthode d'extraction d'un module vers un service
+## 9. Method for extracting a module into a service
 
-Pour chaque extraction, suivre une séquence contrôlée :
+For each extraction, follow a controlled sequence:
 
-1. **Désigner le propriétaire** : le module devient l'unique autorité pour ses données et règles.
-2. **Stabiliser le contrat** : définir les opérations, identifiants, erreurs, pagination, versionnement et garanties de compatibilité.
-3. **Supprimer les accès directs** : aucune lecture/écriture des tables du domaine depuis les autres modules.
-4. **Rendre les appels résilients** : délais d'attente, limites, retries prudents, idempotence et comportement en cas d'indisponibilité.
-5. **Traiter la cohérence** : remplacer les transactions locales transverses par des opérations métier, événements ou processus de compensation si nécessaire.
-6. **Préparer l'observabilité** : corrélation des requêtes, métriques, journaux et alertes.
-7. **Migrer progressivement** : double lecture ou comparaison contrôlée si utile, bascule des écritures, vérification des données et plan de retour arrière.
-8. **Tester les modes dégradés** : panne du service, réseau lent, doublons, reprise, données obsolètes et synchronisation offline.
-9. **Déployer et exploiter** : pipeline, secrets, sauvegardes, restauration, capacité et astreinte adaptés.
-10. **Retirer l'ancienne implémentation** seulement après preuve de cohérence et de stabilité.
+1. **Designate the owner**: the module becomes the sole authority for its data and rules.
+2. **Stabilise the contract**: define operations, identifiers, errors, pagination, versioning and compatibility guarantees.
+3. **Remove direct access**: no reading or writing of the domain's tables from other modules.
+4. **Make calls resilient**: timeouts, limits, careful retries, idempotence and behaviour when unavailable.
+5. **Handle consistency**: replace cross-cutting local transactions with business operations, events or compensation processes if necessary.
+6. **Prepare observability**: request correlation, metrics, logs and alerts.
+7. **Migrate gradually**: controlled double read or comparison if useful, switch-over of writes, data verification and rollback plan.
+8. **Test degraded modes**: service failure, slow network, duplicates, recovery, stale data and offline sync.
+9. **Deploy and operate**: suitable pipeline, secrets, backups, restore, capacity and on-call.
+10. **Remove the old implementation** only after proof of consistency and stability.
 
-Éviter la double écriture non coordonnée dans deux bases. Si une migration nécessite une période de transition, la source d'autorité, la réconciliation et les conditions de fin doivent être documentées.
+Avoid uncoordinated double writes to two databases. If a migration requires a transition period, the source of authority, the reconciliation and the exit conditions must be documented.
 
-## 10. Conséquences spécifiques à l'identité et au SSO
+## 10. Specific consequences for identity and SSO
 
-Le service Identity peut devenir un service partagé, mais il ne doit pas être confondu avec l'autorisation métier.
+The Identity service can become a shared service, but it must not be confused with business authorisation.
 
-- Identity authentifie l'utilisateur et fournit une identité vérifiable.
-- Chaque produit détermine ce que cet utilisateur peut faire dans son propre domaine.
-- Les permissions documentaires ou d'administration de plateforme peuvent relever d'un service commun si leur périmètre est clairement défini.
-- Les produits doivent conserver un mode de démarrage offline compatible avec leur politique locale ; ils ne doivent pas exiger une connexion Identity à chaque ouverture.
-- Les sessions, jetons, révocations et caches doivent être conçus en tenant compte des clients PWA et des appareils déconnectés.
+- Identity authenticates the user and provides a verifiable identity.
+- Each product determines what that user may do in its own domain.
+- Documentation or platform administration permissions may belong to a common service if their scope is clearly defined.
+- Products must keep an offline startup mode compatible with their local policy; they must not require an Identity connection at each opening.
+- Sessions, tokens, revocations and caches must be designed with PWA clients and disconnected devices in mind.
 
-L'extraction d'Identity ne doit pas être le prétexte à déplacer dans ce service les règles de Collection, Deck building ou Results.
+Extracting Identity must not be the pretext for moving the rules of Collection, Deck building or Results into that service.
 
-## 11. Risques et garde-fous
+## 11. Risks and guard rails
 
-| Risque | Garde-fou proposé |
+| Risk | Proposed guard rail |
 | --- | --- |
-| Modules qui ne sont que des dossiers, avec dépendances circulaires | Tests d'architecture et interfaces publiques limitées |
-| Couche « shared » qui accumule toute la logique | Exiger un propriétaire métier pour chaque règle |
-| Base commune utilisée comme API implicite | Interdire les accès directs aux tables privées d'un autre module |
-| Sur-découpage en microservices | Justifier chaque extraction par un besoin mesurable et un coût d'exploitation accepté |
-| Synchronisation cassée par les frontières | Garder les règles de conflit dans le domaine propriétaire et tester les reprises |
-| Historique modifié par des changements futurs | Snapshots immuables des versions de decks joués |
-| Pannes en cascade | Délais, limites, modes dégradés et dépendances optionnelles |
-| Migration irréversible | Sauvegarde, vérification, bascule progressive et retour arrière documenté |
+| Modules that are only folders, with circular dependencies | Architecture tests and limited public interfaces |
+| A “shared” layer that accumulates all the logic | Require a business owner for each rule |
+| A common database used as an implicit API | Forbid direct access to another module's private tables |
+| Over-splitting into microservices | Justify each extraction by a measurable need and an accepted operating cost |
+| Sync broken by the boundaries | Keep conflict rules in the owning domain and test recoveries |
+| History altered by future changes | Immutable snapshots of the versions of played decks |
+| Cascading failures | Timeouts, limits, degraded modes and optional dependencies |
+| Irreversible migration | Backup, verification, gradual switch-over and documented rollback |
 
-## 12. Critères d'acceptation d'une modularisation
+## 12. Acceptance criteria for a modularisation
 
-Une étape de modularisation peut être considérée comme aboutie lorsque :
+A modularisation step can be considered complete when:
 
-- les responsabilités et données du module sont documentées ;
-- les cas d'usage passent par son interface publique ;
-- aucun autre module ne modifie directement ses tables ou objets internes ;
-- les dépendances sont orientées et sans cycle ;
-- les tests unitaires du domaine ne nécessitent pas le démarrage de tous les autres domaines ;
-- les tests d'intégration vérifient les contrats entre modules ;
-- les parcours PWA offline et de synchronisation concernés continuent de fonctionner ;
-- les historiques et snapshots restent cohérents ;
-- les contrats et références documentaires sont mis à jour.
+- the module's responsibilities and data are documented;
+- use cases go through its public interface;
+- no other module directly modifies its tables or internal objects;
+- dependencies are directed and without cycles;
+- the domain's unit tests do not require starting all the other domains;
+- integration tests check the contracts between modules;
+- the offline PWA and sync journeys concerned keep working;
+- histories and snapshots remain consistent;
+- contracts and documentation references are updated.
 
-Une extraction en microservice exige en plus des critères d'exploitation, de sécurité, de résilience, de migration et de restauration.
+An extraction into a microservice additionally requires criteria of operations, security, resilience, migration and restore.
 
-## 13. Décisions restant ouvertes
+## 13. Decisions still open
 
-1. Confirmer le monolithe modulaire comme cible privilégiée à moyen terme.
-2. Valider le découpage Catalogue, Collection, Deck building et Results après audit du code et du modèle de données.
-3. Déterminer si Identity doit être conçu dès maintenant comme un service séparé ou simplement comme un futur client d'un service partagé.
-4. Définir les contrats exacts entre Deck building et Collection pour disponibilité, manques et affectation de stock.
-5. Définir le format et la profondeur des snapshots de decks utilisés par Results.
-6. Déterminer les contrôles d'architecture automatisables dans la CI.
-7. Réévaluer les candidats à l'extraction uniquement lorsque plusieurs produits ou des besoins d'exploitation indépendants existent.
+1. Confirm the modular monolith as the preferred medium-term target.
+2. Validate the Catalogue, Collection, Deck building and Results breakdown after an audit of the code and the data model.
+3. Determine whether Identity must be designed now as a separate service or simply as a future client of a shared service.
+4. Define the exact contracts between Deck building and Collection for availability, missing cards and stock allocation.
+5. Define the format and depth of the deck snapshots used by Results.
+6. Determine which architecture checks can be automated in CI.
+7. Reassess the extraction candidates only when several products or independent operating needs exist.
 
 ---
 
-**Recommandation finale :** construire d'abord un monolithe modulaire avec des frontières métier strictes. Le bon ordre de travail est Catalogue → Collection → Deck building → Results, après une phase de cartographie et de mise en place des garde-fous. Identity et la synchronisation sont des capacités de plateforme à traiter transversalement. Ne lancer une extraction en microservice qu'en réponse à un besoin concret ; l'ordre indicatif proposé est Identity, Catalogue, Results, Collection, puis Deck building, sous réserve des conditions détaillées ci-dessus.
+**Final recommendation:** first build a modular monolith with strict business boundaries. The right order of work is Catalogue → Collection → Deck building → Results, after a phase of mapping and setting up guard rails. Identity and sync are platform capabilities to be handled across the board. Only launch a microservice extraction in response to a concrete need; the indicative order proposed is Identity, Catalogue, Results, Collection, then Deck building, subject to the conditions detailed above.

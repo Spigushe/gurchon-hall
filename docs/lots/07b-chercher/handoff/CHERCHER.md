@@ -1,115 +1,115 @@
-# Handoff : lot Chercher (mobile 1b, bureau 3a)
+# Handoff: Search lot (mobile 1b, desktop 3a)
 
-> Rangé ici le 2026-11-29. Les prototypes `.dc.html`, les captures (`screenshots/`) et le design system (`nocturne/`) qu'il cite sont dans [`docs/design/`](../../../design/README.md).
+> Filed here on 2026-11-29. The `.dc.html` prototypes, the captures (`screenshots/`) and the design system (`nocturne/`) it cites are in [`docs/design/`](../../../design/README.md).
 
-Complète `MOBILE.md`, `DESKTOP.md` et `LOT7.md` ; ne décrit que l'écran Chercher et ce qu'il touche. Mêmes tokens Nocturne, même copie française, aucune nouvelle couleur. `docs/lots/07b-chercher/plan.md` fait foi pour les données et les règles.
+Complements `MOBILE.md`, `DESKTOP.md` and `LOT7.md`; only describes the Search screen and what it touches. Same Nocturne tokens, same French copy, no new colour. `docs/lots/07b-chercher/plan.md` is authoritative for the data and the rules.
 
-Fichiers : `Gurchon Hall Chercher.dc.html` (mobile, écrans 26–42), `Gurchon Hall Chercher Bureau.dc.html` (bureau, d17–d21), `TopBar.dc.html` (prop `field` : `idle` / `typing` / `here`), `TabBar.dc.html` (Chercher actif, plus à 45 %). Captures : `screenshots/1b-26…42`, `screenshots/desktop/d17…d21`.
+Files: `Gurchon Hall Chercher.dc.html` (mobile, screens 26–42), `Gurchon Hall Chercher Bureau.dc.html` (desktop, d17–d21), `TopBar.dc.html` (`field` prop: `idle` / `typing` / `here`), `TabBar.dc.html` (Search active, no longer at 45%). Captures: `screenshots/1b-26…42`, `screenshots/desktop/d17…d21`.
 
-## Décisions prises avec l'utilisateur (D0)
+## Decisions taken with the user (D0)
 
-- Une proposition par disposition, pas de variantes.
-- **Pas de vignette** dans les lignes : l'image n'existe que dans la fiche (et dans le picker).
-- **Icônes KRCG précachées avec le shell** (`ankha2.otf`, `vtes-clans.otf`), utilisées partout, y compris hors ligne. Supérieure = glyphe majuscule d'ankha2, inférieure = minuscule. Aucun repli texte.
-- Filtres mobiles en **liste → un écran par filtre** (style réglages).
-- Sous **Toutes**, les filtres de crypte et de bibliothèque sont masqués ; une ligne « Filtres de crypte : passer en Crypte » bascule la catégorie.
-- **Bouton de mode** : une pastille unique qui cycle au toucher (OU → ET → NON → SEULEMENT selon le filtre), avec des points qui montrent la position.
-- Rappel des filtres actifs : texte « 4 filtres · Modifier » dans la rangée des catégories.
-- Deck ciblé : **bandeau** sous le titre (filet accent 2px, « Pour le deck » + nom, `ph-x` 44px pour le retirer).
-- Pas de séparation nom / texte dans la liste, pas d'extrait du texte ; le compteur distingue « 4 par le nom · 17 par le texte ».
-- Tranches : chargement automatique au défilement + bouton « Afficher 50 de plus » en repli.
-- Fiche mobile : **demi-feuille extensible**. Fiche bureau : **toujours visible**.
-- Feuille d'ajout : **steppers seulement**, pas de clavier pour les quantités.
-- Confirmation : la ligne de résultat se **teinte ~3 s** (comme d01).
+- One proposal per layout, no variants.
+- **No thumbnail** in the rows: the image only exists in the card view (and in the picker).
+- **KRCG icons precached with the shell** (`ankha2.otf`, `vtes-clans.otf`), used everywhere, offline included. Superior = uppercase ankha2 glyph, inferior = lowercase. No text fallback.
+- Mobile filters as a **list → one screen per filter** (settings style).
+- Under **All**, the crypt and library filters are hidden; a row “Crypt filters: switch to Crypt” switches the category.
+- **Mode button**: a single pill that cycles on tap (OR → AND → NOT → ONLY depending on the filter), with dots showing the position.
+- Reminder of active filters: text “4 filters · Edit” in the category row.
+- Targeted deck: **banner** under the title (2px accent rule, “For the deck” + name, 44px `ph-x` to remove it).
+- No name / text separation in the list, no text excerpt; the counter distinguishes “4 by name · 17 by text”.
+- Batches: automatic loading on scroll + “Show 50 more” button as a fallback.
+- Mobile card view: **expandable half-sheet**. Desktop card view: **always visible**.
+- Add sheet: **steppers only**, no keyboard for quantities.
+- Confirmation: the result row is **tinted for ~3 s** (as in d01).
 
-## Icônes (KRCG)
+## Icons (KRCG)
 
-`@font-face` « Ankha VTES » (`ankha2.otf`) et « VTES Clans » (`vtes-clans.otf`), à servir depuis l'app et à mettre dans le précache. Correspondances (reprises de `krcg-blogger.js`) :
+`@font-face` “Ankha VTES” (`ankha2.otf`) and “VTES Clans” (`vtes-clans.otf`), to be served from the app and put in the precache. Mappings (taken from `krcg-blogger.js`):
 
-- Disciplines, inférieure → lettre : abo w, ani i, aus a, cel c, chi k, dai y, dem e, dom d, for f, mel m, myt x, nec n, obe b, obf o, obt $, pot p, pre r, pro j, qui q, san g, ser s, spi z, tem ?, thn h, tha t, val l, vic v, vis u. Supérieure = majuscule, sauf TEM `!` et OBT `£`.
-- Types : action 0, action modifier 1, political 2, ally 3, combat 4, equipment 5, reflex 6, reaction 7, retainer 8, event `[`. Master n'a pas de glyphe dans ankha2 : il s'affiche avec `src/assets/icons/master.svg`, repris de VDB (voir `COMPTE-RENDU.md`, « Glyphe Master »).
-- Coûts : sang 1 `'`, 2 `;`, 3 `.`, 4 `,`, X `-` ; pool 1 `"`, 2 `:`, 3 `/`, 4 `\`, 5 `]`, 6 `` ` ``, X `_`.
-- Divers : merged `µ`, advanced `|`, flight `^`, vertus inn #, def @, mar &, jus %, ven (, vin ), red *.
-- Clans (modernes) : Banu Haqim n, Brujah o, Gangrel p, Malkavian q, Ministry r, Nosferatu s, Toreador t, Tremere u, Ventrue v, Lasombra w ; le reste est dans `krcg-blogger.js`.
+- Disciplines, inferior → letter: abo w, ani i, aus a, cel c, chi k, dai y, dem e, dom d, for f, mel m, myt x, nec n, obe b, obf o, obt $, pot p, pre r, pro j, qui q, san g, ser s, spi z, tem ?, thn h, tha t, val l, vic v, vis u. Superior = uppercase, except TEM `!` and OBT `£`.
+- Types: action 0, action modifier 1, political 2, ally 3, combat 4, equipment 5, reflex 6, reaction 7, retainer 8, event `[`. Master has no glyph in ankha2: it is displayed with `src/assets/icons/master.svg`, taken from VDB (see `COMPTE-RENDU.md`, “Glyphe Master”).
+- Costs: blood 1 `'`, 2 `;`, 3 `.`, 4 `,`, X `-`; pool 1 `"`, 2 `:`, 3 `/`, 4 `\`, 5 `]`, 6 `` ` ``, X `_`.
+- Misc: merged `µ`, advanced `|`, flight `^`, virtues inn #, def @, mar &, jus %, ven (, vin ), red *.
+- Clans (modern): Banu Haqim n, Brujah o, Gangrel p, Malkavian q, Ministry r, Nosferatu s, Toreador t, Tremere u, Ventrue v, Lasombra w; the rest is in `krcg-blogger.js`.
 
-Tailles : 15px dans les méta, 17px pour les disciplines d'une ligne (`letter-spacing:4px`), 20px dans les grilles de filtre et la fiche, 22px pour le coût en bout de ligne. Couleur `--color-neutral-300` (au repos) ; dans un filtre coché `--color-accent-200` (inf.) ou `--color-accent-100` sur `--color-accent-800` (sup.).
+Sizes: 15px in the meta, 17px for the disciplines of a row (`letter-spacing:4px`), 20px in the filter grids and the card view, 22px for the cost at the end of a row. Colour `--color-neutral-300` (at rest); in a ticked filter `--color-accent-200` (inf.) or `--color-accent-100` on `--color-accent-800` (sup.).
 
 ## Mobile (390 × 844)
 
-**26 · Résultats.** Titre « Chercher » 30px + « Catalogue local · 4 149 cartes ». Bandeau deck ciblé s'il y a lieu. Champ souligné « Nom ou texte de carte » (`ph-x-circle` pour vider quand il est rempli). Onglets soulignés Toutes / Crypte / Bibliothèque, à droite `ph-funnel-simple` + « Filtres », ou « N filtres · Modifier ». Ligne de compteur 12px + tri (`ph-sort-ascending` + « Nom »). Lignes `padding:15px 0`, filet en haut :
-- nom 17px heading ;
-- méta 12px `--color-neutral-500` : glyphe de type ou de clan + « Action Modifier » / « Ventrue · Camarilla · Prince · G4 » ;
-- disciplines en glyphes, puis « 3 en collection » (`--color-neutral-400`), « dans ce deck ×2 » (`--color-accent-300`), légalité seulement si ≠ légale : `ph-prohibit` + « Bannie » ou `ph-clock` + « Légale le 01/12/2026 » (`--color-accent-200`) ;
-- à droite : capacité 18px + « cap. », ou glyphe de coût 22px + « sang » / « pool ».
+**26 · Results.** Title “Search” 30px + “Local catalogue · 4,149 cards”. Targeted deck banner if applicable. Underlined field “Card name or text” (`ph-x-circle` to clear when filled). Underlined tabs All / Crypt / Library, on the right `ph-funnel-simple` + “Filters”, or “N filters · Edit”. 12px counter line + sort (`ph-sort-ascending` + “Name”). Rows `padding:15px 0`, rule on top:
+- name 17px heading;
+- meta 12px `--color-neutral-500`: type or clan glyph + “Action Modifier” / “Ventrue · Camarilla · Prince · G4”;
+- disciplines as glyphs, then “3 in collection” (`--color-neutral-400`), “in this deck ×2” (`--color-accent-300`), legality only if ≠ legal: `ph-prohibit` + “Banned” or `ph-clock` + “Legal on 01/12/2026” (`--color-accent-200`);
+- on the right: capacity 18px + “cap.”, or cost glyph 22px + “blood” / “pool”.
 
-Toucher une ligne ouvre la fiche (33).
+Tapping a row opens the card view (33).
 
-**27 · Toutes + champ.** Champ actif (filet accent, caret). Compteur « 4 par le nom · 17 par le texte » ; les cartes trouvées par le nom passent devant, sans séparation. Un tri choisi efface ce regroupement et le compteur repasse à « N résultats ».
+**27 · All + field.** Active field (accent rule, caret). Counter “4 by name · 17 by text”; cards found by name come first, with no separator. A chosen sort removes this grouping and the counter goes back to “N results”.
 
-**28 · Fin de tranche.** En-tête collant (onglets + compteur + tri) quand on a défilé. Après la 50e ligne : une ligne squelette pendant le chargement, puis « 50 sur 312 · la suite se charge en descendant » et le bouton « Afficher 50 de plus » (44px, bordure divider), qui reste disponible si le chargement auto ne part pas (lecteur d'écran, mouvement réduit).
+**28 · End of batch.** Sticky header (tabs + counter + sort) once scrolled. After the 50th row: a skeleton row during loading, then “50 of 312 · more loads as you scroll” and the “Show 50 more” button (44px, divider border), which stays available if auto-loading does not fire (screen reader, reduced motion).
 
-**29 · Filtres : liste.** Feuille plein écran, sans tab bar. Kicker « Bibliothèque · 86 résultats », titre « Filtres », `ph-x`. Sections « Communs » puis « Crypte » ou « Bibliothèque » (selon la catégorie). Lignes 48px : libellé 15px, valeur 13px à droite (`--color-neutral-500` par défaut, `--color-accent-200` si actif), `ph-caret-right`. Le mode actif s'affiche en pastille 10px à côté du libellé. Pied fixe : filet estompé, « Réinitialiser » (texte `--color-accent-300`) + pilule « Voir 86 résultats » ; le nombre se met à jour à chaque changement.
+**29 · Filters: list.** Full-screen sheet, no tab bar. Kicker “Library · 86 results”, title “Filters”, `ph-x`. Sections “Common” then “Crypt” or “Library” (depending on the category). 48px rows: label 15px, value 13px on the right (`--color-neutral-500` by default, `--color-accent-200` if active), `ph-caret-right`. The active mode is shown as a 10px pill next to the label. Fixed footer: faded rule, “Reset” (text `--color-accent-300`) + pill “Show 86 results”; the number updates on every change.
 
-**30 · Disciplines (bibliothèque).** Retour « ← Filtres ». Pastille de mode 30px dans une cible de 44px ; sous elle, la phrase d'aide du mode :
-- OU « Au moins une des disciplines cochées. »
-- ET « Toutes les disciplines cochées, sur la même carte. »
-- NON « Aucune des disciplines cochées. »
-- SEULEMENT « Jouable avec les seules disciplines cochées : les cartes sans discipline restent, celles qui en demandent une autre sortent. »
+**30 · Disciplines (library).** Back “← Filters”. 30px mode pill in a 44px target; under it, the help sentence of the mode:
+- OR “At least one of the ticked disciplines.”
+- AND “All the ticked disciplines, on the same card.”
+- NOT “None of the ticked disciplines.”
+- ONLY “Playable with only the ticked disciplines: cards without a discipline stay, those that require another one drop out.”
 
-Grille 4 colonnes, cases 48px (glyphe 20px + trigramme 10px). Puis « Non requise (cartes sans discipline) ». Pied : « Effacer » + « Voir N résultats ».
+4-column grid, 48px boxes (20px glyph + 10px trigram). Then “Not required (cards without a discipline)”. Footer: “Clear” + “Show N results”.
 
-**31 · Disciplines (crypte).** Légende « Toucher : rien → inférieure → supérieure ». Même grille, trois états. « Paires « OU » » : une ligne par paire (deux disciplines à leur niveau, séparées d'une pastille « OU », `ph-x`), « + Ajouter une paire ». Aide « OU dans la paire, ET entre paires ». Les vertus suivent le même écran (grille de 7).
+**31 · Disciplines (crypt).** Caption “Tap: nothing → inferior → superior”. Same grid, three states. “OR” pairs: one row per pair (two disciplines at their level, separated by an “OR” pill, `ph-x`), “+ Add a pair”. Help “OR within the pair, AND between pairs”. The virtues follow the same screen (grid of 7).
 
-**32 · Texte.** Aide « Un mot court trouve aussi les icônes : « pre » trouve toutes les cartes à icône Presence. » Chaque ligne : segmenté « Nom et texte | Nom | Texte », pastille ET / NON, champ souligné, `ph-trash`. « + Ajouter une ligne ».
+**32 · Text.** Help “A short word also finds the icons: “pre” finds all the cards with a Presence icon.” Each row: segmented “Name and text | Name | Text”, AND / NOT pill, underlined field, `ph-trash`. “+ Add a row”.
 
-Les autres filtres reprennent ces trois motifs : choix multiple en puces (extension, clan, secte, groupe, type, titre), pastille de mode à droite du titre ; capacité et coûts en lignes `≤ = ≥` + stepper. Aide capacité : « La capacité range aussi la vie des imbued. » Aide légalité : « La légalité se lit à la date du jour (UTC). »
+The other filters reuse these three patterns: multiple choice as chips (set, clan, sect, group, type, title), mode pill to the right of the title; capacity and costs as `≤ = ≥` rows + stepper. Capacity help: “Capacity also covers the life of the imbued.” Legality help: “Legality is read as of today's date (UTC).”
 
-**33 · Fiche, demi-feuille.** Feuille `--color-surface`, `border-radius:var(--radius-lg)` en haut, `--shadow-lg`, poignée 36×4 `--color-neutral-700`, contenu derrière à 35 % et `inert`. Kicker catégorie, nom 24px, ligne type · discipline · coût en glyphes ; texte de carte 15px avec glyphes en ligne ; « En collection » et « Dans mes decks » ; « Tirer vers le haut : image, impressions, légalité » ; pilule « Ajouter… ».
+**33 · Card view, half-sheet.** Sheet `--color-surface`, `border-radius:var(--radius-lg)` at the top, `--shadow-lg`, 36×4 handle `--color-neutral-700`, content behind at 35% and `inert`. Category kicker, name 24px, type · discipline · cost line as glyphs; card text 15px with inline glyphs; “In collection” and “In my decks”; “Pull up: image, printings, legality”; pill “Add…”.
 
-**34 · Fiche étendue, en ligne.** La feuille monte à 44px du haut. Image 132×184 (`CardImage`) + colonne de faits (type, discipline, coût, légalité ; pour la crypte capacité, groupe, clan · secte, titre, disciplines). Texte, ambiance en citation (filet divider) + artiste, « Mes exemplaires » par langue et extension, « Joué dans », « Impressions ». Pilule « Ajouter… » flottante.
+**34 · Expanded card view, online.** The sheet goes up to 44px from the top. 132×184 image (`CardImage`) + column of facts (type, discipline, cost, legality; for the crypt capacity, group, clan · sect, title, disciplines). Text, flavour text as a quote (divider rule) + artist, “My copies” by language and set, “Played in”, “Printings”. Floating “Add…” pill.
 
-**35 · Fiche crypte hors ligne.** À la place de l'image : case `--color-neutral-900` avec `ph-wifi-slash` et « Image indisponible hors ligne » (même texte quand l'impression n'a pas d'image, avec `ph-image` et « Pas d'image pour cette impression »). `[MERGED]` → glyphe `µ`.
+**35 · Crypt card view offline.** In place of the image: `--color-neutral-900` box with `ph-wifi-slash` and “Image unavailable offline” (same text when the printing has no image, with `ph-image` and “No image for this printing”). `[MERGED]` → `µ` glyph.
 
-**36 · Feuille d'ajout (interactif).** Demi-feuille haute. Segmenté Deck / Collection / Les deux.
-- Deck : deck (présélectionné si ciblé ; jamais d'archivé), langue (puces), extension, Copies (stepper 48px), « dont possédées » (stepper, plafonné au stock disponible, affiché « 4 disponibles au stock »).
-- Collection : langue, extension, quantité (« s'ajoute aux 4 possédés »).
-- Les deux : deck, langue, extension, quantité achetée (« le deck en joue 2 en proxy »).
+**36 · Add sheet (interactive).** Tall half-sheet. Segmented Deck / Collection / Both.
+- Deck: deck (preselected if targeted; never an archived one), language (chips), set, Copies (48px stepper), “of which owned” (stepper, capped at the available stock, shown as “4 available in stock”).
+- Collection: language, set, quantity (“added to the 4 owned”).
+- Both: deck, language, set, quantity bought (“the deck plays 2 as proxies”).
 
-Bloc à filet accent qui dit l'effet avant l'envoi : « 2 pris au stock · 1 en proxy », « Vous en aurez 6 en anglais (KoT) », « 2 exemplaires remplacent 2 proxies · 1 s'ajoute au deck ». Pilule « Ajouter au deck » / « Ajouter à la collection » / « Ajouter au deck et à la collection » + « Enregistré localement, envoyé au prochain réseau ». Pas de champ texte, donc pas de clavier.
+Accent-ruled block that states the effect before sending: “2 taken from stock · 1 as proxy”, “You will have 6 in English (KoT)”, “2 copies replace 2 proxies · 1 is added to the deck”. Pill “Add to the deck” / “Add to the collection” / “Add to the deck and the collection” + “Saved locally, sent at the next network connection”. No text field, so no keyboard.
 
-**37 · Erreur locale.** `role="alert"`, 13px `--color-accent-200`, `ph-warning-circle` : « Ce deck n'autorise pas les proxies : il manque 2 exemplaires au stock. Baissez les copies à 6 ou ajoutez-les aussi à la collection (Les deux). » Bouton à 45 %. Même emplacement pour « quantité impossible ».
+**37 · Local error.** `role="alert"`, 13px `--color-accent-200`, `ph-warning-circle`: “This deck does not allow proxies: 2 copies are missing from stock. Lower the copies to 6 or add them to the collection too (Both).” Button at 45%. Same place for “impossible quantity”.
 
-**38 · Confirmation.** La feuille se ferme et Chercher reste ouvert. La ligne se teinte (`color-mix(accent 12%)`, radius md) avec `ph-fill ph-check-circle` « +3 à l'instant » pendant ~3 s ; son statut passe à « dans ce deck ×3 ». Elle reste à sa place jusqu'au prochain changement de filtre, même si « pas dans ce deck » devrait l'écarter. `aria-live="polite"` annonce l'ajout.
+**38 · Confirmation.** The sheet closes and Search stays open. The row is tinted (`color-mix(accent 12%)`, radius md) with `ph-fill ph-check-circle` “+3 just now” for ~3 s; its status changes to “in this deck ×3”. It stays in place until the next filter change, even if “not in this deck” should remove it. `aria-live="polite"` announces the addition.
 
-**39 · Catalogue à mettre à jour.** Meta « 4 149 noms ». Bloc à filet accent : « Recherche dans le nom seulement » + « Le catalogue attend sa mise à jour : les textes et les détails ne sont pas encore là, les filtres non plus. Elle partira d'elle-même au retour du réseau. » « Filtres » à 45 %, lignes « Bibliothèque · détails à venir ». Bouton « Mettre à jour maintenant », à 45 % hors ligne, masqué quand la mise à jour part toute seule.
+**39 · Catalogue to update.** Meta “4,149 names”. Accent-ruled block: “Searching the name only” + “The catalogue is waiting for its update: texts and details are not there yet, nor are the filters. It will run on its own when the network is back.” “Filters” at 45%, rows “Library · details to come”. “Update now” button, at 45% offline, hidden when the update is running on its own.
 
-**40 · États.** Catalogue absent : champ à 45 %, bloc `CatalogPanel` (`ph-database`, « Catalogue pas encore chargé »). Aucun résultat : titre 22px « Aucune carte ne correspond », rappel « « tabouret » avec 4 filtres, en Bibliothèque. », pilules « Retirer les 4 filtres » (accent) et « Toutes catégories ». Chargement : squelettes de `MOBILE.md` + « Lecture du miroir local — aucun appel réseau. » Hors ligne : rien de plus que l'icône de la barre d'état et l'image indisponible dans la fiche.
+**40 · States.** Catalogue absent: field at 45%, `CatalogPanel` block (`ph-database`, “Catalogue not loaded yet”). No result: 22px title “No card matches”, reminder ““tabouret” with 4 filters, in Library.”, pills “Remove the 4 filters” (accent) and “All categories”. Loading: skeletons of `MOBILE.md` + “Reading the local mirror — no network call.” Offline: nothing more than the status bar icon and the unavailable image in the card view.
 
-**41 · Picker (1b-05).** La ligne choisie s'agrandit : image 88×123 (radius sm) à gauche, nom `--color-accent-200`, méta, « Touchez l'image pour l'agrandir ». En ligne seulement ; hors ligne la ligne reste comme aujourd'hui.
+**41 · Picker (1b-05).** The chosen row enlarges: 88×123 image (radius sm) on the left, name `--color-accent-200`, meta, “Tap the image to enlarge it”. Online only; offline the row stays as it is today.
 
-**42 · Détail du deck (1b-04).** Sous la composition, une ligne 44px `--color-accent-300` : `ph-magnifying-glass` « Chercher une carte pour ce deck » `ph-arrow-right`. Elle ouvre Chercher avec le deck ciblé et « Deck : pas dans ce deck ». Absente sur un deck archivé.
+**42 · Deck detail (1b-04).** Under the composition, a 44px row `--color-accent-300`: `ph-magnifying-glass` “Search for a card for this deck” `ph-arrow-right`. It opens Search with the deck targeted and “Deck: not in this deck”. Absent on an archived deck.
 
-## Bureau (1440 × 900, ≥ 1024px)
+## Desktop (1440 × 900, ≥ 1024px)
 
-**Barre haute.** Champ global 280×34 « Chercher une carte (catalogue) », kbd `/`. En saisie (`field="typing"`) : bordure accent, caret, kbd `↵`. `↵` ouvre Chercher avec le texte. Sur Chercher (`field="here"`), le champ porte le soulignement d'onglet actif (`inset 0 -2px 0 accent`) et affiche « Chercher · sur cette page » ; la saisie va au champ de la page. `/` focalise le champ global partout sauf dans le deckbuilder, où il reste au picker. Sur Chercher, `/` focalise le champ de la page.
+**Top bar.** Global field 280×34 “Search for a card (catalogue)”, kbd `/`. While typing (`field="typing"`): accent border, caret, kbd `↵`. `↵` opens Search with the text. On Search (`field="here"`), the field carries the active-tab underline (`inset 0 -2px 0 accent`) and shows “Search · on this page”; typing goes to the page's field. `/` focuses the global field everywhere except in the deckbuilder, where it stays with the picker. On Search, `/` focuses the page's field.
 
-**d17 · Chercher.** `TopBar wide`. Grille `272px / 1fr / 360px`, filets divider entre colonnes.
-- Gauche, filtres (`F` les focalise) : titre « Filtres · 4 » + « Réinitialiser » ; sections Communs puis catégorie. Lignes 30px, gap 2px dans une section : libellé 13px `--color-neutral-400`, valeur à droite + `ph-caret-down` (menu déroulant). Grilles de disciplines en 7 colonnes, cases 28px, glyphe 17px, `title` = nom. Pastille de mode 22px, cliquable pour cycler. Phrases d'aide 12px `--color-neutral-500` sous leur filtre. Sous Toutes : seules les sections Communes, plus deux lignes « passer en Crypte / Bibliothèque ».
-- Centre : titre + bandeau deck ciblé à droite ; champ encadré 40px (kbd `/`) ; onglets avec compteur (« Bibliothèque · 86 ») et rappel du tri ; tableau, en-tête 34px 12px, lignes 40px. Colonnes bibliothèque `Nom 2fr · Type 150 · Requiert 90 · Coût 56 · Coll. 64 · Deck 64` ; crypte `Nom 1.8fr · Clan · secte 1.2fr · Disciplines 1.2fr · Cap. 48 · Grp 48 · Coll. 56` ; sous Toutes, les colonnes de la bibliothèque, avec clan dans « Requiert » et capacité dans « Coût ». Tri au clic sur l'en-tête (caret accent). Ligne sélectionnée : fond `--color-accent-900` + filet accent 2px à gauche. Pied : « 1–50 sur 86 · la suite se charge en descendant » + légende `↑↓ parcourir · ↵ ouvrir la fiche · N ajouter · F filtres`.
-- Droite, fiche toujours visible (vide : « Choisissez une carte dans le tableau. ») : image 112×156 + faits, texte, ambiance, exemplaires, impressions, bouton « Ajouter… » kbd `N` en pied.
+**d17 · Search.** `TopBar wide`. Grid `272px / 1fr / 360px`, divider rules between columns.
+- Left, filters (`F` focuses them): title “Filters · 4” + “Reset”; Common sections then category. 30px rows, 2px gap within a section: label 13px `--color-neutral-400`, value on the right + `ph-caret-down` (drop-down menu). Discipline grids in 7 columns, 28px boxes, 17px glyph, `title` = name. 22px mode pill, clickable to cycle. 12px `--color-neutral-500` help sentences under their filter. Under All: only the Common sections, plus two rows “switch to Crypt / Library”.
+- Centre: title + targeted deck banner on the right; 40px boxed field (kbd `/`); tabs with counter (“Library · 86”) and sort reminder; table, 34px header 12px, 40px rows. Library columns `Name 2fr · Type 150 · Requires 90 · Cost 56 · Coll. 64 · Deck 64`; crypt `Name 1.8fr · Clan · sect 1.2fr · Disciplines 1.2fr · Cap. 48 · Grp 48 · Coll. 56`; under All, the library columns, with clan in “Requires” and capacity in “Cost”. Sort by clicking the header (accent caret). Selected row: `--color-accent-900` background + 2px accent rule on the left. Footer: “1–50 of 86 · more loads as you scroll” + legend `↑↓ browse · ↵ open the card · N add · F filters`.
+- Right, card view always visible (empty: “Choose a card in the table.”): 112×156 image + facts, text, flavour text, copies, printings, “Add…” button kbd `N` at the foot.
 
-**d18 · Crypte.** Mêmes colonnes ; filtres de crypte : disciplines à trois états (clic), « + Paire « OU » », clan (puces avec glyphe, pastille OU / ET / NON, « + clan, credo, voie »), groupe 1–7, capacité (ligne `≥` + stepper, pastille OU / NON, aide imbued), secte, titre, votes ; « Communs » replié. Hors ligne : barre haute avec alerte, méta « hors ligne, images indisponibles », fiche avec la case image indisponible.
+**d18 · Crypt.** Same columns; crypt filters: three-state disciplines (click), “+ “OR” pair”, clan (chips with glyph, OR / AND / NOT pill, “+ clan, creed, path”), group 1–7, capacity (row `≥` + stepper, OR / NOT pill, imbued help), sect, title, votes; “Common” collapsed. Offline: top bar with alert, meta “offline, images unavailable”, card view with the unavailable image box.
 
-**d19 · Feuille d'ajout.** Panneau latéral `DESKTOP.md` (460px, `--shadow-lg`, fond à 35 %, `inert`, focus piégé). Segmenté 36px, deck en select encadré (« Les decks archivés ne sont pas proposés. »), langue (puces 34px), extension, stepper 36px, bloc d'effet à filet accent avec le détail « Collection : 4 → 7 en anglais · deck : 6 → 7, aucun proxy ». Pied : « Enregistré localement », « Annuler », primaire « Ajouter aux deux » kbd `⌘↵`. Après l'ajout, le panneau se ferme et la ligne du tableau se teinte ~3 s (« +3 à l'instant »).
+**d19 · Add sheet.** `DESKTOP.md` side panel (460px, `--shadow-lg`, background at 35%, `inert`, trapped focus). 36px segmented control, deck as a boxed select (“Archived decks are not offered.”), language (34px chips), set, 36px stepper, accent-ruled effect block with the detail “Collection: 4 → 7 in English · deck: 6 → 7, no proxy”. Footer: “Saved locally”, “Cancel”, primary “Add to both” kbd `⌘↵`. After the addition, the panel closes and the table row is tinted for ~3 s (“+3 just now”).
 
-**d20 · États.** Catalogue à mettre à jour : colonne de filtres à 45 % (« Disponibles une fois les détails du catalogue chargés. »), bloc à filet accent + bouton « Mettre à jour ». Aucun résultat : titre 24px, rappel, « Effacer le champ » / « Retirer les N filtres ».
+**d20 · States.** Catalogue to update: filter column at 45% (“Available once the catalogue details are loaded.”), accent-ruled block + “Update” button. No result: 24px title, reminder, “Clear the field” / “Remove the N filters”.
 
-**d21 · Entrées.** Barre haute en saisie sur une autre page. Dans le picker du deckbuilder (d01), sous le champ : `ph-funnel-simple` « Chercher une carte pour ce deck, avec filtres → ».
+**d21 · Entry points.** Top bar being typed in on another page. In the deckbuilder picker (d01), under the field: `ph-funnel-simple` “Search for a card for this deck, with filters →”.
 
-## Raccourcis bureau
+## Desktop shortcuts
 
-`/` champ · `F` colonne de filtres · `↑ ↓` résultats · `↵` fiche · `N` feuille d'ajout · `Échap` ferme le panneau · `⌘↵` valide. `A C D P S` restent à la navigation.
+`/` field · `F` filter column · `↑ ↓` results · `↵` card view · `N` add sheet · `Esc` closes the panel · `⌘↵` confirms. `A C D P S` remain for navigation.
 
-## Hors handoff
+## Outside the handoff
 
-Données des captures : noms de cartes réels, textes et certains coûts illustratifs.
+Capture data: real card names, texts and some costs illustrative.

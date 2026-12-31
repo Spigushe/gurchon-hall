@@ -726,7 +726,7 @@ describe("SyncEngine : démarrage, arrêt, rappel qui échoue", () => {
     await enqueueMany(outbox, 1);
     const summary = await engine.flush();
     expect(summary).toMatchObject({ result: "drained", applied: 1 });
-    expect(warn).toHaveBeenCalledWith("[offline] onFlushed a échoué", expect.any(Error));
+    expect(warn).toHaveBeenCalledWith("[offline] onFlushed failed", expect.any(Error));
   });
 
   it("démarrer deux fois n'installe qu'un jeu d'écouteurs ; arrêter deux fois ne casse rien", async () => {

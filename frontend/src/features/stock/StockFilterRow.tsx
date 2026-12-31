@@ -6,12 +6,13 @@ import type { StockTab } from "./stockLinesModel";
 import type { StockCollection } from "./useStockCollection";
 import type { StockFilterState } from "./useStockFilters";
 import type { LanguageOption } from "./useLanguageOptions";
+import { t } from "../../i18n";
 
 const TABS: Array<{ value: StockTab; label: string }> = [
-  { value: "all", label: "Toutes" },
-  { value: "crypt", label: "Crypte" },
-  { value: "library", label: "Bibliothèque" },
-  { value: "proxy", label: "Proxy" },
+  { value: "all", label: t("stock.all") },
+  { value: "crypt", label: t("stock.crypt") },
+  { value: "library", label: t("stock.library") },
+  { value: "proxy", label: t("stock.proxy") },
 ];
 
 /** Type de carte de bibliothèque, à côté de l'onglet de catégorie ; attend le catalogue local complet. */
@@ -31,7 +32,7 @@ function TypeFilter({
   return (
     <div className="stock-header__language stock-type-filter">
       <label className="sr-only" htmlFor={id}>
-        Type de carte
+        {t("stock.cardType")}
       </label>
       <select
         id={id}
@@ -39,11 +40,11 @@ function TypeFilter({
         data-active={value !== "" || undefined}
         value={value}
         disabled={!enabled}
-        title={enabled ? undefined : "Types disponibles quand le catalogue est chargé"}
+        title={enabled ? undefined : t("stock.typesNeedCatalog")}
         onChange={(event) => onChange(event.target.value)}
         data-testid="stock-type-filter"
       >
-        <option value="">Type : tous</option>
+        <option value="">{t("stock.typeAll")}</option>
         {options.map((type) => (
           <option key={type} value={type}>
             {type}
@@ -75,7 +76,7 @@ function LanguageFilter({
   return (
     <div className="stock-header__language">
       <label className="sr-only" htmlFor={id}>
-        Langue
+        {t("stock.language")}
       </label>
       <select
         id={id}
@@ -85,7 +86,7 @@ function LanguageFilter({
         onChange={(event) => onChange(event.target.value)}
         {...testIdProps}
       >
-        <option value="">Langue : toutes</option>
+        <option value="">{t("stock.languageAll")}</option>
         {languages.map((language) => (
           <option key={language.code} value={language.code}>
             {language.label} ({language.code})
@@ -102,7 +103,7 @@ function InventoriesButton({ isDesktop, onOpen }: { isDesktop: boolean; onOpen: 
     <button
       type="button"
       className={isDesktop ? "btn btn-secondary" : "round-btn round-btn--flat"}
-      aria-label="Rangements"
+      aria-label={t("stock.storages")}
       data-testid="stock-inventories-open"
       data-tour="stock-inventories"
       onClick={onOpen}
@@ -110,7 +111,7 @@ function InventoriesButton({ isDesktop, onOpen }: { isDesktop: boolean; onOpen: 
       {isDesktop ? (
         <>
           <FoldersIcon size={16} />
-          Rangements
+          {t("stock.storages")}
         </>
       ) : (
         <FoldersIcon size={22} />
@@ -125,7 +126,7 @@ function FiltersButton({ isDesktop, onOpen }: { isDesktop: boolean; onOpen: () =
     <button
       type="button"
       className={isDesktop ? "btn btn-secondary" : "round-btn round-btn--flat"}
-      aria-label={isDesktop ? "Filtrer le tableau" : "Plus de filtres"}
+      aria-label={t(isDesktop ? "stock.filterTable" : "stock.moreFilters")}
       aria-keyshortcuts={isDesktop ? "f" : undefined}
       data-testid="stock-filters-open"
       onClick={onOpen}
@@ -133,7 +134,8 @@ function FiltersButton({ isDesktop, onOpen }: { isDesktop: boolean; onOpen: () =
       {isDesktop ? (
         <>
           <FunnelIcon size={16} />
-          Filtrer le tableau
+          {t("stock.filterTable")}
+          {/* i18n-ignore: keyboard key */}
           <Kbd>F</Kbd>
         </>
       ) : (
@@ -183,7 +185,7 @@ export function StockFilterRow({
   return (
     <>
       <div className="filter-row">
-        <fieldset className="tabs tabs--fieldset" aria-label="Filtrer par catégorie">
+        <fieldset className="tabs tabs--fieldset" aria-label={t("stock.filterByCategory")}>
           {TABS.map((option) => (
             <label key={option.value} className="tab-option">
               <input
@@ -212,7 +214,7 @@ export function StockFilterRow({
         <FiltersButton isDesktop={isDesktop} onOpen={onOpenFilters} />
       </div>
       {!isDesktop && (
-        <div className="filter-pills" role="group" aria-label="Type et langue">
+        <div className="filter-pills" role="group" aria-label={t("stock.typeAndLanguage")}>
           {typeFilter}
           {languageFilter(false)}
         </div>

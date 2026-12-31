@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { EventTier } from "./types";
 
 /**
@@ -48,7 +49,7 @@ export function loanLineClosedOn(
   quantity: number,
   returns: Iterable<readonly [string, number]>,
 ): string | null {
-  if (quantity < 1) throw new Error(`Ligne de prêt sans exemplaire : ${quantity}.`);
+  if (quantity < 1) throw new Error(`Loan line without a copy: ${quantity}.`);
   let remaining = quantity;
   const ordered = [...returns].sort(([dayA, countA], [dayB, countB]) =>
     dayA < dayB ? -1 : dayA > dayB ? 1 : countA - countB,
@@ -117,20 +118,12 @@ export function lentDeckIssues(
   start: string,
   end: string | null,
   lines: Iterable<LentCopies>,
-  label = "Ce deck",
+  label = t("offline.thisDeck"),
 ): string[] {
   if (!LENT_DECK_FORBIDDEN_TIERS.has(eventTier)) return [];
   const count = tournamentLentCount(lines, start, end);
   if (count === 0) return [];
-  const [cards, held, standIn] =
-    count === 1
-      ? ["carte prêtée", "qu'elle est prêtée", "un proxy à sa place, il"]
-      : ["cartes prêtées", "qu'elles sont prêtées", "des proxies à leur place, il"];
-  return [
-    `${label} a ${count} ${cards} pendant le tournoi : il ne se joue pas en ` +
-      "championnat national, en Grand Prix ni en championnat continental tant " +
-      `${held} (avec ${standIn} ne serait pas admis).`,
-  ];
+  return [t("offline.lentDeck", { count, deck: label })];
 }
 
 /** La date du jour de l'appareil, en jour de calendrier local `AAAA-MM-JJ` (D6, D9). */

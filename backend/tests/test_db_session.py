@@ -1,4 +1,4 @@
-"""Configuration de `app.db.session` : URL, moteur, session par requête."""
+"""Configuration of `app.db.session`: URL, engine, session per request."""
 
 from pathlib import Path
 
@@ -45,7 +45,7 @@ def test_create_app_engine_uses_the_given_url(tmp_path):
 
 
 def test_create_app_engine_does_not_touch_the_default_database(tmp_path):
-    """Créer un moteur de test ne crée pas `backend/vtes.db`."""
+    """Creating a test engine does not create `backend/vtes.db`."""
     default_path = Path(DEFAULT_DATABASE_URL.removeprefix("sqlite+pysqlite:///"))
     existed = default_path.exists()
     engine = create_app_engine(f"sqlite+pysqlite:///{(tmp_path / 't.db').as_posix()}")
@@ -64,5 +64,5 @@ def test_get_session_yields_a_session_then_closes_it(db_engine, monkeypatch):
     assert isinstance(session, Session)
     assert session.execute(text("PRAGMA foreign_keys")).scalar() == 1
     generator.close()
-    # Session fermée : plus aucune transaction en cours.
+    # Session closed: no transaction in progress any more.
     assert not session.in_transaction()

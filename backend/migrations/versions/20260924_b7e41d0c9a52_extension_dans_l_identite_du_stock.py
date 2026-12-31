@@ -1,50 +1,43 @@
-"""Extension dans l'identité du stock
+"""Set in the identity of stock
 
-Lot 4, passe B : l'identité d'une entrée de collection devient carte × langue ×
-extension (décisions D1 et D2 de `docs/lot4-plan-inventaire.md`).
+Lot 4, pass B: the identity of a collection entry becomes card × language × set
+(decisions D1 and D2 of `docs/lot4-plan-inventaire.md`).
 
-* `card_copy` — `card_set_id` entre dans la clé primaire
-  (`card_id`, `language_code`, `card_set_id`) ; clé étrangère composite
-  (`card_id`, `card_set_id`) vers `card_printing`, adossée à l'unicité
-  `uq_card_printing_card_id_card_set_id` qui existe depuis la révision
-  initiale : la base refuse un exemplaire rangé dans une extension où la carte
-  n'a pas été imprimée. Les clés étrangères vers `card` et `language` restent.
-* `deck_card` — `card_set_id` entre dans la clé primaire, la clé étrangère
-  vers `card_copy` passe à trois colonnes, et l'index
-  `ix_deck_card_card_id_language_code` devient
+* `card_copy`: `card_set_id` enters the primary key (`card_id`, `language_code`,
+  `card_set_id`); composite foreign key (`card_id`, `card_set_id`) to
+  `card_printing`, backed by the uniqueness `uq_card_printing_card_id_card_set_id`
+  which has existed since the initial revision: the database refuses a copy filed
+  under a set where the card was not printed. The foreign keys to `card` and
+  `language` remain.
+* `deck_card`: `card_set_id` enters the primary key, the foreign key to `card_copy`
+  goes to three columns, and the index `ix_deck_card_card_id_language_code` becomes
   `ix_deck_card_card_id_language_code_card_set_id`.
-* `deleted_deck_card` — `card_set_id` entre dans la clé primaire, avec une
-  clé étrangère vers `card_set` (pas vers `card_copy` : une decklist figée ne
-  réserve rien).
-* `card_set.is_placeholder` — marqueur de l'extension tampon de l'import
-  (D2b), booléen NOT NULL, `false` par défaut ; les extensions existantes
-  valent `false`.
-* `sync_operation.card_set_id` — entier nullable : le journal de `/sync` garde
-  l'extension de l'entrée touchée, pour rendre à l'identique le verdict d'un
-  rejeu (`SyncResourceRef.card_set_id`). Les lignes antérieures restent à
-  NULL ; ce n'est pas une conversion.
+* `deleted_deck_card`: `card_set_id` enters the primary key, with a foreign key to
+  `card_set` (not to `card_copy`: a frozen decklist reserves nothing).
+* `card_set.is_placeholder`: marker of the placeholder set of the import (D2b), NOT
+  NULL boolean, `false` by default; existing sets are `false`.
+* `sync_operation.card_set_id`: nullable integer: the `/sync` journal keeps the set
+  of the touched entry, to return identically the verdict of a replay
+  (`SyncResourceRef.card_set_id`). Earlier rows stay NULL; this is not a conversion.
 
-**Aucune conversion de données** (décision D3) : la révision vérifie que
-`card_copy`, `deck_card` et `deleted_deck_card` sont vides et s'arrête sur un
-message explicite sinon, à la montée comme à la descente. Choix de pilote : sur
-barrins-project, il y aura des données à reprendre.
+**No data conversion** (decision D3): the revision checks that `card_copy`,
+`deck_card` and `deleted_deck_card` are empty and stops with an explicit message
+otherwise, on upgrade as on downgrade. A pilot's choice: on barrins-project, there
+will be data to carry over.
 
-Les trois tables étant vides, elles sont supprimées puis recréées plutôt que
-modifiées en mode batch : le DDL obtenu est déterministe (la recréation du mode
-batch recopie les contraintes dans un ordre qui varie d'un processus à
-l'autre), et aucune clé primaire n'a à être « modifiée ». Ordre imposé par les
-références : `deck_card` (qui pointe `card_copy`) disparaît avant et renaît
-après `card_copy`. Les clés étrangères sont de toute façon coupées pendant la
-migration puis vérifiées (`migrations/env.py`, `foreign_key_check`).
+The three tables being empty, they are dropped then recreated rather than modified in
+batch mode: the resulting DDL is deterministic (batch mode recreation copies
+constraints in an order that varies from one process to another), and no primary key
+has to be "modified". Order imposed by the references: `deck_card` (which points to
+`card_copy`) disappears before and is reborn after `card_copy`. Foreign keys are cut
+anyway during the migration then checked (`migrations/env.py`, `foreign_key_check`).
 
-Les deux ajouts de colonnes passent par un `ALTER TABLE` simple
-(`recreate='never'`). La révision ne se rejoue pas hors ligne (`--sql`) : la
-garde D3 lit la base.
+The two column additions go through a simple `ALTER TABLE` (`recreate='never'`). The
+revision cannot be run offline (`--sql`): the D3 guard reads the database.
 
 Revision ID: b7e41d0c9a52
 Revises: 6c9a178b7a1d
 Create Date: 2026-09-24 14:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -52,7 +45,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'b7e41d0c9a52'
 down_revision: str | Sequence[str] | None = '6c9a178b7a1d'
 branch_labels: str | Sequence[str] | None = None
@@ -62,10 +55,10 @@ GUARDED_TABLES = ('card_copy', 'deck_card', 'deleted_deck_card')
 
 
 def _require_empty_collection(direction: str) -> None:
-    """Refuse de migrer si la collection ou une decklist contient des lignes.
+    """Refuses to migrate if the collection or a decklist contains rows.
 
-    Lève une `RuntimeError` avant toute modification : la transaction de la
-    migration est annulée et la base reste à sa révision de départ.
+    Raises a `RuntimeError` before any change: the migration's transaction is rolled
+    back and the database stays at its starting revision.
     """
     bind = op.get_bind()
     counts = {
@@ -74,19 +67,19 @@ def _require_empty_collection(direction: str) -> None:
     }
     filled = {table: count for table, count in counts.items() if count}
     if filled:
-        detail = ', '.join(f'{table} ({count} lignes)' for table, count in filled.items())
+        detail = ', '.join(f'{table} ({count} rows)' for table, count in filled.items())
         raise RuntimeError(
-            f"Migration b7e41d0c9a52 ({direction}) interrompue : elle ne convertit "
-            f"aucune donnée et exige que card_copy, deck_card et deleted_deck_card "
-            f"soient vides (décision D3 du Lot 4, docs/lot4-plan-inventaire.md). "
-            f"Tables non vides : {detail}. Videz-les (ou repartez d'une base "
-            f"neuve) avant de relancer."
+            f"Migration b7e41d0c9a52 ({direction}) aborted: it converts "
+            f"no data and requires card_copy, deck_card and deleted_deck_card "
+            f"to be empty (decision D3 of Lot 4, docs/lot4-plan-inventaire.md). "
+            f"Non-empty tables: {detail}. Empty them (or start from a new "
+            f"database) before running again."
         )
 
 
 def _drop_collection_tables() -> None:
-    """Supprime les trois tables, `deck_card` avant `card_copy` qu'elle pointe."""
-    op.drop_table('deck_card')  # emporte son index
+    """Drops the three tables, `deck_card` before the `card_copy` it points to."""
+    op.drop_table('deck_card')  # takes its index with it
     op.drop_table('deleted_deck_card')
     op.drop_table('card_copy')
 
@@ -229,10 +222,10 @@ def downgrade() -> None:
 
     _drop_collection_tables()
 
-    # Les trois tables telles que la révision 6c9a178b7a1d les laisse : même
-    # DDL, mêmes noms de contraintes, même ordre de colonnes. `card_copy` sans
-    # `proxy_allowed` (retiré par 6c9a178b7a1d) ; `deck_card` comme la révision
-    # initiale ; `deleted_deck_card` comme 5dc50e3c1701.
+    # The three tables as revision 6c9a178b7a1d leaves them: same DDL, same constraint
+    # names, same column order. `card_copy` without `proxy_allowed` (removed by
+    # 6c9a178b7a1d); `deck_card` like the initial revision; `deleted_deck_card` like
+    # 5dc50e3c1701.
     op.create_table(
         'card_copy',
         sa.Column('card_id', sa.Integer(), nullable=False),

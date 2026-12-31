@@ -1,23 +1,20 @@
-"""Progression des tutoriels, par compte (Lot 19, D4).
+"""Tutorial progress, per account (Lot 19, D4).
 
-Deux fonctions, appelées par `GET` et `PUT /moi/tutoriels…` et par l'opération
-`/sync` `tutorial.record` (`docs/lots/19-aide-utilisateur/decisions.md`, A3 à
-A6) :
+Two functions, called by `GET` and `PUT /moi/tutoriels…` and by the `/sync` operation
+`tutorial.record` (`docs/lots/19-aide-utilisateur/decisions.md`, A3 to A6):
 
-* `list_progress` — les issues du compte, par clé croissante ;
-* `record_progress` — enregistre une issue en gardant **la plus avancée**
-  (`TutorialStatus.rank`) : `completed` l'emporte sur `dismissed`, quel que
-  soit l'ordre d'arrivée. Une issue égale ou moins avancée que celle de la
-  base est acceptée sans rien écrire ; seule une montée change `updated_at`.
-  L'écriture est donc idempotente et commutative, si bien que deux appareils
-  qui synchronisent dans n'importe quel ordre aboutissent au même état, sans
-  arbitrage d'horloge.
+* `list_progress`: the account's outcomes, by increasing key;
+* `record_progress`: records an outcome, keeping **the most advanced**
+  (`TutorialStatus.rank`): `completed` wins over `dismissed`, whatever the order of
+  arrival. An outcome equal to or less advanced than the one in the database is accepted
+  without writing anything; only a step up changes `updated_at`. The write is therefore
+  idempotent and commutative, so that two devices syncing in any order end up in the
+  same state, without arbitration by clock.
 
-Le propriétaire vient toujours de la session (`user_id`) : la clé d'un
-tutoriel ne désigne que la ligne de ce compte, et aucune ressource d'un autre
-compte n'est jamais atteignable par ce chemin. Seul refus : le plafond de
-lignes par compte (`MAX_TUTORIALS_PER_ACCOUNT`, `ConflictError`), pour une clé
-nouvelle seulement.
+The owner always comes from the session (`user_id`): a tutorial key only designates this
+account's row, and no resource of another account is ever reachable this way. The only
+refusal: the limit of rows per account (`MAX_TUTORIALS_PER_ACCOUNT`, `ConflictError`),
+for a new key only.
 """
 
 from sqlalchemy import func, select
@@ -29,8 +26,8 @@ from app.schemas.tutorial import TutorialProgressRead, TutorialProgressWrite
 from app.services.errors import ConflictError
 
 TOO_MANY_TUTORIALS = (
-    f"Ce compte a déjà {MAX_TUTORIALS_PER_ACCOUNT} tutoriels enregistrés : "
-    "aucun autre ne peut l'être."
+    f"This account already has {MAX_TUTORIALS_PER_ACCOUNT} tutorials recorded: "
+    "no other one can be."
 )
 
 
@@ -46,7 +43,7 @@ def list_progress(db: Session, user_id: int) -> list[TutorialProgressRead]:
 def record_progress(
     db: Session, user_id: int, tutorial_key: str, payload: TutorialProgressWrite
 ) -> TutorialProgressRead:
-    """Enregistre une issue, la plus avancée gagnant (A4)."""
+    """Records an outcome, the most advanced winning (A4)."""
     row = db.get(TutorialProgress, (user_id, tutorial_key))
     if row is None:
         _check_room(db, user_id)
@@ -72,4 +69,8 @@ def _check_room(db: Session, user_id: int) -> None:
         .where(TutorialProgress.user_id == user_id)
     )
     if count >= MAX_TUTORIALS_PER_ACCOUNT:
-        raise ConflictError(TOO_MANY_TUTORIALS)
+        raise ConflictError(
+            TOO_MANY_TUTORIALS,
+            code="tutorials_limit_reached",
+            maximum=MAX_TUTORIALS_PER_ACCOUNT,
+        )

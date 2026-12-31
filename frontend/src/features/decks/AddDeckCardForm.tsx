@@ -8,7 +8,7 @@ import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
-import { CATEGORY_LABELS, cardLabel, cardSetLabel, plural } from "../../labels";
+import { CATEGORY_LABELS, cardLabel, cardSetLabel } from "../../labels";
 import { useVtesOffline, type CardRow, type LocalDeck } from "../../offline/vtes";
 import { CardPicker } from "../catalog/CardPicker";
 import { InlineEditorHold } from "../games/InlineEditorHold";
@@ -18,6 +18,8 @@ import { SearchForDeckLink } from "./SearchForDeckLink";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
 import { useAddDeckCard } from "./useAddDeckCard";
+import { rich } from "../../i18n/rich";
+import { t } from "../../i18n/translate";
 
 type CardCategory = CardRow["category"];
 
@@ -35,9 +37,9 @@ interface Chosen {
 /** « Disponible en collection : 2 exemplaires · 1 empruntée · 1 proxy » (C45). */
 const availabilityText = (available: number, borrowed: number, proxies: number) =>
   [
-    `Disponible en collection : ${plural(available, "exemplaire")}`,
-    borrowed > 0 ? plural(borrowed, "empruntée", "empruntées") : null,
-    proxies > 0 ? plural(proxies, "proxy", "proxies") : null,
+    t("decks.availableInCollection", { count: available }),
+    borrowed > 0 ? t("decks.borrowedAdjective", { count: borrowed }) : null,
+    proxies > 0 ? t("decks.proxyCount", { count: proxies }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -45,13 +47,14 @@ const availabilityText = (available: number, borrowed: number, proxies: number) 
 /** Sans autorisation de proxy, les copies se partagent entre possédées et empruntées (C42). */
 function noProxyText(copies: number, borrowed: number): string {
   if (borrowed === 0) {
-    return `Proxies non autorisés par ce deck : ${plural(copies, "copie")} entreront comme exemplaire${copies > 1 ? "s" : ""} possédé${copies > 1 ? "s" : ""}.`;
+    return t("decks.noProxyAllOwned", { count: copies });
   }
   const owned = copies - borrowed;
-  const lent = plural(borrowed, "carte empruntée", "cartes empruntées");
-  return owned === 0
-    ? `Proxies non autorisés par ce deck : seulement ${lent}.`
-    : `Proxies non autorisés par ce deck : ${plural(owned, "exemplaire possédé", "exemplaires possédés")} et ${lent}.`;
+  if (owned === 0) return t("decks.noProxyOnlyBorrowed", { count: borrowed });
+  return t("decks.noProxyMixed", {
+    owned: t("decks.ownedCopyCount", { count: owned }),
+    lent: t("decks.borrowedCardCount", { count: borrowed }),
+  });
 }
 
 /**
@@ -147,7 +150,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     setSaved(null);
-    if (!chosen) return setInvalid("Choisissez une carte dans le catalogue.");
+    if (!chosen) return setInvalid(t("decks.pickCardFirst"));
     const refusal = line.validationError();
     if (refusal) return setInvalid(refusal);
     const input = line.input();
@@ -157,16 +160,16 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
     const lentNotice = line.borrowedNotice();
     const done = await action.run(() => actions.saveDeckCard(deck.key, input));
     if (!done) return;
-    const added = `${who} : ${plural(copies, "exemplaire")} ajouté${copies > 1 ? "s" : ""} au deck.`;
+    const added = t("decks.addedToDeck", { card: who, count: copies });
     setSaved([added, lentNotice].filter(Boolean).join(" "));
     setChosen(null);
     line.reset();
   };
 
-  const setName = (id: number) => cardSets.byId.get(id)?.fullName || cardSets.byId.get(id)?.abbrev || `Extension n° ${id}`;
+  const setName = (id: number) => cardSets.byId.get(id)?.fullName || cardSets.byId.get(id)?.abbrev || t("decks.setNumber", { id });
 
   const cardSetOptionLabel = (id: number) =>
-    cardSets.byId.has(id) ? cardSetLabel(cardSets.byId.get(id)!) : `Extension n° ${id}`;
+    cardSets.byId.has(id) ? cardSetLabel(cardSets.byId.get(id)!) : t("decks.setNumber", { id });
 
   /**
    * Navigation `↑↓` (bureau seulement) : déplace le focus réel parmi les
@@ -208,17 +211,17 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
           searchInputRef.current?.focus();
         },
         allowInEditableTarget: true,
-        legend: "Chercher une carte à ajouter",
+        legend: t("decks.shortcutSearchCard"),
       },
-      { keys: ["arrowup"], onTrigger: () => moveNav(-1), allowInEditableTarget: true, legend: "Parcourir les cartes" },
-      { keys: ["arrowdown"], onTrigger: () => moveNav(1), allowInEditableTarget: true, legend: "Parcourir les cartes" },
-      { keys: ["+"], onTrigger: () => chosen && changeCopies(copies + 1), legend: "Une copie de plus ou de moins" },
-      { keys: ["-"], onTrigger: () => chosen && changeCopies(copies - 1), legend: "Une copie de plus ou de moins" },
+      { keys: ["arrowup"], onTrigger: () => moveNav(-1), allowInEditableTarget: true, legend: t("decks.shortcutBrowseCards") },
+      { keys: ["arrowdown"], onTrigger: () => moveNav(1), allowInEditableTarget: true, legend: t("decks.shortcutBrowseCards") },
+      { keys: ["+"], onTrigger: () => chosen && changeCopies(copies + 1), legend: t("decks.shortcutCopies") },
+      { keys: ["-"], onTrigger: () => chosen && changeCopies(copies - 1), legend: t("decks.shortcutCopies") },
       {
         keys: ["escape"],
         onTrigger: () => chosen && clearChosen(),
         allowInEditableTarget: true,
-        legend: "Changer de carte",
+        legend: t("decks.shortcutChangeCard"),
       },
     ],
     { enabled: isDesktop },
@@ -227,7 +230,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
   // Onglets Crypte / Bibliothèque (P9 du lot Affichage des decks), Bibliothèque
   // par défaut, sans « Toutes » ; mêmes onglets au bureau et dans la feuille.
   const categoryTabs = (
-    <fieldset className="seg" aria-label="Catégorie de carte" data-testid="deck-card-form-category">
+    <fieldset className="seg" aria-label={t("decks.cardCategory")} data-testid="deck-card-form-category">
       {(["crypt", "library"] as const).map((value) => (
         <label key={value} className="seg__option">
           <input
@@ -245,11 +248,11 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
 
   const languageAndExtensionFields = chosen && (
     <>
-      <LanguageChips legend="Langue" value={languageCode} onChange={setLanguageCode} options={languages} />
+      <LanguageChips legend={t("decks.language")} value={languageCode} onChange={setLanguageCode} options={languages} />
 
       {askExtension && (
         <div className="field">
-          <label htmlFor={`${formId}-set`}>Extension</label>
+          <label htmlFor={`${formId}-set`}>{t("decks.set")}</label>
           <select
             id={`${formId}-set`}
             className="underline-field"
@@ -270,9 +273,9 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
 
   const copiesFields = chosen && (
     <>
-      <Stepper label="Copies dans le deck" value={copies} onChange={changeCopies} min={1} />
+      <Stepper label={t("decks.copiesInDeck")} value={copies} onChange={changeCopies} min={1} />
 
-      {deck.proxyAllowed && <Stepper label="Dont déjà possédées" value={possessed} onChange={setOwned} min={0} max={copies} />}
+      {deck.proxyAllowed && <Stepper label={t("decks.alreadyOwned")} value={possessed} onChange={setOwned} min={0} max={copies} />}
       <BorrowedField
         testId="deck-card-form-borrowed"
         options={line.borrowedOptions}
@@ -290,7 +293,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
       {deck.proxyAllowed ? (
         <p className="hint" data-testid="deck-card-form-availability">
           {available === undefined
-            ? "Lecture de la disponibilité en collection…"
+            ? t("decks.readingAvailability")
             : availabilityText(available, borrowed, proxyQuantity)}
         </p>
       ) : (
@@ -301,8 +304,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
 
       {acquired > 0 && (
         <p className="hint" data-testid="deck-card-form-acquire">
-          {plural(acquired, "exemplaire")} pas encore en collection : {acquired > 1 ? "ils" : "il"}{" "}
-          {acquired > 1 ? "y entrent" : "y entre"} avec cette ligne.
+          {t("decks.notYetInCollection", { count: acquired })}
         </p>
       )}
     </>
@@ -334,7 +336,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
           noValidate
           className="deck-builder-form"
           data-testid="deck-card-form"
-          aria-label="Ajouter une carte au deck"
+          aria-label={t("decks.addCardToDeck")}
         >
           {categoryTabs}
           <CardPicker
@@ -361,13 +363,16 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
                     data-testid="deck-card-form-clear"
                     onClick={clearChosen}
                   >
-                    Changer
-                    <Kbd>Échap</Kbd>
+                    {t("decks.change")}
+                    <Kbd>{t("decks.escapeKey")}</Kbd>
                   </button>
                 </div>
                 <p className="hint">
-                  {CATEGORY_LABELS[chosen.category]} · en collection{" "}
-                  {available === undefined ? "…" : available} · dans le deck {inDeck}
+                  {t("decks.chosenMeta", {
+                    category: CATEGORY_LABELS[chosen.category],
+                    available: available === undefined ? "…" : available,
+                    inDeck,
+                  })}
                 </p>
 
                 {languageAndExtensionFields}
@@ -381,7 +386,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
                   disabled={action.pending}
                   aria-keyshortcuts="Enter"
                 >
-                  Ajouter
+                  {t("decks.add")}
                   <Kbd>↵</Kbd>
                 </button>
               </div>
@@ -393,16 +398,16 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
 
         <p className="deck-builder-shortcuts" data-testid="deck-builder-shortcuts">
           <span>
-            <Kbd hidden={false}>↑↓</Kbd> parcourir
+            <Kbd hidden={false}>↑↓</Kbd> {t("decks.keyBrowse")}
           </span>
           <span>
-            <Kbd hidden={false}>+ −</Kbd> quantité
+            <Kbd hidden={false}>+ −</Kbd> {t("decks.keyQuantity")}
           </span>
           <span>
-            <Kbd hidden={false}>↵</Kbd> ajouter
+            <Kbd hidden={false}>↵</Kbd> {t("decks.keyAdd")}
           </span>
           <span>
-            <Kbd hidden={false}>Échap</Kbd> vider
+            <Kbd hidden={false}>{t("decks.escapeKey")}</Kbd> {t("decks.keyClear")}
           </span>
         </p>
       </div>
@@ -413,7 +418,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
     <Sheet titleId={titleId} titleRef={titleRef} onClose={() => onClose?.()} data-testid="deck-card-form-sheet">
       <SheetHeader
         kicker={deck.name}
-        title="Ajouter"
+        title={t("decks.add")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={() => onClose?.()}
@@ -423,16 +428,16 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
         noValidate
         className="sheet-form"
         data-testid="deck-card-form"
-        aria-label="Ajouter une carte au deck"
+        aria-label={t("decks.addCardToDeck")}
       >
         {chosen ? (
           <div className="chosen-row" data-testid="deck-card-form-chosen">
             <ChosenCardImage card={chosen} cardSetId={effectiveCardSetId} enlargeable />
             <span>
-              Carte : <strong>{chosen.label}</strong>
+              {rich("decks.chosenCard", { b: (text) => <strong>{text}</strong>, card: chosen.label })}
             </span>
             <button type="button" className="btn-text" onClick={clearChosen}>
-              Changer
+              {t("decks.change")}
             </button>
           </div>
         ) : (
@@ -443,7 +448,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
         )}
         {chosen && (
           <p className="hint" data-testid="deck-card-form-in-deck">
-            Dans le deck : {inDeck}
+            {t("decks.inDeck", { total: inDeck })}
           </p>
         )}
 
@@ -458,9 +463,9 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
 
         <div className="sheet-form__footer">
           <Pill type="submit" disabled={action.pending || !chosen} data-testid="deck-card-form-submit">
-            Ajouter au deck
+            {t("decks.addToDeck")}
           </Pill>
-          <p className="floating-hint">Enregistré sur cet appareil, envoyé au prochain réseau</p>
+          <p className="floating-hint">{t("decks.savedLocally")}</p>
         </div>
       </form>
     </Sheet>

@@ -1,357 +1,357 @@
-# Lot 4, inventaire par impression : plan d'implémentation
+# Lot 4, inventory by printing: implementation plan
 
-> Statut : clos, Lot 4 livré
-> Lot : 4, Inventaire par impression
-> Voir aussi : [04b-acquisition-depuis-deck.md](04b-acquisition-depuis-deck.md)
+> Status: closed, Lot 4 delivered
+> Lot: 4, Inventory by printing
+> See also: [04b-acquisition-depuis-deck.md](04b-acquisition-depuis-deck.md)
 
-Brief d'entrée de lot, écrit avant toute implémentation, sur le même principe
-que `docs/lots/03-sync/brief.md` et `docs/lots/05-design-mobile/plan.md` : il fixe ce qui
-a été tranché avant d'écrire du code, découpe le travail, dit quel agent le
-porte avec quelles skills, et liste ce qui peut casser. Il ne remplace ni le
-`docs/roadmap.md` (la portée) ni le brief de contrat de l'architecte (le détail
-des schémas).
+Lot entry brief, written before any implementation, on the same principle
+as `docs/lots/03-sync/brief.md` and `docs/lots/05-design-mobile/plan.md`: it sets down what
+was settled before writing code, breaks down the work, says which agent carries
+it with which skills, and lists what can break. It replaces neither
+`docs/roadmap.md` (the scope) nor the architect's contract brief (the detail
+of the schemas).
 
-## Portée
+## Scope
 
-Le lot fait deux choses, que CLAUDE.md a déjà actées dans le texte mais pas
-dans le code :
+The lot does two things, which CLAUDE.md has already recorded in the text but not
+in the code:
 
-1. `proxy_allowed` passe de la collection au deck. Le code actuel le porte
-   encore sur `card_copy` (`app/models/collection.py`, `app/services/stock.py`,
-   `CardCopyCreate`, `StockRow.proxyAllowed` côté Dexie). CLAUDE.md § 5 et `docs/lots/04-inventaire/decisions.md`
-   le décrivent désormais comme une propriété du deck, choisie selon le tournoi
-   visé. C'est un changement de sémantique autant que de schéma : les refus 409
-   ne portent plus sur l'entrée de stock mais sur le deck.
-2. L'identité d'une entrée de stock devient carte × langue × extension.
-   Aujourd'hui `card_copy` a pour clé (carte, langue), et `deck_card` pointe
-   cette clé. Deux exemplaires français de *Govern the Unaligned* issus de deux
-   extensions se confondent. La dimension doit traverser le modèle, le contrat,
-   la file `/sync`, le miroir IndexedDB et l'UI.
+1. `proxy_allowed` moves from the collection to the deck. The current code still carries it
+   on `card_copy` (`app/models/collection.py`, `app/services/stock.py`,
+   `CardCopyCreate`, `StockRow.proxyAllowed` on the Dexie side). CLAUDE.md § 5 and `docs/lots/04-inventaire/decisions.md`
+   now describe it as a property of the deck, chosen according to the targeted
+   tournament. This is a change of semantics as much as of schema: the 409 refusals
+   no longer bear on the stock entry but on the deck.
+2. The identity of a stock entry becomes card × language × set.
+   Today `card_copy` is keyed on (card, language), and `deck_card` points to
+   this key. Two French copies of *Govern the Unaligned* from two
+   sets merge together. The dimension must go through the model, the contract,
+   the `/sync` queue, the IndexedDB mirror and the UI.
 
-Ce que le lot ne fait pas : pas de comptes (Lot 6), pas de parties ni de
-tournois (Lot 7), pas de passe design (Lot 5). La légalité d'un deck ne change
-pas de règles : elle porte sur la carte, pas sur l'impression.
+What the lot does not do: no accounts (Lot 6), no games or
+tournaments (Lot 7), no design pass (Lot 5). The legality of a deck does not change
+rules: it bears on the card, not on the printing.
 
-État de départ, relevé sur `backend/vtes.db` le 2026-09-24 :
+Starting state, recorded on `backend/vtes.db` on 2026-09-24:
 
-- 51 extensions, 4149 cartes, 113 produits ;
-- **toutes les cartes ont au moins une impression** (1386 n'en ont qu'une), et
-  toute extension porte au moins une impression ;
-- chaque occurrence `precon` d'un produit désigne une impression de
-  l'extension de ce produit (aucune exception) : un versement de produit sait
-  donc sans ambiguïté sous quelle impression ranger chaque carte ;
-- **aucune entrée de stock, aucun deck**, et aucune opération en attente dans
-  la file offline.
+- 51 sets, 4149 cards, 113 products;
+- **every card has at least one printing** (1386 have only one), and
+  every set carries at least one printing;
+- each `precon` occurrence of a product designates a printing of
+  that product's set (no exception): adding a product therefore knows
+  without ambiguity under which printing to store each card;
+- **no stock entry, no deck**, and no operation pending in
+  the offline queue.
 
-## Décisions tranchées
+## Settled decisions
 
-Validées par l'utilisateur le 2026-09-24, à consigner par l'architecte-contrat
-dans son brief puis par l'orchestrateur dans `docs/lots/04-inventaire/decisions.md` à la clôture.
+Validated by the user on 2026-09-24, to be recorded by the contract architect
+in its brief then by the orchestrator in `docs/lots/04-inventaire/decisions.md` at close.
 
-**D1 : L'extension élargit la clé primaire.** `card_copy` a pour PK
-(`card_id`, `language_code`, `card_set_id`) ; `deck_card` et
-`deleted_deck_card` reprennent la même colonne dans leur PK, et la FK composite
-de `deck_card` vers `card_copy` passe à trois colonnes. Pas de clé technique :
-le client hors ligne désigne une entrée par des valeurs qu'il connaît, et les
-chemins restent lisibles (`/stock/{card_id}/{language_code}/{card_set_id}`).
+**D1: The set widens the primary key.** `card_copy` has as PK
+(`card_id`, `language_code`, `card_set_id`); `deck_card` and
+`deleted_deck_card` take the same column into their PK, and the composite FK
+from `deck_card` to `card_copy` goes to three columns. No technical key:
+the offline client designates an entry by values it knows, and the
+paths stay readable (`/stock/{card_id}/{language_code}/{card_set_id}`).
 
-**D2 : Toute entrée pointe une impression réelle du catalogue.** Aucune carte
-du catalogue n'est sans édition, donc pas de pseudo-extension « inconnue » côté
-saisie. `card_copy` porte une **FK composite vers `card_printing` (`card_id`,
-`card_set_id`)**, qui a déjà sa contrainte d'unicité : la base elle-même refuse
-un exemplaire dans une extension où la carte n'a pas été imprimée. Un
-exemplaire dont on ignore l'extension se range sous une impression plausible,
-corrigée plus tard si besoin. Trois règles complètent la décision.
+**D2: Every entry points to a real printing of the catalogue.** No card
+in the catalogue is without an edition, so no “unknown” pseudo-set on the
+entry side. `card_copy` carries a **composite FK to `card_printing` (`card_id`,
+`card_set_id`)**, which already has its uniqueness constraint: the database itself refuses
+a copy in a set where the card was not printed. A
+copy whose set is unknown is stored under a plausible printing,
+corrected later if needed. Three rules complete the decision.
 
-*D2a : Une carte jouée en proxy entre sous sa dernière version.* Quand une
-carte non possédée entre en collection pour être jouée en proxy (entrée à 0
-exemplaire, `docs/lots/00-02-socle/decisions.md` (décision 2)), elle prend l'impression la plus récente de la carte.
-Définition, vérifiée sur le catalogue le 2026-09-24 :
+*D2a: A card played as a proxy comes in under its latest version.* When an
+unowned card enters the collection to be played as a proxy (entry with 0
+copies, `docs/lots/00-02-socle/decisions.md` (decision 2)), it takes the most recent printing of the card.
+Definition, checked against the catalogue on 2026-09-24:
 
-1. date d'une impression = la plus récente `released_on` de ses occurrences,
-   à défaut la `release_date` de l'extension. Les deux seules extensions sans
-   date (Promo, 1162 impressions, et POD) ont toutes des occurrences datées :
-   aucune carte n'est sans date ;
-2. à date égale, une extension datée (produit commercial) passe avant une
-   extension sans date (Promo, POD) ;
-3. puis l'abréviation d'extension, par ordre alphabétique : une règle stable
-   d'une base à l'autre, contrairement à l'identifiant.
+1. date of a printing = the most recent `released_on` of its occurrences,
+   failing that the `release_date` of the set. The only two sets without a
+   date (Promo, 1162 printings, and POD) all have dated occurrences:
+   no card is without a date;
+2. at equal date, a dated set (commercial product) comes before a
+   set without a date (Promo, POD);
+3. then the set abbreviation, in alphabetical order: a rule that is stable
+   from one database to another, unlike the identifier.
 
-Quatre cartes seulement arrivent au-delà de la règle 1 : *Ashur Tablets* et
-*Emerald Legionnaire* (Promo et POD le 2024-01-01, départagées par l'ordre
-alphabétique : POD), *Carlton Van Wyk* et *The Unmasking* (SP et Ant1 le
-2019-02-16 : Ant1). L'extension tampon (D2b) ne compte que si elle est la seule.
+Only four cards get past rule 1: *Ashur Tablets* and
+*Emerald Legionnaire* (Promo and POD on 2024-01-01, broken by alphabetical
+order: POD), *Carlton Van Wyk* and *The Unmasking* (SP and Ant1 on
+2019-02-16: Ant1). The placeholder set (D2b) only counts if it is the only one.
 
-Le calcul est fait **une seule fois, côté serveur** : `GET /cartes` expose
-`latest_card_set_id` pour chaque carte, et le miroir local le stocke. Le
-recalculer en TypeScript ferait courir le risque d'un écart entre le calcul en
-ligne et le calcul hors ligne, celui que le Lot 3 a dû combler pour
-`fold_text`. C'est une valeur par défaut appliquée par l'UI (et, plus tard, par
-l'import VDB du Lot 9), pas une contrainte de base : une entrée à 0 exemplaire
-peut exister sous une autre impression (cartes revendues, par exemple). Une
-réimpression ultérieure ne déplace pas les entrées existantes.
+The calculation is made **only once, on the server side**: `GET /cartes` exposes
+`latest_card_set_id` for each card, and the local mirror stores it.
+Recalculating it in TypeScript would run the risk of a gap between the online
+calculation and the offline calculation, the one Lot 3 had to close for
+`fold_text`. It is a default value applied by the UI (and, later, by
+the VDB import of Lot 9), not a database constraint: an entry with 0 copies
+may exist under another printing (cards sold on, for example). A later
+reprint does not move existing entries.
 
-*D2b : Une carte sans extension à l'import reçoit une extension tampon.* Si
-krcg publie une carte sans aucune impression, l'import la rattache à une
-extension tampon qu'il crée au besoin (une seule pour tout le catalogue, avec
-un marqueur dans `card_set`, par exemple `is_placeholder`), avec une
-impression tampon pour cette carte. La carte reste donc saisissable. Rien de
-tel n'existe aujourd'hui ; si le cas se présente, l'utilisateur vérifie puis
-corrige la source par une PR sur krcg.
+*D2b: A card without a set at import receives a placeholder set.* If
+krcg publishes a card without any printing, the import attaches it to a
+placeholder set that it creates as needed (a single one for the whole catalogue, with
+a marker in `card_set`, for example `is_placeholder`), with a
+placeholder printing for that card. The card therefore stays enterable. Nothing of
+the sort exists today; if the case arises, the user checks then
+corrects the source by a PR on krcg.
 
-*D2c : L'import signale ces cartes dans son retour.* `ImportReport`
-(`app/services/catalog_import.py`) gagne la liste des cartes placées sous
-l'extension tampon (identifiant VEKN et nom). Le script
-(`scripts/import_catalog.py`) l'affiche à part, en avertissement sur la sortie
-d'erreur, sans faire échouer l'import. Il accepte aussi `--json`, pour qu'un
-déclenchement sans humain devant la console (le serveur déployé, cf. Lot 11)
-puisse relire le rapport. Au rejeu, une fois krcg corrigé, l'impression
-réelle s'ajoute : l'impression tampon est retirée si aucune entrée de stock ne
-l'utilise, et gardée sinon, avec la carte signalée « à réattribuer ». C'est la
-seule suppression que l'import s'autorise (`docs/lots/04-inventaire/decisions.md` : il ne supprime rien
-d'autre), limitée à ce qu'il a lui-même fabriqué.
+*D2c: The import reports these cards in its return value.* `ImportReport`
+(`app/services/catalog_import.py`) gains the list of cards placed under
+the placeholder set (VEKN identifier and name). The script
+(`scripts/import_catalog.py`) displays it separately, as a warning on standard
+error, without making the import fail. It also accepts `--json`, so that a
+run triggered without a human at the console (the deployed server, see Lot 11)
+can read the report back. On replay, once krcg is corrected, the real
+printing is added: the placeholder printing is removed if no stock entry uses
+it, and kept otherwise, with the card flagged “to be reassigned”. This is the
+only deletion the import allows itself (`docs/lots/04-inventaire/decisions.md`: it deletes nothing
+else), limited to what it manufactured itself.
 
-**D3 : Aucune conversion de données.** Hors catalogue, la base est vide. Les
-migrations ne convertissent rien : elles vérifient que `card_copy`, `deck_card`
-et `deleted_deck_card` sont vides et s'arrêtent sur un message explicite dans
-le cas contraire, plutôt que de porter un code de conversion jamais exécuté. Le
-`downgrade` suit la même règle. C'est un choix de pilote, pas un modèle à
-reproduire sur Barrin, où il y aura des données à reprendre.
+**D3: No data conversion.** Apart from the catalogue, the database is empty. The
+migrations convert nothing: they check that `card_copy`, `deck_card`
+and `deleted_deck_card` are empty and stop with an explicit message
+otherwise, rather than carrying conversion code that would never be run. The
+`downgrade` follows the same rule. This is a pilot choice, not a model to
+reproduce on Barrin, where there will be data to carry over.
 
-**D4 : Pas de compatibilité avec l'ancienne file.** Aucune opération n'attend
-dans la file, et l'application n'a qu'un utilisateur. `card_set_id` est donc
-**obligatoire** dans toutes les écritures et dans les opérations `/sync`, et
-`proxy_allowed` disparaît purement de `CardCopyCreate` et `CardCopyUpdate`.
-Garde-fou côté client tout de même : à la montée de version Dexie, si la file
-contient encore des opérations, on ne les réécrit pas (changer le corps
-changerait l'empreinte et transformerait un rejeu en collision) ; elles
-partiront et seront refusées en 422, isolées par la bissection. Ce qui compte
-pour Barrin est à écrire dans `frontend/src/offline/README.md` : un changement
-de contrat qui rend obligatoire un champ nouveau doit, sur une base en service,
-le déclarer facultatif le temps de vider les files, parce que l'empreinte
-(`schemas/sync.py`, `fingerprint`, en `exclude_unset=True`) ne tient compte que
-des champs envoyés.
+**D4: No compatibility with the old queue.** No operation is waiting
+in the queue, and the application has only one user. `card_set_id` is therefore
+**mandatory** in all writes and in the `/sync` operations, and
+`proxy_allowed` simply disappears from `CardCopyCreate` and `CardCopyUpdate`.
+A safeguard on the client side nonetheless: on the Dexie version upgrade, if the queue
+still contains operations, they are not rewritten (changing the body
+would change the fingerprint and turn a replay into a collision); they
+will go out and be refused with 422, isolated by the bisection. What matters
+for Barrin is to be written in `frontend/src/offline/README.md`: a contract
+change that makes a new field mandatory must, on a database in service,
+declare it optional for as long as it takes to empty the queues, because the fingerprint
+(`schemas/sync.py`, `fingerprint`, with `exclude_unset=True`) only takes into account
+the fields sent.
 
-**D6 : La source reste krcg, avec son découpage en extensions.** Le dépôt
-vtescsv (GiottoVerducci, dont krcg dérive) a été évalué le 2026-09-24 comme
-source de rechange. Il découpe les promos plus finement (75 extensions
-`Promo-AAAAMMJJ`, datées et nommées, là où krcg n'a qu'une extension `Promo`
-sans date) mais regroupe les rééditions (KoTR, HttBR, Ant1, PP1 à PP3) dans
-leur extension d'origine, et il n'a ni traductions, ni `legal_from`, ni noms de
-produits, avec 24 codes promo mal formés. L'import reste donc sur krcg, sans
-seconde source, et reprend ses extensions telles qu'elles sont publiées.
+**D6: The source remains krcg, with its breakdown into sets.** The
+vtescsv repository (GiottoVerducci, from which krcg derives) was evaluated on 2026-09-24 as
+a replacement source. It breaks the promos down more finely (75
+`Promo-AAAAMMJJ` sets, dated and named, where krcg has only one `Promo` set
+without a date) but groups the reissues (KoTR, HttBR, Ant1, PP1 to PP3) into
+their original set, and it has neither translations, nor `legal_from`, nor product
+names, with 24 malformed promo codes. The import therefore stays on krcg, with no
+second source, and takes its sets as they are published.
 
-Limite acceptée : les 26 cartes qui ont plusieurs promos distinctes (trois pour
-*The Capuchin*, par exemple) n'ont qu'une impression `Promo`, et leurs
-exemplaires promo se confondent dans le stock. Les dates de ces promos restent
-connues par les occurrences d'impression ; un découpage ultérieur pourrait s'en
-servir sans changer de source. À consigner dans `docs/lots/04-inventaire/decisions.md` avec les limites du lot.
-Hors lot, `vteslibmeta.csv` structure les prérequis des cartes Library (379
-cartes), que krcg n'expose pas : c'est la seule piste qui justifierait un jour
-d'importer vtescsv en complément.
+Accepted limit: the 26 cards that have several distinct promos (three for
+*The Capuchin*, for example) have only one `Promo` printing, and their
+promo copies merge in stock. The dates of these promos remain
+known through the printing occurrences; a later breakdown could use
+them without changing source. To be recorded in `docs/lots/04-inventaire/decisions.md` with the limits of the lot.
+Outside the lot, `vteslibmeta.csv` structures the prerequisites of Library cards (379
+cards), which krcg does not expose: it is the only lead that would one day justify
+importing vtescsv as a complement.
 
-**D5 : Le catalogue local connaît les impressions.** Pour proposer une
-extension hors ligne, il faut une route `GET /extensions` (lecture seule, liste
-de `card_set`) et, dans les résultats de `GET /cartes`, les identifiants
-d'extension de chaque carte. Le contrat passe de 23 à 24 opérations.
+**D5: The local catalogue knows the printings.** To offer a
+set offline, a `GET /extensions` route is needed (read-only, list
+of `card_set`) and, in the results of `GET /cartes`, the set
+identifiers of each card. The contract goes from 23 to 24 operations.
 
-## Découpage en étapes ordonnées
+## Breakdown into ordered steps
 
-Deux passes, comme au Lot 2, pour garder chaque migration relisible : la passe A
-déplace le proxy (petite, sans changement de clé), la passe B ajoute
-l'extension. Chaque passe a sa révision Alembic.
+Two passes, as in Lot 2, to keep each migration readable: pass A
+moves the proxy (small, with no key change), pass B adds
+the set. Each pass has its Alembic revision.
 
-| # | Étape | Agent | Skills | Fichiers principaux | Dépend de |
+| # | Step | Agent | Skills | Main files | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| A1 | Proxy : modèle, migration, schémas, contrat | architecte-contrat | `modele-donnees`, `migrations-alembic`, `contrat-openapi`, `regles-vtes` | `models/collection.py`, nouvelle révision, `schemas/collection.py`, `contracts/openapi.json` | — |
-| A2 | Proxy : services, routes, `/sync` | backend-fastapi | `fastapi-endpoint`, `regles-vtes`, `tests-backend` | `services/stock.py`, `services/decks.py`, `services/sync.py` | A1 |
-| B1 | Extension : modèle, migration, schémas, contrat, brief | architecte-contrat | `modele-donnees`, `migrations-alembic`, `contrat-openapi`, `regles-vtes` | `models/collection.py`, nouvelle révision, `schemas/collection.py`, `schemas/sync.py`, `schemas/catalog.py`, `docs/lots/03-sync/brief.md` | A1 |
-| B2 | Extension : services, routes, import | backend-fastapi | `fastapi-endpoint`, `contrat-openapi`, `regles-vtes`, `tests-backend` | `services/stock.py`, `services/decks.py`, `services/catalog.py`, `services/catalog_import.py`, `services/sync.py`, `routers/stock.py`, `routers/decks.py`, `routers/catalog.py` | B1 |
-| C | Client TS régénéré | frontend-react | `contrat-openapi` | `frontend/src/api-client/schema.d.ts` | A1, B1 |
-| D | Couche offline | pwa-offline | `pwa-offline`, `react-feature` | `offline/vtes/db.ts`, `operations.ts`, `overlay.ts`, `refresh.ts`, `reads.ts`, `types.ts`, `offline/README.md` | C |
-| E | UI collection et decks | frontend-react | `react-feature`, `contrat-openapi`, `tests-frontend` | `features/stock/*`, `features/decks/*`, `features/sync/CorrectionForm.tsx`, `useOperationLabels.ts` | D |
-| F | Tests et validation de lot | qa-tests | `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes` | `backend/tests/`, `frontend/tests/` | A2 à E |
-| G | Clôture : CLAUDE.md § 6, § 7, `docs/lots/04-inventaire/decisions.md`, `docs/roadmap.md` | orchestrateur | `orchestration`, `ecriture-naturelle` | `CLAUDE.md` | F |
+| A1 | Proxy: model, migration, schemas, contract | architecte-contrat | `modele-donnees`, `migrations-alembic`, `contrat-openapi`, `regles-vtes` | `models/collection.py`, new revision, `schemas/collection.py`, `contracts/openapi.json` | — |
+| A2 | Proxy: services, routes, `/sync` | backend-fastapi | `fastapi-endpoint`, `regles-vtes`, `tests-backend` | `services/stock.py`, `services/decks.py`, `services/sync.py` | A1 |
+| B1 | Set: model, migration, schemas, contract, brief | architecte-contrat | `modele-donnees`, `migrations-alembic`, `contrat-openapi`, `regles-vtes` | `models/collection.py`, new revision, `schemas/collection.py`, `schemas/sync.py`, `schemas/catalog.py`, `docs/lots/03-sync/brief.md` | A1 |
+| B2 | Set: services, routes, import | backend-fastapi | `fastapi-endpoint`, `contrat-openapi`, `regles-vtes`, `tests-backend` | `services/stock.py`, `services/decks.py`, `services/catalog.py`, `services/catalog_import.py`, `services/sync.py`, `routers/stock.py`, `routers/decks.py`, `routers/catalog.py` | B1 |
+| C | TS client regenerated | frontend-react | `contrat-openapi` | `frontend/src/api-client/schema.d.ts` | A1, B1 |
+| D | Offline layer | pwa-offline | `pwa-offline`, `react-feature` | `offline/vtes/db.ts`, `operations.ts`, `overlay.ts`, `refresh.ts`, `reads.ts`, `types.ts`, `offline/README.md` | C |
+| E | Collection and deck UI | frontend-react | `react-feature`, `contrat-openapi`, `tests-frontend` | `features/stock/*`, `features/decks/*`, `features/sync/CorrectionForm.tsx`, `useOperationLabels.ts` | D |
+| F | Tests and lot validation | qa-tests | `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes` | `backend/tests/`, `frontend/tests/` | A2 to E |
+| G | Close: CLAUDE.md § 6, § 7, `docs/lots/04-inventaire/decisions.md`, `docs/roadmap.md` | orchestrateur | `orchestration`, `ecriture-naturelle` | `CLAUDE.md` | F |
 
-L'orchestrateur pilote l'ensemble (skill `orchestration`) : il délègue chaque
-étape, revoit l'intégration entre couches à la fin de A2, de B2 et de E, et
-n'écrit pas de code métier.
+The orchestrator steers the whole (`orchestration` skill): it delegates each
+step, reviews the integration between layers at the end of A2, B2 and E, and
+writes no business code.
 
-Parallélisme : une fois B1 livré (contrat figé et exporté), B2 côté back et C
-puis D côté front avancent en même temps, puisque le front ne dépend que des
-types générés. La QA n'attend pas F pour commencer : elle écrit les tests de
-migration dès A1 et B1, et les tests de service au fil de A2 et B2.
+Parallelism: once B1 is delivered (contract frozen and exported), B2 on the backend and C
+then D on the frontend move forward at the same time, since the frontend depends only on the
+generated types. QA does not wait for F to start: it writes the migration
+tests from A1 and B1, and the service tests as A2 and B2 progress.
 
-### A1 : Proxy au niveau du deck (architecte-contrat)
+### A1: Proxy at deck level (contract architect)
 
-- `deck.proxy_allowed` booléen, défaut `false` ; `card_copy.proxy_allowed`
-  supprimé. Migration sans conversion (D3).
-- `DeckCreate`, `DeckUpdate`, `DeckRead` gagnent `proxy_allowed` ;
-  `CardCopyRead`, `CardCopyCreate` et `CardCopyUpdate` le perdent (D4).
-- Une entrée à 0 exemplaire possédé reste valide : c'est toujours ainsi qu'une
-  carte jouée uniquement en proxy entre dans un deck (`docs/lots/00-02-socle/decisions.md` (décision 2)).
+- `deck.proxy_allowed` boolean, default `false`; `card_copy.proxy_allowed`
+  removed. Migration without conversion (D3).
+- `DeckCreate`, `DeckUpdate`, `DeckRead` gain `proxy_allowed`;
+  `CardCopyRead`, `CardCopyCreate` and `CardCopyUpdate` lose it (D4).
+- An entry with 0 copies owned remains valid: this is always how a
+  card played only as a proxy enters a deck (`docs/lots/00-02-socle/decisions.md` (decision 2)).
 
-### A2 : Règles de proxy (backend-fastapi)
+### A2: Proxy rules (backend-fastapi)
 
-- Refus 409 déplacés : « proxy non autorisé par le deck » à l'ajout ou à la
-  modification d'une ligne ; « désactivation du proxy sur un deck qui en
-  utilise » au `PATCH` du deck. Le refus « interdiction du proxy sur une entrée
-  de stock utilisée » disparaît.
-- `/sync` : `deck.create` et `deck.update` transportent le champ ; les motifs
-  de refus suivent, sans nouveau code d'erreur.
+- 409 refusals moved: “proxy not allowed by the deck” on adding or
+  changing a line; “disabling proxies on a deck that uses
+  some” on the deck `PATCH`. The refusal “forbidding proxies on a stock
+  entry in use” disappears.
+- `/sync`: `deck.create` and `deck.update` carry the field; the refusal
+  reasons follow, without a new error code.
 
-### B1 : Extension dans le modèle et le contrat (architecte-contrat)
+### B1: Set in the model and the contract (contract architect)
 
-- `card_copy` : `card_set_id` dans la PK, FK composite vers `card_printing`
-  (`card_id`, `card_set_id`) en plus de la FK vers `language` (D1, D2).
-- `deck_card` : `card_set_id` dans la PK, FK composite vers `card_copy` à trois
-  colonnes, index `ix_deck_card_card_id_language_code` étendu à l'extension.
-- `deleted_deck_card` : `card_set_id` dans la PK, FK vers `card_set` (pas vers
-  `card_copy` : une decklist figée ne réserve rien, comme aujourd'hui).
-- Migration en mode batch, sans conversion (D3).
-- Contrat : `card_set_id` obligatoire en lecture et en écriture partout où
-  figure `language_code` (`CardCopyRead`, `CardCopyCreate`, `DeckCardRead`,
-  `DeckCardCreate`, opérations `stock.delete` et `deck_card.delete`) ; chemins
-  `/stock/{card_id}/{language_code}/{card_set_id}` et
-  `/decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}` ; filtre
-  `card_set_id` sur `GET /stock` ; `GET /extensions` (avec le marqueur
-  d'extension tampon) et, dans `GET /cartes`, les extensions de chaque carte et
-  `latest_card_set_id` (D2a, D5). `BundleDeposit` ne change pas : l'extension
-  vient du produit.
-- `card_set` gagne son marqueur d'extension tampon (D2b) ; la migration le
-  pose à `false` sur les 51 extensions existantes.
-- Une entrée hors impression est un refus lisible, pas une erreur d'intégrité :
-  le service vérifie l'impression avant d'écrire et rend un 404 (ou
-  `not_found` par `/sync`), comme pour une langue inconnue. La FK reste le
-  dernier filet.
-- `docs/lots/03-sync/brief.md` mis à jour dans la même étape ; export du contrat
-  (`backend/scripts/export_openapi.py`), le garde-fou `--check` doit passer.
+- `card_copy`: `card_set_id` in the PK, composite FK to `card_printing`
+  (`card_id`, `card_set_id`) in addition to the FK to `language` (D1, D2).
+- `deck_card`: `card_set_id` in the PK, composite FK to `card_copy` with three
+  columns, index `ix_deck_card_card_id_language_code` extended to the set.
+- `deleted_deck_card`: `card_set_id` in the PK, FK to `card_set` (not to
+  `card_copy`: a frozen decklist reserves nothing, as today).
+- Migration in batch mode, without conversion (D3).
+- Contract: `card_set_id` mandatory on read and on write everywhere
+  `language_code` appears (`CardCopyRead`, `CardCopyCreate`, `DeckCardRead`,
+  `DeckCardCreate`, `stock.delete` and `deck_card.delete` operations); paths
+  `/stock/{card_id}/{language_code}/{card_set_id}` and
+  `/decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}`;
+  `card_set_id` filter on `GET /stock`; `GET /extensions` (with the placeholder
+  set marker) and, in `GET /cartes`, the sets of each card and
+  `latest_card_set_id` (D2a, D5). `BundleDeposit` does not change: the set
+  comes from the product.
+- `card_set` gains its placeholder set marker (D2b); the migration sets it
+  to `false` on the 51 existing sets.
+- An entry outside any printing is a readable refusal, not an integrity error:
+  the service checks the printing before writing and returns a 404 (or
+  `not_found` through `/sync`), as for an unknown language. The FK remains the
+  last safety net.
+- `docs/lots/03-sync/brief.md` updated in the same step; contract export
+  (`backend/scripts/export_openapi.py`), the `--check` safeguard must pass.
 
-### B2 : Services et import (backend-fastapi)
+### B2: Services and import (backend-fastapi)
 
-- `services/stock.py` : `allocated_real` et `proxies_allocated` par carte ×
-  langue × extension ; `deposit_bundle` écrit chaque carte sous
+- `services/stock.py`: `allocated_real` and `proxies_allocated` per card ×
+  language × set; `deposit_bundle` writes each card under
   `bundle.card_set_id`.
-- `services/decks.py` : une ligne de deck désigne une entrée précise ; la
-  suppression logique recopie l'extension dans `deleted_deck_card`.
-- Légalité : les effectifs additionnent les lignes d'une même carte sur toutes
-  ses impressions, et `banned_cards` / `not_yet_legal_cards` sont dédoublonnées
-  par carte. Les fonctions pures de `vtes_rules.py` ne changent pas ; c'est leur
-  appel qui agrège.
-- Import krcg : l'upsert doit garder l'identifiant de chaque `card_set` et de
-  chaque `card_printing` d'un rejeu à l'autre, puisque le stock les référence
-  désormais. Il ne supprime déjà rien (`docs/lots/04-inventaire/decisions.md`) ; un test doit le figer.
-- Import krcg, extension tampon (D2b, D2c) : création au besoin, rapport
-  enrichi, sortie `--json` du script, retrait de l'impression tampon au rejeu
-  quand elle n'est plus utile. Le fixture de test gagne une carte sans
-  impression, pour exercer le cas qui n'existe pas dans la vraie source.
-- Calcul de la dernière version (D2a) : une fonction du service catalogue,
-  écrite une fois et exposée par `GET /cartes`.
-- Recherche `q` de `/stock` inchangée dans sa normalisation (`fold_text`).
+- `services/decks.py`: a deck line designates a precise entry; soft
+  deletion copies the set into `deleted_deck_card`.
+- Legality: the counts add up the lines of the same card across all
+  its printings, and `banned_cards` / `not_yet_legal_cards` are deduplicated
+  by card. The pure functions of `vtes_rules.py` do not change; it is their
+  call that aggregates.
+- krcg import: the upsert must keep the identifier of each `card_set` and of
+  each `card_printing` from one replay to the next, since stock now
+  references them. It already deletes nothing (`docs/lots/04-inventaire/decisions.md`); a test must freeze this.
+- krcg import, placeholder set (D2b, D2c): creation as needed, enriched
+  report, `--json` output of the script, removal of the placeholder printing on replay
+  when it is no longer useful. The test fixture gains a card without
+  a printing, to exercise the case that does not exist in the real source.
+- Calculation of the latest version (D2a): a function of the catalogue service,
+  written once and exposed by `GET /cartes`.
+- `q` search of `/stock` unchanged in its normalisation (`fold_text`).
 
-### C, D, E : Côté front
+### C, D, E: Frontend side
 
-- **C** : `npm run generate:client`, puis correction des erreurs de type qui en
-  découlent. Aucun type réécrit à la main.
-- **D** (pwa-offline) : version 3 de la base Dexie. Clés composées
-  `[cardId+languageCode+cardSetId]` pour `stock`,
-  `[deckId+cardId+languageCode+cardSetId]` pour `deckCards` ; nouveau miroir
-  `cardSets` ; `CardRow` porte la liste de ses extensions. Les miroirs sont des
-  instantanés du serveur : la montée de version les vide et le prochain
-  rafraîchissement les recharge. La file (`outbox`) et `settled` ne sont pas
-  réécrites (D4). `proxyAllowed` passe de `StockRow` à `DeckRow`. Le cœur
-  générique `core/` reste sans dépendance au domaine : rien de ce lot ne doit y
-  entrer. Le README du paquet reçoit la note de D4 pour Barrin.
-- **E** (frontend-react) : choix de l'extension dans `StockForm` parmi les
-  impressions de la carte (présélectionnée quand il n'y en a qu'une, ce qui
-  vaut pour un tiers du catalogue) ; ajout en proxy d'une carte non possédée
-  sous `latest_card_set_id`, sans question à l'utilisateur (D2a) ; affichage
-  de l'extension dans `StockList`
-  et `DeckComposition`, choix d'une entrée précise dans `AddDeckCardForm`, case
-  « proxies autorisés » à la création et à l'édition d'un deck, libellés
-  d'opérations et formulaire de correction mis à jour. Tout passe par
+- **C**: `npm run generate:client`, then fix the type errors that
+  follow. No type rewritten by hand.
+- **D** (pwa-offline): version 3 of the Dexie database. Compound keys
+  `[cardId+languageCode+cardSetId]` for `stock`,
+  `[deckId+cardId+languageCode+cardSetId]` for `deckCards`; new mirror
+  `cardSets`; `CardRow` carries the list of its sets. The mirrors are
+  snapshots of the server: the version upgrade empties them and the next
+  refresh reloads them. The queue (`outbox`) and `settled` are not
+  rewritten (D4). `proxyAllowed` moves from `StockRow` to `DeckRow`. The generic
+  core `core/` stays without dependency on the domain: nothing from this lot must enter
+  it. The package README receives the D4 note for Barrin.
+- **E** (frontend-react): choice of the set in `StockForm` among the
+  printings of the card (preselected when there is only one, which applies
+  to a third of the catalogue); adding an unowned card as a proxy
+  under `latest_card_set_id`, without asking the user (D2a); display
+  of the set in `StockList`
+  and `DeckComposition`, choice of a precise entry in `AddDeckCardForm`,
+  “proxies allowed” checkbox at deck creation and editing, operation labels
+  and correction form updated. Everything goes through
   `useVtesOffline().actions`.
 
-### F : Tests (qa-tests)
+### F: Tests (qa-tests)
 
-Côté back, en plus de l'adaptation des suites existantes :
+On the backend, in addition to adapting the existing suites:
 
-- migrations A et B montées puis descendues sur base vide ; arrêt explicite sur
-  base non vide (D3) ; `foreign_key_check` propre ;
-- deux entrées d'une même carte et langue dans deux extensions : stock,
-  allocations et refus comptés séparément ;
-- entrée refusée dans une extension où la carte n'est pas imprimée, en ligne et
-  par `/sync` ;
-- versement d'un produit : chaque carte rangée sous l'extension du produit ;
-- proxy : ajout refusé sur un deck sans autorisation, désactivation refusée sur
-  un deck qui en joue, en ligne et par `/sync` ;
-- légalité d'un deck dont une carte bannie figure en deux impressions : un seul
-  signalement ;
-- import rejoué : identifiants d'extension et d'impression inchangés ;
-- dernière version (D2a) : les trois règles, dont les quatre égalités réelles
-  (*Ashur Tablets*, *Emerald Legionnaire*, *Carlton Van Wyk*, *The Unmasking*) ;
-- extension tampon (D2b, D2c) : carte sans impression importée et signalée,
-  rapport `--json`, puis rejeu avec l'impression réelle, tampon retiré si
-  inutilisé et gardé si une entrée de stock l'utilise.
+- migrations A and B upgraded then downgraded on an empty database; explicit stop on a
+  non-empty database (D3); clean `foreign_key_check`;
+- two entries of the same card and language in two sets: stock,
+  allocations and refusals counted separately;
+- entry refused in a set where the card is not printed, online and
+  through `/sync`;
+- adding a product: each card stored under the product's set;
+- proxy: addition refused on a deck without permission, disabling refused on
+  a deck that plays some, online and through `/sync`;
+- legality of a deck in which a banned card appears in two printings: a single
+  report;
+- import replayed: set and printing identifiers unchanged;
+- latest version (D2a): the three rules, including the four real ties
+  (*Ashur Tablets*, *Emerald Legionnaire*, *Carlton Van Wyk*, *The Unmasking*);
+- placeholder set (D2b, D2c): card without a printing imported and reported,
+  `--json` report, then replay with the real printing, placeholder removed if
+  unused and kept if a stock entry uses it.
 
-Côté front : vitest sur l'overlay et les clés Dexie (deux impressions de la même
-carte et langue, montée de version 2 → 3), et un scénario `e2e-real` qui saisit
-hors ligne deux impressions de la même carte, les place dans un deck, puis
-rejoue.
+On the frontend: vitest on the overlay and the Dexie keys (two printings of the same
+card and language, version upgrade 2 → 3), and an `e2e-real` scenario that enters
+two printings of the same card offline, places them in a deck, then
+replays.
 
-### Rôle de devops-deploiement
+### Role of devops-deploiement
 
-Aucun, sauf si la CI casse : les commandes (`scripts/run.ps1`, `run.sh`) et le
-workflow ne changent pas. Si le projet `real-backend` de Playwright monte sa
-base éphémère par une commande figée, la QA le signale et devops l'adapte
-(skill `ci-cd-deploiement`).
+None, unless CI breaks: the commands (`scripts/run.ps1`, `run.sh`) and the
+workflow do not change. If Playwright's `real-backend` project sets up its
+ephemeral database with a fixed command, QA flags it and devops adapts it
+(`ci-cd-deploiement` skill).
 
-## Risques et points d'attention
+## Risks and points of attention
 
-**Le mode batch et les clés primaires composites.** Changer la PK de
-`card_copy` recrée la table, et `deck_card` la référence. `migrations/env.py`
-coupe déjà `PRAGMA foreign_keys` pendant une migration puis vérifie
-`foreign_key_check`. Les tables étant vides (D3), le risque de perte du Lot 2
-(`deck_card` vidée en cascade) ne se matérialise pas ici, mais l'ordre de
-recréation doit rester correct pour les tests de migration.
+**Batch mode and composite primary keys.** Changing the PK of
+`card_copy` recreates the table, and `deck_card` references it. `migrations/env.py`
+already turns off `PRAGMA foreign_keys` during a migration then checks
+`foreign_key_check`. The tables being empty (D3), the loss risk of Lot 2
+(`deck_card` emptied by cascade) does not materialise here, but the order of
+recreation must stay correct for the migration tests.
 
-**Deux révisions de plus qui ne se rejouent pas hors ligne.** Le mode batch
-exige une vraie base, comme pour les migrations du Lot 2 passe 2 : `upgrade
-head --sql` échouera sur ces révisions. Soit le `xfail` existant couvre la
-plage, soit il en faut un nouveau ; à documenter dans `docs/lots/04-inventaire/decisions.md`, pas à découvrir en CI.
+**Two more revisions that cannot be replayed offline.** Batch mode
+requires a real database, as for the Lot 2 pass 2 migrations: `upgrade
+head --sql` will fail on these revisions. Either the existing `xfail` covers the
+range, or a new one is needed; to be documented in `docs/lots/04-inventaire/decisions.md`, not discovered in CI.
 
-**La base de développement.** Elle est encore à `5dc50e3c1701`. Avant les tests
-manuels du lot : vérifier `DATABASE_URL`, puis `uv run alembic upgrade head`.
+**The development database.** It is still at `5dc50e3c1701`. Before the lot's
+manual tests: check `DATABASE_URL`, then `uv run alembic upgrade head`.
 
-**Les identifiants du catalogue deviennent des références.** Jusqu'ici, rien
-hors catalogue ne pointait `card_set` ni `card_printing`. Un import qui
-recréerait une extension (renommage d'abréviation chez krcg, par exemple)
-casserait des entrées de stock. Le test de rejeu de B2 couvre le cas nominal ;
-le renommage côté krcg reste une limite à écrire dans `docs/lots/04-inventaire/decisions.md`.
+**Catalogue identifiers become references.** Until now, nothing
+outside the catalogue pointed to `card_set` or `card_printing`. An import that
+recreated a set (abbreviation renamed at krcg, for example)
+would break stock entries. The B2 replay test covers the nominal case;
+renaming on the krcg side remains a limit to write in `docs/lots/04-inventaire/decisions.md`.
 
-**La course entre un lot `/sync` et une écriture en ligne** reste ouverte
-(`docs/lots/03-sync/decisions.md`). Le lot ne la ferme pas ; le test `xfail(strict=True)` de
-`test_sync_online_race.py` doit seulement être adapté à la nouvelle clé, sans
-changer de verdict.
+**The race between a `/sync` batch and an online write** remains open
+(`docs/lots/03-sync/decisions.md`). The lot does not close it; the `xfail(strict=True)` test of
+`test_sync_online_race.py` only has to be adapted to the new key, without
+changing its verdict.
 
-**Le handoff de design** (`docs/lots/05-design-mobile/handoff/MOBILE.md`) ne connaît pas
-l'extension : l'écran « Modifier une entrée » n'a que la puce de langue. Le Lot
-4 se contente d'un champ fonctionnel dans l'UI actuelle ; le Lot 5 devra
-intégrer l'extension au design, et `docs/lots/05-design-mobile/plan.md` le mentionner.
+**The design handoff** (`docs/lots/05-design-mobile/handoff/MOBILE.md`) does not know
+about the set: the “Edit an entry” screen only has the language chip. Lot
+4 makes do with a functional field in the current UI; Lot 5 will have to
+integrate the set into the design, and `docs/lots/05-design-mobile/plan.md` mentions it.
 
-**Barrin.** Rien de ce lot ne touche `offline/core/` ni `offline/react/`. Si une
-modification y paraît nécessaire (montée de version Dexie, par exemple), c'est
-qu'elle doit être générique : l'orchestrateur la revoit à ce titre.
+**Barrin.** Nothing in this lot touches `offline/core/` or `offline/react/`. If a
+change there seems necessary (Dexie version upgrade, for example), it is
+because it must be generic: the orchestrator reviews it on that basis.
 
-## Critère de fin de lot
+## Lot completion criterion
 
-- `uv run pytest` vert (base de départ : 1488 tests, 2 `xfail`), `uv run ruff
-  check .` propre, contrat exporté identique (`--check`) ;
-- `npm run lint`, `npm run test`, `npm run test:e2e` verts, y compris les
-  scénarios `e2e-real` existants et le nouveau scénario à deux impressions ;
-- `uv run alembic upgrade head` passé sur `backend/vtes.db`, puis
-  `import_catalog.py` rejoué sans doublon ni changement d'identifiant
-  d'extension ou d'impression, et sans aucune carte signalée sous l'extension
-  tampon ;
-- CLAUDE.md à jour : 24 opérations, nouvelles révisions, D1 à D6 dans `docs/lots/04-inventaire/decisions.md`,
-  Lot 4 marqué livré dans `docs/roadmap.md`.
+- `uv run pytest` green (starting baseline: 1488 tests, 2 `xfail`), `uv run ruff
+  check .` clean, exported contract identical (`--check`);
+- `npm run lint`, `npm run test`, `npm run test:e2e` green, including the
+  existing `e2e-real` scenarios and the new two-printing scenario;
+- `uv run alembic upgrade head` run on `backend/vtes.db`, then
+  `import_catalog.py` replayed with no duplicate and no change of set
+  or printing identifier, and with no card reported under the placeholder
+  set;
+- CLAUDE.md up to date: 24 operations, new revisions, D1 to D6 in `docs/lots/04-inventaire/decisions.md`,
+  Lot 4 marked delivered in `docs/roadmap.md`.

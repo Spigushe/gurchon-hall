@@ -1,7 +1,11 @@
 import type { LocalGame } from "../../offline/vtes";
 import type { LegalityTagKind } from "../decks/legalityTagModel";
+import { legalityReasons } from "../decks/useDeckLegality";
 import type { VersionLegalityOutcome } from "./useVersionLegality";
-import { roundLabel } from "./gameFormat";
+import { roundsText } from "./freezeModel";
+import { byRound, roundLabel } from "./gameFormat";
+import { formatDate } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 /** Libellés du bloc « Decks joués » d'un tournoi (Lot 8, 1b-54, d32). */
 
@@ -11,18 +15,14 @@ export function roundsPlayedLabel(games: readonly LocalGame[]): string {
     .filter((game) => game.roundType === "preliminary" && game.roundNumber !== null)
     .map((game) => game.roundNumber as number)
     .sort((a, b) => a - b);
-  const parts: string[] = [];
-  if (numbers.length === 1) parts.push(`ronde ${numbers[0]}`);
-  if (numbers.length > 1) parts.push(`rondes ${numbers.slice(0, -1).join(", ")} et ${numbers.at(-1)}`);
-  if (games.some((game) => game.roundType === "final")) parts.push("finale");
-  return parts.join(", ");
+  return roundsText(numbers, games.some((game) => game.roundType === "final"));
 }
 
 /** « figée à la ronde 2 », « figée à la finale » ; `null` si la partie n'est pas sur cet appareil. */
 export function frozenAtLabel(game: LocalGame | undefined): string | null {
   if (!game) return null;
-  const label = roundLabel(game);
-  return label ? `figée à la ${label}` : null;
+  if (roundLabel(game) === null) return null;
+  return byRound(game, { final: "games.frozenAtFinal", round: "games.frozenAtRound", other: "games.frozenAtRound" });
 }
 
 /** « 24 octobre », avec l'année quand ce n'est pas celle de `now`. */
@@ -33,7 +33,7 @@ export function legalityDayLabel(value: string, now: Date = new Date()): string 
   const date = new Date(year, Number(match[2]) - 1, Number(match[3]));
   const options: Intl.DateTimeFormatOptions =
     year === now.getFullYear() ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" };
-  return date.toLocaleDateString("fr-FR", options);
+  return formatDate(date, options);
 }
 
 export interface VersionLegalityTag {
@@ -55,14 +55,14 @@ export function versionLegalityTag(
   outcome: VersionLegalityOutcome | null,
   now: Date = new Date(),
 ): VersionLegalityTag {
-  if (!online) return { kind: "unknown", label: "Légalité hors ligne", detail: null };
-  if (outcome === null) return { kind: "unknown", label: "Légalité…", detail: null };
-  if (outcome.kind === "error") return { kind: "unknown", label: "Légalité indisponible", detail: null };
+  if (!online) return { kind: "unknown", label: t("games.legalityOffline"), detail: null };
+  if (outcome === null) return { kind: "unknown", label: t("games.legalityLoading"), detail: null };
+  if (outcome.kind === "error") return { kind: "unknown", label: t("games.legalityUnavailable"), detail: null };
   const day = legalityDayLabel(on, now);
-  if (outcome.legality.is_legal) return { kind: "legal", label: `Légal le ${day}`, detail: null };
+  if (outcome.legality.is_legal) return { kind: "legal", label: t("games.legalOn", { date: day }), detail: null };
   return {
     kind: "illegal",
-    label: `Illégal le ${day}`,
-    detail: outcome.legality.issues.join(" ") || null,
+    label: t("games.illegalOn", { date: day }),
+    detail: legalityReasons(outcome.legality).join(" ") || null,
   };
 }

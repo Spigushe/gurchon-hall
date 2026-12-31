@@ -2,17 +2,38 @@ import { useEffect, useId, useState } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { plural } from "../../labels";
+import { t } from "../../i18n";
 import { useTutorialProgress, type TutorialStatus } from "../../offline/vtes";
 import { useTour } from "../tour/TourContext";
 import { TOURS, TOUR_LIST, type TourDefinition } from "../tour/tours";
 import { HelpMarkdown } from "./HelpMarkdown";
-import { articlesOf, findArticle, HELP_ARTICLES, HELP_CATEGORIES, searchArticles, type HelpArticle } from "./articles";
+import {
+  articlesOf,
+  findArticle,
+  HELP_ARTICLES,
+  HELP_CATEGORIES,
+  searchArticles,
+  type HelpArticle,
+  type HelpCategory,
+} from "./articles";
 
 const TOUR_STATUS_LABELS: Record<TutorialStatus, string> = {
-  completed: "Terminé",
-  dismissed: "Quitté avant la fin",
+  completed: t("help.statusCompleted"),
+  dismissed: t("help.statusDismissed"),
 };
+
+const CATEGORY_LABELS: Record<HelpCategory, string> = {
+  start: t("help.categoryStart"),
+  collection: t("help.categoryCollection"),
+  decks: t("help.categoryDecks"),
+  play: t("help.categoryPlay"),
+  account: t("help.categoryAccount"),
+};
+
+/** An unknown category (content error) is shown as written; the content test catches it. */
+function categoryLabel(category: string): string {
+  return CATEGORY_LABELS[category as HelpCategory] ?? category;
+}
 
 /** Une ligne de liste : titre et résumé d'un article, lien vers sa page. */
 function ArticleRow({ article, showCategory = false }: { article: HelpArticle; showCategory?: boolean }) {
@@ -20,7 +41,7 @@ function ArticleRow({ article, showCategory = false }: { article: HelpArticle; s
     <li className="row">
       <Link to={{ name: "help", article: article.slug }} className="row__link help-row" data-testid="help-article-link">
         <span>
-          {showCategory && <span className="kicker help-row__category">{article.category}</span>}
+          {showCategory && <span className="kicker help-row__category">{categoryLabel(article.category)}</span>}
           <span className="row__name">{article.title}</span>
           <span className="row__meta help-row__summary">{article.summary}</span>
         </span>
@@ -34,7 +55,7 @@ function TourStartButton({ tour, status, testId }: { tour: TourDefinition; statu
   const { start } = useTour();
   return (
     <button type="button" className="btn btn-secondary" data-testid={testId} onClick={() => start(tour.key)}>
-      {status === undefined ? "Lancer le tour guidé" : "Relancer le tour guidé"}
+      {status === undefined ? t("help.tourStart") : t("help.tourRestart")}
     </button>
   );
 }
@@ -44,9 +65,9 @@ function ToursSection() {
   return (
     <section aria-labelledby="help-tours-title" data-testid="help-tours">
       <h3 id="help-tours-title" className="kicker">
-        Tours guidés
+        {t("help.toursTitle")}
       </h3>
-      <p className="hint">Des étapes courtes qui montrent l'écran. Elles n'enregistrent rien et se quittent à tout moment.</p>
+      <p className="hint">{t("help.toursHint")}</p>
       <ul className="list">
         {TOUR_LIST.map((tour) => {
           const status = progress?.get(tour.key);
@@ -62,7 +83,7 @@ function ToursSection() {
               <div className="help-tour__actions">
                 <TourStartButton tour={tour} status={status} testId={`help-tour-start-${tour.key}`} />
                 <Link to={{ name: "help", article: tour.article }} className="btn-text">
-                  Lire l'article
+                  {t("help.readArticle")}
                 </Link>
               </div>
             </li>
@@ -79,7 +100,7 @@ function HelpSearch({ value, onChange }: { value: string; onChange: (value: stri
     <div className="search-field" data-testid="help-search-field">
       <MagnifyingGlassIcon size={18} className="search-field__icon" aria-hidden="true" />
       <label htmlFor={id} className="sr-only">
-        Chercher dans l'aide
+        {t("help.searchLabel")}
       </label>
       <input
         id={id}
@@ -87,7 +108,7 @@ function HelpSearch({ value, onChange }: { value: string; onChange: (value: stri
         value={value}
         onChange={(event) => onChange(event.target.value)}
         autoComplete="off"
-        placeholder="Chercher dans l'aide"
+        placeholder={t("help.searchLabel")}
         data-testid="help-search"
       />
     </div>
@@ -97,11 +118,11 @@ function HelpSearch({ value, onChange }: { value: string; onChange: (value: stri
 function SearchResults({ query }: { query: string }) {
   const results = searchArticles(query);
   return (
-    <section aria-label="Résultats de la recherche" data-testid="help-results">
+    <section aria-label={t("help.results")} data-testid="help-results">
       <p className="hint" role="status" data-testid="help-results-count">
         {results.length === 0
-          ? `Aucun article ne correspond à « ${query.trim()} ».`
-          : plural(results.length, "article trouvé", "articles trouvés")}
+          ? t("help.noResult", { query: query.trim() })
+          : t("help.resultCount", { count: results.length })}
       </p>
       {results.length > 0 && (
         <ul className="list">
@@ -129,8 +150,8 @@ function HelpHome() {
             const articles = articlesOf(category);
             if (articles.length === 0) return null;
             return (
-              <section key={category} aria-label={category} data-testid="help-category">
-                <h3 className="kicker">{category}</h3>
+              <section key={category} aria-label={categoryLabel(category)} data-testid="help-category">
+                <h3 className="kicker">{categoryLabel(category)}</h3>
                 <ul className="list">
                   {articles.map((article) => (
                     <ArticleRow key={article.slug} article={article} />
@@ -155,10 +176,10 @@ function HelpArticleView({ article }: { article: HelpArticle }) {
     <article data-testid="help-article" data-article={article.slug}>
       <p className="kicker help-crumbs">
         <Link to={{ name: "help" }} className="btn-text" data-testid="help-back">
-          ← Aide
+          {t("help.back")}
         </Link>
         {" · "}
-        {article.category}
+        {categoryLabel(article.category)}
       </p>
       <h2 className="page-title" data-testid="help-article-title">
         {article.title}
@@ -175,7 +196,7 @@ function HelpArticleView({ article }: { article: HelpArticle }) {
       {related.length > 0 && (
         <section aria-labelledby="help-related-title" data-testid="help-related">
           <h3 id="help-related-title" className="kicker">
-            Dans la même catégorie
+            {t("help.related")}
           </h3>
           <ul className="list">
             {related.map((candidate) => (
@@ -191,11 +212,11 @@ function HelpArticleView({ article }: { article: HelpArticle }) {
 function ArticleNotFound({ slug }: { slug: string }) {
   return (
     <div data-testid="help-not-found">
-      <h2 className="not-found__title">Article introuvable</h2>
-      <p className="not-found__body">Aucun article de l'aide ne répond à l'adresse « {slug} ».</p>
+      <h2 className="not-found__title">{t("help.notFoundTitle")}</h2>
+      <p className="not-found__body">{t("help.notFoundBody", { slug })}</p>
       <p>
         <Link to={{ name: "help" }} className="btn-ghost" data-testid="help-not-found-back">
-          Retour à l'aide →
+          {t("help.backToHelp")}
         </Link>
       </p>
     </div>
@@ -205,13 +226,13 @@ function ArticleNotFound({ slug }: { slug: string }) {
 /** Sommaire du bureau : les thèmes et leurs articles, l'article ouvert marqué. */
 function HelpToc({ current }: { current: string | undefined }) {
   return (
-    <nav aria-label="Sommaire de l'aide" className="help-toc" data-testid="help-toc">
+    <nav aria-label={t("help.tocLabel")} className="help-toc" data-testid="help-toc">
       <Link to={{ name: "help" }} className="help-toc__home" current={current === undefined} data-testid="help-toc-home">
-        Toutes les rubriques
+        {t("help.allTopics")}
       </Link>
       {HELP_CATEGORIES.map((category) => (
         <div key={category}>
-          <p className="kicker">{category}</p>
+          <p className="kicker">{categoryLabel(category)}</p>
           <ul className="help-toc__list">
             {articlesOf(category).map((article) => (
               <li key={article.slug}>
@@ -229,7 +250,7 @@ function HelpToc({ current }: { current: string | undefined }) {
 
 /**
  * Centre d'aide (Lot 19, D1, D2) : `#/aide` (recherche, thèmes, tours guidés) et
- * `#/aide/<article>`. Les articles sont dans l'application (`articles/`), la page
+ * `#/aide/<article>`. Les articles sont dans l'application (`articles/<locale>/`), la page
  * ne fait aucun appel serveur et se lit hors ligne. Au bureau, un sommaire
  * accompagne la page ; au téléphone, l'accueil de l'aide fait le sommaire.
  */
@@ -257,9 +278,9 @@ export function HelpPage({ article }: { article?: string }) {
       {article === undefined && (
         <div>
           <h2 className="page-title" data-testid="help-title">
-            Aide
+            {t("help.title")}
           </h2>
-          <p className="page-meta">{plural(HELP_ARTICLES.length, "article")} · lisibles sans réseau</p>
+          <p className="page-meta">{t("help.articleCount", { count: HELP_ARTICLES.length })}</p>
         </div>
       )}
       {isDesktop ? (

@@ -34,13 +34,13 @@ describe("blocs", () => {
   });
 
   it("lit une image du dépôt seule sur sa ligne, et laisse une adresse en texte", () => {
-    expect(parseHelpBlocks("Avant\n![Le menu](../images/menu-jeu.png)\nAprès")).toEqual([
+    expect(parseHelpBlocks("Avant\n![Le menu](../../images/menu-jeu.png)\nAprès")).toEqual([
       { kind: "paragraph", text: "Avant" },
       { kind: "image", text: "Le menu", file: "menu-jeu.png" },
       { kind: "paragraph", text: "Après" },
     ]);
     expect(parseHelpBlocks("![x](https://exemple.org/a.png)").map((block) => block.kind)).toEqual(["paragraph"]);
-    expect(parseHelpBlocks("![x](../secret.png)").map((block) => block.kind)).toEqual(["paragraph"]);
+    expect(parseHelpBlocks("![x](../../secret.png)").map((block) => block.kind)).toEqual(["paragraph"]);
   });
 
   it("coupe un paragraphe quand une liste ou une citation commence", () => {

@@ -1,71 +1,65 @@
-"""Versions jouées et deck adverse
+"""Played versions and opponent's deck
 
-Treizième révision, seule du Lot 8 (`docs/lot8-plan-analyse.md`, A1, A2, A8 et
-A9). Elle donne au modèle de quoi figer la liste d'un deck quand il est joué,
-décrire le deck d'un adversaire, et ferme la liste des archétypes.
+Thirteenth revision, only one of Lot 8 (`docs/lot8-plan-analyse.md`, A1, A2, A8 and
+A9). It gives the model what it needs to freeze the list of a deck when it is played,
+describe an opponent's deck, and closes the list of archetypes.
 
-* `deck_version` (nouvelle) — une liste figée d'un deck, numérotée par deck
-  (`number` ≥ 1, unique par deck), en `AUTOINCREMENT` comme les tables du
-  Lot 7 depuis R11. Clé composite (`deck_id`, `user_id`) vers `deck`, et
-  unicité (`id`, `deck_id`, `user_id`) que visent les deux tables suivantes ;
-* `deck_version_card` (nouvelle) — carte × quantité totale d'une version (P2),
-  clé étrangère vers `card` seulement, comme `deleted_deck_card` vers
-  `card_set` : une liste figée ne réserve rien ;
-* `tournament_deck_version` (nouvelle, A9) — la version d'un deck dans un
-  tournoi et la partie qui l'a figée ; sa clé primaire (`tournament_id`,
-  `deck_id`) tient la règle « une version par deck et par tournoi » de P3 ;
-* `participation` — `player_id` devient nullable (P6, adversaire non nommé) ;
-  `deck_version_id`, avec une clé composite (`deck_version_id`, `deck_id`,
-  `user_id`) vers `deck_version` et le CHECK
-  `ck_participation_version_requires_deck` ; `opponent_deck_name` (120
-  caractères), `opponent_deck_archetype` (les six archétypes, CHECK
-  `ck_participation_deck_archetype`) et `opponent_clan_id` (clé étrangère vers
-  `clan`) ;
-* `deck` — `archetype` passe du texte libre (120 caractères) aux six codes
-  `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo` (P5), sous le CHECK
+* `deck_version` (new): a frozen list of a deck, numbered per deck (`number` ≥ 1,
+  unique per deck), with `AUTOINCREMENT` like the Lot 7 tables since R11. Composite
+  key (`deck_id`, `user_id`) to `deck`, and uniqueness (`id`, `deck_id`, `user_id`)
+  that the two following tables target;
+* `deck_version_card` (new): card × total quantity of a version (P2), foreign key to
+  `card` only, like `deleted_deck_card` to `card_set`: a frozen list reserves
+  nothing;
+* `tournament_deck_version` (new, A9): the version of a deck in a tournament and the
+  game that froze it; its primary key (`tournament_id`, `deck_id`) holds the P3 rule
+  "one version per deck and per tournament";
+* `participation`: `player_id` becomes nullable (P6, unnamed opponent);
+  `deck_version_id`, with a composite key (`deck_version_id`, `deck_id`, `user_id`)
+  to `deck_version` and the CHECK `ck_participation_version_requires_deck`;
+  `opponent_deck_name` (120 characters), `opponent_deck_archetype` (the six
+  archetypes, CHECK `ck_participation_deck_archetype`) and `opponent_clan_id`
+  (foreign key to `clan`);
+* `deck`: `archetype` goes from free text (120 characters) to the six codes `bleed`,
+  `vote`, `wall`, `toolbox`, `rush`, `combo` (P5), under the CHECK
   `ck_deck_deck_archetype`.
 
-Le modèle passe à 28 tables et treize révisions.
+The model goes to 28 tables and thirteen revisions.
 
-**Recréation à la main, pas de mode batch**, comme R9 à R11 : supprimer les
-index nommés, renommer la table (`<table>_avant_ac6cda5ad252`), créer la
-nouvelle avec un DDL fixe, recopier les lignes (`INSERT … SELECT`), supprimer
-l'ancienne. Une clé étrangère composite ou un CHECK ne s'ajoutent pas par
-`ALTER TABLE` sous SQLite. `PRAGMA legacy_alter_table = ON` le temps de la
-révision : renommer `deck`, que visent `deck_card`, `deleted_deck_card` et
-`participation`, ne doit pas réécrire leurs clés étrangères vers la table
-renommée (cf. R9). Les clés étrangères sont coupées par `migrations/env.py`,
-qui passe un `foreign_key_check` final.
+**Recreation by hand, no batch mode**, like R9 to R11: drop the named indexes, rename
+the table (`<table>_avant_ac6cda5ad252`), create the new one with a fixed DDL, copy
+the rows (`INSERT … SELECT`), drop the old one. A composite foreign key or a CHECK
+cannot be added by `ALTER TABLE` under SQLite. `PRAGMA legacy_alter_table = ON` for
+the duration of the revision: renaming `deck`, which `deck_card`, `deleted_deck_card`
+and `participation` target, must not rewrite their foreign keys to the renamed table
+(see R9). The foreign keys are cut by `migrations/env.py`, which runs a final
+`foreign_key_check`.
 
-**Une seule conversion : l'archétype des decks.** Une valeur égale à l'un des
-six codes une fois rognée et repliée (`fold_text`, « Toolbox » → `toolbox`)
-devient ce code ; une valeur vide ou faite d'espaces devient NULL (elle ne
-disait rien). Toute autre valeur fait **refuser la montée**, avant toute
-modification, avec la liste des valeurs fautives : la révision ne devine pas
-qu'un « stealth bleed » est un Bleed (patron des gardes du Lot 4). Les
-participations sont recopiées telles quelles, colonnes nouvelles à NULL : la
-révision ne fige aucune liste, puisque rien ne dit quelle liste a été jouée
-(P4).
+**A single conversion: the archetype of decks.** A value equal to one of the six
+codes once trimmed and folded (`fold_text`, "Toolbox" → `toolbox`) becomes that code;
+an empty value or one made of spaces becomes NULL (it said nothing). Any other value
+makes the **upgrade refused**, before any change, with the list of offending values:
+the revision does not guess that a "stealth bleed" is a Bleed (pattern of the Lot 4
+guards). Participations are copied as is, new columns NULL: the revision freezes no
+list, since nothing says which list was played (P4).
 
-**Hors ligne.** La garde est sautée, et la montée se rend hors ligne
-(`upgrade 8ab23342a26f:ac6cda5ad252 --sql`). Le script produit appelle
-`fold_text`, fonction SQL que l'application enregistre sur chaque connexion
-SQLite (`app.db.session`) : il se joue sur une connexion ouverte par
-l'application, pas dans le client `sqlite3` nu.
+**Offline.** The guard is skipped, and the upgrade renders offline (`upgrade
+8ab23342a26f:ac6cda5ad252 --sql`). The produced script calls `fold_text`, a SQL
+function that the application registers on each SQLite connection (`app.db.session`):
+it is run on a connection opened by the application, not in the bare `sqlite3`
+client.
 
-**Descente** : refusée (`RuntimeError`, avant toute modification, avec le
-nombre de lignes par motif) dès qu'il existe une version, une ligne qui porte
-un champ adverse, ou une ligne sans joueur : le schéma d'avant ne sait
-représenter aucune des trois. Sinon, elle rend les archétypes en texte, sans
-perte, et retire les trois tables et les colonnes. Elle ne se rend pas hors
-ligne, comme celle de R10 : sa garde lit les données (écart à A8, qui la
-voulait hors ligne aussi ; une descente rendue sans garde perdrait les
-versions sans prévenir).
+**Downgrade**: refused (`RuntimeError`, before any change, with the number of rows
+per reason) as soon as there is a version, a line that carries an opponent field, or
+a line without a player: the previous schema cannot represent any of the three.
+Otherwise, it turns the archetypes back into text, without loss, and removes the
+three tables and the columns. It does not render offline, like that of R10: its guard
+reads the data (departure from A8, which wanted it offline too; a downgrade rendered
+without a guard would lose the versions without warning).
 
 Revision ID: ac6cda5ad252
 Revises: 8ab23342a26f
 Create Date: 2026-11-08 10:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -73,7 +67,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'ac6cda5ad252'
 down_revision: str | Sequence[str] | None = '8ab23342a26f'
 branch_labels: str | Sequence[str] | None = None
@@ -81,13 +75,13 @@ depends_on: str | Sequence[str] | None = None
 
 OLD_SUFFIX = '_avant_ac6cda5ad252'
 
-# Ordre de `app.models.enums.DeckArchetype`, que reproduit le texte des CHECK.
+# Order of `app.models.enums.DeckArchetype`, which the text of the CHECKs reproduces.
 ARCHETYPES = ('bleed', 'vote', 'wall', 'toolbox', 'rush', 'combo')
 ARCHETYPES_SQL = ', '.join(f"'{value}'" for value in ARCHETYPES)
 
-# Archétype d'un deck tel que la montée le lit : rogné, replié, vide = NULL.
-# La garde et la conversion emploient la même expression, si bien qu'une valeur
-# acceptée par l'une est exactement une valeur convertie par l'autre.
+# Archetype of a deck as the upgrade reads it: trimmed, folded, empty = NULL. The guard
+# and the conversion use the same expression, so that a value accepted by one is exactly
+# a value converted by the other.
 FOLDED_ARCHETYPE = "NULLIF(fold_text(trim(archetype)), '')"
 
 
@@ -189,7 +183,7 @@ def _create_deck(*, lot8: bool) -> None:
 
 
 def _rebuild_deck(*, to_lot8: bool) -> None:
-    """Recrée `deck`, archétype converti à la montée, recopié à la descente."""
+    """Recreates `deck`, archetype converted on upgrade, copied on downgrade."""
     old = _rename_away('deck')
     _create_deck(lot8=to_lot8)
     columns = ', '.join(DECK_COLUMNS)
@@ -270,7 +264,7 @@ def _create_deck_version_card() -> None:
 # participation
 # --------------------------------------------------------------------------
 
-# Colonnes communes aux deux formes, recopiées dans les deux sens.
+# Columns common to both shapes, copied in both directions.
 PARTICIPATION_COLUMNS = (
     'id',
     'user_id',
@@ -329,7 +323,7 @@ def _create_participation(*, lot8: bool) -> None:
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('user_id', sa.Integer(), nullable=False),
         sa.Column('game_id', sa.Integer(), nullable=False),
-        # Nullable au Lot 8 (P6) : un adversaire peut ne pas être nommé.
+        # Nullable in Lot 8 (P6): an opponent may go unnamed.
         sa.Column('player_id', sa.Integer(), nullable=lot8),
         sa.Column('deck_id', sa.Integer(), nullable=True),
         *version_column,
@@ -375,8 +369,9 @@ def _create_participation(*, lot8: bool) -> None:
 
 
 def _rebuild_participation(*, to_lot8: bool) -> None:
-    """Recrée `participation` ; les colonnes du Lot 8 naissent à NULL à la
-    montée et sont abandonnées à la descente (la garde les a trouvées vides)."""
+    """Recreates `participation`; the Lot 8 columns are born NULL on upgrade and are
+    abandoned on downgrade (the guard found them empty).
+    """
     op.drop_index(op.f(PARTICIPATION_INDEX), table_name='participation')
     old = _rename_away('participation')
     _create_participation(lot8=to_lot8)
@@ -441,28 +436,27 @@ UNCONVERTIBLE_ARCHETYPES = (
     ' ORDER BY archetype'
 )
 
-# Ce que le schéma d'avant le Lot 8 ne sait pas représenter. Une ligne de
-# `tournament_deck_version` ou une participation figée supposent une version :
-# compter les versions suffit à les couvrir.
+# What the schema from before Lot 8 cannot represent. A row of `tournament_deck_version`
+# or a frozen participation assumes a version: counting versions is enough to cover
+# them.
 LOT8_DATA = {
     'deck_version': 'SELECT COUNT(*) FROM deck_version',
-    'participation avec un deck adverse': (
+    'participation with an opponent deck': (
         'SELECT COUNT(*) FROM participation'
         ' WHERE opponent_deck_name IS NOT NULL'
         ' OR opponent_deck_archetype IS NOT NULL'
         ' OR opponent_clan_id IS NOT NULL'
     ),
-    'participation sans joueur': (
+    'participation without a player': (
         'SELECT COUNT(*) FROM participation WHERE player_id IS NULL'
     ),
 }
 
 
 def _require_convertible_archetypes() -> None:
-    """Refuse la montée si un deck porte un archétype hors des six codes.
+    """Refuses the upgrade if a deck carries an archetype outside the six codes.
 
-    Précède toute modification ; sautée hors ligne, où la base n'est pas
-    lisible.
+    Precedes any change; skipped offline, where the database is not readable.
     """
     if context.is_offline_mode():
         return
@@ -472,22 +466,23 @@ def _require_convertible_archetypes() -> None:
         return
     listed = ', '.join(repr(value) for value in values)
     raise RuntimeError(
-        'Migration ac6cda5ad252 (upgrade) interrompue avant toute modification : '
-        f'archétype de deck hors des six codes ({", ".join(ARCHETYPES)}) : '
-        f'{listed}. La révision ne devine pas lequel des six convient ; '
-        'corrigez ou videz ces archétypes, puis relancez la montée.'
+        'Migration ac6cda5ad252 (upgrade) aborted before any change: '
+        f'deck archetype outside the six codes ({", ".join(ARCHETYPES)}): '
+        f'{listed}. The revision does not guess which of the six fits; '
+        'fix or clear these archetypes, then run the upgrade again.'
     )
 
 
 def _require_no_lot8_data() -> None:
-    """Refuse la descente dès qu'une donnée du Lot 8 existe. Précède toute
-    modification ; ne se rend pas hors ligne, puisqu'elle lit la base."""
+    """Refuses the downgrade as soon as a Lot 8 datum exists. Precedes any change; does
+    not render offline, since it reads the database.
+    """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration ac6cda5ad252 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il doit d'abord vérifier qu'aucune version de "
-            'deck ni aucun deck adverse n\'existe. Redescendez sur une '
-            'connexion réelle. La montée, elle, se rend hors ligne.'
+            'Migration ac6cda5ad252 (downgrade): this direction does not render '
+            "offline (`--sql`). It must first check that no deck "
+            'version and no opponent deck exists. Downgrade on a '
+            'real connection. The upgrade does render offline.'
         )
     bind = op.get_bind()
     found = {}
@@ -497,12 +492,12 @@ def _require_no_lot8_data() -> None:
             found[label] = count
     if not found:
         return
-    detail = ', '.join(f'{label} : {count}' for label, count in found.items())
+    detail = ', '.join(f'{label}: {count}' for label, count in found.items())
     raise RuntimeError(
-        'Migration ac6cda5ad252 (downgrade) interrompue : la base contient des '
-        f"données du Lot 8 ({detail}). Le schéma d'avant ne sait pas les "
-        'représenter ; on ne redescend pas sous le Lot 8 une fois des parties '
-        'figées ou des decks adverses saisis.'
+        'Migration ac6cda5ad252 (downgrade) aborted: the database contains '
+        f"Lot 8 data ({detail}). The previous schema cannot "
+        'represent it; one does not go back below Lot 8 once games have been '
+        'frozen or opponent decks entered.'
     )
 
 

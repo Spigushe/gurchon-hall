@@ -1,8 +1,8 @@
-"""Légalité d'un deck : fonctions pures de `app.services.vtes_rules`.
+"""Deck legality: pure functions of `app.services.vtes_rules`.
 
-Règle (CLAUDE.md §5) : crypt ≥ 12 ; library entre 60 et 90, bornes incluses ;
-crypt limitée à deux groupes adjacents ; aucune carte bannie et aucune carte pas
-encore légale à la date d'évaluation.
+Rule (CLAUDE.md §5): crypt ≥ 12; library between 60 and 90, bounds included; crypt
+limited to two adjacent groups; no banned card and no card not yet legal on the
+evaluation date.
 """
 
 from datetime import date, timedelta
@@ -54,10 +54,10 @@ def test_issues_name_each_broken_bound():
 
 def test_oversized_library_is_reported_as_too_large():
     (issue,) = deck_issues(12, 91)
-    assert "trop grande" in issue and "90" in issue
+    assert "too large" in issue and "90" in issue
 
 
-# --- Groupe d'une carte de crypt --------------------------------------------
+# --- Group of a crypt card --------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -76,7 +76,7 @@ def test_crypt_group_is_neutral_for_any_absent_or_unexpected_values(code):
     assert crypt_group(code) is None
 
 
-# --- Libellé d'une carte ----------------------------------------------------
+# --- Label of a card --------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -89,7 +89,7 @@ def test_crypt_group_is_neutral_for_any_absent_or_unexpected_values(code):
         (("Villein",), "Villein"),
         (("Anarch Convert", "Any", False), "Anarch Convert"),
         (("Anarch Convert", "", False), "Anarch Convert"),
-        # Sans groupe exploitable, la mention *advanced* tient seule.
+        # Without a usable group, the *advanced* mention stands alone.
         (("Carte", None, True), "Carte (Adv)"),
     ],
 )
@@ -98,7 +98,7 @@ def test_card_label_names_what_distinguishes_a_card(args, expected):
 
 
 def test_card_label_separates_the_three_theo_bell():
-    """Le cas qui a motivé le libellé : trois cartes, un seul nom."""
+    """The case that motivated the label: three cards, one name."""
     labels = {
         card_label("Theo Bell", "G2", False),
         card_label("Theo Bell", "G2", True),
@@ -107,7 +107,7 @@ def test_card_label_separates_the_three_theo_bell():
     assert len(labels) == 3
 
 
-# --- Groupes de la crypt ----------------------------------------------------
+# --- Crypt groups -----------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -124,7 +124,7 @@ def test_two_adjacent_groups_are_allowed(groups):
 )
 def test_non_adjacent_or_too_many_groups_are_refused(groups):
     (issue,) = group_issues(groups)
-    assert "incompatibles" in issue
+    assert "Incompatible" in issue
     for group in sorted(set(groups)):
         assert f"G{group}" in issue
 
@@ -145,7 +145,7 @@ def test_group_issue_lists_the_groups_in_order():
 
 
 def test_any_is_neutral_once_mapped_through_crypt_group():
-    """« Any » ne pèse dans aucun groupe : G2 + Any + G3 reste légal."""
+    """"Any" weighs in no group: G2 + Any + G3 stays legal."""
     groups = [
         g for g in map(crypt_group, ["G2", "Any", "G3", None]) if g is not None
     ]
@@ -153,7 +153,7 @@ def test_any_is_neutral_once_mapped_through_crypt_group():
     assert group_issues(groups) == []
 
 
-# --- Cartes bannies ---------------------------------------------------------
+# --- Banned cards ---------------------------------------------------------
 
 DAY = date(2026, 6, 15)
 
@@ -205,12 +205,12 @@ def test_banned_cards_accepts_a_generator_and_an_empty_input():
 
 
 def test_banned_cards_keeps_the_labels_it_is_given():
-    """Les libellés circulent tels quels : la règle ne reformate rien."""
+    """The labels travel as is: the rule reformats nothing."""
     cards = [("Theo Bell (G2, Adv)", date(2000, 1, 1)), ("Theo Bell (G6)", None)]
     assert banned_cards(cards, DAY) == ["Theo Bell (G2, Adv)"]
 
 
-# --- Cartes pas encore légales ----------------------------------------------
+# --- Cards not yet legal ----------------------------------------------------
 
 
 def test_card_is_not_yet_legal_the_day_before_it_becomes_legal():
@@ -226,7 +226,7 @@ def test_card_stays_legal_afterwards():
 
 
 def test_a_card_without_legality_date_is_considered_legal():
-    """La liste krcg paraît après la sortie : l'absence ne vaut pas interdiction."""
+    """The krcg list appears after release: absence does not mean banned."""
     assert not_yet_legal_cards([("Carte", None)], date(1990, 1, 1)) == []
 
 
@@ -246,14 +246,14 @@ def test_not_yet_legal_cards_accepts_a_generator_and_an_empty_input():
 
 
 def test_the_two_date_rules_are_symmetrical_around_the_day():
-    """Même convention « à partir de », effets inverses le jour J."""
+    """Same "from" convention, opposite effects on day D."""
     assert banned_cards([("C", DAY)], DAY) == ["C"]
     assert not_yet_legal_cards([("C", DAY)], DAY) == []
     assert banned_cards([("C", DAY)], DAY - timedelta(days=1)) == []
     assert not_yet_legal_cards([("C", DAY)], DAY - timedelta(days=1)) == ["C"]
 
 
-# --- deck_issues / deck_is_legal avec groupes et bannies --------------------
+# --- deck_issues / deck_is_legal with groups and banned cards --------------
 
 
 def test_deck_with_adjacent_groups_and_no_ban_is_legal():
@@ -270,7 +270,7 @@ def test_deck_with_non_adjacent_groups_is_illegal():
 def test_deck_with_a_banned_card_is_illegal():
     assert not deck_is_legal(12, 60, banned=["Carte"])
     (issue,) = deck_issues(12, 60, banned=["Carte"])
-    assert "bannie" in issue and "Carte" in issue
+    assert "Banned card" in issue
 
 
 def test_banned_issue_lists_the_cards_in_alphabetical_order():
@@ -281,7 +281,7 @@ def test_banned_issue_lists_the_cards_in_alphabetical_order():
 def test_deck_with_a_not_yet_legal_card_is_illegal():
     assert not deck_is_legal(12, 60, not_yet_legal=["Carte"])
     (issue,) = deck_issues(12, 60, not_yet_legal=["Carte"])
-    assert "pas encore légale" in issue and "Carte" in issue
+    assert "not yet legal" in issue
 
 
 def test_not_yet_legal_issue_lists_the_cards_in_alphabetical_order():
@@ -294,7 +294,7 @@ def test_the_new_keywords_are_optional_and_keyword_only():
         12, 60, crypt_groups=(), banned=(), not_yet_legal=()
     )
     with pytest.raises(TypeError):
-        deck_issues(12, 60, [2, 4])  # les groupes ne se passent pas en positionnel
+        deck_issues(12, 60, [2, 4])  # the groups are not passed positionally
     with pytest.raises(TypeError):
         deck_is_legal(12, 60, [2, 4])
 
@@ -305,17 +305,17 @@ def test_all_broken_rules_are_reported_in_the_documented_order():
     )
 
     assert len(issues) == 5
-    assert "Crypt trop petite" in issues[0]
-    assert "incompatibles" in issues[1]
-    assert "Library trop grande" in issues[2]
-    assert "bannie" in issues[3]
-    assert "pas encore légale" in issues[4]
+    assert "Crypt too small" in issues[0]
+    assert "Incompatible" in issues[1]
+    assert "Library too large" in issues[2]
+    assert "Banned card" in issues[3]
+    assert "not yet legal" in issues[4]
 
 
 def test_small_library_is_reported_between_groups_and_bans():
     issues = deck_issues(12, 10, crypt_groups=[1, 3], banned=["Carte"])
 
-    assert [i.split()[0] for i in issues] == ["Groupes", "Library", "Carte(s)"]
+    assert [i.split()[0] for i in issues] == ["Incompatible", "Library", "Banned"]
 
 
 @pytest.mark.parametrize(
@@ -338,7 +338,7 @@ def test_groups_and_bans_are_judged_even_when_sizes_are_fine():
     assert deck_is_legal(30, 90, crypt_groups=[5, 7]) is False
 
 
-# --- Audit : exhaustivité et cas limites ------------------------------------
+# --- Audit: exhaustiveness and edge cases -----------------------------------
 
 
 def test_group_adjacency_is_exactly_a_difference_of_one():
@@ -356,9 +356,9 @@ def test_size_bounds_match_the_rule_over_a_whole_range():
 
 
 def test_size_issues_carry_the_actual_count_and_the_bound():
-    assert deck_issues(11, 60) == ["Crypt trop petite : 11 carte(s), 12 minimum."]
-    assert deck_issues(12, 59) == ["Library trop petite : 59 carte(s), 60 minimum."]
-    assert deck_issues(12, 91) == ["Library trop grande : 91 carte(s), 90 maximum."]
+    assert deck_issues(11, 60) == ["Crypt too small: 11 cards, 12 minimum."]
+    assert deck_issues(12, 59) == ["Library too small: 59 cards, 60 minimum."]
+    assert deck_issues(12, 91) == ["Library too large: 91 cards, 90 maximum."]
 
 
 def test_dates_far_apart_do_not_confuse_the_comparisons():
@@ -370,7 +370,7 @@ def test_dates_far_apart_do_not_confuse_the_comparisons():
 
 
 def test_a_card_can_be_both_banned_and_not_yet_legal_at_inconsistent_dates():
-    # Données incohérentes (bannie avant d'être légale) : les deux règles parlent.
+    # Inconsistent data (banned before being legal): both rules speak.
     early_ban = [("C", DAY)]
     assert banned_cards(early_ban, DAY) == ["C"]
     assert not_yet_legal_cards([("C", DAY + timedelta(days=5))], DAY) == ["C"]

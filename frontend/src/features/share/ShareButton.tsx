@@ -4,6 +4,7 @@ import { useConnectivity } from "../../offline/react";
 import type { LocalDeck } from "../../offline/vtes";
 import { shareBlockedReason } from "./shareModel";
 import { ShareSheet } from "./ShareSheet";
+import { t } from "../../i18n/translate";
 
 /**
  * « Partager » (Lot 13, D2) sur la page d'une version jouée (`versionNumber`) ;
@@ -26,7 +27,7 @@ export function ShareButton({ deck, versionNumber }: { deck: LocalDeck; versionN
         onClick={() => setOpen(true)}
       >
         <ShareNetworkIcon size={16} aria-hidden="true" />
-        Partager
+        {t("share.share")}
       </button>
       {open && <ShareSheet deck={deck} versionNumber={versionNumber} onClose={() => setOpen(false)} />}
     </>

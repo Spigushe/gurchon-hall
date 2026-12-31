@@ -1,10 +1,9 @@
-"""`scripts/import_catalog.py` en sous-processus : `--from-dir`, `--json`.
+"""`scripts/import_catalog.py` as a subprocess: `--from-dir`, `--json`.
 
-Complète `test_catalog_import.py` (qui teste `app.services.catalog_import`
-directement, en mémoire) sur ce que le script ajoute : lecture de fichiers
-locaux, sortie `--json`, avertissements sur la sortie d'erreur pour les
-cartes sous extension tampon (D2b, D2c) — un déclenchement sans humain devant
-la console (Lot 11) doit pouvoir relire le rapport.
+Completes `test_catalog_import.py` (which tests `app.services.catalog_import`
+directly, in memory) on what the script adds: reading local files, `--json` output,
+warnings on stderr for cards under the placeholder set (D2b, D2c): a run without a
+human at the console (Lot 11) must be able to reread the report.
 """
 
 import json
@@ -24,9 +23,9 @@ def url_for(path: Path) -> str:
 
 
 def run(args: list[str], db_path: Path) -> subprocess.CompletedProcess:
-    # Copie complète de l'environnement (comme `test_migrations.py`) : sur
-    # Windows, `asyncio`/`_overlapped` a besoin de variables système au-delà
-    # de PATH pour s'importer, même si ce script ne s'en sert pas lui-même.
+    # Full copy of the environment (like `test_migrations.py`): on Windows,
+    # `asyncio`/`_overlapped` needs system variables beyond PATH to import, even if this
+    # script does not use it itself.
     env = {
         **os.environ,
         "DATABASE_URL": url_for(db_path),
@@ -54,7 +53,7 @@ def migrated_db(tmp_path: Path) -> Path:
 
 
 def local_source(tmp_path: Path) -> Path:
-    """Le script attend `vtes.json`/`expansions.json` : renommage du fixture."""
+    """The script expects `vtes.json`/`expansions.json`: rename of the fixture."""
     source = tmp_path / "source"
     source.mkdir()
     shutil.copyfile(FIXTURES / "krcg_vtes.json", source / "vtes.json")
@@ -84,7 +83,7 @@ def test_from_dir_json_report_lists_the_placeholder_card(tmp_path):
         {"vekn_id": 100999, "name": "Fantome Sans Extension"}
     ]
     assert report["reassign_cards"] == []
-    # Avertissement sur stderr, import non mis en échec pour autant (0).
+    # Warning on stderr, the import is not failed for all that (0).
     assert "Fantome Sans Extension" in result.stderr
     assert "#100999" in result.stderr
 
@@ -96,12 +95,14 @@ def test_from_dir_text_report_still_warns_on_stderr(tmp_path):
     result = run([sys.executable, str(SCRIPT), "--from-dir", str(source)], db_path)
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "Catalogue importé" in result.stdout
-    assert "extension tampon" in result.stderr
+    assert "Catalogue imported" in result.stdout
+    assert "placeholder set" in result.stderr
 
 
 def test_replaying_from_dir_does_not_warn_twice_about_the_same_card(tmp_path):
-    """Rejeu : la même carte reste sous tampon, toujours signalée (pas d'échec)."""
+    """Replay: the same card stays under the placeholder, still reported (no
+    failure).
+    """
     db_path = migrated_db(tmp_path)
     source = local_source(tmp_path)
 
@@ -122,7 +123,7 @@ def test_replaying_from_dir_does_not_warn_twice_about_the_same_card(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# Lot Chercher : secte dérivée et `vteslibmeta.csv` (P13, P15)
+# Chercher lot: derived sect and `vteslibmeta.csv` (P13, P15)
 # --------------------------------------------------------------------------
 
 
@@ -157,8 +158,8 @@ def test_from_dir_reads_the_library_meta_file_when_present(tmp_path):
         "reason": "name_mismatch",
         "catalog_name": "Aura Absorption",
     }
-    # Signalé sur stderr, sans faire échouer l'import.
-    assert "vteslibmeta.csv en écart" in result.stderr
+    # Reported on stderr, without failing the import.
+    assert "vteslibmeta.csv disagreeing" in result.stderr
     assert "Aura Absorbtion" in result.stderr
 
 
@@ -174,12 +175,13 @@ def test_from_dir_without_the_library_meta_file_warns_and_keeps_going(tmp_path):
     report = json.loads(result.stdout)
     assert report["library_requirements"] is None
     assert report["library_meta_issues"] == []
-    assert "vteslibmeta.csv absent" in result.stderr
+    assert "vteslibmeta.csv missing" in result.stderr
 
 
 def test_from_dir_refuses_a_library_meta_file_with_another_header(tmp_path):
-    """Un changement de forme du fichier se voit : l'import échoue avant de
-    toucher la base, qui reste vide."""
+    """A change in the file's shape shows: the import fails before touching the
+    database, which stays empty.
+    """
     db_path = migrated_db(tmp_path)
     source = local_source(tmp_path)
     (source / "vteslibmeta.csv").write_text('"Id","Nom","Exigence"\n', encoding="utf-8")
@@ -189,7 +191,7 @@ def test_from_dir_refuses_a_library_meta_file_with_another_header(tmp_path):
     )
 
     assert result.returncode != 0
-    assert "en-tête inattendu" in result.stderr
+    assert "unexpected header" in result.stderr
     check = run(
         [
             sys.executable,
@@ -211,4 +213,4 @@ def test_from_dir_text_summary_counts_sects_and_requirements(tmp_path):
     result = run([sys.executable, str(SCRIPT), "--from-dir", str(source)], db_path)
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "5 sectes de crypte, 3 exigences de bibliothèque." in result.stdout
+    assert "5 crypt sects, 3 library requirements." in result.stdout

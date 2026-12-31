@@ -1,172 +1,172 @@
-# Brief Claude Design : Lot 7, parties et tournois
+# Claude Design brief: Lot 7, games and tournaments
 
-> Rangé ici le 2026-11-29. Les prototypes `.dc.html`, les captures (`screenshots/`) et le design system (`nocturne/`) qu'il cite sont dans [`docs/design/`](../../../design/README.md).
+> Filed here on 2026-11-29. The `.dc.html` prototypes, the screenshots (`screenshots/`) and the design system (`nocturne/`) it cites are in [`docs/design/`](../../../design/README.md).
 
-À transmettre à Claude Design avec le dossier `docs/design/` (tokens
-`nocturne/`, prototypes `Gurchon Hall.dc.html` et `Gurchon Hall Bureau.dc.html`,
-captures `screenshots/`). Décision P3 du plan `docs/lots/07-parties/plan.md` : les
-écrans du Lot 7 attendent ce handoff avant d'être implémentés.
+To be passed to Claude Design with the `docs/design/` folder (`nocturne/`
+tokens, prototypes `Gurchon Hall.dc.html` and `Gurchon Hall Bureau.dc.html`,
+screenshots `screenshots/`). Decision P3 of the plan `docs/lots/07-parties/plan.md`: the
+Lot 7 screens wait for this handoff before being implemented.
 
-## Le produit, en deux phrases
+## The product, in two sentences
 
-Gurchon Hall est une PWA personnelle pour suivre sa pratique de *Vampire: The
-Eternal Struggle* : collection de cartes, decks, et à partir de ce lot les
-parties et les tournois. L'application fonctionne hors ligne et se synchronise
-au retour du réseau ; c'est le cœur du projet.
+Gurchon Hall is a personal PWA for tracking one's play of *Vampire: The
+Eternal Struggle*: card collection, decks, and from this lot on,
+games and tournaments. The application works offline and synchronises
+when the network returns; that is the heart of the project.
 
-## Ce qu'on attend
+## What is expected
 
-Le même genre de livrable que pour les Lots 5 et 5bis :
+The same kind of deliverable as for Lots 5 and 5bis:
 
-- une section **mobile** (390 × 844, direction « 1b ») et une section
-  **bureau** (1440 × 900, direction « 3a », au-delà de 1024 px), dans le
-  design system Nocturne existant, sans nouveau token sauf nécessité ;
-- un prototype `.dc.html` par disposition, ou une page ajoutée aux prototypes
-  existants ;
-- des captures, nommées dans la suite des existantes (`1b-12-…`, `d0…`) ;
-- un texte de handoff (`MOBILE.md`, `DESKTOP.md` complétés, ou un `LOT7.md`)
-  qui décrit chaque écran, ses états et sa copie française.
+- a **mobile** section (390 × 844, direction “1b”) and a **desktop**
+  section (1440 × 900, direction “3a”, above 1024 px), in the
+  existing Nocturne design system, with no new token unless necessary;
+- one `.dc.html` prototype per layout, or a page added to the existing
+  prototypes;
+- screenshots, named following the existing ones (`1b-12-…`, `d0…`);
+- a handoff text (`MOBILE.md`, `DESKTOP.md` completed, or a `LOT7.md`)
+  describing each screen, its states and its French copy.
 
-Contraintes reprises de l'existant : application uniquement sombre, police
-Inter, icônes Phosphor, copie en français, composants déjà en place
-réutilisés autant que possible (feuille `Sheet`, `Stepper`, `Switch`, `Pill`,
-puces, pilule flottante d'action, listes de la collection, tableau du bureau,
-disposition maître/détail des Decks).
+Constraints carried over from what exists: dark-only application, Inter
+font, Phosphor icons, copy in French, existing components
+reused as much as possible (`Sheet`, `Stepper`, `Switch`, `Pill`,
+chips, floating action pill, collection lists, desktop table,
+master/detail layout of Decks).
 
-## Le moment d'usage à soigner
+## The moment of use to get right
 
-Un soir de tournoi, au club, entre deux rondes. Le téléphone tient dans une
-main, le Wi-Fi du bar tombe une fois sur deux. Il faut noter la partie qui
-vient de finir en moins d'une minute, au pouce : mon deck, mes points, si j'ai
-gagné, et éventuellement qui était à la table. Tout ce qui peut être deviné
-doit l'être (heure, lieu, tournoi, ronde suivante, deck déjà joué).
+A tournament evening, at the club, between two rounds. The phone is held in one
+hand, the bar's Wi-Fi drops every other time. The game that has just
+ended must be noted in under a minute, with the thumb: my deck, my points, whether I
+won, and possibly who was at the table. Everything that can be guessed
+must be (time, venue, tournament, next round, deck already played).
 
-Le suivi se fait **du seul point de vue du joueur**, avec deux résultats
-seulement : mes VP et mon Game Win (GW). On ne saisit jamais le score d'un
-adversaire, ni ma place à la table, ni des points de tournoi (TP), ni le
-classement complet d'une table ou d'un tournoi.
+Tracking is done **from the player's point of view only**, with just two
+results: my VP and my Game Win (GW). We never enter an
+opponent's score, nor my place at the table, nor tournament points (TP), nor the
+full standings of a table or a tournament.
 
 ## Navigation
 
-- Mobile : un **cinquième onglet « Parties »** dans la barre du bas, entre
-  Decks et Chercher (Chercher reste désactivé). Les cinq doivent tenir à
-  390 px, libellés compris.
-- Bureau : un onglet « Parties » dans la barre haute.
-- L'écran Parties s'ouvre sur un sélecteur **« Parties | Tournois »**.
-- Les adversaires et les lieux se gèrent dans un écran secondaire, le
-  **Carnet**, ouvert depuis l'écran Parties (pas d'onglet).
+- Mobile: a **fifth “Games” tab** in the bottom bar, between
+  Decks and Search (Search stays disabled). All five must fit at
+  390 px, labels included.
+- Desktop: a “Games” tab in the top bar.
+- The Games screen opens on a **“Games | Tournaments”** selector.
+- Opponents and venues are managed in a secondary screen, the
+  **Address book**, opened from the Games screen (no tab).
 
-## Écrans
+## Screens
 
-### 1. Liste des parties
+### 1. Game list
 
-Une ligne par partie, la plus récente en haut : date et heure, lieu, deck
-joué, mes VP et le Game Win (« 2,5 VP · GW »), tournoi et ronde
-(« Open de Lyon · ronde 2 », « Finale », ou « Amicale »). Une partie saisie
-hors ligne et pas encore synchronisée porte la pastille « en attente » déjà
-utilisée pour les decks. Action principale : « Nouvelle partie ». Filtres :
-tournoi ou amicale, deck, lieu. Bureau : tableau triable et détail à droite.
+One line per game, most recent at the top: date and time, venue, deck
+played, my VP and the Game Win (“2.5 VP · GW”), tournament and round
+(“Open de Lyon · round 2”, “Final”, or “Casual”). A game entered
+offline and not yet synchronised carries the “pending” badge already
+used for decks. Main action: “New game”. Filters:
+tournament or casual, deck, venue. Desktop: sortable table and detail on the right.
 
-### 2. Saisie d'une partie (création et modification)
+### 2. Game entry (creation and editing)
 
-L'écran le plus important. Champs, dans l'ordre :
+The most important screen. Fields, in order:
 
-| Champ | Valeur par défaut | Remarque |
+| Field | Default value | Note |
 | --- | --- | --- |
-| Date et heure | maintenant | |
-| Lieu | dernier utilisé | choisir ou créer en tapant un nom |
-| Tournoi | aucun (amicale) | pré-rempli depuis un tournoi |
-| Ronde | ronde suivante | préliminaire numérotée, ou « Finale » |
-| Nombre de joueurs | 5 | puces 4 / 5 / autre |
-| Mon deck | dernier joué | decks actifs d'abord ; en tournoi mono-deck, imposé avec un avertissement s'il diffère ; en finale d'un tournoi multi-deck, seuls les decks admis par la règle de l'organisateur sont proposés |
-| Mon siège | vide | 1 à nombre de joueurs |
-| Mes VP | 0 | au pas de 0,5 |
-| Game Win | non | interrupteur, coché de lui-même quand il est certain (voir ci-dessous) |
-| Adversaires | aucun | bloc facultatif, replié par défaut : des noms (choisir ou créer), chacun avec un siège et, s'il joue l'un de mes decks prêté, ce deck ; aucun score |
-| Notes | vide | |
+| Date and time | now | |
+| Venue | last used | choose, or create by typing a name |
+| Tournament | none (casual) | pre-filled from a tournament |
+| Round | next round | numbered preliminary, or “Final” |
+| Number of players | 5 | chips 4 / 5 / other |
+| My deck | last played | active decks first; in a mono-deck tournament, imposed with a warning if it differs; in the final of a multi-deck tournament, only the decks admitted by the organiser's rule are offered |
+| My seat | empty | 1 to number of players |
+| My VP | 0 | in steps of 0.5 |
+| Game Win | no | switch, ticks itself when it is certain (see below) |
+| Opponents | none | optional block, collapsed by default: names (choose or create), each with a seat and, if they play one of my decks on loan, that deck; no score |
+| Notes | empty | |
 
-Le Game Win se déclare. Il est certain quand mes VP dépassent la moitié de ce
-que la table peut distribuer et valent au moins 2 (2,5 VP à quatre comme à
-cinq, 3,5 VP à six ; seuil corrigé le 2026-11-02, il donnait 3 VP à cinq) :
-l'interrupteur se coche alors de lui-même, avant même la synchronisation, et
-le serveur refusera qu'on le décoche. Dans les autres cas (2 VP à cinq, par exemple), c'est
-au joueur de dire s'il a gagné.
+The Game Win is declared. It is certain when my VP exceed half of what
+the table can hand out and are at least 2 (2.5 VP at four as at
+five, 3.5 VP at six; threshold corrected on 2026-11-02, it gave 3 VP at five):
+the switch then ticks itself, even before synchronisation, and
+the server will refuse to have it unticked. In the other cases (2 VP at five, for example), it is
+for the player to say whether they won.
 
-Messages d'erreur à prévoir (venant du serveur, affichés après coup sur
-l'écran Synchronisation, ou en direct quand c'est vérifiable localement) :
-VP qui ne sont pas des multiples de 0,5 ou supérieurs au nombre de joueurs,
-Game Win avec moins de 2 VP, Game Win décoché alors qu'il est certain, deck
-différent dans un tournoi mono-deck, deck de finale non admis (« la règle
-"meilleur deck" impose Banu Princes »), deck supprimé, ronde déjà saisie.
+Error messages to plan for (coming from the server, shown afterwards on
+the Sync screen, or live when it can be checked locally):
+VP that are not multiples of 0.5 or exceed the number of players,
+Game Win with fewer than 2 VP, Game Win unticked when it is certain, different
+deck in a mono-deck tournament, final deck not admitted (“the ‘best
+deck’ rule imposes Banu Princes”), deleted deck, round already entered.
 
-### 3. Détail d'une partie
+### 3. Game detail
 
-Mes résultats en tête (VP, GW), le contexte (tournoi, ronde, lieu,
-date), puis la table par siège : « Moi », les adversaires nommés et, le cas
-échéant, le deck que je leur ai prêté. Aucun score d'adversaire. Actions en boutons explicites, comme le détail
-de deck : « Modifier », « Modifier la table », « Supprimer » (avec
-confirmation). Pas de menu overflow.
+My results at the top (VP, GW), the context (tournament, round, venue,
+date), then the table by seat: “Me”, the named opponents and, where
+relevant, the deck I lent them. No opponent score. Actions as explicit buttons, as in the deck
+detail: “Edit”, “Edit the table”, “Delete” (with
+confirmation). No overflow menu.
 
-### 4. Liste des tournois
+### 4. Tournament list
 
-Nom, dates, lieu, mono ou multi-deck, mon classement (« 3e / 27 »), mon bilan
-des préliminaires (« 2 GW · 7,5 VP »), pastille « en attente ».
-Action : « Nouveau tournoi ».
+Name, dates, venue, mono or multi-deck, my standing (“3rd / 27”), my preliminary
+record (“2 GW · 7.5 VP”), “pending” badge.
+Action: “New tournament”.
 
-### 5. Création ou modification d'un tournoi
+### 5. Creating or editing a tournament
 
-Feuille, dans l'ordre :
+Sheet, in order:
 
-| Champ | Valeur par défaut | Remarque |
+| Field | Default value | Note |
 | --- | --- | --- |
-| Nom | vide | |
-| Dates | aujourd'hui | fin facultative |
-| Lieu | dernier utilisé | |
-| Niveau | Tournoi standard | ou Championnat national, Grand Prix, Championnat continental |
-| Decks | Mono-deck | Multi-deck désactivé, avec une phrase d'explication, aux trois niveaux qui l'interdisent |
-| Deck en finale | Pas encore annoncé | seulement en multi-deck : « Meilleur deck » ou « Choix libre » |
-| Format | Construit | Draft, Autre |
-| Rondes prévues | vide | |
-| Nombre de joueurs | vide | demandé ici, mais facultatif : souvent inconnu à l'arrivée ; corrigeable à tout moment |
-| Notes | vide | |
+| Name | empty | |
+| Dates | today | end optional |
+| Venue | last used | |
+| Level | Standard tournament | or National championship, Grand Prix, Continental championship |
+| Decks | Mono-deck | Multi-deck disabled, with an explanatory sentence, at the three levels that forbid it |
+| Final deck | Not yet announced | multi-deck only: “Best deck” or “Free choice” |
+| Format | Constructed | Draft, Other |
+| Planned rounds | empty | |
+| Number of players | empty | asked here, but optional: often unknown on arrival; can be corrected at any time |
+| Notes | empty | |
 
-Une phrase courte sous « Deck en finale » aide à choisir : « Meilleur deck : le
-deck de votre meilleure ronde. Choix libre : n'importe quel deck joué en
-préliminaires. »
+A short sentence under “Final deck” helps with the choice: “Best deck: the
+deck of your best round. Free choice: any deck played in the
+preliminaries.”
 
-### 6. Détail d'un tournoi
+### 6. Tournament detail
 
-En tête, mon bilan dans l'ordre du classement officiel : GW puis VP des
-préliminaires, puis mes VP et mon GW en finale. Ensuite le deck du tournoi s'il est
-mono-deck, ou, en multi-deck, les decks admis pour la finale. Puis mes rondes
-dans l'ordre, la finale à part, et deux actions : « Ajouter la ronde N », qui
-ouvre la saisie pré-remplie, et « Saisir la finale ». En fin de tournoi,
-saisie de mon classement final, avec le nombre de joueurs s'il manque encore.
-Suppression refusée tant que le tournoi
-contient des parties : prévoir le message.
+At the top, my record in the order of the official standings: GW then VP from the
+preliminaries, then my VP and my GW in the final. Next, the tournament deck if it is
+mono-deck, or, in multi-deck, the decks admitted for the final. Then my rounds
+in order, the final apart, and two actions: “Add round N”, which
+opens the entry screen pre-filled, and “Enter the final”. At the end of the tournament,
+entry of my final standing, with the number of players if still missing.
+Deletion is refused as long as the tournament
+contains games: plan for the message.
 
-### 7. Carnet (adversaires et lieux)
+### 7. Address book (opponents and venues)
 
-Deux listes simples. Renommer, supprimer. Le joueur « Moi » apparaît en tête,
-renommable mais pas supprimable. Une suppression refusée (joueur ou lieu déjà
-utilisé) affiche son motif.
+Two simple lists. Rename, delete. The “Me” player appears at the top,
+renamable but not deletable. A refused deletion (player or venue already
+used) shows its reason.
 
-### 8. Atelier
+### 8. Workshop
 
-Un raccourci « Nouvelle partie » à côté des raccourcis existants, en mobile
-comme en bureau, et une carte « Tournoi en cours » quand un tournoi a commencé
-depuis moins de deux jours sans classement final : son nom, ma dernière ronde,
-un bouton « Saisir la ronde N ». Au club, l'application s'ouvre sur l'Atelier :
-la ronde suivante doit y être à un geste. Pas de statistiques.
+A “New game” shortcut next to the existing shortcuts, on mobile
+and on desktop, and a “Current tournament” card when a tournament started
+less than two days ago with no final standing: its name, my last round,
+an “Enter round N” button. At the club, the application opens on the Workshop:
+the next round must be one gesture away there. No statistics.
 
-## États à dessiner
+## States to draw
 
-Liste vide (aucune partie, aucun tournoi), chargement, partie ou tournoi
-introuvable, saisie hors ligne (bandeau ou pastille existants), opération
-refusée renvoyant vers l'écran Synchronisation (patron existant).
+Empty list (no game, no tournament), loading, game or tournament
+not found, offline entry (existing banner or badge), refused
+operation pointing to the Sync screen (existing pattern).
 
-## Hors du brief
+## Outside the brief
 
-Statistiques et graphiques (Lot 8), classement complet d'une table ou d'un
-tournoi, scores et performances des adversaires, place à la table et points
-de tournoi (on ne suit que ses propres VP et GW), decks propres aux adversaires, écran Chercher, mode clair.
+Statistics and charts (Lot 8), full standings of a table or a
+tournament, opponents' scores and performances, place at the table and tournament
+points (we only track our own VP and GW), decks belonging to opponents, Search screen, light mode.

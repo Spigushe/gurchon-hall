@@ -1,12 +1,12 @@
-"""Tests de contrat OpenAPI (Lot 0).
+"""OpenAPI contract tests (Lot 0).
 
-Deux angles distincts, cf. CLAUDE.md §7 et §10 (contract-first) :
+Two distinct angles, see CLAUDE.md §7 and §10 (contract-first):
 
-- la *forme* du schéma OpenAPI produit par l'application vivante (ce que le
-  front peut attendre de `/health`) ;
-- la *non-divergence* entre `contracts/openapi.json` (versionné) et ce même
-  schéma vivant — le garde-fou qui empêche le contrat de dériver du code sans
-  que personne ne le remarque.
+- the *shape* of the OpenAPI schema produced by the running application (what the
+  front end can expect from `/health`);
+- the *non-divergence* between `contracts/openapi.json` (versioned) and this same
+  live schema: the safeguard that stops the contract from drifting from the code
+  without anyone noticing.
 """
 
 import os
@@ -49,18 +49,18 @@ def test_openapi_health_response_schema_matches_contract():
 
 
 def test_committed_contract_matches_app_openapi():
-    """`contracts/openapi.json` ne doit jamais diverger du schéma de l'app.
+    """`contracts/openapi.json` must never diverge from the app's schema.
 
-    Réutilise le mode `--check` de `scripts/export_openapi.py` (source unique
-    de la logique de comparaison, cf. contracts/README.md) plutôt que de la
-    réimplémenter ici. Doit échouer explicitement si un schéma Pydantic ou une
-    route change sans que le contrat versionné soit régénéré.
+    Reuses the `--check` mode of `scripts/export_openapi.py` (single source of the
+    comparison logic, see contracts/README.md) rather than reimplementing it here.
+    Must fail explicitly if a Pydantic schema or a route changes without the
+    versioned contract being regenerated.
 
-    Le contrat versionné est généré avec `SESSION_COOKIE_SECURE` à sa valeur
-    par défaut (vrai, cf. `app.routers.common`) : le sous-processus reçoit un
-    environnement qui le force, pour ne pas dépendre du repli de test posé par
-    `tests/conftest.py` (Lot 6), qui ne vaut que pour `TestClient` et changerait
-    le nom du cookie de session déclaré dans le schéma.
+    The versioned contract is generated with `SESSION_COOKIE_SECURE` at its default
+    value (true, see `app.routers.common`): the subprocess receives an environment
+    that forces it, so as not to depend on the test fallback set by
+    `tests/conftest.py` (Lot 6), which only holds for `TestClient` and would change
+    the name of the session cookie declared in the schema.
     """
     env = {**os.environ, "SESSION_COOKIE_SECURE": "true"}
     result = subprocess.run(
@@ -79,7 +79,7 @@ def test_committed_contract_matches_app_openapi():
     )
 
 
-# --- Ressources métier (Lot 2) ----------------------------------------------
+# --- Business resources (Lot 2) ----------------------------------------------
 
 EXPECTED_OPERATIONS = {
     ("get", "/health"): "getHealth",
@@ -87,7 +87,7 @@ EXPECTED_OPERATIONS = {
     ("post", "/connexion"): "logIn",
     ("post", "/deconnexion"): "logOut",
     ("get", "/moi"): "readCurrentUser",
-    # v1.2.2 (A10) : nom à afficher dans les comptes-rendus.
+    # v1.2.2 (A10): display name in the reports.
     ("patch", "/moi"): "updateCurrentUser",
     ("get", "/cartes"): "listCards",
     ("get", "/cartes/{card_id}"): "getCard",
@@ -119,13 +119,13 @@ EXPECTED_OPERATIONS = {
         "delete",
         "/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}",
     ): "removeDeckCard",
-    # Lot 18 (A1) : changer l'impression d'une part d'une ligne.
+    # Lot 18 (A1): change the printing of a share of a line.
     (
         "post",
         "/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression",
     ): "reprintDeckCard",
     ("post", "/sync"): "syncOperations",
-    # Lot 7, étape B1 : le Carnet.
+    # Lot 7, step B1: the address book.
     ("get", "/joueurs"): "listPlayers",
     ("post", "/joueurs"): "createPlayer",
     ("get", "/joueurs/{player_id}"): "getPlayer",
@@ -136,7 +136,7 @@ EXPECTED_OPERATIONS = {
     ("get", "/lieux/{venue_id}"): "getVenue",
     ("patch", "/lieux/{venue_id}"): "updateVenue",
     ("delete", "/lieux/{venue_id}"): "deleteVenue",
-    # Lot 7, étape B2 : tournois et parties.
+    # Lot 7, step B2: tournaments and games.
     ("get", "/tournois"): "listTournaments",
     ("post", "/tournois"): "createTournament",
     ("get", "/tournois/{tournament_id}"): "getTournament",
@@ -148,21 +148,21 @@ EXPECTED_OPERATIONS = {
     ("patch", "/parties/{game_id}"): "updateGame",
     ("put", "/parties/{game_id}/participations"): "replaceGameParticipations",
     ("delete", "/parties/{game_id}"): "deleteGame",
-    # Lot 9 : lecture d'un deck VDB par le serveur (A7).
+    # Lot 9: reading a VDB deck through the server (A7).
     ("get", "/vdb/decks/{vdb_deck_id}"): "readVdbDeck",
-    # Lot 12, étape A1 : mot de passe, sessions et export du compte (A1).
+    # Lot 12, step A1: password, sessions and account export (A1).
     ("post", "/moi/mot-de-passe"): "changePassword",
     ("get", "/moi/sessions"): "listSessions",
     ("delete", "/moi/sessions"): "revokeOtherSessions",
     ("delete", "/moi/sessions/{session_id}"): "revokeSession",
     ("get", "/moi/export"): "exportAccount",
-    # Lot 13, étape A1 : liens publics vers une decklist (A1).
+    # Lot 13, step A1: public links to a decklist (A1).
     ("get", "/decks/{deck_id}/partages"): "listDeckShares",
     ("post", "/decks/{deck_id}/partages"): "createDeckShare",
     ("get", "/moi/partages"): "listMyShares",
     ("delete", "/moi/partages"): "purgeShares",
     ("get", "/listes/{token}"): "readSharedDecklist",
-    # Lot Compte-rendu (A1).
+    # Tournament report lot (A1).
     ("get", "/tournois/{tournament_id}/compte-rendu"): "readTournamentReport",
     ("patch", "/tournois/{tournament_id}/compte-rendu"): (
         "updateTournamentReportSettings"
@@ -175,23 +175,25 @@ EXPECTED_OPERATIONS = {
         "revokeTournamentReportLink"
     ),
     ("get", "/moi/comptes-rendus"): "listMyTournamentReports",
-    # Lot 14, étape A1 : rangements et transfert (A6).
+    # Lot 14, step A1: storages and transfer (A6).
     ("get", "/inventaires"): "listInventories",
     ("post", "/inventaires"): "createInventory",
     ("get", "/inventaires/{inventory_id}"): "getInventory",
     ("patch", "/inventaires/{inventory_id}"): "updateInventory",
     ("delete", "/inventaires/{inventory_id}"): "deleteInventory",
     ("post", "/stock/transferts"): "transferStock",
-    # Lot 14b, étape A1 : prêts de cartes (C11).
+    # Lot 14b, step A1: card loans (C11).
     ("get", "/prets"): "listLoans",
     ("post", "/prets"): "createLoan",
     ("get", "/prets/{loan_id}"): "getLoan",
     ("patch", "/prets/{loan_id}"): "updateLoan",
     ("delete", "/prets/{loan_id}"): "deleteLoan",
     ("post", "/prets/{loan_id}/retours"): "returnLoan",
-    # Lot 19 (A7, A8) : progression des tutoriels.
+    # Lot 19 (A7, A8): tutorial progress.
     ("get", "/moi/tutoriels"): "listTutorialProgress",
     ("put", "/moi/tutoriels/{tutorial_key}"): "recordTutorialProgress",
+    ("put", "/moi/langue"): "setAccountLocale",
+    ("put", "/moi/langue-cartes"): "setAccountCardLanguage",
     ("get", "/comptes-rendus/{token}"): "readPublicTournamentReport",
     ("get", "/comptes-rendus/{token}/versions/{number}"): (
         "readPublicTournamentReportVersion"
@@ -235,20 +237,19 @@ def test_deletions_answer_204_without_body():
         assert "content" not in responses["204"]
 
 
-# --- Archivage des decks (Lot 2, passe 2) -----------------------------------
+# --- Archiving decks (Lot 2, pass 2) -----------------------------------------
 
 ERROR_REF = {"$ref": "#/components/schemas/ErrorResponse"}
 DECK_READ_REF = {"$ref": "#/components/schemas/DeckRead"}
 
 
 def test_deck_legality_exposes_crypt_groups_and_banned_cards():
-    """Le verdict de légalité transporte le détail des règles ajoutées.
+    """The legality verdict carries the detail of the added rules.
 
-    Les groupes sortent au format des cartes (« G2 »), et les cartes fautives
-    sont des cartes entières : un vampire ne se désigne pas par son nom seul.
-    Tous ces champs sont **obligatoires** en réponse — la réponse les contient
-    toujours, même vides, et le client TypeScript généré doit les voir ainsi
-    (cf. `ReadModel`).
+    Groups come out in the card format ("G2"), and faulty cards are whole cards: a
+    vampire is not designated by its name alone. All these fields are **required** in
+    the response (the response always contains them, even empty, and the generated
+    TypeScript client must see them so, see `ReadModel`).
     """
     legality = app.openapi()["components"]["schemas"]["DeckLegality"]
     properties = legality["properties"]
@@ -274,10 +275,10 @@ def test_deck_legality_exposes_crypt_groups_and_banned_cards():
 
 
 def test_deck_read_exposes_a_nullable_archived_at():
-    """`archived_at` est nul tant que le deck n'est pas archivé.
+    """`archived_at` is null as long as the deck is not archived.
 
-    Nullable, mais **présent** : la réponse porte toujours le champ, donc il est
-    obligatoire au contrat et vaut `string | null` côté TypeScript — et non
+    Nullable, but **present**: the response always carries the field, so it is
+    required in the contract and reads as `string | null` on the TypeScript side, not
     `string | null | undefined`.
     """
     deck_read = app.openapi()["components"]["schemas"]["DeckRead"]
@@ -292,12 +293,12 @@ def test_deck_read_exposes_a_nullable_archived_at():
 
 
 def test_deck_read_carries_the_discriminator():
-    """Le nom ne suffit plus : le couple nom + discriminant identifie un deck."""
+    """The name is no longer enough: the name + discriminator pair identifies a deck."""
     deck_read = app.openapi()["components"]["schemas"]["DeckRead"]
 
     assert deck_read["properties"]["discriminator"]["type"] == "string"
     assert "discriminator" in deck_read["required"]
-    # Le client ne le fournit jamais : il n'est ni en création, ni en mise à jour.
+    # The client never provides it: it is neither in creation nor in update.
     for name in ("DeckCreate", "DeckUpdate"):
         schema = app.openapi()["components"]["schemas"][name]
         assert "discriminator" not in schema["properties"], name
@@ -313,15 +314,15 @@ def test_list_decks_takes_a_three_valued_state_filter():
     assert state["schema"]["default"] == "active"
     enum = app.openapi()["components"]["schemas"]["DeckListState"]
     assert enum["enum"] == ["active", "archived", "all"]
-    # Le booléen `archived` a disparu de la requête.
+    # The boolean `archived` has disappeared from the request.
     assert "archived" not in {p["name"] for p in parameters}
 
 
 def test_delete_deck_declares_the_archived_only_conflict():
-    """La suppression est logique et réservée aux decks archivés.
+    """Deletion is soft and reserved to archived decks.
 
-    Un deck actif refusé, c'est un 409 ; un identifiant inconnu (ou déjà
-    supprimé), un 404. Les deux portent `ErrorResponse`.
+    An active deck refused is a 409; an unknown (or already deleted) identifier, a
+    404. Both carry `ErrorResponse`.
     """
     responses = app.openapi()["paths"]["/decks/{deck_id}"]["delete"]["responses"]
 
@@ -333,7 +334,7 @@ def test_delete_deck_declares_the_archived_only_conflict():
 
 
 def test_archive_and_restore_routes_are_gone():
-    """L'archivage passe par `PATCH /decks/{id}` (`archived: bool`)."""
+    """Archiving goes through `PATCH /decks/{id}` (`archived: bool`)."""
     paths = app.openapi()["paths"]
 
     assert "/decks/{deck_id}/archiver" not in paths
@@ -343,24 +344,24 @@ def test_archive_and_restore_routes_are_gone():
 
 
 def test_updating_a_deck_is_how_one_archives_it():
-    """`archived` est un booléen de la charge utile, pas une route à part."""
+    """`archived` is a boolean of the payload, not a separate route."""
     deck_update = app.openapi()["components"]["schemas"]["DeckUpdate"]
 
     assert deck_update["properties"]["archived"]["type"] == "boolean"
-    # Facultatif : ne pas le fournir laisse l'état d'archivage tel quel.
+    # Optional: not providing it leaves the archiving state as is.
     assert "archived" not in deck_update.get("required", [])
-    # Et il ne se lit pas ainsi : la lecture expose l'instant, pas le booléen.
+    # And it is not read that way: the read exposes the instant, not the boolean.
     assert "archived" not in app.openapi()["components"]["schemas"]["DeckRead"][
         "properties"
     ]
 
 
 def test_every_datetime_of_the_contract_is_declared_as_an_instant():
-    """Une date-heure sortante est une chaîne `date-time`, et rien d'autre.
+    """An outgoing date-time is a `date-time` string, and nothing else.
 
-    Garde-fou du correctif de sérialisation (cf. `ReadModel`) : normaliser en
-    UTC *aware* ne doit pas changer le contrat — le client TypeScript continue
-    de voir une `string`. Ce qui change est la valeur, toujours suffixée « Z ».
+    Safeguard of the serialisation fix (see `ReadModel`): normalising to *aware* UTC
+    must not change the contract: the TypeScript client keeps seeing a `string`. What
+    changes is the value, always suffixed with "Z".
     """
     schemas = app.openapi()["components"]["schemas"]
     dated = {
@@ -386,10 +387,10 @@ def test_every_datetime_of_the_contract_is_declared_as_an_instant():
 
 
 def test_identifier_path_parameters_are_bounded():
-    """Un identifiant hors des bornes d'une colonne vaut 422, pas 500.
+    """An identifier out of a column's bounds is a 422, not a 500.
 
-    Sans bornes, la valeur descend jusqu'au pilote SQLite, qui la refuse par
-    une erreur d'exécution.
+    Without bounds, the value goes down to the SQLite driver, which refuses it with
+    an execution error.
     """
     paths = app.openapi()["paths"]
     checked = 0

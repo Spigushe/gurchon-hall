@@ -1,30 +1,29 @@
-"""Proxy autorisé au niveau du deck
+"""Proxy allowed at deck level
 
-Ouvre le Lot 4 (passe A) : l'autorisation de jouer des proxies quitte l'entrée
-de collection pour le deck. Elle dépend du tournoi auquel le deck est destiné,
-pas de la carte ni de l'exemplaire possédé (CLAUDE.md §5, `docs/lots/04-inventaire/decisions.md`).
+Opens Lot 4 (pass A): permission to play proxies leaves the collection entry for the
+deck. It depends on the tournament the deck is meant for, not on the card or the
+owned copy (CLAUDE.md §5, `docs/lots/04-inventaire/decisions.md`).
 
-* `deck.proxy_allowed` — booléen NOT NULL, `false` par défaut, côté ORM comme
-  côté base (`server_default`) ;
-* `card_copy.proxy_allowed` — supprimé.
+* `deck.proxy_allowed`: NOT NULL boolean, `false` by default, on the ORM side as on
+  the database side (`server_default`);
+* `card_copy.proxy_allowed`: removed.
 
-**Aucune conversion de données** (décision D3 du Lot 4,
-`docs/lot4-plan-inventaire.md`). Hors catalogue, la base de l'unique
-utilisateur est vide au moment du lot : plutôt que de porter un code de reprise
-jamais exécuté (quel deck hériterait de quel droit de proxy ?), la révision
-vérifie que `card_copy`, `deck_card` et `deleted_deck_card` sont vides et
-s'arrête sur un message explicite sinon. Le `downgrade` suit la même règle.
-Choix de pilote : sur barrins-project, il y aura des données à reprendre.
+**No data conversion** (decision D3 of Lot 4, `docs/lot4-plan-inventaire.md`). Apart
+from the catalogue, the database of the only user is empty at the time of the lot:
+rather than carrying catch-up code never executed (which deck would inherit which
+proxy right?), the revision checks that `card_copy`, `deck_card` and
+`deleted_deck_card` are empty and stops with an explicit message otherwise. The
+`downgrade` follows the same rule. A pilot's choice: on barrins-project, there will
+be data to carry over.
 
-Pas de recréation de table à la montée : deux `ALTER TABLE` simples, en mode
-batch `recreate='never'` (voir `upgrade`). La descente recrée `card_copy` à
-l'identique de la révision initiale, ce que sa vacuité permet. La révision ne
-se rejoue pas hors ligne (`--sql`) : la vérification de vacuité lit la base.
+No table recreation on upgrade: two simple `ALTER TABLE`s, in batch mode
+`recreate='never'` (see `upgrade`). The downgrade recreates `card_copy` identically
+to the initial revision, which its emptiness allows. The revision cannot be run
+offline (`--sql`): the emptiness check reads the database.
 
 Revision ID: 6c9a178b7a1d
 Revises: 8cc70f4bbbcc
 Create Date: 2026-09-24 10:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -32,7 +31,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = '6c9a178b7a1d'
 down_revision: str | Sequence[str] | None = '8cc70f4bbbcc'
 branch_labels: str | Sequence[str] | None = None
@@ -42,10 +41,10 @@ GUARDED_TABLES = ('card_copy', 'deck_card', 'deleted_deck_card')
 
 
 def _require_empty_collection(direction: str) -> None:
-    """Refuse de migrer si la collection ou une decklist contient des lignes.
+    """Refuses to migrate if the collection or a decklist contains rows.
 
-    Lève une `RuntimeError` avant toute modification : la transaction de la
-    migration est annulée et la base reste à sa révision de départ.
+    Raises a `RuntimeError` before any change: the migration's transaction is rolled
+    back and the database stays at its starting revision.
     """
     bind = op.get_bind()
     counts = {
@@ -54,25 +53,24 @@ def _require_empty_collection(direction: str) -> None:
     }
     filled = {table: count for table, count in counts.items() if count}
     if filled:
-        detail = ', '.join(f'{table} ({count} lignes)' for table, count in filled.items())
+        detail = ', '.join(f'{table} ({count} rows)' for table, count in filled.items())
         raise RuntimeError(
-            f"Migration 6c9a178b7a1d ({direction}) interrompue : elle ne convertit "
-            f"aucune donnée et exige que card_copy, deck_card et deleted_deck_card "
-            f"soient vides (décision D3 du Lot 4, docs/lot4-plan-inventaire.md). "
-            f"Tables non vides : {detail}. Videz-les (ou repartez d'une base "
-            f"neuve) avant de relancer."
+            f"Migration 6c9a178b7a1d ({direction}) aborted: it converts "
+            f"no data and requires card_copy, deck_card and deleted_deck_card "
+            f"to be empty (decision D3 of Lot 4, docs/lot4-plan-inventaire.md). "
+            f"Non-empty tables: {detail}. Empty them (or start from a new "
+            f"database) before running again."
         )
 
 
 def upgrade() -> None:
     _require_empty_collection('upgrade')
 
-    # `recreate='never'` sur les deux tables : un `ALTER TABLE` simple suffit
-    # (`ADD COLUMN` avec défaut, `DROP COLUMN` d'une colonne sans contrainte ni
-    # index, SQLite ≥ 3.35), et il est déterministe. La recréation du mode
-    # batch, elle, recopie les contraintes dans un ordre qui varie d'un
-    # processus à l'autre (itération d'un ensemble) : le DDL obtenu changeait
-    # d'une exécution à la suivante.
+    # `recreate='never'` on both tables: a simple `ALTER TABLE` is enough (`ADD COLUMN`
+    # with a default, `DROP COLUMN` of a column without constraint or index, SQLite ≥
+    # 3.35), and it is deterministic. Batch mode recreation, by contrast, copies
+    # constraints in an order that varies from one process to another (iteration over a
+    # set): the resulting DDL changed from one run to the next.
     with op.batch_alter_table('deck', schema=None, recreate='never') as batch_op:
         batch_op.add_column(
             sa.Column(
@@ -90,12 +88,11 @@ def upgrade() -> None:
 def downgrade() -> None:
     _require_empty_collection('downgrade')
 
-    # Un `ALTER TABLE ADD COLUMN` ne sait ni placer la colonne après
-    # `quantity_owned` ni l'ajouter NOT NULL sans défaut. La table étant vide
-    # (vérifié ci-dessus), on la recrée telle que la révision initiale la
-    # définit, à l'identique : même DDL, mêmes noms de contraintes, même ordre.
-    # Les clés étrangères de `deck_card` vers elle sont coupées le temps de la
-    # migration (`migrations/env.py`) et vérifiées ensuite.
+    # An `ALTER TABLE ADD COLUMN` can neither place the column after `quantity_owned`
+    # nor add it NOT NULL without a default. The table being empty (checked above), it
+    # is recreated as the initial revision defines it, identically: same DDL, same
+    # constraint names, same order. The foreign keys of `deck_card` to it are cut for
+    # the duration of the migration (`migrations/env.py`) and checked afterwards.
     op.drop_table('card_copy')
     op.create_table(
         'card_copy',

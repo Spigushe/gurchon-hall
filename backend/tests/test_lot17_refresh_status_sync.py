@@ -1,27 +1,26 @@
-"""Lot 17, P11 : le statut d'un deck se calcule, il ne se saisit plus.
+"""Lot 17, P11: a deck's status is computed, it is no longer entered.
 
-Règle (`docs/reference/regles-vtes.md`, « Statut d'un deck »), décidée par
-l'utilisateur le 2026-12-10 : un deck légal au jour du serveur et qui ne joue
-aucun proxy est complet (`active`), tout autre deck est en préparation
-(`draft`). Le serveur la calcule à chaque lecture ; la colonne `deck.status`
-reste en base sans être lue ni écrite.
+Rule (`docs/reference/regles-vtes.md`, the deck status section), decided by the user
+on 2026-12-10: a deck legal on the server's day and playing no proxy is complete
+(`active`), any other deck is in preparation (`draft`). The server computes it at
+each read; the `deck.status` column stays in the database without being read or
+written.
 
-Ce module la vérifie par la file (`POST /sync`), là où le Lot 17 avait d'abord
-posé un mécanisme propre à « Mettre à jour depuis VDB » (P9 : `status: "draft"`
-en tête de transaction, `deck.update` vers `active` en septième et dernière
-étape). Ce mécanisme est retiré : la mise à jour rapproche les changements de la
-collection (lot Import VDB, six étapes) et le statut en découle. Deux garanties
-restent à tenir :
+This module checks it through the queue (`POST /sync`), where Lot 17 had first set a
+mechanism specific to "Mettre à jour depuis VDB" (P9: `status: "draft"` at the head
+of the transaction, `deck.update` to `active` as seventh and last step). This
+mechanism is removed: the update reconciles the changes of the collection (Import VDB
+lot, six steps) and the status follows from it. Two guarantees remain to hold:
 
-* `status` reste dans `DeckCreate` et `DeckUpdate`, déprécié, accepté et sans
-  effet. Une opération écrite en v2.2 (patch de tête `{status: "draft",
-  proxy_allowed: true}`, bascule manuelle) ou sur cette branche (étape 7) se
-  rejoue sans refus, avec la même empreinte ; aucune ne change le statut.
-* Plus aucun refus pour illégalité : ni `conflict` par la file, ni 409 en
-  ligne. Le message « Un deck illégal ne devrait pas être monté » n'existe plus.
+* `status` stays in `DeckCreate` and `DeckUpdate`, deprecated, accepted and without
+  effect. An operation written in v2.2 (head patch `{status: "draft", proxy_allowed:
+  true}`, manual toggle) or on this branch (step 7) replays without refusal, with the
+  same fingerprint; none changes the status.
+* No more refusal for illegality: neither `conflict` through the queue, nor 409
+  online. The message "Un deck illégal ne devrait pas être monté" no longer exists.
 
-Les tests marqués « (étape backend) » dans le rapport de l'étape A1 bis restent
-rouges tant que `services/decks.py` n'applique pas la règle.
+The tests marked "(étape backend)" in the report of step A1 bis stay red as long as
+`services/decks.py` does not apply the rule.
 """
 
 from types import SimpleNamespace
@@ -61,15 +60,16 @@ REFUSAL = "Un deck illégal ne devrait pas être monté"
 def api(api, db):
     api = login_default_account(api, db)
     unsorted_inventory_id(db)
-    db.commit()  # sinon SQLite rend « database is locked » à l'écriture de l'API
+    db.commit()  # otherwise SQLite returns "database is locked" on the API's write
     return api
 
 
 def store_status(db, deck_id: int, value: str) -> None:
-    """Écrit la colonne `deck.status` comme l'aurait laissée la v2.2.
+    """Writes the `deck.status` column as v2.2 would have left it.
 
-    Par SQL, et non par l'attribut ORM, que l'étape backend renomme
-    (`legacy_status`) : la colonne garde son nom en base."""
+    By SQL, and not through the ORM attribute, which the backend step renames
+    (`legacy_status`): the column keeps its name in the database.
+    """
     db.execute(
         text("UPDATE deck SET status = :value WHERE id = :id"),
         {"value": value, "id": deck_id},
@@ -79,9 +79,9 @@ def store_status(db, deck_id: int, value: str) -> None:
 
 @pytest.fixture
 def govern(db):
-    """Govern the Unaligned sous deux impressions, comme dans
-    `test_lot_import_vdb_sync.py` : `old` (ancienne extension) et `new` (la
-    dernière, celle des proxies d'un import)."""
+    """Govern the Unaligned under two printings, as in `test_lot_import_vdb_sync.py`:
+    `old` (old set) and `new` (the latest, that of an import's proxies).
+    """
     add_languages(db, "EN", "FR")
     card = make_card(db, "Govern the Unaligned", CardCategory.LIBRARY)
     printings = SimpleNamespace(
@@ -93,8 +93,9 @@ def govern(db):
 
 @pytest.fixture
 def complete(db, govern):
-    """Un deck légal sans proxy : 12 vampires et 60 cartes de bibliothèque, tous
-    possédés dans « Non rangé ». La v2.2 l'avait marqué monté."""
+    """A legal deck without proxy: 12 vampires and 60 library cards, all owned in "Non
+    rangé". v2.2 had marked it built.
+    """
     vampire = make_printing(db, make_card(db, "Vampire", group_code="G1"))
     livre = make_printing(db, make_card(db, "Livre", CardCategory.LIBRARY))
     own(db, vampire, 12)
@@ -108,7 +109,7 @@ def complete(db, govern):
 
 
 def state(api, deck_id: int) -> tuple[str, bool, int, int]:
-    """(statut, légal, crypte, bibliothèque), lus par l'API."""
+    """(status, legal, crypt, library), read through the API."""
     legality = api.get(f"/decks/{deck_id}/legalite").json()
     return (
         api.get(f"/decks/{deck_id}").json()["status"],
@@ -119,26 +120,28 @@ def state(api, deck_id: int) -> tuple[str, bool, int, int]:
 
 
 def refresh(deck, livre, govern, classeur: int, unsorted: int, *, livre_after=58):
-    """Une mise à jour depuis VDB telle que le client la range depuis le Lot 17 :
-    les six étapes du lot Import VDB, sans statut. VDB baisse les Livre et ajoute
-    deux Govern ; le formulaire prend un Govern EN dans « Non rangé » et un
-    Govern FR d'une ancienne extension dans un classeur."""
+    """An update from VDB as the client files it since Lot 17: the six steps of the
+    Import VDB lot, without status. VDB lowers the library cards and adds two
+    Governs; the form takes a Govern EN from "Non rangé" and a Govern FR of an old
+    set from a binder.
+    """
     return [
         patch(by_id(deck), proxy_allowed=True),  # 1
         line(by_id(deck), livre, livre_after, 0),  # 2 : baisse (`lowerLine`)
-        line(by_id(deck), govern.new, 1, 1),  # 3 : proxy d'abord
+        line(by_id(deck), govern.new, 1, 1),  # 3: proxy first
         line(by_id(deck), govern.old, 1, 1, "FR"),  # 3
         transfer(govern.old, classeur, unsorted, 1, "FR"),  # 4
-        line(by_id(deck), govern.new, 1, 0),  # 5 : les prises
+        line(by_id(deck), govern.new, 1, 0),  # 5: the takes
         line(by_id(deck), govern.old, 1, 0, "FR"),  # 5
-        patch(by_id(deck), proxy_allowed=False),  # 6 : plus aucun proxy
+        patch(by_id(deck), proxy_allowed=False),  # 6: no proxy any more
     ]
 
 
 def p9_refresh(deck, livre, govern, classeur: int, unsorted: int, *, livre_after=58):
-    """La même mise à jour sous la forme de la première version du Lot 17 (P9,
-    jamais sortie de la branche) : `status: "draft"` en tête, comme la v2.2, et
-    un passage en `active` en septième étape."""
+    """The same update in the shape of the first version of Lot 17 (P9, never released
+    from the branch): `status: "draft"` at the head, like v2.2, and a move to
+    `active` as seventh step.
+    """
     head, *body = refresh(
         deck, livre, govern, classeur, unsorted, livre_after=livre_after
     )
@@ -148,7 +151,7 @@ def p9_refresh(deck, livre, govern, classeur: int, unsorted: int, *, livre_after
 
 @pytest.fixture
 def served(api, db, govern):
-    """Un Govern EN libre dans « Non rangé », un Govern FR dans un classeur."""
+    """A Govern EN free in "Non rangé", a Govern FR in a binder."""
     classeur = binder(api)
     own(db, govern.new, 1)
     own(db, govern.old, 1, "FR", inventory_id=classeur)
@@ -157,7 +160,7 @@ def served(api, db, govern):
 
 
 # --------------------------------------------------------------------------
-# Mise à jour depuis VDB : le statut découle de la liste qui en sort
+# Update from VDB: the status follows from the resulting list
 # --------------------------------------------------------------------------
 
 
@@ -176,7 +179,7 @@ def test_a_complete_and_legal_update_leaves_the_deck_complete(
     assert expected[key(govern.old, "FR")] == (1, 0)
     assert proxy_allowed(db, deck.id) is False
 
-    # Le même lot renvoyé (réponse perdue) : rien n'est refait.
+    # The same batch sent again (lost response): nothing is redone.
     again = send(api, *batch)
 
     assert [result["outcome"] for result in again] == ["replayed"] * len(batch)
@@ -187,8 +190,9 @@ def test_a_complete_and_legal_update_leaves_the_deck_complete(
 def test_an_illegal_list_puts_the_deck_in_preparation_without_any_refusal(
     api, db, govern, complete, served
 ):
-    """VDB retire quatre Livre et ajoute deux Govern : 58 cartes de
-    bibliothèque. Tout passe, rien n'est refusé ; le deck est en préparation."""
+    """VDB removes four library cards and adds two Governs: 58 library cards. Everything
+    passes, nothing is refused; the deck is in preparation.
+    """
     deck, _, livre = complete
     batch = refresh(deck, livre, govern, *served, livre_after=56)
 
@@ -211,10 +215,11 @@ def test_an_update_that_only_removes_cards_is_judged_on_the_result(api, db, comp
 def test_a_refused_take_leaves_a_proxy_so_the_deck_is_in_preparation(
     api, db, govern, complete, served
 ):
-    """Un autre appareil a pris le Govern EN avant le rejeu : sa prise est
-    refusée, la ligne reste en proxy et le retrait de l'autorisation l'est
-    aussi. La liste reste légale, mais le deck joue un proxy : en préparation
-    (règle changée le 2026-12-10 ; A1 l'avait laissé monté)."""
+    """Another device took the Govern EN before the replay: its take is refused, the
+    line stays proxy and so does the withdrawal of the permission. The list stays
+    legal, but the deck plays a proxy: in preparation (rule changed on 2026-12-10; A1
+    had left it built).
+    """
     deck, _, livre = complete
     rival = make_deck(db, "Rival")
     db.commit()
@@ -232,14 +237,14 @@ def test_a_refused_take_leaves_a_proxy_so_the_deck_is_in_preparation(
         "applied",
         "rejected:conflict",
     ]
-    assert "jouent un proxy" in results[7]["error"]["message"]
+    assert "play a proxy" in results[7]["error"]["message"]
     assert state(api, deck.id) == ("draft", True, 12, 60)
     assert composition(db, deck.id)[key(govern.new)] == (1, 1)
     assert proxy_allowed(db, deck.id) is True
 
 
 def test_an_incomplete_update_leaves_the_deck_in_preparation(api, db, govern, complete):
-    """Rien de libre pour les deux Govern qui entrent : ils restent en proxy."""
+    """Nothing free for the two Governs coming in: they stay proxy."""
     deck, _, livre = complete
 
     results = send(
@@ -254,9 +259,10 @@ def test_an_incomplete_update_leaves_the_deck_in_preparation(api, db, govern, co
 
 
 def test_a_deck_becomes_complete_when_its_last_proxy_is_taken(api, db, govern):
-    """Le deck jouait deux Govern en proxy, la v2.2 l'avait laissé monté : il
-    est en préparation. Les deux Govern arrivent dans la collection et sont pris
-    au stock : le deck est complet, sans aucun patch de statut."""
+    """The deck played two Governs as proxy, v2.2 had left it built: it is in
+    preparation. The two Governs arrive in the collection and are taken from stock:
+    the deck is complete, without any status patch.
+    """
     vampire = make_printing(db, make_card(db, "Vampire", group_code="G1"))
     livre = make_printing(db, make_card(db, "Livre", CardCategory.LIBRARY))
     own(db, vampire, 12)
@@ -283,7 +289,7 @@ def test_a_deck_becomes_complete_when_its_last_proxy_is_taken(api, db, govern):
 
 
 # --------------------------------------------------------------------------
-# Les formes anciennes de la file se rejouent sans refus et sans effet
+# Old queue shapes replay without refusal and without effect
 # --------------------------------------------------------------------------
 
 
@@ -291,8 +297,9 @@ def test_a_deck_becomes_complete_when_its_last_proxy_is_taken(api, db, govern):
 def test_a_queued_p9_refresh_replays_and_its_status_patches_change_nothing(
     api, db, govern, complete, served, take_refused
 ):
-    """Une mise à jour rangée avec `status: "draft"` en tête et l'étape 7 :
-    aucune opération de statut n'est refusée, et le statut suit la liste."""
+    """An update filed with `status: "draft"` at the head and step 7: no status
+    operation is refused, and the status follows the list.
+    """
     deck, _, livre = complete
     if take_refused:
         rival = make_deck(db, "Rival")
@@ -302,8 +309,8 @@ def test_a_queued_p9_refresh_replays_and_its_status_patches_change_nothing(
 
     results = send(api, *batch)
 
-    assert results[0]["outcome"] == "applied"  # le patch de tête, statut compris
-    assert results[-1]["outcome"] == "applied"  # l'étape 7, sans effet
+    assert results[0]["outcome"] == "applied"  # the head patch, status included
+    assert results[-1]["outcome"] == "applied"  # step 7, without effect
     if take_refused:
         assert state(api, deck.id) == ("draft", True, 12, 60)
     else:
@@ -312,9 +319,10 @@ def test_a_queued_p9_refresh_replays_and_its_status_patches_change_nothing(
 
 
 def test_a_v22_head_patch_keeps_its_proxy_permission(api, db, govern, complete):
-    """Le patch de tête d'une mise à jour v2.2 porte `status` et
-    `proxy_allowed` : refusé en bloc, il ferait refuser les lignes en proxy qui
-    suivent, après les retraits (deck amputé). Il passe, et l'autorisation avec."""
+    """The head patch of a v2.2 update carries `status` and `proxy_allowed`: refused as
+    a whole, it would make the proxy lines that follow be refused, after the removals
+    (deck cut off). It passes, and the permission with it.
+    """
     deck, _, livre = complete
 
     results = send(
@@ -333,9 +341,10 @@ def test_a_v22_head_patch_keeps_its_proxy_permission(api, db, govern, complete):
 def test_a_status_operation_applied_before_the_update_replays_unchanged(
     api, db, complete
 ):
-    """Même clé, même charge : l'empreinte suit `exclude_unset` et `status`
-    reste un champ du schéma, donc un rejeu rend `replayed`, jamais
-    `mismatched_replay`."""
+    """Same key, same payload: the fingerprint follows `exclude_unset` and `status`
+    stays a field of the schema, so a replay returns `replayed`, never
+    `mismatched_replay`.
+    """
     deck, _, _ = complete
     toggle = patch(by_id(deck), status="draft")
 
@@ -345,8 +354,9 @@ def test_a_status_operation_applied_before_the_update_replays_unchanged(
 
 
 def test_a_manual_status_toggle_never_forces_the_status(api, db, complete):
-    """La bascule manuelle de la v2.2 dans les deux sens : appliquée, sans
-    effet ; le deck légal sans proxy reste complet."""
+    """The manual toggle of v2.2 in both directions: applied, without effect; the legal
+    deck without proxy stays complete.
+    """
     deck, _, _ = complete
 
     results = send(
@@ -363,9 +373,9 @@ def test_a_manual_status_toggle_never_forces_the_status(api, db, complete):
 
 
 def test_an_old_activation_of_an_illegal_deck_is_no_longer_refused(api, db):
-    """Un deck vide créé `active` et une demande de passage en `active` sur un
-    deck illégal : avant le Lot 17, deux `conflict` ; désormais appliqués, et le
-    deck est en préparation."""
+    """An empty deck created `active` and a request to move to `active` on an illegal
+    deck: before Lot 17, two `conflict`; now applied, and the deck is in preparation.
+    """
     created = send(
         api,
         op("deck.create", client_ref="vide", data={"name": "Vide", "status": "active"}),
@@ -383,9 +393,10 @@ def test_an_old_activation_of_an_illegal_deck_is_no_longer_refused(api, db):
 def test_a_status_only_update_on_an_archived_deck_applies_and_does_nothing(
     api, db, complete
 ):
-    """Avant le Lot 17, refusée en `conflict` (deck archivé). Le service retire
-    `status` avant tout contrôle : il ne reste rien à appliquer, l'opération
-    passe et le deck reste archivé."""
+    """Before Lot 17, refused as `conflict` (archived deck). The service removes
+    `status` before any check: nothing is left to apply, the operation passes and the
+    deck stays archived.
+    """
     deck, _, _ = complete
     assert outcomes(send(api, patch(by_id(deck), archived=True))) == ["applied"]
     archived_at = api.get(f"/decks/{deck.id}").json()["archived_at"]
@@ -395,21 +406,22 @@ def test_a_status_only_update_on_an_archived_deck_applies_and_does_nothing(
     assert outcomes(results) == ["applied"]
     body = api.get(f"/decks/{deck.id}").json()
     assert body["archived_at"] == archived_at
-    assert body["status"] == "active"  # légal et sans proxy, même archivé
-    # Un autre champ que `status` reste refusé sur un deck archivé.
+    assert body["status"] == "active"  # legal and without proxy, even archived
+    # Another field than `status` stays refused on an archived deck.
     refused = send(api, patch(by_id(deck), status="draft", notes="non"))
     assert outcomes(refused) == ["rejected:conflict"]
 
 
 # --------------------------------------------------------------------------
-# La colonne n'est plus lue : listes, filtre et export
+# The column is no longer read: lists, filter and export
 # --------------------------------------------------------------------------
 
 
 def test_the_stored_column_is_ignored_by_every_read(api, db, govern, complete):
-    """La colonne dit le contraire de la règle pour les deux decks : la v2.2
-    avait marqué monté un deck à proxies, et laissé en brouillon un deck
-    complet. Détail, liste, filtre et export rendent le statut calculé."""
+    """The column says the opposite of the rule for both decks: v2.2 had marked a proxy
+    deck as built, and left a complete deck as draft. Detail, list, filter and export
+    return the computed status.
+    """
     deck, _, _ = complete
     store_status(db, deck.id, "draft")
     proxied = make_deck(db, "Proxies", proxy_allowed=True)

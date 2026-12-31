@@ -8,7 +8,6 @@ import { BackRow, Sheet, SheetHeader } from "../../components/Sheet";
 import { Switch } from "../../components/Switch";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { DECK_STATUS_LABELS, plural } from "../../labels";
 import { LentDeckNote } from "../loans/LentMark";
 import {
   DECK_ARCHETYPE_LABELS,
@@ -33,6 +32,8 @@ import { hasProxies } from "./stockServe/stockServeNeeds";
 import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
 import { DeckRefreshSheet } from "./vdb/DeckRefreshSheet";
 import { ShareSheet } from "../share/ShareSheet";
+import { rich } from "../../i18n/rich";
+import { t } from "../../i18n/translate";
 
 /** Feuille « Modifier le deck » (handoff Nocturne) : nom, archétype, notes, autorisation de proxy. */
 function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void }) {
@@ -50,7 +51,7 @@ function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed) return setInvalid("Le nom du deck est obligatoire.");
+    if (!trimmed) return setInvalid(t("decks.deckNameRequired"));
     setInvalid(null);
     // Seuls les champs modifiés partent : `null` explicite efface, absent ne touche pas.
     const patch: Parameters<typeof actions.updateDeck>[1] = {};
@@ -65,16 +66,16 @@ function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void 
 
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="deck-edit-sheet">
-      <SheetHeader title="Modifier le deck" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader title={t("decks.editDeck")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <form
         onSubmit={submit}
         noValidate
         className="sheet-form"
         data-testid="deck-edit-form"
-        aria-label="Modifier le deck"
+        aria-label={t("decks.editDeck")}
       >
         <div className="field">
-          <label htmlFor={`${formId}-name`}>Nom du deck</label>
+          <label htmlFor={`${formId}-name`}>{t("decks.deckName")}</label>
           <input
             id={`${formId}-name`}
             className="underline-field"
@@ -83,9 +84,9 @@ function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void 
             autoComplete="off"
           />
         </div>
-        <ArchetypeChips legend="Archétype" value={archetype} onChange={setArchetype} testIdPrefix="deck-edit-archetype" />
+        <ArchetypeChips legend={t("decks.archetype")} value={archetype} onChange={setArchetype} testIdPrefix="deck-edit-archetype" />
         <div className="field">
-          <label htmlFor={`${formId}-notes`}>Notes</label>
+          <label htmlFor={`${formId}-notes`}>{t("decks.notes")}</label>
           {/* Zone de texte : les notes d'un deck importé de VDB courent sur plusieurs lignes (Lot 9). */}
           <textarea
             id={`${formId}-notes`}
@@ -99,14 +100,14 @@ function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void 
           id={`${formId}-proxy-allowed`}
           checked={proxyAllowed}
           onChange={setProxyAllowed}
-          label="Proxies autorisés"
-          hint="Deck compatible avec un tournoi qui les accepte"
+          label={t("decks.proxiesAllowed")}
+          hint={t("decks.proxiesAllowedHint")}
           data-testid="deck-edit-proxy-allowed"
         />
         {/* D21 : un deck qui tient une carte empruntée se décoche quand même ; le retour rend l'autorisation. */}
         {!proxyAllowed && deck.borrowedCount > 0 && (
           <p className="hint" data-testid="deck-edit-borrowed-hint">
-            {`Ce deck tient ${plural(deck.borrowedCount, "carte empruntée", "cartes empruntées")}. Au retour, un proxy reviendra dans le deck et l'autorisation de proxy lui sera rendue d'office.`}
+            {t("decks.editBorrowedHint", { count: deck.borrowedCount })}
           </p>
         )}
         {invalid && (
@@ -121,7 +122,7 @@ function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void 
         )}
         <div className="sheet-form__footer">
           <Pill type="submit" disabled={action.pending} data-testid="deck-edit-submit">
-            Enregistrer
+            {t("decks.save")}
           </Pill>
         </div>
       </form>
@@ -173,16 +174,16 @@ function DeckView({ deck }: { deck: LocalDeck }) {
           <div>
             <p className="kicker">
               <button type="button" className="btn-text" onClick={() => navigate({ name: "decks" })}>
-                ← Decks
+                {t("decks.backArrowDecks")}
               </button>
               {" · "}
               <span data-testid="deck-status" data-status={deck.status}>
-                Deck {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+                {kickerStatus(deck)}
               </span>
               <LentDeckNote deck={deck} />
               {" · "}
               <span data-testid="deck-discriminator">
-                {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"}
+                {deck.discriminator ? `#${deck.discriminator}` : t("decks.numberPending")}
               </span>
             </p>
             <h2 className="page-title" data-testid="deck-title">
@@ -197,12 +198,12 @@ function DeckView({ deck }: { deck: LocalDeck }) {
         </div>
       ) : (
         <>
-          <BackRow label="Decks" onClick={() => navigate({ name: "decks" })} />
+          <BackRow label={t("decks.decksTitle")} onClick={() => navigate({ name: "decks" })} />
 
           <div>
             <p className="kicker">
               <span data-testid="deck-status" data-status={deck.status}>
-                Deck {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+                {kickerStatus(deck)}
               </span>
               <LentDeckNote deck={deck} />
             </p>
@@ -220,23 +221,26 @@ function DeckView({ deck }: { deck: LocalDeck }) {
       {deck.pending && (
         <p className="row__pending" data-testid="pending-badge">
           <ClockCountdownIcon size={14} />
-          En attente de synchronisation
+          {t("decks.pendingSync")}
         </p>
       )}
       {deck.notes && <p className="hint deck-notes">{deck.notes}</p>}
       {deck.vdbDeckId && (
         <p className="hint" data-testid="deck-vdb-link">
-          Importé de VDB :{" "}
-          <a href={vdbDeckUrl(deck.vdbDeckId)} target="_blank" rel="noopener noreferrer">
-            {vdbDeckUrl(deck.vdbDeckId).replace(/^https:\/\//, "")}
-          </a>
+          {rich("decks.importedFromVdb", {
+            a: (url) => (
+              <a href={vdbDeckUrl(deck.vdbDeckId!)} target="_blank" rel="noopener noreferrer">
+                {url}
+              </a>
+            ),
+            url: vdbDeckUrl(deck.vdbDeckId).replace(/^https:\/\//, ""),
+          })}
         </p>
       )}
 
       {archived && (
         <p className="hint" data-testid="deck-archived-note">
-          Ce deck est archivé : il n'est plus modifiable. Désarchivez-le pour le changer. Un deck
-          archivé garde ses exemplaires réservés dans la collection.
+          {t("decks.archivedNote")}
         </p>
       )}
 
@@ -249,18 +253,18 @@ function DeckView({ deck }: { deck: LocalDeck }) {
       {isDesktop ? (
         <div className="deck-builder-columns" data-testid="deck-builder-columns">
           <div className="deck-builder-main">
-            <p className="kicker">Composition</p>
+            <p className="kicker">{t("decks.composition")}</p>
             <DeckComposition deck={deck} lines={lines} locked={archived} />
           </div>
           {!archived &&
             (pickerOpen ? (
-              <aside className="deck-builder-aside" aria-label="Ajouter des cartes">
+              <aside className="deck-builder-aside" aria-label={t("decks.addCards")}>
                 <div className="deck-builder-aside__head">
-                  <p className="kicker">Ajouter des cartes</p>
+                  <p className="kicker">{t("decks.addCards")}</p>
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon"
-                    aria-label="Replier le picker"
+                    aria-label={t("decks.collapsePicker")}
                     aria-expanded="true"
                     data-testid="deck-picker-collapse"
                     onClick={() => setPickerOpen(false)}
@@ -279,7 +283,7 @@ function DeckView({ deck }: { deck: LocalDeck }) {
                 onClick={() => setPickerOpen(true)}
               >
                 <PlusIcon size={16} />
-                Ajouter des cartes
+                {t("decks.addCards")}
               </button>
             ))}
         </div>
@@ -288,7 +292,7 @@ function DeckView({ deck }: { deck: LocalDeck }) {
           <DeckResults deckKey={deck.key} dense={false} />
 
           <div>
-            <p className="kicker">Composition</p>
+            <p className="kicker">{t("decks.composition")}</p>
             <DeckComposition deck={deck} lines={lines} locked={archived} />
           </div>
           <SearchForDeckLink deck={deck} />
@@ -299,7 +303,7 @@ function DeckView({ deck }: { deck: LocalDeck }) {
         <div className="floating-actions">
           <Pill onClick={() => setAdding(true)} data-testid="deck-card-add">
             <PlusIcon size={20} />
-            Ajouter des cartes
+            {t("decks.addCards")}
           </Pill>
         </div>
       )}
@@ -365,22 +369,27 @@ function usePickerOpen(): [boolean, (open: boolean) => void] {
   return [open, setOpen];
 }
 
+/** Status heading of the deck page. */
+function kickerStatus(deck: LocalDeck): string {
+  return deck.status === "active" ? t("decks.kickerActive") : t("decks.kickerDraft");
+}
+
 /** « archivé · toolbox · proxies autorisés » : les morceaux présents, sans séparateur orphelin. */
 function deckMeta(deck: LocalDeck, archived: boolean, withDiscriminator: boolean): ReactNode {
   const parts: ReactNode[] = [];
   if (withDiscriminator) {
     parts.push(
       <span key="discriminator" data-testid="deck-discriminator">
-        {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"}
+        {deck.discriminator ? `#${deck.discriminator}` : t("decks.numberPending")}
       </span>,
     );
   }
-  if (archived) parts.push("archivé");
+  if (archived) parts.push(t("decks.archived"));
   if (deck.archetype) parts.push(DECK_ARCHETYPE_LABELS[deck.archetype]);
   if (showsProxyAllowed(deck)) {
     parts.push(
       <span key="proxy" data-testid="deck-proxy-allowed">
-        proxies autorisés
+        {t("decks.proxiesAllowedInline")}
       </span>,
     );
   }
@@ -394,21 +403,20 @@ export function DeckDetailPage({ deckKey }: { deckKey: DeckKey }) {
   if (deck === undefined) {
     return (
       <div className="page">
-        <LoadingState caption="Lecture du deck…" />
+        <LoadingState caption={t("decks.readingDeck")} />
       </div>
     );
   }
   if (deck === null) {
     return (
       <div className="page" data-testid="deck-not-found">
-        <h2 className="not-found__title">Deck introuvable</h2>
+        <h2 className="not-found__title">{t("decks.deckNotFound")}</h2>
         <p className="not-found__body">
-          Ce deck n'existe pas (ou plus) sur cet appareil. Si sa création vient d'être refusée,
-          elle figure dans les opérations refusées.
+          {t("decks.deckNotFoundBody")}
         </p>
         <p>
           <Link to={{ name: "decks" }} className="btn-ghost">
-            Retour aux decks →
+            {t("decks.backToDecks")}
           </Link>
         </p>
       </div>

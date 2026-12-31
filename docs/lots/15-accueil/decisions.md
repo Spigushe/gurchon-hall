@@ -1,124 +1,121 @@
-# Décisions : Lot 15, refonte de l'accueil (v2.6.0)
+# Decisions: Lot 15, home page redesign (v2.6.0)
 
-> Statut : ouvert le 2026-12-15 ; D1 à D6 décidés par l'utilisateur ce jour-là, avant tout code ; livré en v2.6.0, en production le 2026-12-30 (PR #97)
-> Lot : 15 (v2.6.0, V25), point 20 de la feuille de route, redéfini par V17 le 2026-12-14
-> Voir aussi : [plan.md](plan.md), [../../roadmap.md](../../roadmap.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: opened on 15 December 2026; D1 to D6 decided by the user that day, before any code; delivered in v2.6.0, in production on 30 December 2026 (PR #97)
+> Lot: 15 (v2.6.0, V25), item 20 of the roadmap, redefined by V17 on 14 December 2026
+> See also: [plan.md](plan.md), [../../roadmap.md](../../roadmap.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Le plan, qui fait foi pour le détail, est dans [plan.md](plan.md). Le lot part
-du commit `7b19a34` de la branche `feat/accueil-guide`, refait par
-l'utilisateur le 2026-12-15 sous `5585026`, au contenu identique.
+The plan, which is authoritative for the detail, is in [plan.md](plan.md). The lot starts
+from commit `7b19a34` of the `feat/accueil-guide` branch, redone by the user on
+15 December 2026 as `5585026`, with identical content.
 
-## Tranché le 2026-12-15
+## Settled on 15 December 2026
 
-**D1.** Les étapes de mise en route restent dans l'accueil, au-dessus du
-tableau de bord, et ne le remplacent pas. Au bureau, un tableau (une ligne par
-étape) ; au téléphone, une liste.
+**D1.** The onboarding steps stay on the home page, above the dashboard, and do not
+replace it. On desktop, a table (one row per step); on phone, a list.
 
-**D2.** Une jumelle TypeScript de la légalité d'un deck, sur une table de cas
-commune avec `deck_issues`, pour juger les decks hors ligne et au téléphone.
-« À faire » regroupe les decks illégaux, les decks en préparation légaux qui
-attendent des cartes et la synchronisation (saisies en attente ou refusées).
+**D2.** A TypeScript twin of a deck's legality, on a case table shared with
+`deck_issues`, to judge decks offline and on phone. “To do” gathers the illegal
+decks, the legal decks in preparation that are waiting for cards, and sync
+(entries pending or refused).
 
-**D3.** Pas de lien « Voir le classement provisoire » : l'outil n'en a pas.
+**D3.** No “See provisional standings” link: the tool has none.
 
-**D4.** « Decks joués » montre la date de la dernière partie et le badge de
-légalité aux deux largeurs, le badge tiré de la jumelle de D2.
+**D4.** “Decks played” shows the date of the last game and the legality badge at
+both widths, the badge drawn from the twin of D2.
 
-**D5.** « Dernières parties » aux deux largeurs, avec le lien « Bilan → ».
+**D5.** “Latest games” at both widths, with the “Statistics →” link.
 
-**Portée (V18 de la feuille de route).** Le choix de l'inventaire d'un deck,
-ancien contenu du Lot 15 que V17 ne reprenait pas, revient sur décision de
-l'utilisateur, mais au Lot 15b, avec son développement côté serveur. Le Lot 15
-reste sans changement de données.
+**Scope (V18 of the roadmap).** Choosing a deck's inventory, former content of
+Lot 15 that V17 did not take up, comes back by decision of the user, but in Lot 15b,
+with its server-side development. Lot 15 still changes no data.
 
-**Aide (V19 de la feuille de route).** Une aide par pas à pas, étudiée pour
-accompagner la mise en route, n'entre pas dans le lot : elle était reportée à la
-v3.0.0, avec un centre d'aide et un domaine dédié. Première réflexion :
-[../a-venir/aide-plan.md](../a-venir/aide-plan.md). *Reprise le 2026-12-19 (V24) :
-le centre d'aide et les tutoriels sont portés par le Lot 19, en parallèle de ce
-lot, décisions dans [../19-aide-utilisateur/decisions.md](../19-aide-utilisateur/decisions.md).
-Le Lot 15 ne contient toujours aucune aide : il garde des blocs de l'accueil
-repérables (`home-onboarding`, `home-todo`…) pour que le Lot 19 s'y accroche.*
+**Help (V19 of the roadmap).** Step-by-step help, studied to accompany onboarding,
+is not part of the lot: it was deferred to v3.0.0, with a help centre and a
+dedicated domain. First thoughts:
+[../a-venir/aide-plan.md](../a-venir/aide-plan.md). *Taken up again on
+19 December 2026 (V24): the help centre and the tutorials are carried by Lot 19, in
+parallel with this lot, decisions in
+[../19-aide-utilisateur/decisions.md](../19-aide-utilisateur/decisions.md).
+Lot 15 still contains no help: it keeps identifiable home page blocks
+(`home-onboarding`, `home-todo`…) for Lot 19 to hook onto.*
 
-**D6.** Le tableau « Joués » du bureau passe lui aussi à la jumelle, au lieu
-du verdict lu en ligne : l'accueil ne fait plus aucun appel serveur. La page
-d'un deck garde le verdict du serveur.
+**D6.** The desktop “Played” table also moves to the twin, instead of the verdict
+read online: the home page no longer makes any server call. A deck's page keeps the
+server's verdict.
 
-## Tranché le 2026-12-19
+## Settled on 19 December 2026
 
-**D7.** Les trois étapes de mise en route sont concurrentes : le séquençage
-disparaît. Plus d'étape « courante » ni d'état « à venir » : une étape est
-« Faite » ou « À faire », et chaque étape non faite montre son bouton en même
-temps que les autres, au bureau comme au téléphone. Elles se cochent d'elles-mêmes
-sur les comptes du miroir local, comme avant. D7 remplace ce que D1 disait de
-« l'étape courante » et des trois états (faite, à faire maintenant, à venir).
+**D7.** The three onboarding steps are concurrent: the sequencing disappears. No
+more “current” step or “upcoming” state: a step is “Done” or “To do”, and each step
+not done shows its button at the same time as the others, on desktop as on phone.
+They tick themselves off from the counts of the local mirror, as before. D7 replaces
+what D1 said about “the current step” and the three states (done, to do now,
+upcoming).
 
-## Tranché le 2026-12-27
+## Settled on 27 December 2026
 
-**D8.** Les compteurs de l'accueil (« cartes en collection », « decks complets »,
-« en préparation », « N GW sur M parties ») n'existent que non nuls : une case
-dont le chiffre est zéro disparaît, et la rangée entière disparaît tant qu'il
-n'y a rien à compter. Un compte neuf n'en montre donc aucune, l'onboarding disant
-déjà où l'on en est, et chaque case apparaît d'elle-même à la première carte, au
-premier deck ou à la première partie. Les `data-testid` (`home-stock`,
-`home-decks`, `home-drafts`, `home-games`) sont inchangés, la rangée porte
-`home-stats`. Un test qui cherche une case sur un compte vide doit d'abord créer
-la donnée correspondante. Cette décision précise D1 : les étapes de mise en route
-ne sont plus doublées d'une rangée de zéros.
+**D8.** The home page counters (“cards in collection”, “complete decks”, “in
+preparation”, “N GW out of M games”) exist only when non-zero: a box whose figure is
+zero disappears, and the whole row disappears as long as there is nothing to count.
+A new account therefore shows none, the onboarding already saying where you stand,
+and each box appears by itself with the first card, the first deck or the first
+game. The `data-testid`s (`home-stock`, `home-decks`, `home-drafts`, `home-games`)
+are unchanged, the row carries `home-stats`. A test that looks for a box on an empty
+account must first create the matching data. This decision clarifies D1: the
+onboarding steps are no longer doubled by a row of zeros.
 
-**D9.** Trois changements de l'accueil, demandés le 2026-12-27 :
+**D9.** Three changes to the home page, requested on 27 December 2026:
 
-1. **« À faire » est retiré**, avec ses lignes sur les decks illégaux et sur les
-   decks en préparation (D2). Seule l'alerte de synchronisation reste, sans
-   titre, avec ses `data-testid` (`sync-alert`, `sync-alert-hint`, `sync-flush`) :
-   c'est la seule alerte d'une saisie refusée ou en attente sur l'accueil, et
-   elle ne doit pas disparaître avec le reste. Les decks en préparation restent
-   comptés par la case « en préparation » (D8).
-2. **La liste « Joués » est remplacée** par deux listes d'au plus cinq decks non
-   archivés, sans titre commun : « Derniers modifiés » et « Derniers joués »,
-   côte à côte au bureau et l'une sous l'autre au téléphone, la même ligne aux
-   deux largeurs (nom, quand, badge Légal ou Illégal de la jumelle de D2). Une
-   liste vide n'apparaît pas, et rien ne s'affiche sur un compte neuf. Le tableau
-   du bureau, ses comptes crypte et bibliothèque, le discriminant et le statut
-   sont retirés : ils sont dans la page du deck. Cela remplace D4 et D6 pour
-   cette liste ; la jumelle de légalité reste, pour le badge. La date de
-   modification est `updated_at` du serveur (carte ajoutée, retirée, changée ou
-   réimprimée), avancée par les opérations de la file pour un deck modifié hors
-   ligne ; aucun changement de contrat ni de données.
-3. **La case « GW » compte les trois derniers mois**, « N GW sur M parties · 3
-   mois », et n'existe pas sans partie dans la fenêtre. « Dernières parties »,
-   le bilan et l'étape de mise en route (une partie, quelle que soit sa date)
-   ne changent pas.
+1. **“To do” is removed**, with its rows on illegal decks and on decks in
+   preparation (D2). Only the sync alert remains, without a title, with its
+   `data-testid`s (`sync-alert`, `sync-alert-hint`, `sync-flush`): it is the only
+   alert on the home page for a refused or pending entry, and it must not disappear
+   with the rest. Decks in preparation are still counted by the “in preparation”
+   box (D8).
+2. **The “Played” list is replaced** by two lists of at most five non-archived
+   decks, with no shared title: “Recently modified” and “Recently played”, side by
+   side on desktop and one under the other on phone, the same row at both widths
+   (name, when, Legal or Illegal badge from the twin of D2). An empty list does not
+   appear, and nothing is displayed on a new account. The desktop table, its crypt
+   and library counts, the discriminator and the status are removed: they are on the
+   deck's page. This replaces D4 and D6 for this list; the legality twin stays, for
+   the badge. The modification date is the server's `updated_at` (card added,
+   removed, changed or reprinted), moved forward by the queue's operations for a
+   deck modified offline; no change to the contract or the data.
+3. **The “GW” box counts the last three months**, “N GW out of M games · 3
+   months”, and does not exist without a game in the window. “Latest games”, the
+   statistics page and the onboarding step (one game, whatever its date) do not
+   change.
 
-`data-testid` retirés : `home-deck-table`, `home-deck-row` et ses suffixes
+`data-testid`s removed: `home-deck-table`, `home-deck-row` and its suffixes
 (`-meta`, `-discriminator`, `-status`, `-counts`, `-played`, `-legality`),
 `home-deck-counts`, `home-deck-played`, `home-deck-legality`, `home-todo`,
-`home-todo-illegal`, `home-todo-drafts`. Ajoutés : `home-recent`,
+`home-todo-illegal`, `home-todo-drafts`. Added: `home-recent`,
 `home-recent-modified`, `home-recent-played`, `home-recent-row`,
 `home-recent-when`, `home-recent-legality`, `home-sync`.
 
-Le recensement des `data-testid` a une nouvelle référence, `docs/qa-baselines/testids-lot-15-19.txt`
-(1214 lignes), qui remplace `testids-lot-18.txt` pour `--check` : les identifiants retirés
-ci-dessus le seraient sinon à tort.
+The `data-testid` census has a new baseline, `docs/qa-baselines/testids-lot-15-19.txt`
+(1214 lines), which replaces `testids-lot-18.txt` for `--check`: the identifiers
+removed above would otherwise be wrongly reported.
 
-## Après la fusion du Lot 14b (2026-12-28)
+## After the merge of Lot 14b (28 December 2026)
 
-Décidé par l'utilisateur, sur maquettes, pour placer les prêts dans l'accueil refondu.
+Decided by the user, on mock-ups, to place loans in the redesigned home page.
 
-**D10.** La mise en route compte une quatrième étape, « Prêter ou emprunter une
-carte », faite dès qu'un prêt ou un emprunt existe, en cours ou rendu. Elle est
-obligatoire : le bloc réapparaît chez les joueurs déjà installés tant qu'ils
-n'ont ni prêté ni emprunté. Elle complète D1 et D7.
+**D10.** Onboarding has a fourth step, “Lend or borrow a card”, done as soon as a
+loan or a borrowing exists, ongoing or returned. It is mandatory: the block
+reappears for players already set up as long as they have neither lent nor
+borrowed. It completes D1 and D7.
 
-**D11.** Le bouton des prêts est une action secondaire. Au téléphone, « Nouvelle
-partie » est le bouton principal et les prêts tiennent à côté sous un libellé
-court (« Prêter » ou « Prêts ») ; au bureau, il se range avec les ajouts, après
-« Ajouter une carte ». Les prêts en retard passent au-dessus des chiffres.
+**D11.** The loans button is a secondary action. On phone, “New game” is the main
+button and loans sit beside it under a short label (“Lend” or “Loans”); on desktop,
+it goes with the additions, after “Add a card”. Overdue loans appear above the
+figures.
 
-**D12.** Un bouton « Masquer » retire le bloc de mise en route pour le compte,
-sur tous ses appareils, hors ligne compris. Il réemploie la progression des
-tutoriels (clé `mise-en-route`, statut `dismissed`) : ni table, ni migration, ni
-type `/sync` nouveaux. Rien ne permet de le faire revenir.
+**D12.** A “Hide” button removes the onboarding block for the account, on all its
+devices, offline included. It reuses the tutorials' progress (key `mise-en-route`,
+status `dismissed`): no new table, migration or `/sync` type. Nothing allows it to
+be brought back.
 
-**D13.** La case « GW » ne porte plus la mention « 3 mois ». La fenêtre de trois
-mois de D9 reste appliquée au calcul.
+**D13.** The “GW” box no longer carries the “3 months” mention. The three-month
+window of D9 still applies to the calculation.

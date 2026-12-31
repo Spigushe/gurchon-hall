@@ -5,6 +5,7 @@ import { DeckLegalityDetails } from "./DeckLegalityDetails";
 import { deckLegalityVersion } from "./deckLegalityVersion";
 import { legalityTag } from "./legalityTagModel";
 import { useDeckLegality, type LegalityOutcome } from "./useDeckLegality";
+import { t } from "../../i18n/translate";
 
 /**
  * Légalité d'un deck, une seule pastille aux deux largeurs (v1.2.2, A3) :
@@ -63,9 +64,13 @@ export function DeckLegalityBadge({
 
 /** « Deck légal · crypte 12, bibliothèque 80 · groupes G5, G6 · verdict du 2026-11-27 ». */
 function verdictTitle(outcome: LegalityOutcome | null): string {
-  if (outcome?.kind !== "ready") return "Verdict de légalité";
+  if (outcome?.kind !== "ready") return t("decks.verdictHeading");
   const { legality } = outcome;
-  const verdict = legality.is_legal ? "Deck légal" : "Deck illégal";
-  const groups = legality.crypt_groups.length > 0 ? ` · groupes ${legality.crypt_groups.join(", ")}` : "";
-  return `${verdict} · crypte ${legality.crypt_count}, bibliothèque ${legality.library_count}${groups} · verdict du ${legality.evaluated_on}`;
+  const parts = [
+    legality.is_legal ? t("decks.verdictLegal") : t("decks.verdictIllegal"),
+    t("decks.verdictCounts", { crypt: legality.crypt_count, library: legality.library_count }),
+    legality.crypt_groups.length > 0 ? t("decks.verdictGroups", { groups: legality.crypt_groups.join(", ") }) : null,
+    t("decks.verdictDate", { date: legality.evaluated_on }),
+  ];
+  return parts.filter(Boolean).join(" · ");
 }

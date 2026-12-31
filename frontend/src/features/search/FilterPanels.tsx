@@ -15,6 +15,7 @@ import {
   type FilterKey,
   type SummaryContext,
 } from "./searchModel";
+import { t } from "../../i18n/translate";
 
 /**
  * Les filtres de Chercher (D1c) : feuille plein écran au mobile (liste, puis
@@ -32,8 +33,8 @@ export interface PanelProps extends EditorProps {
 }
 
 const CATEGORY_SWITCHES: Array<{ category: CategoryTab; label: string }> = [
-  { category: "crypt", label: "Filtres de crypte : passer en Crypte" },
-  { category: "library", label: "Filtres de bibliothèque : passer en Bibliothèque" },
+  { category: "crypt", label: t("search.switchToCrypt") },
+  { category: "library", label: t("search.switchToLibrary") },
 ];
 
 function CategorySwitches({ props }: { props: PanelProps }) {
@@ -51,7 +52,7 @@ function CategorySwitches({ props }: { props: PanelProps }) {
 
 function RowValue({ props, filterKey }: { props: PanelProps; filterKey: FilterKey }) {
   const summary = filterSummary(props.state, filterKey, props.summary);
-  return <span className={summary ? "filter-line__value filter-line__value--on" : "filter-line__value"}>{summary ?? "indifférent"}</span>;
+  return <span className={summary ? "filter-line__value filter-line__value--on" : "filter-line__value"}>{summary ?? t("search.any")}</span>;
 }
 
 function RowMode({ props, filterKey }: { props: PanelProps; filterKey: FilterKey }) {
@@ -65,12 +66,15 @@ export function FilterSheet({ onClose, ...props }: PanelProps & { onClose: () =>
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState<FilterKey | null>(null);
-  const kicker = `${props.state.category === "all" ? "Toutes" : SECTION_LABELS[props.state.category]} · ${props.resultCount} résultat${props.resultCount > 1 ? "s" : ""}`;
+  const kicker = t("search.sheetKicker", {
+    section: props.state.category === "all" ? t("search.tabAll") : SECTION_LABELS[props.state.category],
+    results: t("search.resultCount", { count: props.resultCount }),
+  });
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} className="filter-sheet" data-testid="search-filters-sheet">
       {open === null ? (
         <>
-          <SheetHeader kicker={kicker} title="Filtres" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+          <SheetHeader kicker={kicker} title={t("search.filters")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
           {visibleSections(props.state.category).map((section) => (
             <section key={section.id} className="filter-section">
               <h3 className="kicker">{SECTION_LABELS[section.id]}</h3>
@@ -93,14 +97,14 @@ export function FilterSheet({ onClose, ...props }: PanelProps & { onClose: () =>
           <SheetFoot
             props={props}
             onClose={onClose}
-            secondary="Réinitialiser"
+            secondary={t("search.reset")}
             onSecondary={() => props.onChange(resetFilters(props.state, props.virtues))}
             secondaryTestId="search-filters-reset"
           />
         </>
       ) : (
         <>
-          <BackRow label="Filtres" onClick={() => setOpen(null)} data-testid="search-filter-back" />
+          <BackRow label={t("search.filters")} onClick={() => setOpen(null)} data-testid="search-filter-back" />
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="sheet__title">
             {FILTER_LABELS[open]}
           </h2>
@@ -108,7 +112,7 @@ export function FilterSheet({ onClose, ...props }: PanelProps & { onClose: () =>
           <SheetFoot
             props={props}
             onClose={onClose}
-            secondary="Effacer"
+            secondary={t("search.clear")}
             onSecondary={() => props.onChange(clearFilter(props.state, open, props.virtues))}
             secondaryTestId="search-filter-clear"
           />
@@ -137,7 +141,7 @@ function SheetFoot({
         {secondary}
       </button>
       <button type="button" className="pill pill--compact" onClick={onClose} data-testid="search-filters-done">
-        Voir {props.resultCount} résultat{props.resultCount > 1 ? "s" : ""}
+        {t("search.seeResults", { count: props.resultCount })}
       </button>
     </div>
   );
@@ -158,13 +162,13 @@ export function FilterColumn({ props, total, columnRef }: { props: PanelProps; t
       return next;
     });
   return (
-    <aside className="filter-column" ref={columnRef} tabIndex={-1} aria-label="Filtres" data-testid="search-filters-column">
+    <aside className="filter-column" ref={columnRef} tabIndex={-1} aria-label={t("search.filters")} data-testid="search-filters-column">
       <div className="filter-column__head">
         <h2 className="filter-column__title">
-          Filtres{total > 0 && <span data-testid="search-filters-count"> · {total}</span>}
+          {t("search.filters")}{total > 0 && <span data-testid="search-filters-count"> · {total}</span>}
         </h2>
         <button type="button" className="btn-text" onClick={() => props.onChange(resetFilters(props.state, props.virtues))} data-testid="search-filters-reset">
-          Réinitialiser
+          {t("search.reset")}
         </button>
       </div>
       {visibleSections(props.state.category).map((section) => (

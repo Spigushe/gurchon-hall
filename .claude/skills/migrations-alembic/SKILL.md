@@ -1,48 +1,48 @@
 ---
 name: migrations-alembic
-description: Créer, relire et appliquer des migrations Alembic sûres sur SQLite (autogenerate, batch operations, tests up/down). À utiliser pour tout changement de schéma de base de données.
+description: Create, review and apply safe Alembic migrations on SQLite (autogenerate, batch operations, up/down tests). Use for any database schema change.
 ---
 
-# Migrations Alembic
+# Alembic migrations
 
-## Règle d'or
-Aucune modification de schéma sans migration. Le schéma en base doit toujours
-correspondre à une révision Alembic.
+## Golden rule
+No schema modification without a migration. The schema in the database must always
+match an Alembic revision.
 
 ## Workflow
-Depuis `backend/`, toujours par `uv run`. **Vérifier `DATABASE_URL` avant toute
-commande** : sans elle, Alembic vise `backend/vtes.db`, la base de développement
-qui contient la vraie collection de l'utilisateur.
-1. Modifier les modèles SQLAlchemy.
-2. Générer : `uv run alembic revision --autogenerate -m "message clair"`.
-3. **Relire le script généré** : l'autogenerate se trompe (types, index,
-   renommages vus comme drop+add). Corriger à la main si besoin.
-4. Appliquer : `uv run alembic upgrade head`. Revenir : `uv run alembic downgrade -1`.
-5. Sur une base qui contient des données réelles : essayer d'abord sur une copie,
-   et garder une sauvegarde datée de la base d'avant migration.
+From `backend/`, always through `uv run`. **Check `DATABASE_URL` before any
+command**: without it, Alembic targets `backend/vtes.db`, the development database
+that holds the user's real collection.
+1. Modify the SQLAlchemy models.
+2. Generate: `uv run alembic revision --autogenerate -m "clear message"`.
+3. **Reread the generated script**: autogenerate gets things wrong (types, indexes,
+   renames seen as drop+add). Fix by hand if needed.
+4. Apply: `uv run alembic upgrade head`. Go back: `uv run alembic downgrade -1`.
+5. On a database that holds real data: try on a copy first,
+   and keep a dated backup of the pre-migration database.
 
-## Spécifique SQLite
-SQLite ne supporte pas tous les `ALTER TABLE`. `env.py` active le **mode batch**
-(`render_as_batch=True`), coupe `PRAGMA foreign_keys` le temps de la migration
-(sans quoi la recréation de `deck` vidait `deck_card` en cascade) et passe un
-`PRAGMA foreign_key_check` avant de rendre la main.
+## SQLite specifics
+SQLite does not support every `ALTER TABLE`. `env.py` turns on **batch mode**
+(`render_as_batch=True`), switches off `PRAGMA foreign_keys` for the duration of the migration
+(without which recreating `deck` emptied `deck_card` in cascade) and runs a
+`PRAGMA foreign_key_check` before handing back.
 
-Depuis `f3a91c47b2de`, les révisions qui recréent une table le font **à la main**
-(renommage, création, copie, suppression) plutôt que par le mode batch : celui-ci
-recopie les contraintes dans un ordre qui change d'un processus à l'autre, et un
-aller-retour comparé au texte près n'était vert qu'une fois sur deux. Bonus : la
-montée se rend hors ligne (`upgrade <rev>:<rev> --sql`).
+Since `f3a91c47b2de`, revisions that recreate a table do it **by hand**
+(rename, create, copy, drop) rather than through batch mode: the latter
+copies the constraints in an order that changes from one process to another, and a
+round trip compared to the exact text was only green one time in two. Bonus: the
+upgrade can be rendered offline (`upgrade <rev>:<rev> --sql`).
 
-## Données existantes
-- Une révision qui ne sait pas convertir des données refuse de tourner
-  (`RuntimeError` avant toute modification) plutôt que de les perdre (Lot 4).
-- Une révision qui les convertit le fait par une règle sans heuristique (Lot 6 :
-  rattachement au compte `1` par valeur constante) ; sa descente refuse de tourner
-  si elle perdrait de l'information.
+## Existing data
+- A revision that cannot convert data refuses to run
+  (`RuntimeError` before any modification) rather than lose it (Lot 4).
+- A revision that converts it does so by a rule without heuristics (Lot 6:
+  attachment to account `1` by constant value); its downgrade refuses to run
+  if it would lose information.
 
-## Bonnes pratiques
-- Une intention = une révision ; messages explicites.
-- Tester `upgrade` puis `downgrade` sur une base jetable
+## Good practices
+- One intent = one revision; explicit messages.
+- Test `upgrade` then `downgrade` on a throwaway database
   (`backend/tests/test_migrations.py`).
-- Ne pas éditer une révision déjà appliquée/partagée : en créer une nouvelle.
-- Vérifier les commandes contre la version d'Alembic figée au projet.
+- Do not edit a revision already applied/shared: create a new one.
+- Check the commands against the Alembic version pinned in the project.

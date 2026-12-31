@@ -4,7 +4,7 @@
  * typés, que `HelpMarkdown` rend en éléments React, dont le texte est échappé par
  * React lui-même. Seul le sous-ensemble qu'écrivent nos articles est reconnu :
  * titres (`#` à `######`), paragraphes, listes (`-`, `*`, `+`, `1.`), citations (`>`),
- * ligne de séparation (ignorée), image seule sur sa ligne (`![description](../images/fichier.png)`,
+ * ligne de séparation (ignorée), image seule sur sa ligne (`![description](../../images/fichier.png)`,
  * un fichier du dépôt, jamais une adresse), et en ligne `**gras**`, `*italique*`, `` `code` `` et
  * `[texte](adresse)`. Une adresse n'est suivie que si elle est interne (`#/…`, une
  * route de l'application) ou en `https://` ; sinon seul le texte du lien reste. Le
@@ -30,7 +30,7 @@ const HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const BULLET_RE = /^\s*[-*+]\s+(.*)$/;
 const ORDERED_RE = /^\s*\d+[.)]\s+(.*)$/;
 const QUOTE_RE = /^\s*>\s?(.*)$/;
-const IMAGE_RE = /^\s*!\[([^\]]+)\]\(\.\.\/images\/([a-z0-9-]+\.png)\)\s*$/;
+const IMAGE_RE = /^\s*!\[([^\]]+)\]\(\.\.\/\.\.\/images\/([a-z0-9-]+\.png)\)\s*$/;
 const RULE_RE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 
 /** Le contenu d'un article : titre et métadonnées en tête, entre deux lignes `---`, puis le corps. */

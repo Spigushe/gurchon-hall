@@ -5,6 +5,7 @@ import { decklistFromVdbDeck, matchDecklist, type CardIndex } from "../decks/imp
 import { useReadVdbDeck, type VdbDeckRead } from "../decks/vdb/useReadVdbDeck";
 import { decklistOf, sameDecklist } from "./freezeModel";
 import type { RefreshRequest } from "./ReceivedRefreshSheet";
+import { t } from "../../i18n/translate";
 
 interface Props {
   deck: LocalDeck;
@@ -39,19 +40,19 @@ function VdbRead({ deck, played, index, onRefresh }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (reader.state.kind === "error") return <Hint text={`Liste non vérifiée chez VDB. ${reader.state.message}`} />;
-  if (!vdbDeck) return <Hint text="Vérification de la liste chez VDB…" />;
-  if (!isPlayedList(vdbDeck, played, index)) return <Hint text="VDB n'a pas non plus la liste jouée : le deck ne change pas." />;
+  if (reader.state.kind === "error") return <Hint text={t("games.vdbUnchecked", { reason: reader.state.message })} />;
+  if (!vdbDeck) return <Hint text={t("games.vdbChecking")} />;
+  if (!isPlayedList(vdbDeck, played, index)) return <Hint text={t("games.vdbNotEither")} />;
   return (
     <>
-      <Hint text="VDB a la liste jouée : votre deck était en retard." />
+      <Hint text={t("games.vdbHasPlayed")} />
       <button
         type="button"
         className="btn btn-secondary"
         data-testid="received-vdb-refresh"
         onClick={() => onRefresh({ deckKey: deck.key, index, vdbDeck })}
       >
-        Voir la mise à jour
+        {t("games.viewUpdate")}
       </button>
     </>
   );
@@ -62,7 +63,7 @@ export function ReceivedVdbCheck(props: Props) {
   const online = useConnectivity();
   const { deck } = props;
   if (deck.vdbDeckId === null) return null;
-  if (deck.archivedAt !== null) return <Hint text="Deck archivé : la liste n'est pas vérifiée chez VDB." />;
-  if (!online) return <Hint text="Hors connexion : la liste n'est pas vérifiée chez VDB." />;
+  if (deck.archivedAt !== null) return <Hint text={t("games.vdbArchived")} />;
+  if (!online) return <Hint text={t("games.vdbOffline")} />;
   return <VdbRead key={deck.key} {...props} />;
 }

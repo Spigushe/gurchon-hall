@@ -1,8 +1,8 @@
-"""Routes de decks : matrice état du deck x route, listes, bornes, langues.
+"""Deck routes: matrix deck state x route, lists, bounds, languages.
 
-La matrice dit, pour chaque route, ce que répond l'API selon que le deck est
-vivant, archivé, supprimé ou inconnu : 404 pour l'inconnu, 409 pour un état qui
-interdit l'écriture, jamais l'inverse.
+The matrix says, for each route, what the API answers depending on whether the deck
+is live, archived, deleted or unknown: 404 for the unknown, 409 for a state that
+forbids writing, never the reverse.
 """
 
 from datetime import UTC, datetime
@@ -33,8 +33,9 @@ STATES = ("live", "archived", "deleted", "unknown")
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste la matrice
-    d'état des decks, pas l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests the deck state matrix,
+    not authentication itself.
+    """
     return login_default_account(api, db)
 
 
@@ -55,10 +56,10 @@ def add_line(
 
 @pytest.fixture
 def by_state(api, db):
-    """Un deck vivant, un archivé, un supprimé (chacun avec une ligne EN).
+    """One live deck, one archived, one deleted (each with an EN line).
 
-    Une seule impression pour la carte (Lot 4) : la ligne FR ajoutée par
-    certains tests réutilise le même `card_set_id` que la ligne EN.
+    A single printing for the card (Lot 4): the FR line added by some tests reuses
+    the same `card_set_id` as the EN line.
     """
     add_languages(db, "EN", "FR")
     card = make_card(db, "Matrice")
@@ -85,14 +86,13 @@ def line_body(language="FR", card_id=None):
     }
 
 
-# (méthode, chemin, corps ou fabrique de corps, statuts : vivant, archivé, supprimé,
-# inconnu)
+# (method, path, body or body factory, statuses: live, archived, deleted, unknown)
 CASES = [
     ("get", "/decks/{d}", None, (200, 200, 200, 404)),
     ("get", "/decks/{d}/legalite", None, (200, 200, 409, 404)),
     ("patch", "/decks/{d}", {"notes": "x"}, (200, 409, 409, 404)),
     ("patch", "/decks/{d}", {"name": "Renommé"}, (200, 409, 409, 404)),
-    # `status` seul est ignoré (Lot 17, P11) : 200 même archivé.
+    # `status` alone is ignored (Lot 17, P11): 200 even archived.
     ("patch", "/decks/{d}", {"status": "draft"}, (200, 200, 409, 404)),
     ("patch", "/decks/{d}", {"archived": True}, (200, 200, 409, 404)),
     ("patch", "/decks/{d}", {"archived": False}, (200, 200, 409, 404)),
@@ -127,13 +127,13 @@ def test_every_deck_route_answers_by_deck_state(
 
         assert response.status_code == status, (state, response.text)
         if status == 409 and state == "deleted":
-            assert "supprimé" in response.json()["detail"], state
+            assert "deleted" in response.json()["detail"], state
         if status == 409 and state in ("live", "archived"):
-            assert "archiv" in response.json()["detail"] or "déjà" in (
+            assert "archiv" in response.json()["detail"] or "already" in (
                 response.json()["detail"]
             ), state
         if status == 404 and state == "unknown":
-            assert "introuvable" in response.json()["detail"]
+            assert "not found" in response.json()["detail"]
 
 
 def test_a_refused_write_on_a_deleted_deck_changes_nothing(api, by_state):
@@ -155,7 +155,7 @@ def test_deleting_twice_is_a_409_the_second_time(api, by_state):
     second = api.delete(f"/decks/{archived}")
 
     assert second.status_code == 409
-    assert "supprimé" in second.json()["detail"]
+    assert "deleted" in second.json()["detail"]
 
 
 # --- Listes ------------------------------------------------------------------
@@ -217,11 +217,11 @@ def test_the_list_order_does_not_depend_on_creation_order(api, db):
     db.commit()
 
     assert names(api) == ["Amy", "Bob", "Mid", "Zed"]
-    assert names(api) == names(api)  # deux lectures, même ordre
+    assert names(api) == names(api)  # two reads, same order
 
 
 def test_status_and_state_filters_combine_over_every_state(api, db):
-    # Le statut est calculé (Lot 17, P11) : A et B sont légaux, C et D vides.
+    # The status is computed (Lot 17, P11): A and B are legal, C and D empty.
     make_legal_deck(db, "A")
     make_legal_deck(db, "B", archived_at=datetime.now(UTC))
     make_deck(db, "C")
@@ -235,7 +235,7 @@ def test_status_and_state_filters_combine_over_every_state(api, db):
 
 
 def test_the_status_filter_rejects_an_archived_value(api):
-    # « archived » est un état de liste, pas un statut de deck.
+    # "archived" is a list state, not a deck status.
     assert api.get("/decks", params={"status": "archived"}).status_code == 422
     assert api.get("/decks", params={"state": "ACTIVE"}).status_code == 422
 
@@ -279,12 +279,13 @@ def test_the_stock_filter_ignores_the_case_of_accented_letters(api, db):
     assert len(api.get("/stock", params={"q": "ÉLOÏSE"}).json()) == 1
 
 
-# --- Noms : bornes -----------------------------------------------------------
+# --- Names: bounds -----------------------------------------------------------
 
 
 def test_deck_name_length_limits_and_closed_archetype(api):
-    """Le nom reste borné à 120 ; l'archétype n'a plus de longueur, il est l'un
-    des six codes (Lot 8, P5)."""
+    """The name stays bounded at 120; the archetype has no length any more, it is one of
+    the six codes (Lot 8, P5).
+    """
     assert api.post("/decks", json={"name": "x" * 120}).status_code == 201
     assert api.post("/decks", json={"name": "x" * 121}).status_code == 422
     outside = api.post("/decks", json={"name": "a", "archetype": "y" * 121})
@@ -295,7 +296,7 @@ def test_a_blank_deck_name_is_refused(api):
     assert api.post("/decks", json={"name": "   "}).status_code == 422
 
 
-# --- Quantités : bornes 422 --------------------------------------------------
+# --- Quantities: 422 bounds --------------------------------------------------
 
 
 @pytest.mark.parametrize("bad", [MAX_INT + 1, HUGE])
@@ -325,8 +326,8 @@ def test_oversized_quantities_are_422_on_every_route(api, db, bad):
         "bundle count": api.post(
             "/bundles/1/stock", json={"language_code": "EN", "count": bad}
         ),
-        # `card_set_id` arbitraire (1) : la borne de quantité rejette avant
-        # même que l'extension ne soit vérifiée.
+        # Arbitrary `card_set_id` (1): the quantity bound rejects before the set is even
+        # checked.
         "line quantity": add_line(
             api, deck.id, other.id, quantity=bad, card_set_id=1
         ),
@@ -443,7 +444,7 @@ def test_a_bundle_deposit_cannot_push_the_stock_past_the_bound(api, world):
     )
 
     assert response.status_code == 409
-    # Transaction annulée : l'entrée existante n'a pas bougé.
+    # Transaction rolled back: the existing entry has not moved.
     after = api.get(f"/stock/{world.card.id}/EN/{card_set_id}").json()[
         "quantity_owned"
     ]
@@ -452,7 +453,7 @@ def test_a_bundle_deposit_cannot_push_the_stock_past_the_bound(api, world):
 
 def test_a_refused_bundle_deposit_creates_and_changes_nothing(api, db, world):
     card_set_id = world.printing.card_set_id
-    # Second contenu du produit, absent du stock : sa ligne serait créée.
+    # Second content of the product, absent from the stock: its line would be created.
     other = make_card(db, "Autre du produit")
     printing = CardPrinting(card_id=other.id, card_set_id=world.card_set.id)
     db.add(printing)
@@ -466,7 +467,7 @@ def test_a_refused_bundle_deposit_creates_and_changes_nothing(api, db, world):
         )
     )
     db.commit()
-    # Seule l'entrée déjà possédée (4 + 2 x count) dépasse le plafond.
+    # Only the already owned entry (4 + 2 x count) exceeds the ceiling.
     count = (MAX_INT - 3) // 2
 
     response = api.post(
@@ -484,8 +485,8 @@ def test_a_refused_bundle_deposit_creates_and_changes_nothing(api, db, world):
 
 def test_a_bundle_deposit_reaching_exactly_the_bound_is_accepted(api, world):
     card_set_id = world.printing.card_set_id
-    # Le précon compte 2 exemplaires : de 1 possédé, (MAX - 1) / 2 produits
-    # amènent l'entrée exactement à MAX.
+    # The precon counts 2 copies: from 1 owned, (MAX - 1) / 2 products bring the entry
+    # exactly to MAX.
     api.patch(f"/stock/{world.card.id}/FR/{card_set_id}", json={"quantity_owned": 1})
 
     response = api.post(
@@ -495,7 +496,7 @@ def test_a_bundle_deposit_reaching_exactly_the_bound_is_accepted(api, world):
 
     assert response.status_code == 200
     assert [row["quantity_owned"] for row in response.json()] == [MAX_INT]
-    # Un produit de plus dépasse : 409, et l'entrée reste au plafond.
+    # One more product exceeds it: 409, and the entry stays at the ceiling.
     again = api.post(
         f"/bundles/{world.bundle.id}/stock",
         json={"language_code": "FR", "count": 1},
@@ -507,7 +508,7 @@ def test_a_bundle_deposit_reaching_exactly_the_bound_is_accepted(api, world):
     )
 
 
-# --- Langues : casse et espaces ---------------------------------------------
+# --- Languages: case and spaces ---------------------------------------------
 
 
 def test_language_codes_are_normalised_in_paths_and_bodies(api, db):
@@ -526,7 +527,7 @@ def test_language_codes_are_normalised_in_paths_and_bodies(api, db):
     assert padded.json()["language_code"] == "FR"
     added_en = add_line(api, deck.id, card.id, "en", card_set_id=copy.card_set_id)
     assert added_en.json()["language_code"] == "EN"
-    # Le même code en autre casse est la même ligne, pas une seconde.
+    # The same code in another case is the same line, not a second one.
     same = add_line(api, deck.id, card.id, "Fr", card_set_id=copy.card_set_id)
     assert same.status_code == 409
 
@@ -582,7 +583,7 @@ def test_an_unknown_language_in_a_body_is_a_409_not_a_500(api, db):
     assert response.status_code == 409
 
 
-# --- Homonymes dans un deck --------------------------------------------------
+# --- Namesakes in a deck ------------------------------------------------------
 
 
 def test_two_same_name_cards_are_two_lines_and_read_the_same_live_or_deleted(api, db):
@@ -612,4 +613,4 @@ def test_two_same_name_cards_are_two_lines_and_read_the_same_live_or_deleted(api
         first.id,
         second.id,
     }
-    assert frozen == live  # même contenu, même ordre, y compris entre homonymes
+    assert frozen == live  # same content, same order, including between namesakes

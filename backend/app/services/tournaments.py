@@ -1,23 +1,22 @@
-"""Tournois : `/tournois` (Lot 7, B2).
+"""Tournaments: `/tournois` (Lot 7, B2).
 
-Scopé au compte : un tournoi ou un lieu d'un autre compte rend 404, avec le
-message d'un identifiant inconnu.
+Scoped to the account: a tournament or a venue of another account returns 404, with the
+message of an unknown identifier.
 
-**Mon bilan** (A12) se calcule à chaque lecture, par `vtes_rules.tournament_summary`,
-à partir de mes seules participations : GW et VP des préliminaires, rondes jouées,
-VP et GW de la finale. Pas de points de tournoi, pas de place à la table.
+**My record** (A12) is computed on every read, by `vtes_rules.tournament_summary`, from
+my participations only: GW and VP of the preliminaries, rounds played, VP and GW of the
+final. No tournament points, no place at the table.
 
-**Contrôles d'une écriture** (A7, A11, A12), tous sur l'état fusionné :
+**Checks of a write** (A7, A11, A12), all on the merged state:
 
-* 422 : dates, niveau contre politique de deck, règle de finale contre politique,
-  classement contre le nombre de joueurs et ma finale ;
-* 409 : ce que les parties déjà saisies contredisent (mono-deck, deck de finale
-  selon la règle annoncée, nombre de rondes sous une ronde déjà jouée) et la
-  suppression d'un tournoi qui contient des parties (A9) ou un compte-rendu
-  (lot Compte-rendu, P10).
+* 422: dates, tier against deck policy, final rule against policy, ranking against the
+  number of players and my final;
+* 409: what the games already recorded contradict (single-deck, final deck according to
+  the announced rule, number of rounds below a round already played) and the deletion of
+  a tournament that contains games (A9) or a report (Compte-rendu lot, P10).
 
-**Compte-rendu** : le champ `report` d'une modification s'applique après les
-autres, dans la même transaction (`tournament_reports.apply_request`).
+**Report**: the `report` field of a modification applies after the others, in the same
+transaction (`tournament_reports.apply_request`).
 """
 
 from datetime import date
@@ -54,11 +53,19 @@ from app.services.play_checks import (
 )
 from app.services.text_search import contains_folded
 
-_WRITE_CONFLICT = "Le tournoi contredit des données existantes."
+
+def _write_conflict() -> ConflictError:
+    return ConflictError(
+        "The tournament contradicts existing data.", code="tournament_write_conflict"
+    )
 
 
 def _not_found(tournament_id: int) -> NotFoundError:
-    return NotFoundError(f"Tournoi {tournament_id} introuvable.")
+    return NotFoundError(
+        f"Tournament {tournament_id} not found.",
+        code="tournament_not_found",
+        tournament_id=tournament_id,
+    )
 
 
 def _load(db: Session, user_id: int, tournament_id: int) -> Tournament:
@@ -73,8 +80,9 @@ def _load(db: Session, user_id: int, tournament_id: int) -> Tournament:
 
 
 def summary_of(rounds: list[Round]) -> TournamentSummary:
-    """Mon bilan, construit explicitement : `my_summary` n'a pas de valeur par
-    défaut, un oubli échoue."""
+    """My record, built explicitly: `my_summary` has no default value, an omission
+    fails.
+    """
     preliminaries, final = split(rounds)
     tally = vtes_rules.tournament_summary(
         [r.result for r in preliminaries], None if final is None else final.result
@@ -112,8 +120,9 @@ def list_tournaments(
     start_from: date | None = None,
     start_to: date | None = None,
 ) -> list[TournamentRead]:
-    """Tournois du compte, le plus récent d'abord, chacun avec mon bilan.
-    `from` et `to` bornent la date de début, incluses."""
+    """Tournaments of the account, most recent first, each with my record. `from` and
+    `to` bound the start date, inclusive.
+    """
     stmt = select(Tournament).where(Tournament.user_id == user_id)
     if q:
         stmt = stmt.where(contains_folded(Tournament.name, q))
@@ -131,9 +140,10 @@ def list_tournaments(
 def get_tournament(
     db: Session, user_id: int, tournament_id: int
 ) -> TournamentDetailRead:
-    """Le tournoi, mon bilan, mes parties (rondes dans l'ordre, finale en
-    dernier), les decks que ma finale peut jouer quand c'est calculable et la
-    version de chaque deck joué (A9), triée par deck."""
+    """The tournament, my record, my games (rounds in order, final last), the decks my
+    final can play when it can be computed and the version of each played deck (A9),
+    sorted by deck.
+    """
     tournament = _load(db, user_id, tournament_id)
     rounds = load_rounds(db, user_id, tournament_id)
     played = db.scalars(
@@ -155,10 +165,10 @@ def get_tournament(
 
 
 def _check_state(state: TournamentState, rounds: list[Round]) -> None:
-    """422 : l'état fusionné se contredit lui-même, ou contredit ma finale."""
+    """422: the merged state contradicts itself, or contradicts my final."""
     issues = [*state_issues(state), *ranking_problems(state, rounds)]
     if issues:
-        raise InvalidRequestError(" ".join(issues))
+        raise InvalidRequestError.from_causes(issues, sep=" ")
 
 
 def create_tournament(
@@ -180,7 +190,7 @@ def create_tournament(
         user_id=user_id, venue_id=None if venue is None else venue.id, **data
     )
     db.add(tournament)
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())
     db.refresh(tournament)
     return _read(tournament, [])
 
@@ -193,8 +203,9 @@ def update_tournament(
     *,
     allow_client_ref: bool = False,
 ) -> TournamentRead:
-    """Modification partielle. Les champs nullables envoyés à `null` sont remis à
-    zéro ; les autres, omis, ne changent pas."""
+    """Partial modification. Nullable fields sent as `null` are reset; the others,
+    omitted, do not change.
+    """
     tournament = _load(db, user_id, tournament_id)
     fields = payload.model_fields_set
     changes = {
@@ -224,45 +235,48 @@ def update_tournament(
     last_round = max((r.round_number or 0 for r in preliminaries), default=0)
     if state.round_count is not None and state.round_count < last_round:
         raise ConflictError(
-            f"La ronde {last_round} est déjà saisie : le tournoi ne peut pas "
-            f"compter moins de {last_round} ronde(s)."
+            f"Round {last_round} is already recorded: the tournament cannot count "
+            f"fewer than {last_round} round(s).",
+            code="tournament_round_count_too_low",
+            round_number=last_round,
         )
     if fields & {"deck_policy", "final_deck_rule"}:
         problems = deck_problems(db, user_id, state, rounds)
         if problems:
-            raise ConflictError("\n".join(problems))
+            raise ConflictError.from_causes(problems)
     if fields & {"event_tier", "start_date", "end_date"}:
-        # D12 (C10) : le niveau ou les dates changent, les decks déjà joués
-        # sont rejugés sur toute la durée du tournoi (D15).
+        # D12 (C10): the tier or the dates change, the decks already played are judged
+        # again over the whole duration of the tournament (D15).
         problems = lent_problems(db, user_id, state, rounds)
         if (
             "event_tier" in fields
             and before.event_tier not in vtes_rules.PROXY_FORBIDDEN_TIERS
             and state.event_tier in vtes_rules.PROXY_FORBIDDEN_TIERS
         ):
-            # D20 (C26) : le niveau entre dans les trois championnats, mes
-            # parties sont rejugées ; un tournoi déjà terminé ne l'est pas
-            # (D22). Un seul refus avec D12, D12 d'abord (C51).
+            # D20 (C26): the tier enters the three championships, my games are judged
+            # again; a tournament already over is not (D22). A single refusal with D12,
+            # D12 first (C51).
             problems += proxy_problems(db, user_id, state, rounds)
         if problems:
-            raise ConflictError("\n".join(problems))
+            raise ConflictError.from_causes(problems)
 
     for name, value in changes.items():
         setattr(tournament, name, value)
     tournament.venue_id = venue_id
     if payload.report is not None:
-        # Après les autres champs : l'instantané voit le tournoi modifié.
-        with integrity_as_conflict(db, _WRITE_CONFLICT):
+        # After the other fields: the snapshot sees the modified tournament.
+        with integrity_as_conflict(db, _write_conflict()):
             db.flush()
         tournament_reports.apply_request(db, user_id, tournament, payload.report)
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())
     db.refresh(tournament)
     return _read(tournament, rounds)
 
 
 def delete_tournament(db: Session, user_id: int, tournament_id: int) -> None:
-    """Refusé tant que le tournoi contient des parties (A9) : on les supprime ou
-    on les détache d'abord."""
+    """Refused as long as the tournament contains games (A9): they are deleted or
+    detached first.
+    """
     tournament = _load(db, user_id, tournament_id)
     count = db.scalar(
         select(func.count(Game.id)).where(
@@ -270,16 +284,19 @@ def delete_tournament(db: Session, user_id: int, tournament_id: int) -> None:
         )
     )
     if count:
-        noun = "1 partie" if count == 1 else f"{count} parties"
+        noun = "1 game" if count == 1 else f"{count} games"
         raise ConflictError(
-            f"Ce tournoi contient {noun} : supprimez-les ou détachez-les du "
-            "tournoi d'abord."
+            f"This tournament contains {noun}: delete them or detach them from "
+            "the tournament first.",
+            code="tournament_has_games",
+            games_count=count,
         )
     if tournament_reports.has_report(db, user_id, tournament_id):
         raise ConflictError(
-            "Ce tournoi a un compte-rendu : supprimez-le d'abord (P10)."
+            "This tournament has a report: delete it first.",
+            code="tournament_has_report",
         )
     db.delete(tournament)
-    with integrity_as_conflict(db, _WRITE_CONFLICT):
+    with integrity_as_conflict(db, _write_conflict()):
         db.commit()
 

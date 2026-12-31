@@ -1,155 +1,155 @@
-# Lot Import VDB : recette courte et mise en service (A5)
+# VDB import lot: short acceptance testing and release (A5)
 
-> Statut : close le 2026-12-10, v2.2.0 en production (PR #89, tag sur `a71a86e`) ; proposée le même jour, revue après P10, P11 et les retouches du détail d'une carte
-> Lot : Import VDB (v2.2), décidé le 2026-12-09 (V11), décalé en v2.2 (V12)
-> Voir aussi : [plan.md](plan.md) (P9, P10, P11, A5), [decisions.md](decisions.md), [../../reference/deploiement.md](../../reference/deploiement.md)
+> Status: closed on 10 December 2026, v2.2.0 in production (PR #89, tag on `a71a86e`); proposed the same day, revised after P10, P11 and the touch-ups to the detail of a card
+> Lot: VDB import (v2.2), decided on 2026-12-09 (V11), moved to v2.2 (V12)
+> See also: [plan.md](plan.md) (P9, P10, P11, A5), [decisions.md](decisions.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
-Ni révision, ni contrat, ni type `/sync`, ni version Dexie : seul l'ordre des
-écritures d'une transaction de deck change. La recette porte donc sur la saisie
-hors ligne et le rejeu. Rien ne s'écrit en production : tout se joue en local ou
-sur le staging. Le playbook ne change pas (`docs/reference/deploiement.md`).
+No revision, no contract, no `/sync` type, no Dexie version: only the order of the
+writes in a deck transaction changes. The testing therefore covers offline
+entry and replay. Nothing is written in production: everything is played locally or
+on staging. The playbook does not change (`docs/reference/deploiement.md`).
 
-Depuis A4, le lot a reçu, le 2026-12-10 :
+Since A4, the lot received, on 10 December 2026:
 
-- **P10** : « Prendre au stock » pour une seule carte, depuis son détail ;
-- dans le détail d'une carte, **possédés et proxies d'une même impression sur
-  deux rangées**, chacune avec son retrait ;
-- les boutons d'exemplaires du stock qui **remplacent un proxy** au lieu
-  d'ajouter une carte, quand la carte joue des proxies ;
-- la **liste des changements** de « Mettre à jour depuis VDB » qui suit les
-  compteurs du formulaire.
+- **P10**: “Take from stock” for a single card, from its detail;
+- in the detail of a card, **owned copies and proxies of the same printing on
+  two rows**, each with its own removal;
+- the stock copy buttons that **replace a proxy** instead
+  of adding a card, when the card plays proxies;
+- the **change list** of “Update from VDB” which follows the
+  form's counters.
 
 ## Tests
 
-- [X] **T1. Suites complètes sur la branche à jour** : pytest (3488 verts,
-  2 `xfail`, vert le 2026-12-10 après le rebase, rien de back n'a changé
-  depuis), vitest complet après le remplacement de proxy, Playwright (132
-  tests, dont l'e2e de P6 au nouveau texte de garde), CRAP sans hausse aux deux
-  couches, recensement des `data-testid` sans disparition (nouveaux :
+- [X] **T1. Full suites on the up-to-date branch**: pytest (3488 green,
+  2 `xfail`, green on 10 December 2026 after the rebase, nothing in the back end has changed
+  since), full vitest after the proxy replacement, Playwright (132
+  tests, including the P6 e2e with the new warning text), CRAP without increase in both
+  layers, `data-testid` census with no disappearance (new:
   `deck-card-line-part`, `deck-card-take`, `deck-card-take-stock`,
   `deck-card-take-hint`, `deck-card-stock-kicker`).
-- [X] **T2. En local, import et « Prendre au stock »**, aux deux largeurs
-  (`scripts\run.ps1 preview`) : importer un deck VDB dont des cartes sont
-  libres dans « Non rangé », sous une autre impression et dans un classeur ;
-  compteurs à zéro, « Tout prendre dans Non rangé » ; vérifier la collection et
-  le deck (proxies restants, autorisation retirée sans proxy). Puis « Prendre au
-  stock » sur le deck entier.
-- [X] **T3. En local, « Mettre à jour depuis VDB »** : une carte ajoutée en 2
-  avec 1 libre ; la liste des changements passe de « 2 proxies » à
-  « 2 exemplaires : 1 de la collection, 1 proxy » quand on monte le compteur ;
-  après « Appliquer », la ligne compte 2 exemplaires dont 1 proxy.
-- [X] **T4. En local, le détail d'une carte** (base de développement : les
-  masters en proxy du deck « Aaradhya in the Sky » ont un exemplaire libre
-  depuis le 2026-12-10) :
-  - « Prendre au stock » de la carte seule : la feuille ne montre qu'elle,
-    l'autorisation reste tant qu'une autre carte joue des proxies ;
-  - un bouton « + EN · … · N disponibles » sous « Remplacer un proxy par un
-    exemplaire du stock » : le compte de la ligne ne bouge pas, un proxy devient
-    possédé ; sans proxy, le même bouton ajoute une carte ;
-  - une ligne avec possédé et proxy : deux rangées, « Retirer du deck » ne
-    retire que la sienne, la conversion reste sur la rangée des proxies.
-- [X] **T5. Staging, téléphone en HTTPS, file à travers la mise à jour** : le
-  staging sur `main` (v2.1.0), saisir hors ligne une partie et une carte ;
-  déployer la branche
+- [X] **T2. Locally, import and “Take from stock”**, at both widths
+  (`scripts\run.ps1 preview`): import a VDB deck some of whose cards are
+  available in “Unsorted”, under another printing and in a binder;
+  counters at zero, “Take all from Unsorted”; check the collection and
+  the deck (remaining proxies, permission removed with no proxy). Then “Take from
+  stock” on the whole deck.
+- [X] **T3. Locally, “Update from VDB”**: a card added as 2
+  with 1 available; the change list goes from “2 proxies” to
+  “2 copies: 1 from the collection, 1 proxy” when the counter is raised;
+  after “Apply”, the line counts 2 copies including 1 proxy.
+- [X] **T4. Locally, the detail of a card** (development database: the
+  proxy masters of the “Aaradhya in the Sky” deck have had one available copy
+  since 10 December 2026):
+  - “Take from stock” for the card alone: the sheet shows only it,
+    the permission stays as long as another card plays proxies;
+  - a “+ EN · … · N available” button under “Replace a proxy with a
+    copy from stock”: the line count does not move, a proxy becomes
+    owned; without a proxy, the same button adds a card;
+  - a line with owned and proxy: two rows, “Remove from deck”
+    removes only its own, the conversion stays on the proxy row.
+- [X] **T5. Staging, phone over HTTPS, queue across the update**: with
+  staging on `main` (v2.1.0), record a game and a card offline;
+  deploy the branch
   (`ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=lot-import-vdb`),
-  puis, toujours hors ligne, importer un deck avec une prise et remplacer un
-  proxy depuis le détail d'une carte ; rétablir le réseau : tout se rejoue sans
-  perte ni refus.
-- [X] **T6. Staging, prise refusée** : téléphone hors ligne qui prend les
-  derniers libres d'une carte (« Prendre au stock » ou bouton du détail), bureau
-  en ligne qui les met ailleurs ; au retour du réseau, la ligne du téléphone
-  reste en proxy et le deck garde son compte.
-  **Réussi le 2026-12-10** : Lost in Crowds dans « 💥 Dummy Banu Resist »,
-  remplacé depuis le détail sur le téléphone hors ligne, transféré dans le
-  classeur depuis le bureau ; au retour du réseau, seule la prise est refusée
-  (« 1 réel(s) demandé(s), 0 disponible(s) ») et la ligne reste à 4 dont 4
-  proxies. Le détail propose ensuite l'exemplaire du classeur, avec transfert.
-- [X] **T7. Staging, ajout depuis le stock refusé au rejeu** (2026-12-10, joué
-  avant T6, d'où P11) : le téléphone hors ligne ajoute
-  3 Abuse of Power EN · SV5, les 3 exemplaires libres, à « Deck importé » par
-  l'ajout de carte du deck ; le bureau en ligne les met en exemplaires possédés
-  dans « Recette R20 en cours ». **Constaté** : au retour du réseau, la seule
-  écriture du téléphone (3 possédés, 0 proxy) est refusée (`conflict`,
-  « Exemplaires insuffisants ») et « Deck importé » perd la ligne. L'ajout de
-  carte, le `+` du tableau et les steppers écrivaient les réels en une fois,
-  hors de l'ordre « proxy d'abord, prise ensuite ». **Attendu après P11** : la
-  ligne reste à 3 cartes, toutes en proxy, et seule la prise est refusée. À
-  rejouer après le déploiement de P11 sur le staging.
-  **Réussi le 2026-12-10 après P11** (staging sur `ee7afb0`) : même scénario ;
-  au retour du réseau, la ligne en proxy passe (3 Abuse of Power, 3 proxies
-  dans « Deck importé ») et seule la prise, rangée dans la même transaction,
-  est refusée.
+  then, still offline, import a deck with a take and replace a
+  proxy from the detail of a card; restore the network: everything replays with
+  neither loss nor refusal.
+- [X] **T6. Staging, refused take**: offline phone that takes the
+  last available copies of a card (“Take from stock” or detail button), online
+  desktop that puts them elsewhere; when the network returns, the phone's line
+  stays as a proxy and the deck keeps its count.
+  **Passed on 10 December 2026**: Lost in Crowds in “💥 Dummy Banu Resist”,
+  replaced from the detail on the offline phone, transferred into the
+  binder from the desktop; when the network returned, only the take was refused
+  (“1 réel(s) demandé(s), 0 disponible(s)”) and the line stayed at 4, 4 of them
+  proxies. The detail then offers the copy in the binder, with transfer.
+- [X] **T7. Staging, addition from stock refused on replay** (2026-12-10, played
+  before T6, hence P11): the offline phone adds
+  3 Abuse of Power EN · SV5, the 3 available copies, to “Deck importé” through
+  the deck's card adding; the online desktop puts them as owned copies
+  in “Recette R20 en cours”. **Observed**: when the network returned, the phone's only
+  write (3 owned, 0 proxy) was refused (`conflict`,
+  “Exemplaires insuffisants”) and “Deck importé” lost the line. Card
+  adding, the `+` of the table and the steppers wrote the real copies in one go,
+  outside the “proxy first, taking second” order. **Expected after P11**: the
+  line stays at 3 cards, all in proxy, and only the take is refused. To be
+  replayed after P11 is deployed to staging.
+  **Passed on 10 December 2026 after P11** (staging on `ee7afb0`): same scenario;
+  when the network returned, the proxy line went through (3 Abuse of Power, 3 proxies
+  in “Deck importé”) and only the take, queued in the same transaction,
+  was refused.
 
-### Données du staging (préparées le 2026-12-10)
+### Staging data (prepared on 10 December 2026)
 
-Le staging (compte `spigushe`, `main` à `8b1cb5b`, v2.1.0) n'avait que
-« Non rangé » et quatre decks VDB tout en proxy. Copie faite avant toute
-écriture : `backend/vtes.db.avant-recette-v2.2-2026-12-10` dans le clone du
-staging, par l'API de sauvegarde de SQLite. Ajouté en une transaction :
+Staging (account `spigushe`, `main` at `8b1cb5b`, v2.1.0) had only
+“Unsorted” and four VDB decks entirely in proxy. Copy made before any
+write: `backend/vtes.db.avant-recette-v2.2-2026-12-10` in the staging
+clone, through the SQLite backup API. Added in one transaction:
 
-- le rangement **« Classeur recette v2.2 »** (classeur, id 3), avec
-  **2 Decapitate EN · Third** ;
-- **1 Lost in Crowds EN · V5C** dans « Non rangé ».
+- the storage place **“Classeur recette v2.2”** (binder, id 3), with
+  **2 Decapitate EN · Third**;
+- **1 Lost in Crowds EN · V5C** in “Unsorted”.
 
-Ce que chaque test utilise :
+What each test uses:
 
-- **T5, import** : réimporter le deck VDB `9b82b48f4` (« 🔮 SSH Tunnel »). Le
-  formulaire propose Taste of Vitae (4 libres, même impression), Majesty
-  (1 libre, EN · V5 au lieu de SV5) et Decapitate (2 dans le classeur, donc un
-  transfert vers « Non rangé »). La lecture de VDB demande le réseau : lire le
-  deck, puis couper le réseau avant « Importer ».
-- **T5, remplacement** : Govern the Unaligned dans « Allons ! Ventrue de la
-  Patrie » (9 proxies ; libres : 2 EN · Jyhad et 1 FR · Jyhad).
-- **T6** : Lost in Crowds dans « 💥 Dummy Banu Resist » (4 proxies, 1 seul
-  libre). Le téléphone, hors ligne, remplace un proxy par cet exemplaire ; le
-  bureau, en ligne, le transfère dans « Classeur recette v2.2 ». Au retour du
-  réseau, la prise du téléphone est refusée et la ligne reste à 4 dont 4 proxies.
+- **T5, import**: re-import VDB deck `9b82b48f4` (“🔮 SSH Tunnel”). The
+  form offers Taste of Vitae (4 available, same printing), Majesty
+  (1 available, EN · V5 instead of SV5) and Decapitate (2 in the binder, hence a
+  transfer to “Unsorted”). Reading VDB requires the network: read the
+  deck, then cut the network before “Import”.
+- **T5, replacement**: Govern the Unaligned in “Allons ! Ventrue de la
+  Patrie” (9 proxies; available: 2 EN · Jyhad and 1 FR · Jyhad).
+- **T6**: Lost in Crowds in “💥 Dummy Banu Resist” (4 proxies, only 1
+  available). The phone, offline, replaces a proxy with that copy; the
+  desktop, online, transfers it into “Classeur recette v2.2”. When the
+  network returns, the phone's take is refused and the line stays at 4, 4 of them proxies.
 
-Pour revenir en arrière : arrêter `gurchon-api-staging`, remettre la copie à la
-place de `vtes.db` (mode `0600`), relancer le service.
+To roll back: stop `gurchon-api-staging`, put the copy back in
+place of `vtes.db` (mode `0600`), restart the service.
 
-## Mise en service
+## Release
 
-1. [X] Commits : le lot et ses retouches sont faits (`a8c15cc` à P11 et aux
-   corrections des tests) ; restent `chore(release): v2.2.0` (versions de
+1. [X] Commits: the lot and its touch-ups are done (`a8c15cc` for P11 and the
+   test fixes); what remains is `chore(release): v2.2.0` (versions in
    `pyproject.toml`, `uv.lock`, `openapi.json`, `package.json`,
-   `package-lock.json`, déjà prêtes dans la copie de travail), la recette et les
-   documents de pilotage (feuille de route V13 à V16, plan). Push, PR, CI verte,
-   fusion.
-2. [X] Release `v2.2.0` sur `main` avec les notes ci-dessous, puis
+   `package-lock.json`, already ready in the working copy), the acceptance testing and the
+   steering documents (roadmap V13 to V16, plan). Push, PR, green CI,
+   merge.
+2. [X] Release `v2.2.0` on `main` with the notes below, then
    `ansible-playbook gurchon_hall.yml`.
-3. [X] Relevés en lecture seule : `/health`, version dans l'écran Compte, popup
-   des notes sur le téléphone, `scripts/sync_report.py` les jours suivants
-   (pas de hausse des refus de `deck_card.upsert`). Le 2026-12-10 : `/health`
-   répond `2.2.0`, déploiement validé par l'utilisateur ; `sync_report.py`
-   depuis le 2026-12-01 : 242 opérations, aucun refus, aucune saisie encore
-   faite sous la v2.2.0. À relire les jours suivants.
-   *Relu le 2026-12-28*, sur une copie de la sauvegarde de production de la
-   nuit : aucune saisie sous la v2.2.0 (10 et 11 décembre) ; depuis le
-   2026-12-12, 116 `deck_card.upsert` parmi 271 opérations, aucune refusée.
-4. [X] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
-   dans `docs/roadmap.md` et `docs/README.md`, plan « Prendre au stock »
-   (`docs/lots/a-venir/prendre-au-stock-plan.md`) marqué soldé, `decisions.md`
-   du lot complété (mise en service).
+3. [X] Read-only readings: `/health`, version on the Account screen, release notes
+   popup on the phone, `scripts/sync_report.py` in the following days
+   (no rise in refusals of `deck_card.upsert`). On 10 December 2026: `/health`
+   answers `2.2.0`, deployment validated by the user; `sync_report.py`
+   since 2026-12-01: 242 operations, no refusal, no entry yet
+   made under v2.2.0. To be read again in the following days.
+   *Read again on 28 December 2026*, on a copy of that night's production
+   backup: no entry under v2.2.0 (10 and 11 December); since
+   2026-12-12, 116 `deck_card.upsert` among 271 operations, none refused.
+4. [X] Closure: `docs/CHANGELOG.md`, current state of `CLAUDE.md`, lot status
+   in `docs/roadmap.md` and `docs/README.md`, “Take from stock” plan
+   (`docs/lots/a-venir/prendre-au-stock-plan.md`) marked as done, the lot's
+   `decisions.md` completed (release).
 
-## Notes de la release (brouillon)
+## Release notes (draft)
 
-À coller dans la release GitHub `v2.2.0`. Markdown simple, écrit pour
-l'utilisateur (`docs/reference/deploiement.md`, « Notes de release dans
-l'application »).
+To be pasted into the GitHub release `v2.2.0`. Simple Markdown, written for
+the user (`docs/reference/deploiement.md`, “Notes de release dans
+l'application”).
 
 ```markdown
-## Nouveautés
+## What's new
 
-- **Importer un deck avec vos propres cartes.** À l'import d'un deck VDB, un formulaire montre, carte par carte, les exemplaires libres de votre collection, rangement par rangement. Rien n'est coché d'avance : montez les compteurs, ou « Tout prendre dans Non rangé ». Ce que vous ne prenez pas entre en proxy, comme avant. Une carte prise dans un classeur ou une boîte passe dans « Non rangé ».
-- **Mettre à jour depuis VDB en servant les ajouts.** Le formulaire des changements propose les exemplaires libres pour les cartes ajoutées et les quantités en hausse, et la liste des changements dit ce qui vient de la collection.
-- **Prendre au stock.** Sur un deck qui joue des proxies, ce bouton remplace d'un coup ses proxies par les exemplaires libres de la collection, dans n'importe quelle langue ou extension. Quand il ne reste plus de proxy, l'autorisation est retirée. Le même bouton existe dans le détail d'une carte, pour elle seule.
-- **Remplacer un proxy par une carte de la collection.** Dans le détail d'une carte qui joue des proxies, les exemplaires du stock remplacent un proxy au lieu d'ajouter une carte au deck. « Ajouter à ma collection » remplace « Plus un proxy », pour une carte que vous venez d'acquérir.
-- **Possédé et proxy lisibles.** Une ligne qui mêle cartes possédées et proxies s'affiche sur deux rangées, chacune avec son propre « Retirer du deck ».
+- **Import a deck with your own cards.** When you import a VDB deck, a form shows, card by card, the available copies in your collection, storage place by storage place. Nothing is ticked in advance: raise the counters, or “Take all from Unsorted”. What you do not take goes in as a proxy, as before. A card taken from a binder or a box moves to “Unsorted”.
+- **Update from VDB and serve the additions.** The change form offers the available copies for added cards and increased quantities, and the change list says what comes from the collection.
+- **Take from stock.** On a deck that plays proxies, this button replaces its proxies in one go with the available copies in the collection, in any language or set. When no proxy is left, the permission is removed. The same button exists in the detail of a card, for that card alone.
+- **Replace a proxy with a card from the collection.** In the detail of a card that plays proxies, copies from stock replace a proxy instead of adding a card to the deck. “Add to my collection” replaces “One more proxy”, for a card you have just acquired.
+- **Owned and proxy made readable.** A line that mixes owned cards and proxies is shown on two rows, each with its own “Remove from deck”.
 
-Tout marche hors ligne. Si un autre appareil a pris les mêmes cartes entre-temps, la ligne reste en proxy au lieu de disparaître, que les cartes viennent de l'import, de « Prendre au stock » ou d'un simple ajout au deck : le deck ne perd aucune carte, et l'écran Synchronisation signale la prise refusée, que vous pouvez abandonner. Dans un deck qui n'autorise pas les proxies, un ajout refusé est retiré, comme avant.
+Everything works offline. If another device has taken the same cards in the meantime, the line stays as a proxy instead of disappearing, whether the cards come from the import, from “Take from stock” or from a simple addition to the deck: the deck loses no card, and the Synchronisation screen reports the refused take, which you can discard. In a deck that does not allow proxies, a refused addition is removed, as before.
 
-Aucune donnée ne change, aucune migration.
+No data changes, no migration.
 
-**Historique complet** : https://github.com/Spigushe/gurchon-hall/compare/v2.1.0...v2.2.0
+**Full history**: https://github.com/Spigushe/gurchon-hall/compare/v2.1.0...v2.2.0
 ```

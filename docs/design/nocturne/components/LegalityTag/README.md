@@ -1,7 +1,7 @@
 # LegalityTag
 
-Petit badge d'état, 12px, `radius-sm` : teinté (`--legal`, `color-accent-800` et texte `color-accent-100`), contour accent (`--illegal`) ou contour neutre (`--unknown`).
+Small state badge, 12px, `radius-sm`: tinted (`--legal`, `color-accent-800` and `color-accent-100` text), accent outline (`--illegal`) or neutral outline (`--unknown`).
 
-Né pour la légalité d'un deck, c'est le seul badge de l'application ; le Lot 12 peut le reprendre pour « Administrateur » ou « Cet appareil » plutôt que de créer une classe.
+Born for the legality of a deck, it is the only badge of the application; Lot 12 can reuse it for “Administrator” or “This device” rather than create a class.
 
-Source : `frontend/src/index.css` (`.legality-tag`).
+Source: `frontend/src/index.css` (`.legality-tag`).

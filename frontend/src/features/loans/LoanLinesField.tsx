@@ -5,6 +5,7 @@ import { planLabel, type DeckOffer } from "./borrowDeckModel";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import type { DraftLine, DraftReturn } from "./loanFormModel";
 import { sourceLabel } from "./loansModel";
+import { t } from "../../i18n";
 
 /**
  * Les lignes du brouillon d'un prêt : une impression et sa quantité, la source
@@ -29,12 +30,12 @@ function ReturnRow({
         type="date"
         className="underline-field"
         value={item.returnedOn}
-        aria-label={`Jour du retour de ${line.cardName}`}
+        aria-label={t("loans.returnDayOf", { card: line.cardName })}
         data-testid="loan-form-return-day"
         onChange={(event) => onChange({ ...item, returnedOn: event.target.value })}
       />
       <Stepper
-        label="Exemplaires rendus"
+        label={t("loans.copiesReturned")}
         labelDetail={line.cardName}
         value={item.quantity}
         min={1}
@@ -45,7 +46,7 @@ function ReturnRow({
       <button
         type="button"
         className="btn-text"
-        aria-label={`Retirer ce retour de ${line.cardName}`}
+        aria-label={t("loans.removeReturnOf", { card: line.cardName })}
         data-testid="loan-form-return-remove"
         onClick={onRemove}
       >
@@ -88,13 +89,13 @@ function LineRow({
           <span className="loan-line-edit__name">{line.cardName}</span>
           <small className="loan-line-edit__meta">
             {line.languageCode} · {setLabel}
-            {from !== null && ` · depuis ${from}`}
+            {from !== null && ` · ${t("loans.metaFrom", { source: from })}`}
           </small>
         </span>
         <button
           type="button"
           className="btn-text"
-          aria-label={`Retirer ${line.cardName} du prêt`}
+          aria-label={t("loans.removeFromLoan", { card: line.cardName })}
           data-testid="loan-form-line-remove"
           onClick={onRemove}
         >
@@ -102,7 +103,7 @@ function LineRow({
         </button>
       </div>
       <Stepper
-        label="Exemplaires"
+        label={t("loans.copiesLabel")}
         labelDetail={`${line.cardName} (${line.languageCode})`}
         value={line.quantity}
         min={1}
@@ -145,7 +146,7 @@ function DeckSelect({ line, choice }: { line: DraftLine; choice: DeckChoice }) {
   const id = `loan-deck-${line.uid}`;
   return (
     <div className="field loan-line-edit__deck">
-      <label htmlFor={id}>Pour un deck</label>
+      <label htmlFor={id}>{t("loans.forDeck")}</label>
       <select
         id={id}
         className="underline-field"
@@ -153,17 +154,17 @@ function DeckSelect({ line, choice }: { line: DraftLine; choice: DeckChoice }) {
         data-testid="loan-form-line-deck"
         onChange={(event) => choice.onDeck(line.uid, event.target.value === "" ? null : (event.target.value as DeckKey))}
       >
-        <option value="">Aucun deck : la carte reste dans « Mes prêts »</option>
-        {orphan && <option value={chosen}>{choice.deckName(chosen as DeckKey)} (plus assez de proxies)</option>}
+        <option value="">{t("loans.noDeck")}</option>
+        {orphan && <option value={chosen}>{t("loans.notEnoughProxies", { name: choice.deckName(chosen as DeckKey) })}</option>}
         {offers.map((offer) => (
           <option key={offer.deck.key} value={offer.deck.key} data-plan={offer.plan.kind}>
-            {`${offer.deck.name} : ${planLabel(offer.plan, line.quantity, choice.setLabel)}`}
+            {t("loans.offerOption", { deck: offer.deck.name, plan: planLabel(offer.plan, line.quantity, choice.setLabel) })}
           </option>
         ))}
       </select>
       {chosen !== "" && (
         <p className="hint" data-testid="loan-form-line-deck-hint">
-          La carte empruntée prend la place d'un proxy de ce deck, et un proxy y revient quand vous la rendez.
+          {t("loans.deckHint")}
         </p>
       )}
     </div>
@@ -188,7 +189,7 @@ export function LoanLinesField({
   if (lines.length === 0) {
     return (
       <p className="hint" data-testid="loan-form-lines-empty">
-        Aucune carte pour l'instant.
+        {t("loans.linesEmpty")}
       </p>
     );
   }
@@ -200,7 +201,7 @@ export function LoanLinesField({
           line={line}
           inventories={inventories}
           deckNames={deckNames}
-          setLabel={cardSets.byId.get(line.cardSetId)?.abbrev ?? `ext. ${line.cardSetId}`}
+          setLabel={cardSets.byId.get(line.cardSetId)?.abbrev ?? t("loans.setShort", { id: line.cardSetId })}
           deckChoice={deckChoice}
           onChange={(next) => onChange(lines.map((other) => (other.uid === line.uid ? next : other)))}
           onRemove={() => onChange(lines.filter((other) => other.uid !== line.uid))}

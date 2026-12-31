@@ -27,6 +27,7 @@ import {
 import { isNearPosition, positionLabel, positionsOfSeat, preyPredatorHint } from "../analysis/analysisModel";
 import { UNNAMED_OPPONENT } from "./gameFormat";
 import { hasOpponentDeck, opponentDeckSummary, type GameDraft, type OpponentDraft } from "./gameFormModel";
+import { t } from "../../i18n/translate";
 
 /**
  * Bloc « Adversaires » de la saisie d'une partie (Lot 7, écran 14 ; Lot 8,
@@ -117,11 +118,11 @@ export function OpponentsSection({
         data-testid="game-form-opponents-toggle"
       >
         <span>
-          <span className="toggle-row__label">Adversaires</span>
+          <span className="toggle-row__label">{t("games.opponents")}</span>
           <span className="row__meta">
-            Facultatif ·{" "}
+            {t("games.optional")} ·{" "}
             {draft.opponents.length === 0
-              ? "aucun nommé"
+              ? t("games.noneNamed")
               : draft.opponents.map((opponent) => opponent.name).join(", ")}
           </span>
         </span>
@@ -157,7 +158,7 @@ export function OpponentsSection({
           )}
           <div className="field">
             <label htmlFor={`${formId}-opponent`} className="sr-only">
-              Ajouter un adversaire
+              {t("games.addOpponent")}
             </label>
             <div className="opponent-add">
               <UserPlusIcon size={18} aria-hidden="true" />
@@ -172,14 +173,14 @@ export function OpponentsSection({
                     if (canCreateOpponent && !tableFull) void onCreate();
                   }
                 }}
-                placeholder="Ajouter un adversaire"
+                placeholder={t("games.addOpponent")}
                 autoComplete="off"
                 disabled={tableFull}
                 data-testid="game-form-opponent-input"
               />
             </div>
-            {tableFull && <p className="hint">La table est complète.</p>}
-            {isMyName && <p className="hint">C'est vous : votre ligne est déjà à la table.</p>}
+            {tableFull && <p className="hint">{t("games.tableFull")}</p>}
+            {isMyName && <p className="hint">{t("games.thatsYou")}</p>}
             {!tableFull && (suggestions.length > 0 || canCreateOpponent) && (
               <ul className="list" data-testid="game-form-opponent-suggestions">
                 {suggestions.map((player) => (
@@ -203,7 +204,7 @@ export function OpponentsSection({
                       onClick={() => void onCreate()}
                       data-testid="game-form-opponent-create"
                     >
-                      <span className="choice-row__label">Ajouter « {typedName} » au carnet</span>
+                      <span className="choice-row__label">{t("games.addToBook", { name: typedName })}</span>
                     </button>
                   </li>
                 )}
@@ -217,10 +218,10 @@ export function OpponentsSection({
                 data-testid="game-form-add-unnamed"
               >
                 <PlusIcon size={14} aria-hidden="true" />
-                Ajouter un siège sans nom
+                {t("games.addUnnamedSeat")}
               </button>
             )}
-            <p className="hint">Jamais de score d'adversaire : seuls vos VP comptent.</p>
+            <p className="hint">{t("games.noOpponentScore")}</p>
             {setupError && (
               <p className="error-text" role="alert" data-testid="game-form-setup-error">
                 {setupError}
@@ -265,7 +266,7 @@ function OpponentRow({
     <div className="opponent-row" data-testid="game-form-opponent" data-unnamed={unnamed}>
       <select
         className={unnamed && opponent.seat === null ? "seat-select seat-select--unnamed" : "seat-select"}
-        aria-label={`Siège de ${name}`}
+        aria-label={t("games.seatOfAria", { name })}
         value={opponent.seat ?? ""}
         onChange={(event) => onUpdate(index, { seat: event.target.value === "" ? null : Number(event.target.value) })}
       >
@@ -297,7 +298,7 @@ function OpponentRow({
         <label className="opponent-row__lend">
           <HandArrowUpIcon size={14} aria-hidden="true" />
           <select
-            aria-label={`Deck prêté à ${name}`}
+            aria-label={t("games.lentDeckTo", { name })}
             value={opponent.deckKey ?? ""}
             onChange={(event) =>
               onUpdate(
@@ -314,27 +315,27 @@ function OpponentRow({
               )
             }
           >
-            <option value="">Prêter un de mes decks</option>
+            <option value="">{t("games.lendOneOfMine")}</option>
             {decksSorted.map((deck) => (
               <option key={deck.key} value={deck.key}>
-                Joue mon {deck.name}
+                {t("games.playsMy", { deck: deck.name })}
               </option>
             ))}
           </select>
-          {opponent.deckKey !== null && <span className="opponent-row__known">· deck déjà connu</span>}
+          {opponent.deckKey !== null && <span className="opponent-row__known">{t("games.deckKnown")}</span>}
         </label>
       </div>
       <button
         type="button"
         className="icon-btn"
-        aria-label={`Retirer ${name} de la table`}
+        aria-label={t("games.removeFromTable", { name })}
         onClick={() => onRemove(index)}
       >
         <XIcon size={18} />
       </button>
       <div className="opponent-row__note">
         <label className="opponent-deck__field-label" htmlFor={`${noteId}-note`}>
-          Note
+          {t("games.note")}
         </label>
         <textarea
           id={`${noteId}-note`}
@@ -342,7 +343,7 @@ function OpponentRow({
           rows={2}
           value={opponent.notes ?? ""}
           onChange={(event) => onUpdate(index, { notes: event.target.value })}
-          aria-label={`Note sur ${name}`}
+          aria-label={t("games.noteAbout", { name })}
           data-testid="game-form-opponent-notes"
         />
       </div>
@@ -391,7 +392,7 @@ function OpponentDeckBlock({
         onClick={() => onUpdate(index, { deckOpen: !open })}
         data-testid="game-form-opponent-deck-toggle"
       >
-        <span className="opponent-deck__label">Son deck</span>
+        <span className="opponent-deck__label">{t("games.theirDeck")}</span>
         {!open && (
           <span
             className={filled ? "opponent-deck__summary" : "opponent-deck__summary opponent-deck__summary--empty"}
@@ -410,7 +411,7 @@ function OpponentDeckBlock({
               {isDesktop ? (
                 <>
                   <label className="opponent-deck__field-label" htmlFor={`${id}-clan`}>
-                    Clan principal
+                    {t("games.mainClan")}
                   </label>
                   <span className="clan-select">
                     {summary.clan && <ClanGlyph name={summary.clan} decorative />}
@@ -423,7 +424,7 @@ function OpponentDeckBlock({
                       }
                       data-testid="game-form-opponent-clan"
                     >
-                      <option value="">Pas de clan principal</option>
+                      <option value="">{t("games.noMainClan")}</option>
                       {clans.map((clan) => (
                         <option key={clan.id} value={clan.id}>
                           {clan.name}
@@ -436,7 +437,7 @@ function OpponentDeckBlock({
               ) : (
                 <>
                   <span className="opponent-deck__field-label" id={`${id}-clan-label`}>
-                    Clan principal
+                    {t("games.mainClan")}
                   </span>
                   <button
                     type="button"
@@ -448,7 +449,7 @@ function OpponentDeckBlock({
                   >
                     {summary.clan && <ClanGlyph name={summary.clan} decorative />}
                     <span id={`${id}-clan-value`} className={summary.clan ? undefined : "clan-field__empty"}>
-                      {summary.clan ?? "Aucun"}
+                      {summary.clan ?? t("games.noneShort")}
                     </span>
                     <CaretRightIcon size={16} className="clan-field__caret" aria-hidden="true" />
                   </button>
@@ -457,7 +458,7 @@ function OpponentDeckBlock({
             </div>
             <div className="opponent-deck__field">
               <label className="opponent-deck__field-label" htmlFor={`${id}-name`}>
-                Nom du deck (facultatif)
+                {t("games.deckNameOptional")}
               </label>
               <input
                 id={`${id}-name`}
@@ -465,14 +466,14 @@ function OpponentDeckBlock({
                 value={opponent.opponentDeckName ?? ""}
                 maxLength={120}
                 onChange={(event) => onUpdate(index, { opponentDeckName: event.target.value })}
-                placeholder="ex. Ministry stealth bleed"
+                placeholder={t("games.deckNameExample")}
                 autoComplete="off"
                 data-testid="game-form-opponent-deck-name"
               />
             </div>
           </div>
-          <fieldset className="language-chips archetype-chips" aria-label={`Archétype du deck de ${name}`}>
-            <legend className="opponent-deck__field-label">Archétype</legend>
+          <fieldset className="language-chips archetype-chips" aria-label={t("games.archetypeOf", { name })}>
+            <legend className="opponent-deck__field-label">{t("games.archetype")}</legend>
             <div className="language-chips__row">
               {DECK_ARCHETYPES.map((archetype) => (
                 <label key={archetype} className="chip">
@@ -541,22 +542,22 @@ export function ClanPanel({
     <div className="choice-panel" data-testid="game-clan-picker">
       <SheetHeader
         kicker={kicker}
-        title="Clan principal"
+        title={t("games.mainClan")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}
-        closeLabel="Revenir à la saisie"
+        closeLabel={t("games.backToEntry")}
       />
       {recentClans.length > 0 && (
-        <section aria-label="Récents">
-          <p className="kicker">Récents</p>
+        <section aria-label={t("games.recent")}>
+          <p className="kicker">{t("games.recent")}</p>
           <ul className="list" data-testid="game-clan-picker-recent">
             {recentClans.map((clan) => row(clan, "recent"))}
           </ul>
         </section>
       )}
-      <section aria-label="Tous les clans">
-        <p className="kicker">Tous les clans</p>
+      <section aria-label={t("games.allClans")}>
+        <p className="kicker">{t("games.allClans")}</p>
         <ul className="list" data-testid="game-clan-picker-options">
           {clans.map((clan) => row(clan, "all"))}
           <li>
@@ -567,13 +568,13 @@ export function ClanPanel({
               onClick={() => onSelect(null)}
               data-testid="game-clan-picker-none"
             >
-              <span className="choice-row__label">Pas de clan principal</span>
+              <span className="choice-row__label">{t("games.noMainClan")}</span>
               {selected === null && <CheckCircleIcon size={20} weight="fill" aria-hidden="true" />}
             </button>
           </li>
         </ul>
         {clans.length === 0 && (
-          <p className="hint">La liste des clans arrive avec le catalogue, au prochain rafraîchissement en ligne.</p>
+          <p className="hint">{t("games.clansLater")}</p>
         )}
       </section>
     </div>

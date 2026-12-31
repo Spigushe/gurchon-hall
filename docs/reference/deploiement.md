@@ -1,113 +1,113 @@
-# Mise en service
+# Release to production
 
-> Statut : référence, tenu à jour à chaque mise en service
-> Lot : 11, Playbook Ansible de déploiement, puis chaque version
-> Voir aussi : [qa-crap.md](qa-crap.md), `ops/README.md`
+> Status: reference, updated at each release
+> Lot: 11, Ansible deployment playbook, then each version
+> See also: [qa-crap.md](qa-crap.md), `ops/README.md`
 
-gurchon-hall est hébergé sur le même VPS que barrins-project, mais son
-déploiement ne dépend plus de ce dépôt depuis le 2026-11-17 (O1 de
-`docs/roadmap.md`). Le playbook Ansible `ops/gurchon_hall.yml`
-assemble des rôles rangés dans `ops/roles/` : `github_token`, `register_ssl`,
-`fastapi_backend`, `backend_website` et `react_frontend`, copiés de
-barrins-project (`ops/my-server/roles/`, commit `3c5b48cd`) sans modification
-(depuis, `react_frontend` a reçu les notes de release et la conservation des
-fragments des builds précédents, voir plus bas),
-et `gurchon_sqlite_backup`, propre à gurchon, Barrin ne sauvegardant que du
-PostgreSQL. Les rôles copiés vivent désormais leur vie ici : une évolution chez
-Barrin ne se reporte pas d'elle-même, et une correction faite ici ne remonte
-pas là-bas. L'inventaire (`ops/hosts.ini`) est le seul fichier partagé dans
-les faits, puisqu'il décrit le même serveur.
+gurchon-hall is hosted on the same VPS as barrins-project, but its
+deployment has no longer depended on that repository since 2026-11-17 (O1 of
+`docs/roadmap.md`). The Ansible playbook `ops/gurchon_hall.yml`
+assembles roles stored in `ops/roles/`: `github_token`, `register_ssl`,
+`fastapi_backend`, `backend_website` and `react_frontend`, copied from
+barrins-project (`ops/my-server/roles/`, commit `3c5b48cd`) without modification
+(since then, `react_frontend` has received the release notes and the retention of
+the chunks of previous builds, see below),
+and `gurchon_sqlite_backup`, specific to gurchon, as Barrin only backs up
+PostgreSQL. The copied roles now live their own life here: a change at
+Barrin does not carry over by itself, and a fix made here does not go back
+there. The inventory (`ops/hosts.ini`) is in practice the only shared
+file, since it describes the same server.
 
-## Ce qui tourne où
+## What runs where
 
 | | Production | Staging (`-e deploy_env=staging`) |
 | --- | --- | --- |
 | PWA | `https://gurchon.spigushe.com` | `https://gurchon-staging.spigushe.com` |
 | API | `https://api-gurchon.spigushe.com` | `https://api-gurchon-staging.spigushe.com` |
-| Port local d'uvicorn | 8031 | 8531 |
-| Service systemd | `gurchon-api` | `gurchon-api-staging` |
-| Code déployé | dernière release GitHub | branche `main` |
-| Sauvegarde quotidienne | oui, 03:30 UTC | non |
+| Local uvicorn port | 8031 | 8531 |
+| systemd service | `gurchon-api` | `gurchon-api-staging` |
+| Deployed code | latest GitHub release | `main` branch |
+| Daily backup | yes, 03:30 UTC | no |
 
-Deux domaines parce que les rôles de Barrin écrivent chacun leur vhost nginx :
-`react_frontend` sert le build de la PWA, `backend_website` relaie l'API vers
-uvicorn. C'est la disposition du développement (front sur 5173, API sur 8000),
-déjà couverte par les e2e : le front appelle l'API avec
-`credentials: "include"`, et les deux hôtes étant du même site
-(`spigushe.com`), le cookie `SameSite=Lax` part bien.
+Two domains because Barrin's roles each write their own nginx vhost:
+`react_frontend` serves the PWA build, `backend_website` proxies the API to
+uvicorn. This is the development layout (front end on 5173, API on 8000),
+already covered by the e2e tests: the front end calls the API with
+`credentials: "include"`, and since both hosts are on the same site
+(`spigushe.com`), the `SameSite=Lax` cookie is sent.
 
-Sur le serveur, l'API vit dans `~/projects/api-gurchon.spigushe.com/backend`,
-la base dans `backend/vtes.db` de ce clone (le chemin par défaut, celui que
-vise la migration lancée par `fastapi_backend`), en mode `0600`. Le fichier est
-ignoré par git, et le rôle met le clone à jour par `git reset` sans jamais le
-nettoyer : la base survit aux déploiements. Le front est cloné à part, dans
-`~/projects/gurchon.spigushe.com`, et construit sur place avec Node 22.
+On the server, the API lives in `~/projects/api-gurchon.spigushe.com/backend`,
+the database in `backend/vtes.db` of that clone (the default path, the one
+targeted by the migration that `fastapi_backend` runs), in mode `0600`. The file is
+ignored by git, and the role updates the clone with `git reset` without ever
+cleaning it: the database survives deployments. The front end is cloned separately, into
+`~/projects/gurchon.spigushe.com`, and built on the spot with Node 22.
 
-L'API reçoit quatre variables, écrites dans l'unité systemd :
-`BACKEND_CORS_ORIGINS` (l'origine de la PWA), `FORWARDED_ALLOW_IPS`
-(`127.0.0.1`), `LOG_LEVEL` (`INFO`, `-e gurchon_log_level=<niveau>` pour
-changer) et `UVICORN_ACCESS_LOG=false` (cf. « Journaux »). Pas de fichier
-`.env` : l'application lit son environnement par `os.getenv` et n'a aucun
-secret à recevoir, les sessions étant des jetons tirés au hasard dont seule
-l'empreinte est en base. Tout le reste garde sa valeur par défaut, en
-particulier `SESSION_COOKIE_SECURE` (vrai), `LOG_FORMAT` (`json`) et les coûts
-Argon2.
+The API receives four variables, written into the systemd unit:
+`BACKEND_CORS_ORIGINS` (the PWA's origin), `FORWARDED_ALLOW_IPS`
+(`127.0.0.1`), `LOG_LEVEL` (`INFO`, `-e gurchon_log_level=<level>` to
+change it) and `UVICORN_ACCESS_LOG=false` (see “Logs”). No `.env`
+file: the application reads its environment with `os.getenv` and has no
+secret to receive, sessions being randomly drawn tokens of which only
+the digest is in the database. Everything else keeps its default value, in
+particular `SESSION_COOKIE_SECURE` (true), `LOG_FORMAT` (`json`) and the Argon2
+costs.
 
-La limitation de débit n'a pas eu à être reconfigurée derrière nginx, contre
-ce que prévoyait le Lot 6. uvicorn 0.53 lit `X-Forwarded-For` quand la requête
-vient d'une adresse de `FORWARDED_ALLOW_IPS`, et garde l'adresse la plus à
-droite qui n'en fait pas partie, c'est-à-dire celle que nginx ajoute. Vérifié
-le 2026-11-17 sur une installation de production locale : six connexions
-depuis une même IP donnent cinq 401 puis un 429, six IP distinctes passent, et
-une IP glissée par le client dans l'en-tête est ignorée.
+Rate limiting did not have to be reconfigured behind nginx, contrary to
+what Lot 6 expected. uvicorn 0.53 reads `X-Forwarded-For` when the request
+comes from an address in `FORWARDED_ALLOW_IPS`, and keeps the rightmost
+address that is not among them, that is, the one nginx adds. Checked
+on 2026-11-17 on a local production install: six sign-ins
+from the same IP give five 401s then a 429, six distinct IPs get through, and
+an IP slipped into the header by the client is ignored.
 
-## Avant le premier déploiement
+## Before the first deployment
 
-1. **DNS.** Deux enregistrements A vers le VPS (146.59.146.57) :
-   `gurchon.spigushe.com` et `api-gurchon.spigushe.com`, plus les deux
-   `-staging` si on veut un staging. certbot les vérifie par HTTP au premier
-   passage.
-2. **Ansible.** Celui de WSL suffit (ansible-core 2.20), avec la collection
-   de `ops/requirements.yml` :
-   `ansible-galaxy collection install -r requirements.yml`. Aucun coffre
-   Ansible : aucun des rôles ne lit de variable chiffrée.
-3. **Jeton GitHub**, dans `ops/secrets/github/token.txt` (ignoré par git, mode
-   `600`), sur le modèle de `token.txt.example`. Un jeton à grain fin limité à
-   `Spigushe/gurchon-hall`, en lecture du contenu, suffit ; on peut aussi
-   recopier celui de Barrin
-   (`barrins-project/ops/my-server/secrets/github/token.txt`). Le jeton
-   expire : celui du 2026-11-17 a cessé de servir le 2026-12-28, en pleine
-   mise en production de la v2.5.0. Ce jour-là, le rôle de l'API est passé
-   jusqu'au bout ; celui du front s'est arrêté à la lecture des notes de la
-   release (401, masqué par `no_log`), après la migration et le redémarrage
-   de l'API, si bien que
-   l'ancienne coquille parle au nouveau serveur jusqu'au passage suivant.
-   Remplacer le jeton et relancer le même `ansible-playbook` suffit. Vérifier
-   sa date d'expiration avant une mise en production.
-   Depuis la v2.5.1, le rôle du front lit les releases sans jeton : il ne s'en
-   sert plus que pour cloner. Le rôle de l'API l'envoie encore pour trouver la
-   dernière release.
-4. **Une release.** La production déploie la dernière release GitHub du dépôt,
-   comme chez Barrin. Sans release, le rôle s'arrête avec un message. La
-   première sera la v1 : la publier depuis le commit à mettre en ligne.
+1. **DNS.** Two A records to the VPS (146.59.146.57):
+   `gurchon.spigushe.com` and `api-gurchon.spigushe.com`, plus the two
+   `-staging` ones if a staging is wanted. certbot checks them over HTTP on the first
+   run.
+2. **Ansible.** The WSL one is enough (ansible-core 2.20), with the collection
+   from `ops/requirements.yml`:
+   `ansible-galaxy collection install -r requirements.yml`. No Ansible
+   vault: none of the roles reads an encrypted variable.
+3. **GitHub token**, in `ops/secrets/github/token.txt` (ignored by git, mode
+   `600`), modelled on `token.txt.example`. A fine-grained token limited to
+   `Spigushe/gurchon-hall`, with read access to contents, is enough; Barrin's can also be
+   copied over
+   (`barrins-project/ops/my-server/secrets/github/token.txt`). The token
+   expires: the one of 2026-11-17 stopped working on 2026-12-28, in the middle of
+   the release of v2.5.0 to production. That day, the API role ran
+   to the end; the front-end role stopped while reading the release
+   notes (401, hidden by `no_log`), after the migration and the restart
+   of the API, so that
+   the old shell was talking to the new server until the next run.
+   Replacing the token and running the same `ansible-playbook` again is enough. Check
+   its expiry date before a release to production.
+   Since v2.5.1, the front-end role reads the releases without a token: it only
+   uses it to clone. The API role still sends it to find the
+   latest release.
+4. **A release.** Production deploys the repository's latest GitHub release,
+   as at Barrin. Without a release, the role stops with a message. The
+   first one will be v1: publish it from the commit to put online.
 
-## Notes de release dans l'application
+## Release notes in the application
 
-Les notes des releases s'affichent dans l'application à deux endroits. Quand une
-nouvelle version attend sur un appareil, une popup montre les notes de toutes les
-versions publiées depuis celle qui tourne, jusqu'à celle qui s'installe, puis
-propose « Mettre à jour ». Et l'écran Compte, comme le menu du compte au bureau,
-ouvre le « Journal des versions » (`#/compte/versions`), qui montre toutes les
-releases connues et signale celle de l'appareil.
+The release notes are shown in the application in two places. When a
+new version is waiting on a device, a popup shows the notes of all the
+versions published since the one that is running, up to the one being installed, then
+offers “Update”. And the Account screen, like the account menu on desktop,
+opens the “Release notes” journal (`#/compte/versions`), which shows all the
+known releases and marks the device's one.
 
-À chaque déploiement de production, `react_frontend` lance
-`files/release_notes.py` sur la machine qui déploie. Le script lit les releases
-publiques du dépôt par l'API GitHub, sans jeton, et le rôle écrit le résultat
-dans `frontend/public/release-notes.json` avant le build. Vite le copie à la
-racine de `dist/`. Le fichier n'entre pas dans le precache : l'ancienne coquille
-le lit sur le serveur, donc il décrit la version qui va s'installer.
+At each production deployment, `react_frontend` runs
+`files/release_notes.py` on the machine that deploys. The script reads the repository's
+public releases through the GitHub API, without a token, and the role writes the result
+into `frontend/public/release-notes.json` before the build. Vite copies it to the
+root of `dist/`. The file is not part of the precache: the old shell
+reads it from the server, so it describes the version about to be installed.
 
-Format du fichier :
+File format:
 
 ```json
 {
@@ -122,240 +122,240 @@ Format du fichier :
 }
 ```
 
-Les quatre premiers champs décrivent la release déployée. Les coquilles v2.5.0
-ne lisent qu'eux. `releases` va de la plus récente à la plus ancienne et commence
-par la release déployée. Elle ne garde que les releases publiées, sans brouillon
-ni pré-release, au plus égales à la release déployée, et 50 au plus.
+The first four fields describe the deployed release. v2.5.0 shells
+read only those. `releases` goes from the most recent to the oldest and starts
+with the deployed release. It keeps only published releases, with no draft
+and no pre-release, at most equal to the deployed release, and 50 at most.
 
-Si la lecture échoue (réseau, erreur 4xx ou 5xx, quota de l'API sans jeton, pas
-de release publiée pour l'étiquette), le déploiement continue. Le rôle supprime le
-fichier, un message de débogage le dit, et la popup s'ouvre sans notes.
-Relancer `ansible-playbook gurchon_hall.yml --tags frontend` l'écrit de nouveau.
+If reading fails (network, 4xx or 5xx error, API quota without a token, no
+published release for the tag), the deployment continues. The role deletes the
+file, a debug message says so, and the popup opens without notes.
+Running `ansible-playbook gurchon_hall.yml --tags frontend` again writes it anew.
 
-Conséquences :
+Consequences:
 
-- le corps de la release s'écrit pour l'utilisateur, en Markdown simple : titres,
-  paragraphes, listes, `**gras**`, `` `code` `` et liens (le reste s'affiche tel
-  quel, `frontend/src/features/sync/releaseNotesMarkdown.ts`) ;
-- une release retouchée après le déploiement ne change rien dans l'application
-  avant le déploiement suivant ;
-- le staging déploie une branche, sans release : le fichier est supprimé, la
-  popup s'ouvre sans notes et le journal dit « Aucune note de version
-  disponible. » ;
-- la popup compare les versions par leurs numéros. Au retour arrière, aucune
-  version n'est plus récente que l'appareil et elle s'ouvre sans notes ;
-- l'appareil garde la dernière copie lue (`localStorage`). Hors ligne, le journal
-  la montre ; sans copie, il dit qu'il se lit avec le réseau.
+- the body of the release is written for the user, in simple Markdown: headings,
+  paragraphs, lists, `**bold**`, `` `code` `` and links (the rest is shown as
+  is, `frontend/src/features/sync/releaseNotesMarkdown.ts`);
+- a release edited after the deployment changes nothing in the application
+  before the next deployment;
+- staging deploys a branch, without a release: the file is deleted, the
+  popup opens without notes and the journal says “No release notes
+  available.”;
+- the popup compares versions by their numbers. On a rollback, no
+  version is more recent than the device and it opens without notes;
+- the device keeps the last copy read (`localStorage`). Offline, the journal
+  shows it; without a copy, it says that it needs the network to be read.
 
-Pour relire la popup en local : `scripts/run.ps1 dev -UpdateNote` (ou
-`scripts/run.sh dev --update-note`). Le serveur de dev n'a pas de service worker :
-le script copie `frontend/dev/release-notes.fixture.json`, qui porte trois
-versions, dans `frontend/public/release-notes.json`, et l'application offre une
-version factice une fois connecté (`frontend/src/dev/updateNotesFixture.ts`).
-« Mettre à jour » recharge l'onglet sans popup ; un nouvel onglet la rouvre. Pour
-l'état « en attente », couper le réseau dans DevTools, faire une saisie, puis
-ouvrir un nouvel onglet. Sans l'option, et avant tout build, le script retire la
-copie.
+To see the popup again locally: `scripts/run.ps1 dev -UpdateNote` (or
+`scripts/run.sh dev --update-note`). The dev server has no service worker:
+the script copies `frontend/dev/release-notes.fixture.json`, which carries three
+versions, into `frontend/public/release-notes.json`, and the application offers a
+fake version once you are signed in (`frontend/src/dev/updateNotesFixture.ts`).
+“Update” reloads the tab without a popup; a new tab reopens it. For
+the “waiting” state, cut the network in DevTools, make an entry, then
+open a new tab. Without the option, and before any build, the script removes the
+copy.
 
-## Fragments des builds précédents
+## Chunks of previous builds
 
-Depuis la v2.0.0, le code est découpé en fragments chargés à la demande
-(`assets/*.js`). Quand une mise à jour s'applique, le nouveau service worker
-retire de son cache les fragments de l'ancienne version ; si l'ancienne page en
-demande encore un avant de se recharger, il doit venir du serveur. Le build
-vidant `dist/`, il n'y était plus, et nginx répondait la page d'accueil à la
-place du JavaScript : page blanche jusqu'au rechargement suivant, vue sur le
-staging au passage de 2.0.0 à 2.0.1 (2026-12-09).
+Since v2.0.0, the code is split into chunks loaded on demand
+(`assets/*.js`). When an update is applied, the new service worker
+removes the old version's chunks from its cache; if the old page asks
+for one again before reloading, it must come from the server. Since the build
+empties `dist/`, it was no longer there, and nginx answered with the home page
+instead of the JavaScript: a blank page until the next reload, seen on
+staging when moving from 2.0.0 to 2.0.1 (2026-12-09).
 
-Deux parades dans `react_frontend`, réglées dans `gurchon_hall.yml` :
+Two safeguards in `react_frontend`, configured in `gurchon_hall.yml`:
 
-- chaque déploiement met de côté les fichiers de `dist/assets/` qu'il remplace,
-  dans `~/projects/.kept-assets/<domaine>/` (hors du clone), oublie ceux
-  qu'aucun build n'a produits depuis 90 jours (`react_frontend_keep_assets_days`),
-  puis recopie dans le nouveau build ceux qui lui manquent. Ils arrivent après le
-  build : le service worker ne les precache pas ;
-- un fichier absent de `/assets/` rend une vraie 404, jamais la page d'accueil.
+- each deployment sets aside the files of `dist/assets/` that it replaces,
+  in `~/projects/.kept-assets/<domain>/` (outside the clone), forgets those
+  that no build has produced for 90 days (`react_frontend_keep_assets_days`),
+  then copies back into the new build those it lacks. They arrive after the
+  build: the service worker does not precache them;
+- a file missing from `/assets/` gives a real 404, never the home page.
 
-Le premier déploiement qui porte cette parade ne garde que ce que `dist/`
-contient à ce moment-là : la version qu'il remplace, pas les précédentes.
+The first deployment carrying this safeguard only keeps what `dist/`
+contains at that moment: the version it replaces, not the earlier ones.
 
-## Commandes
+## Commands
 
-Toujours depuis `ops/`, dans WSL :
+Always from `ops/`, in WSL:
 
 ```bash
 cd /mnt/c/Users/Martin/Desktop/gurchon-hall/ops
 
-# premier passage : certbot a besoin d'une adresse de contact
-LETSENCRYPT_CONTACT=<adresse> ansible-playbook gurchon_hall.yml
+# first run: certbot needs a contact address
+LETSENCRYPT_CONTACT=<address> ansible-playbook gurchon_hall.yml
 
-# les suivants
+# the following ones
 ansible-playbook gurchon_hall.yml
 
-# l'API seule, ou la PWA seule
+# the API alone, or the PWA alone
 ansible-playbook gurchon_hall.yml --tags backend
 ansible-playbook gurchon_hall.yml --tags frontend
 
-# sans relire le catalogue krcg
+# without re-reading the krcg catalogue
 ansible-playbook gurchon_hall.yml -e gurchon_import_catalog=false
 
-# staging, sur main ou sur une autre branche
+# staging, on main or on another branch
 ansible-playbook gurchon_hall.yml -e deploy_env=staging
-ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=ma-branche
+ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=my-branch
 
-# revenir à une release précise (front et API ensemble)
+# go back to a specific release (front end and API together)
 ansible-playbook gurchon_hall.yml -e gurchon_release_tag=v1.0.0
 ```
 
-L'adresse de contact n'est demandée que s'il manque un certificat ; le
-playbook s'arrête avant certbot sinon. Elle ne figure dans aucun fichier du
-dépôt.
+The contact address is only asked for if a certificate is missing; otherwise the
+playbook stops before certbot. It does not appear in any file of the
+repository.
 
-`--tags deploy`, que les README des rôles proposent pour un redéploiement
-rapide, ne marche pas ici : dans `fastapi_backend` et `react_frontend`, la
-tâche qui choisit la release ou la branche n'a pas ce tag, si bien que le
-clone partirait sans référence.
-`--tags backend` et `--tags frontend` font le même travail sans ce piège.
+`--tags deploy`, which the roles' READMEs suggest for a quick
+redeployment, does not work here: in `fastapi_backend` and `react_frontend`, the
+task that chooses the release or the branch does not have this tag, so that the
+clone would start without a reference.
+`--tags backend` and `--tags frontend` do the same work without this trap.
 
-Au staging, le playbook construit le front avec `VITE_APP_ENV=staging` : la PWA s'appelle
-« STAGING Gurchon Hall » (« GH Staging » sous l'icône) et son icône est turquoise au lieu
-de rouge, pour ne pas la confondre avec celle de la production quand les deux sont
-installées. Une PWA déjà installée peut garder longtemps son ancien nom : la désinstaller
-puis la réinstaller.
+On staging, the playbook builds the front end with `VITE_APP_ENV=staging`: the PWA is named
+“STAGING Gurchon Hall” (“GH Staging” under the icon) and its icon is turquoise instead
+of red, so as not to confuse it with the production one when both are
+installed. An already installed PWA can keep its old name for a long time: uninstall it
+and reinstall it.
 
-## Ce que fait un passage
+## What a run does
 
-Dans l'ordre : sauvegarde de la base en place (s'il y en a une) sous
-`~/backups/gurchon-hall/vtes-avant-deploiement-<date>.db`, certificat de l'API,
-clone, `uv sync`, Python 3.14 par uv, `alembic upgrade head`, unité systemd et
-redémarrage, vhost de l'API, minuteur de sauvegarde, certificat du front,
-clone et build du front, vhost du front ; puis la base repassée en `0600` et
-le catalogue krcg importé ou mis à jour (`scripts/import_catalog.py`, rejouable
-sans effet quand rien n'a changé).
+In order: backup of the database in place (if there is one) as
+`~/backups/gurchon-hall/vtes-avant-deploiement-<date>.db`, API certificate,
+clone, `uv sync`, Python 3.14 via uv, `alembic upgrade head`, systemd unit and
+restart, API vhost, backup timer, front-end certificate,
+front-end clone and build, front-end vhost; then the database is set back to `0600` and
+the krcg catalogue is imported or updated (`scripts/import_catalog.py`, can be replayed
+with no effect when nothing has changed).
 
-L'API refuse de démarrer contre une base qui n'est pas à la tête des
-migrations (`app/db/schema_check.py`). Comme la migration précède le
-redémarrage, ce garde-fou ne se déclenche qu'en cas d'échec de la migration :
-c'est voulu.
+The API refuses to start against a database that is not at the head of the
+migrations (`app/db/schema_check.py`). As the migration precedes the
+restart, this guard only triggers if the migration fails:
+that is intended.
 
-## Premier compte
+## First account
 
-Sur une base neuve, la révision R8 a créé le compte historique (`id = 1`,
-rôle `admin`) avec un mot de passe inutilisable. L'inscription étant ouverte,
-le réclamer **avant** de donner l'adresse à qui que ce soit, en SSH :
+On a new database, revision R8 created the legacy account (`id = 1`,
+role `admin`) with an unusable password. Since sign-up is open,
+claim it **before** giving the address to anyone, over SSH:
 
 ```bash
 cd ~/projects/api-gurchon.spigushe.com/backend
-uv run python scripts/manage_accounts.py claim-legacy --email <adresse> --username <nom>
+uv run python scripts/manage_accounts.py claim-legacy --email <address> --username <name>
 ```
 
-Le mot de passe se saisit au clavier (il faut un vrai terminal, pas une tâche
-Ansible). C'est ce compte qui peut ajouter une langue (`POST /langues`).
-Les autres commandes de `manage_accounts.py` (`set-password`, `set-role`,
-`revoke-sessions`…) se lancent de la même façon.
+The password is typed at the keyboard (a real terminal is needed, not an Ansible
+task). This is the account that can add a language (`POST /langues`).
+The other `manage_accounts.py` commands (`set-password`, `set-role`,
+`revoke-sessions`…) are run the same way.
 
-## Journaux
+## Logs
 
-Depuis la v1.1 (Lot 12), l'API écrit ses journaux en JSON sur la sortie
-standard, une ligne par événement, que systemd range dans journald :
+Since v1.1 (Lot 12), the API writes its logs as JSON to standard
+output, one line per event, which systemd stores in journald:
 
-- `http.request`, une par requête : `method`, `route` (le gabarit,
-  `/decks/{deck_id}`, jamais le chemin ni la requête), `status`,
-  `duration_ms`, et `user_id` quand une session a été reconnue ; niveau
-  `error` à partir de 500 ;
-- `sync.batch`, une par lot `/sync`, écrite après le `COMMIT` : `size`,
-  `applied`, `replayed`, `rejected`, refus par motif (`rejected_by_code`) et
-  par type d'opération ; niveau `warning` s'il y a des refus.
+- `http.request`, one per request: `method`, `route` (the template,
+  `/decks/{deck_id}`, never the path or the query), `status`,
+  `duration_ms`, and `user_id` when a session was recognised; level
+  `error` from 500 upwards;
+- `sync.batch`, one per `/sync` batch, written after the `COMMIT`: `size`,
+  `applied`, `replayed`, `rejected`, refusals by reason (`rejected_by_code`) and
+  by operation type; level `warning` if there are refusals.
 
-Aucune ligne ne porte d'adresse, de mot de passe, de jeton, de corps de
-requête, de texte de recherche ni de nom de deck. Le journal d'accès
-d'uvicorn est coupé par `UVICORN_ACCESS_LOG=false` dans l'unité (uvicorn lit
-ses options dans les variables `UVICORN_*`, c'est l'équivalent de
-`--no-access-log`) : sans cela, chaque requête serait écrite deux fois. Le
-réglage passe par l'environnement pour ne pas modifier le gabarit du rôle
-`fastapi_backend`, copié de Barrin. uvicorn garde ses propres lignes de
-démarrage et d'arrêt, en texte.
+No line carries an email address, password, token, request body,
+search text or deck name. uvicorn's access log
+is turned off by `UVICORN_ACCESS_LOG=false` in the unit (uvicorn reads
+its options from the `UVICORN_*` variables, this is the equivalent of
+`--no-access-log`): without it, every request would be written twice. The
+setting goes through the environment so as not to modify the template of the
+`fastapi_backend` role, copied from Barrin. uvicorn keeps its own startup
+and shutdown lines, as text.
 
-Ceux de nginx, eux, gardent le chemin complet : `access_log` part dans syslog
-(vhosts de `backend_website` et `react_frontend`). Depuis la v1.2 (Lot 13), une
-lecture de `/listes/<jeton>` y laisse donc le jeton d'un lien public, qui suffit
-à lire la liste tant qu'il n'est pas purgé. Accepté : seul l'administrateur du
-VPS lit ces journaux, et une liste partagée est déjà publique pour qui a le lien.
-Ne pas les transmettre tels quels.
+nginx's logs, however, keep the full path: `access_log` goes to syslog
+(vhosts of `backend_website` and `react_frontend`). Since v1.2 (Lot 13), a
+read of `/listes/<jeton>` therefore leaves in them the token of a public link, which is enough
+to read the list as long as it has not been purged. Accepted: only the VPS
+administrator reads these logs, and a shared list is already public to whoever has the link.
+Do not pass them on as is.
 
-Les lire, en SSH :
+Reading them, over SSH:
 
 ```bash
-journalctl -u gurchon-api -f                      # en continu
-journalctl -u gurchon-api -o cat --since today    # le message seul, sans l'en-tête de journald
+journalctl -u gurchon-api -f                      # continuously
+journalctl -u gurchon-api -o cat --since today    # the message only, without the journald header
 
-# les lots /sync (niveau warning : ceux qui ont eu des refus)
+# the /sync batches (level warning: those that had refusals)
 journalctl -u gurchon-api -o cat --since "7 days ago" | grep '"event":"sync.batch"'
 journalctl -u gurchon-api -o cat --since "7 days ago" | grep '"event":"sync.batch"' | grep '"level":"warning"'
 
-# les erreurs 500
+# the 500 errors
 journalctl -u gurchon-api -o cat --since "7 days ago" | grep '"level":"error"'
 ```
 
-Les lignes sont compactes, sans espace après les deux-points : `grep` suffit,
-sans rien installer sur le VPS. journald range toute la sortie standard en
-priorité `info`, quel que soit le niveau écrit dans la ligne :
-`journalctl -p err` ne trouve donc rien, le niveau se lit dans le champ
-`level`.
+The lines are compact, with no space after the colons: `grep` is enough,
+with nothing to install on the VPS. journald stores all standard output at
+priority `info`, whatever level is written in the line:
+`journalctl -p err` therefore finds nothing, the level is read in the
+`level` field.
 
-Pour compter les refus `/sync` sur une période plus longue que ce que garde
-journald, le journal d'idempotence fait foi : `scripts/sync_report.py` le lit
-en lecture seule, par motif, type d'opération et jour.
+To count `/sync` refusals over a longer period than journald keeps,
+the idempotence journal is authoritative: `scripts/sync_report.py` reads it
+read-only, by reason, operation type and day.
 
 ```bash
 cd ~/projects/api-gurchon.spigushe.com/backend
 uv run python scripts/sync_report.py vtes.db --since 2026-11-01
 ```
 
-Il marche aussi sur une sauvegarde rapatriée sur le poste (ci-dessous), depuis
-`backend/` du dépôt :
+It also works on a backup brought back to the workstation (below), from
+the repository's `backend/`:
 `uv run python scripts/sync_report.py ../ops/sauvegardes/vtes-<date>.db`.
 
-## Sauvegardes et restauration
+## Backups and restore
 
-Deux sources de copies, toutes deux faites par l'API de sauvegarde de SQLite
-(`scripts/compare_db.py backup`), cohérentes même service en marche : une
-avant chaque déploiement, une chaque nuit à 03:30 UTC
-(`gurchon-hall-backup.timer`), dans `~/backups/gurchon-hall/`. Les copies de
-plus de quatorze jours sont effacées sur le VPS
-(`-e gurchon_backup_keep_days=<n>` pour changer). Depuis la v1.1, une copie
-s'écrit sous un nom caché (`.vtes-<date>.db.part`), renommé une fois fini :
-un fichier `vtes-*.db` est toujours complet.
+Two sources of copies, both made through SQLite's backup API
+(`scripts/compare_db.py backup`), consistent even while the service is running: one
+before each deployment, one every night at 03:30 UTC
+(`gurchon-hall-backup.timer`), in `~/backups/gurchon-hall/`. Copies older
+than fourteen days are deleted on the VPS
+(`-e gurchon_backup_keep_days=<n>` to change this). Since v1.1, a copy
+is written under a hidden name (`.vtes-<date>.db.part`), renamed once finished:
+a `vtes-*.db` file is always complete.
 
-### Seconde copie sur le poste
+### Second copy on the workstation
 
-Sur le VPS seul, les copies partiraient avec le serveur. `ops/fetch_backups.sh`
-(Lot 12, P6) les tire depuis le poste, dans WSL, avec la clé ssh du
-playbook : il liste les copies du serveur par `ssh`, recopie par `scp` celles
-qui manquent dans `ops/sauvegardes/`, vérifie la taille, puis renomme. Le
-dossier est ignoré par git. Rien n'est jamais supprimé, ni sur le poste ni sur
-le serveur : le poste garde tout ce qu'il a reçu, bien au-delà des quatorze
-jours du VPS (environ 4,5 Mo par copie au 2026-11-19, de l'ordre de 1,6 Go par
-an au rythme d'une copie par nuit). Une copie interrompue est retentée au
-passage suivant. Hôte et utilisateur viennent de `ops/hosts.ini`.
+On the VPS alone, the copies would be lost along with the server. `ops/fetch_backups.sh`
+(Lot 12, P6) pulls them from the workstation, in WSL, with the playbook's
+ssh key: it lists the server's copies through `ssh`, copies with `scp` those
+that are missing from `ops/sauvegardes/`, checks the size, then renames. The
+folder is ignored by git. Nothing is ever deleted, neither on the workstation nor on
+the server: the workstation keeps everything it has received, well beyond the VPS's
+fourteen days (about 4.5 MB per copy as of 2026-11-19, of the order of 1.6 GB a
+year at one copy a night). An interrupted copy is retried on the
+next run. Host and user come from `ops/hosts.ini`.
 
 ```bash
-bash ops/fetch_backups.sh --dry-run               # ce qui serait recopié, sans rien écrire
-bash ops/fetch_backups.sh                         # dans ops/sauvegardes/
-bash ops/fetch_backups.sh --environment staging   # copies d'avant déploiement du staging, dans ops/sauvegardes/staging/
-bash ops/fetch_backups.sh --destination <dossier> # ailleurs
+bash ops/fetch_backups.sh --dry-run               # what would be copied, without writing anything
+bash ops/fetch_backups.sh                         # into ops/sauvegardes/
+bash ops/fetch_backups.sh --environment staging   # staging pre-deployment copies, into ops/sauvegardes/staging/
+bash ops/fetch_backups.sh --destination <folder>  # elsewhere
 ```
 
-`ssh` tourne en `BatchMode` : sans clé acceptée par le serveur, le script
-échoue tout de suite au lieu de demander un mot de passe.
+`ssh` runs in `BatchMode`: without a key accepted by the server, the script
+fails at once instead of asking for a password.
 
-Ces copies contiennent tout : adresses des comptes, empreintes des mots de
-passe (Argon2id), collections, decks et parties, mais aucune session
-utilisable (seule l'empreinte des jetons est en base). C'est pourquoi
-`ops/sauvegardes/` est dans `.gitignore`, à ne jamais forcer dans un commit.
+These copies contain everything: account email addresses, password
+hashes (Argon2id), collections, decks and games, but no usable
+session (only the token digests are in the database). This is why
+`ops/sauvegardes/` is in `.gitignore`, and must never be forced into a commit.
 
-Pour lancer la recopie chaque jour, par le planificateur de tâches de Windows
-qui appelle WSL, dans un PowerShell :
+To run the copy every day, through the Windows task scheduler
+calling WSL, in PowerShell:
 
 ```powershell
 $action = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-e bash /mnt/c/Users/Martin/Desktop/gurchon-hall/ops/fetch_backups.sh"
@@ -364,21 +364,21 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable
 Register-ScheduledTask -TaskName "gurchon-hall - sauvegardes" -Action $action -Trigger $trigger -Settings $settings
 ```
 
-`-StartWhenAvailable` rattrape une exécution manquée, poste éteint à l'heure
-dite. La tâche tourne quand la session est ouverte ; un échec (serveur
-injoignable) se lit dans l'historique de la tâche et se rattrape au passage
-suivant, tant que la copie a moins de quatorze jours sur le VPS.
+`-StartWhenAvailable` catches up on a missed run, when the workstation was off at the
+set time. The task runs when the session is open; a failure (server
+unreachable) can be read in the task history and is caught up on the
+next run, as long as the copy is less than fourteen days old on the VPS.
 
-Une copie rapatriée se vérifie sans rien installer de plus, depuis `backend/`
-du dépôt :
+A copy brought back can be checked without installing anything more, from the
+repository's `backend/`:
 
 ```bash
-uv run python scripts/compare_db.py snapshot ../ops/sauvegardes/vtes-<date>.db releve.json   # integrity_check et foreign_key_check en tête de la sortie
+uv run python scripts/compare_db.py snapshot ../ops/sauvegardes/vtes-<date>.db releve.json   # integrity_check and foreign_key_check at the top of the output
 ```
 
-### Restaurer une copie
+### Restoring a copy
 
-Sur le VPS :
+On the VPS:
 
 ```bash
 sudo systemctl stop gurchon-api
@@ -388,249 +388,258 @@ cp ~/backups/gurchon-hall/vtes-<date>.db vtes.db && chmod 600 vtes.db
 sudo systemctl start gurchon-api
 ```
 
-Une copie plus ancienne que la release déployée sera refusée au démarrage si
-une migration les sépare : remonter la base (`uv run alembic upgrade head`)
-ou revenir à la release de l'époque.
+A copy older than the deployed release will be refused at startup if
+a migration separates them: upgrade the database (`uv run alembic upgrade head`)
+or go back to the release of that time.
 
-## Après chaque mise en production
+## After each release to production
 
-Une fois la release en ligne et vérifiée, dans la PR de clôture : ajouter l'entrée
-de la version en tête de `docs/CHANGELOG.md` (date de mise en production, tag,
-révisions, contenu, lien vers le `decisions.md` du lot), mettre à jour l'état
-actuel en tête de `CLAUDE.md` et le statut du lot dans `docs/roadmap.md` et
+Once the release is online and checked, in the closing PR: add the version's
+entry at the top of `docs/CHANGELOG.md` (date of release to production, tag,
+revisions, contents, link to the lot's `decisions.md`), update the current
+state at the top of `CLAUDE.md` and the lot's status in `docs/roadmap.md` and
 `docs/README.md`.
 
-## Retour arrière
+## Rollback
 
-`-e gurchon_release_tag=<tag>` redéploie une release antérieure. Les
-migrations, elles, ne redescendent pas toutes seules : si la release fautive
-en apportait une, l'ancienne refusera de démarrer contre la base migrée.
-Dans ce cas, restaurer la copie `vtes-avant-deploiement-…` prise juste avant
-le déploiement fautif, puis redéployer l'ancienne release. Plusieurs descentes
-refusent de tourner sur une base peuplée (`docs/reference/modele-donnees.md`), et la restauration
-est de toute façon plus sûre.
+`-e gurchon_release_tag=<tag>` redeploys an earlier release. The
+migrations, however, do not all downgrade by themselves: if the faulty release
+brought one, the old one will refuse to start against the migrated database.
+In that case, restore the `vtes-avant-deploiement-…` copy taken just before
+the faulty deployment, then redeploy the old release. Several downgrades
+refuse to run on a populated database (`docs/reference/modele-donnees.md`), and restoring
+is safer in any case.
 
-## À vérifier à la main après la première mise en ligne
+## To check by hand after the first go-live
 
-Ce que le réseau local en `http://` n'a jamais permis de relever (lots Chercher,
-8 et 9) :
+What the local network over `http://` never allowed us to observe (Search lot,
+Lots 8 and 9):
 
-- le panneau Application de Chrome : manifeste, service worker *activated* ;
-- l'installation sur téléphone, puis l'ouverture en mode avion ;
-- la réponse de `navigator.storage.persist()` ;
-- « Copier » à l'export VDB, qui doit écrire dans le presse-papiers au lieu de
-  sélectionner le texte ;
-- la montée de la base IndexedDB d'un appareil déjà utilisé, s'il y en a un.
+- Chrome's Application panel: manifest, service worker *activated*;
+- installation on a phone, then opening in aeroplane mode;
+- the answer of `navigator.storage.persist()`;
+- “Copy” on the VDB export, which must write to the clipboard instead of
+  selecting the text;
+- the upgrade of the IndexedDB database of an already used device, if there is one.
 
-Après le déploiement de la v1.1 (Lot 12, F) :
+After the deployment of v1.1 (Lot 12, F):
 
-- `systemctl show gurchon-api -p Environment` cite `UVICORN_ACCESS_LOG=false`
-  et `LOG_LEVEL=INFO` ;
-- `journalctl -u gurchon-api -o cat -n 20` ne montre, pour une requête, que la
-  ligne JSON `http.request`, sans la ligne `INFO: … "GET /moi HTTP/1.1" 200`
-  d'uvicorn ;
-- après une saisie synchronisée depuis le téléphone, une ligne `sync.batch` ;
-- `bash ops/fetch_backups.sh` recopie la sauvegarde de la nuit suivante, et
-  aucun `.vtes-*.db.part` ne traîne dans `~/backups/gurchon-hall/`.
+- `systemctl show gurchon-api -p Environment` lists `UVICORN_ACCESS_LOG=false`
+  and `LOG_LEVEL=INFO`;
+- `journalctl -u gurchon-api -o cat -n 20` shows, for a request, only the
+  `http.request` JSON line, without uvicorn's `INFO: … "GET /moi HTTP/1.1" 200`
+  line;
+- after an entry synced from the phone, a `sync.batch` line;
+- `bash ops/fetch_backups.sh` copies the following night's backup, and
+  no `.vtes-*.db.part` is left lying in `~/backups/gurchon-hall/`.
 
-Après celui de la v1.2 (Lot 13, F ; checklist complète dans
-`docs/lots/13-partage/plan.md`, « Avancement de F ») :
+After that of v1.2 (Lot 13, F; full checklist in
+`docs/lots/13-partage/plan.md`, “Progress on F”):
 
-- `curl -si https://api-gurchon.spigushe.com/listes/zzzzzzzz` rend 404, sans
-  `Set-Cookie` ;
-- un lien créé depuis l'application s'ouvre dans une fenêtre privée, et la ligne
-  `http.request` correspondante porte `/listes/{token}`, jamais le jeton ;
-- une purge le fait tomber, en une minute au plus.
+- `curl -si https://api-gurchon.spigushe.com/listes/zzzzzzzz` gives 404, without
+  `Set-Cookie`;
+- a link created from the application opens in a private window, and the
+  corresponding `http.request` line carries `/listes/{token}`, never the token;
+- a purge takes it down, within a minute at most.
 
-Retour arrière depuis la v1.2 : R16 ne redescend pas dès qu'un lien existe.
-Restaurer la copie d'avant déploiement (les liens créés depuis sont perdus),
-puis redéployer `v1.1.1`.
+Rollback from v1.2: R16 cannot be downgraded as soon as a link exists.
+Restore the pre-deployment copy (links created since are lost),
+then redeploy `v1.1.1`.
 
-Après celui de la v1.2.1 (lot Compte-rendu, F ; checklist complète dans
-`docs/lots/13b-compte-rendu/plan.md`, « Avancement de F ») :
+After that of v1.2.1 (Report lot, F; full checklist in
+`docs/lots/13b-compte-rendu/plan.md`, “Progress on F”):
 
-- `curl -si https://api-gurchon.spigushe.com/comptes-rendus/zzzzzzzz` rend 404,
-  sans `Set-Cookie` ;
-- sur le staging seulement : un compte-rendu partagé s'ouvre dans une fenêtre
-  privée, et la ligne `http.request` porte `/comptes-rendus/{token}`, jamais le
-  jeton ; l'impression de la page donne le PDF du handoff, sur Chrome Windows
-  et Chrome Android.
+- `curl -si https://api-gurchon.spigushe.com/comptes-rendus/zzzzzzzz` gives 404,
+  without `Set-Cookie`;
+- on staging only: a shared report opens in a private
+  window, and the `http.request` line carries `/comptes-rendus/{token}`, never the
+  token; printing the page gives the PDF of the handoff, on Chrome for Windows
+  and Chrome for Android.
 
-À chaque mise en service, les scénarios qui écrivent des données (saisies,
-liens, purges, comptes-rendus) se jouent sur le staging : la production ne
-reçoit que des relevés en lecture seule ou des saisies réelles (consigne du
+At each release, the scenarios that write data (entries,
+links, purges, reports) are played on staging: production only
+receives read-only observations or real entries (instruction of
 2026-11-26).
 
-Retour arrière depuis la v1.2.1 : R17 ne redescend pas dès qu'un compte-rendu
-existe. Restaurer la copie d'avant déploiement (les comptes-rendus créés depuis
-sont perdus), puis redéployer `v1.2.0`.
+Rollback from v1.2.1: R17 cannot be downgraded as soon as a report
+exists. Restore the pre-deployment copy (reports created since
+are lost), then redeploy `v1.2.0`.
 
-Après celui de la v1.2.2 (checklist complète dans `docs/lots/13c-retours-usage/plan.md`,
-« Avancement de F ») :
+After that of v1.2.2 (full checklist in `docs/lots/13c-retours-usage/plan.md`,
+“Progress of F”):
 
-- `curl -s https://api-gurchon.spigushe.com/health` rend la version `1.2.2`, et
-  le pied de l'écran Compte dit « Application 1.2.2 · Serveur 1.2.2 » ;
-- après un réglage du nom à afficher dans l'écran Compte (sur le staging, ou une
-  saisie réelle en production), une ligne `http.request` porte `"method":"PATCH"`,
-  `"route":"/moi"` et `"status":200`, sans le nom ;
-- un appareil déjà venu garde sa base IndexedDB en version 8 : la v1.2.2 n'ajoute
-  ni version Dexie ni type d'opération `/sync`.
+- `curl -s https://api-gurchon.spigushe.com/health` returns version `1.2.2`, and
+  the footer of the Account screen says “Application 1.2.2 · Server 1.2.2”;
+- after setting the name to display in the Account screen (on staging, or a
+  real entry in production), an `http.request` line carries `"method":"PATCH"`,
+  `"route":"/moi"` and `"status":200`, without the name;
+- a device that has visited before keeps its IndexedDB database at version 8: v1.2.2
+  adds neither a Dexie version nor a `/sync` operation type.
 
-Retour arrière depuis la v1.2.2 : R19 ne redescend pas dès qu'un compte a un nom
-à afficher, R18 dès qu'un compte-rendu a la case « Inclure mes notes de table »
-décochée. Restaurer la copie d'avant déploiement (les saisies faites depuis sont
-perdues, noms et réglages compris), puis redéployer `v1.2.1`. Un
-`tournament.update` portant `include_my_notes`, resté en file sur un appareil
-encore en v1.2.2, serait refusé par l'API v1.2.1 (422, champ inconnu) et isolé
-par la bissection : le redemander une fois la coquille redescendue.
+Rollback from v1.2.2: R19 cannot be downgraded as soon as an account has a name
+to display, R18 as soon as a report has the “Include my table notes” box
+unticked. Restore the pre-deployment copy (entries made since are
+lost, names and settings included), then redeploy `v1.2.1`. A
+`tournament.update` carrying `include_my_notes`, still queued on a device
+still on v1.2.2, would be refused by the v1.2.1 API (422, unknown field) and isolated
+by the bisection: request it again once the shell has come back down.
 
-Après celui de la v2.0.0 (Lot 14 ; checklist complète dans
-`docs/lots/14-inventaires/recette.md`, section 5) :
+After that of v2.0.0 (Lot 14; full checklist in
+`docs/lots/14-inventaires/recette.md`, section 5):
 
-- `curl -s https://api-gurchon.spigushe.com/health` rend la version `2.0.0`, et
-  le pied de l'écran Compte dit « Application 2.0.0 · Serveur 2.0.0 » ;
-- `curl -si https://api-gurchon.spigushe.com/inventaires` rend 401, sans
-  `Set-Cookie` ;
-- sur le VPS, depuis `backend/`, `uv run python scripts/manage_accounts.py check-me`
-  sans `--fix` : aucun compte sans « Moi » ni sans « Non rangé » ;
-- après une première saisie réelle dans un rangement, une ligne `sync.batch`
-  porte des types `inventory.*` ou `stock.transfer` ;
-- sur chaque appareil, une fois le bandeau accepté, la base IndexedDB est à 100
-  dans le panneau Application (Dexie 10), et la Collection s'ouvre en vue
-  « Tout » avec le total d'avant. Aucun second rangement ne se crée tant qu'un
-  appareil du compte est encore sur la coquille v1.2.2.
+- `curl -s https://api-gurchon.spigushe.com/health` returns version `2.0.0`, and
+  the footer of the Account screen says “Application 2.0.0 · Server 2.0.0”;
+- `curl -si https://api-gurchon.spigushe.com/inventaires` gives 401, without
+  `Set-Cookie`;
+- on the VPS, from `backend/`, `uv run python scripts/manage_accounts.py check-me`
+  without `--fix`: no account without “Me” or without “Unsorted”;
+- after a first real entry in a storage place, a `sync.batch` line
+  carries `inventory.*` or `stock.transfer` types;
+- on each device, once the banner is accepted, the IndexedDB database is at 100
+  in the Application panel (Dexie 10), and the Collection opens in the
+  “All” view with the previous total. No second storage place should be created as long as a
+  device of the account is still on the v1.2.2 shell.
 
-Retour arrière depuis la v2.0.0 : R20 ne redescend pas dès qu'un compte a un
-second rangement, qu'une entrée ou un deck vise un autre rangement que « Non
-rangé », qu'une opération de rangement est au journal ou qu'un « Non rangé »
-porte une note. Restaurer la copie d'avant déploiement (tout ce qui a été saisi
-depuis est perdu, rangements compris), puis redéployer avec
-`-e gurchon_release_tag=v1.2.2`. Une opération `inventory.*` ou `stock.transfer`
-restée en file serait refusée par l'API v1.2.2 et isolée par la bissection : la
-ressaisir après la remontée. Répété sur le staging le 2026-12-08
-(`docs/lots/14-inventaires/recette.md`, T13) : une création de rangement en
-file est refusée en 422 et le reste de la file passe. Un appareil déjà monté
-en Dexie 10 n'a rien à faire : la coquille v1.2.2, une fois le bandeau accepté,
-s'ouvre sur cette base et synchronise ses saisies. Le bandeau paraît en
-quelques minutes sur un appareil en v2.0.0, qui sonde la version du serveur.
-Si la Collection d'un appareil semblait fausse, attendre que sa file soit vide,
-puis effacer les données du site (panneau Application, « Clear site data ») :
-le miroir se recharge à la connexion suivante.
+Rollback from v2.0.0: R20 cannot be downgraded as soon as an account has a
+second storage place, an entry or a deck targets a storage place other than
+“Unsorted”, a storage-place operation is in the journal or an “Unsorted”
+carries a note. Restore the pre-deployment copy (everything entered
+since is lost, storage places included), then redeploy with
+`-e gurchon_release_tag=v1.2.2`. An `inventory.*` or `stock.transfer` operation
+still queued would be refused by the v1.2.2 API and isolated by the bisection:
+enter it again after upgrading again. Rehearsed on staging on 2026-12-08
+(`docs/lots/14-inventaires/recette.md`, T13): a queued storage-place creation
+is refused with 422 and the rest of the queue goes through. A device already upgraded
+to Dexie 10 has nothing to do: the v1.2.2 shell, once the banner is accepted,
+opens on that database and syncs its entries. The banner appears within a
+few minutes on a device on v2.0.0, which polls the server's version.
+If a device's Collection seemed wrong, wait until its queue is empty,
+then clear the site data (Application panel, “Clear site data”):
+the mirror is reloaded at the next sign-in.
 
-Après celui de la v2.0.1 (tous relevés le 2026-12-09) :
+After that of v2.0.1 (all observed on 2026-12-09):
 
-- `curl -s https://api-gurchon.spigushe.com/health` rend la version `2.0.1`, et
-  la page d'accueil porte le titre « Gurchon Hall: VTES collection, decks and
-  results » ;
-- `https://gurchon.spigushe.com/release-notes.json` contient le corps de la
-  release `v2.0.1` (les deux tâches de notes de `react_frontend` en `ok` ou
-  `changed` ; sur le staging, elles sont sautées et le fichier supprimé) ;
-- le fragment d'entrée de la v2.0.0 (`/assets/index-BfJ86yEv.js`) rend encore
-  `200 application/javascript`, et un fichier absent de `/assets/` rend 404 ;
-- sur un appareil en v2.0.0, « Mettre à jour » passe à la v2.0.1 sans page
-  blanche. La popup et ses notes ne paraissent qu'à la mise à jour suivante.
+- `curl -s https://api-gurchon.spigushe.com/health` returns version `2.0.1`, and
+  the home page carries the title “Gurchon Hall: VTES collection, decks and
+  results”;
+- `https://gurchon.spigushe.com/release-notes.json` contains the body of
+  release `v2.0.1` (the two notes tasks of `react_frontend` in `ok` or
+  `changed`; on staging, they are skipped and the file is deleted);
+- the v2.0.0 entry chunk (`/assets/index-BfJ86yEv.js`) still gives
+  `200 application/javascript`, and a file missing from `/assets/` gives 404;
+- on a device on v2.0.0, “Update” moves to v2.0.1 without a blank
+  page. The popup and its notes only appear at the following update.
 
-Retour arrière depuis la v2.0.1 : aucune révision, aucun type `/sync` ni version
-Dexie nouveaux. `-e gurchon_release_tag=v2.0.0` suffit ; les fragments de la
-v2.0.1 restent servis pour les pages encore ouvertes.
+Rollback from v2.0.1: no new revision, `/sync` type or Dexie
+version. `-e gurchon_release_tag=v2.0.0` is enough; the v2.0.1
+chunks keep being served for pages still open.
 
-Après celui de la v2.1.0 (relevés le 2026-12-09) :
+After that of v2.1.0 (observed on 2026-12-09):
 
-- `curl -s https://api-gurchon.spigushe.com/health` rend la version `2.1.0`,
-  comme le staging ;
-- `https://gurchon.spigushe.com/release-notes.json` contient le corps de la
-  release `v2.1.0` ;
-- la suppression groupée a été essayée sur le staging avant la production ; le
-  défaut des exemplaires libres d'une ligne jouée par un deck y a été trouvé, et
-  sa correction reproduite puis vérifiée sur la base de développement avant de
-  déplacer le tag (`docs/lots/hors-lot/decisions.md`).
+- `curl -s https://api-gurchon.spigushe.com/health` returns version `2.1.0`,
+  as does staging;
+- `https://gurchon.spigushe.com/release-notes.json` contains the body of
+  release `v2.1.0`;
+- bulk deletion was tried on staging before production; the
+  defect in the available copies of a line played by a deck was found there, and
+  its fix reproduced then checked on the development database before
+  moving the tag (`docs/lots/hors-lot/decisions.md`).
 
-Retour arrière depuis la v2.1.0 : aucune révision, aucun type `/sync` ni version
-Dexie nouveaux (la suppression groupée écrit des `stock.delete` et des
-`stock.upsert`). `-e gurchon_release_tag=v2.0.1` suffit ; une file en attente sur
-un appareil se rejoue telle quelle sur la v2.0.1.
+Rollback from v2.1.0: no new revision, `/sync` type or Dexie
+version (bulk deletion writes `stock.delete` and
+`stock.upsert` operations). `-e gurchon_release_tag=v2.0.1` is enough; a queue waiting on
+a device replays as is on v2.0.1.
 
-Retour arrière depuis la v2.3.0 : aucune révision Alembic, aucune donnée à
-restaurer. `-e gurchon_release_tag=v2.2.0` suffit. La colonne `deck.status` est
-restée en base sans être lue ni écrite par la v2.3 : la v2.2 la relit avec les
-valeurs d'avant la v2.3 (« En préparation » pour un deck créé depuis, la valeur
-par défaut). Les statuts « Monté » d'avant reparaissent donc tels quels, même
-pour un deck que la v2.3 affichait « En préparation ». Une file écrite en v2.3 se
-rejoue sur la v2.2 : la `deck.update` `proxy_allowed: true` que la v2.3 envoie avant
-une ligne en proxy est acceptée, et une `deck.update` sans `status` laisse le
-statut stocké où il est. En v2.2, le serveur ne retire pas l'autorisation de
-proxy, et la v2.3 ne l'envoie plus : après un retour arrière, elle reste cochée
-sur un deck devenu complet en v2.3, sans dommage.
+Rollback from v2.3.0: no Alembic revision, no data to
+restore. `-e gurchon_release_tag=v2.2.0` is enough. The `deck.status` column
+stayed in the database without being read or written by v2.3: v2.2 reads it back with the
+values from before v2.3 (“In preparation” for a deck created since, the default
+value). The former “Assembled” (“Monté”) statuses therefore reappear as they were, even
+for a deck that v2.3 showed as “In preparation”. A queue written in v2.3
+replays on v2.2: the `deck.update` `proxy_allowed: true` that v2.3 sends before
+a proxy line is accepted, and a `deck.update` without `status` leaves the
+stored status where it is. In v2.2, the server does not remove the proxy
+permission, and v2.3 no longer sends it: after a rollback, it stays ticked
+on a deck that became complete in v2.3, with no harm.
 
-Retour arrière depuis la v2.4.0 : la v2.4 apporte R21 (`c18e5a7d3f20`), et le
-rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.3.0` sur une
-base à `c18e5a7d3f20` échoue : la v2.3 ne connaît pas cette révision et l'API
-refuse de démarrer. La descente, `uv run alembic downgrade af86e280b054` sur le
-VPS depuis le code de la v2.4, est refusée avant toute modification dès qu'un
-`deck_card.reprint` est au journal, car le retirer ferait réappliquer son
-rejeu. C'est le cas en production depuis le premier changement d'impression,
-le 2026-12-14 à 17:38 UTC. Il faut donc restaurer la copie
-`vtes-avant-deploiement-20261214T173159Z.db` (tout ce qui a été saisi depuis
-est perdu, voir « Restaurer une copie »), puis redéployer la v2.3.0. Un
-`deck_card.reprint` resté en file sur un appareil est refusé en 422 par la v2.3
-et isolé par la bissection : le refaire après la remontée.
+Rollback from v2.4.0: v2.4 brings R21 (`c18e5a7d3f20`), and the
+role only upgrades. Redeploying `-e gurchon_release_tag=v2.3.0` on a
+database at `c18e5a7d3f20` fails: v2.3 does not know this revision and the API
+refuses to start. The downgrade, `uv run alembic downgrade af86e280b054` on the
+VPS from the v2.4 code, is refused before any change as soon as a
+`deck_card.reprint` is in the journal, because removing it would cause its
+replay to be applied again. That has been the case in production since the first change of printing,
+on 2026-12-14 at 17:38 UTC. It is therefore necessary to restore the copy
+`vtes-avant-deploiement-20261214T173159Z.db` (everything entered since is
+lost, see “Restoring a copy”), then redeploy v2.3.0. A
+`deck_card.reprint` still queued on a device is refused with 422 by v2.3
+and isolated by the bisection: redo it after upgrading again.
 
-Retour arrière depuis la v2.5.0 : la v2.5 apporte R22 (`d4b7e2a9c615`), et le
-rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.4.0` sur une
-base à `d4b7e2a9c615` échoue : la v2.4 ne connaît pas cette révision et l'API
-refuse de démarrer. Il faut d'abord redescendre, sur le VPS, depuis le code de
-la v2.5 : `uv run alembic downgrade c18e5a7d3f20`. La descente est refusée,
-avant toute modification, dès qu'un prêt existe ou qu'une opération de prêt
-est au journal (type `loan.*`, genre `loan` ou `loan_id` renseigné), donc dès
-le premier prêt synchronisé ; elle ne se rend pas non plus hors ligne
-(`--sql`). Au 2026-12-28, jour de la mise en production, aucun prêt n'existait
-encore. Passé le premier prêt, il faut restaurer la copie
-`vtes-avant-deploiement-20261228T154446Z.db` (tout ce qui a été saisi depuis
-est perdu, voir « Restaurer une copie »), puis redéployer la v2.4.0. Une
-opération `loan.*` restée en file sur un appareil est refusée en 422 par la
-v2.4 et isolée par la bissection : la refaire après la remontée. La coquille
-v2.4, qui déclare la version 10, ouvre une base IndexedDB déjà montée en
-version 11 sans `VersionError` et laisse le magasin `loans` intact (Dexie 4,
-vérifié au Lot 7, `frontend/src/offline/README.md`).
+Rollback from v2.5.0: v2.5 brings R22 (`d4b7e2a9c615`), and the
+role only upgrades. Redeploying `-e gurchon_release_tag=v2.4.0` on a
+database at `d4b7e2a9c615` fails: v2.4 does not know this revision and the API
+refuses to start. It is first necessary to downgrade, on the VPS, from the
+v2.5 code: `uv run alembic downgrade c18e5a7d3f20`. The downgrade is refused,
+before any change, as soon as a loan exists or a loan operation
+is in the journal (type `loan.*`, kind `loan` or `loan_id` filled in), hence as soon as
+the first synced loan; nor can it be rendered offline
+(`--sql`). As of 2026-12-28, the day of the release to production, no loan
+existed yet. Past the first loan, it is necessary to restore the copy
+`vtes-avant-deploiement-20261228T154446Z.db` (everything entered since
+is lost, see “Restoring a copy”), then redeploy v2.4.0. A
+`loan.*` operation still queued on a device is refused with 422 by
+v2.4 and isolated by the bisection: redo it after upgrading again. The v2.4
+shell, which declares version 10, opens an IndexedDB database already upgraded to
+version 11 without a `VersionError` and leaves the `loans` store intact (Dexie 4,
+checked at Lot 7, `frontend/src/offline/README.md`).
 
-Retour arrière depuis la v2.5.1 : aucune révision ni version Dexie, la base
-reste à `d4b7e2a9c615`. Redéployer `-e gurchon_release_tag=v2.5.0` suffit, sans
-restaurer de copie (celle du déploiement est
-`vtes-avant-deploiement-20261229T150337Z.db`). Une file écrite en v2.5.1 se
-rejoue sur la v2.5.0, sauf un `loan.update` qui porte `base_lines` (D37) : la
-v2.5.0 le refuse en 422, la bissection l'isole, le refus se voit dans
-Synchronisation et le geste se refait. Starlette redescend en 1.6.0 avec le
-`uv.lock` de la v2.5.0. Au 2026-12-29, la production n'avait encore aucun
-prêt : la descente de R22, pour revenir en v2.4, restait possible.
+Rollback from v2.5.1: no revision or Dexie version, the database
+stays at `d4b7e2a9c615`. Redeploying `-e gurchon_release_tag=v2.5.0` is enough, without
+restoring a copy (that of the deployment is
+`vtes-avant-deploiement-20261229T150337Z.db`). A queue written in v2.5.1
+replays on v2.5.0, except a `loan.update` carrying `base_lines` (D37):
+v2.5.0 refuses it with 422, the bisection isolates it, the refusal shows in
+Sync and the action is done again. Starlette goes back down to 1.6.0 with the
+v2.5.0 `uv.lock`. As of 2026-12-29, production still had no
+loan: downgrading R22, to return to v2.4, was still possible.
 
-Retour arrière depuis la v2.6.0 : la v2.6 apporte R23 (`e5c9a1f37b24`), et le
-rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.5.1` sur une
-base à `e5c9a1f37b24` échoue : la v2.5 ne connaît pas cette révision et l'API
-refuse de démarrer. Il faut d'abord redescendre, sur le VPS, depuis le code de
-la v2.6 : `uv run alembic downgrade d4b7e2a9c615`. La descente est refusée,
-avant toute modification, dès qu'une progression de tutoriel existe ou qu'un
-`tutorial.record` est au journal, donc dès le premier tutoriel terminé ou
-quitté, « Plus tard » et « Masquer » compris. C'est le cas en production depuis
-le 2026-12-29 à 23:39 UTC. Il faut donc restaurer
-la copie `vtes-avant-deploiement-20261229T233535Z.db` (tout ce qui a été saisi depuis est
-perdu, voir « Restaurer une copie »), puis redéployer la v2.5.1. Un
-`tutorial.record` resté en file sur un appareil est refusé en 422 par la v2.5 et
-isolé par la bissection : le refaire après la remontée. La compression nginx
-des fichiers du front vient du rôle et non du code : un retour arrière lancé
-depuis le dépôt à jour la garde.
+Rollback from v2.6.0: v2.6 brings R23 (`e5c9a1f37b24`), and the
+role only upgrades. Redeploying `-e gurchon_release_tag=v2.5.1` on a
+database at `e5c9a1f37b24` fails: v2.5 does not know this revision and the API
+refuses to start. It is first necessary to downgrade, on the VPS, from the
+v2.6 code: `uv run alembic downgrade d4b7e2a9c615`. The downgrade is refused,
+before any change, as soon as a tutorial progress record exists or a
+`tutorial.record` is in the journal, hence as soon as the first tutorial finished or
+left, “Later” and “Hide” included. That has been the case in production since
+2026-12-29 at 23:39 UTC. It is therefore necessary to restore
+the copy `vtes-avant-deploiement-20261229T233535Z.db` (everything entered since is
+lost, see “Restoring a copy”), then redeploy v2.5.1. A
+`tutorial.record` still queued on a device is refused with 422 by v2.5 and
+isolated by the bisection: redo it after upgrading again. The nginx compression
+of the front-end files comes from the role and not from the code: a rollback launched
+from the up-to-date repository keeps it.
 
-Retour arrière depuis la v2.7.0 : aucune révision ni version Dexie, la base reste
-à `e5c9a1f37b24`. Redéployer `-e gurchon_release_tag=v2.6.0` suffit, sans
-restaurer de copie (celle du déploiement est
-`vtes-avant-deploiement-20261230T231448Z.db`). Une partie reçue de Master of the Night et restée en file porte
-`played_decklist` : la v2.6.0 la refuse en 422, la bissection l'isole, et elle se
-refait à la main. Une finale enregistrée avec un Game Win sous 2 VP reste lisible, mais
-la v2.6.0 refuse de la modifier tant que le Game Win est coché. Les liens du jeu
-n'ouvrent plus de partie remplie.
+Rollback from v2.7.0: no revision or Dexie version, the database stays
+at `e5c9a1f37b24`. Redeploying `-e gurchon_release_tag=v2.6.0` is enough, without
+restoring a copy (that of the deployment is
+`vtes-avant-deploiement-20261230T231448Z.db`). A game received from Master of the Night and still queued carries
+`played_decklist`: v2.6.0 refuses it with 422, the bisection isolates it, and it is
+entered again by hand. A final recorded with a Game Win under 2 VP stays readable, but
+v2.6.0 refuses to modify it as long as the Game Win is ticked. Game links
+no longer open a pre-filled game.
 
-Retour arrière depuis la v2.7.1 : aucune révision ni version Dexie, la base reste à
-`e5c9a1f37b24` et le back ne change que de numéro. Redéployer
-`-e gurchon_release_tag=v2.7.0` suffit, sans restaurer de copie (celle du
-déploiement est `vtes-avant-deploiement-20261231T184116Z.db`). Une file écrite en v2.7.1
-se rejoue telle quelle sur la v2.7.0 : les notes reprises de VDB passent par le
-`deck.update` existant.
+Rollback from v2.7.1: no revision or Dexie version, the database stays at
+`e5c9a1f37b24` and only the version number of the back end changes. Redeploying
+`-e gurchon_release_tag=v2.7.0` is enough, without restoring a copy (that of the
+deployment is `vtes-avant-deploiement-20261231T184116Z.db`). A queue written in v2.7.1
+replays as is on v2.7.0: the notes taken from VDB go through the existing `deck.update`.
+
+Rollback from v2.8.0: v2.8 brings R24 (`a7d3c1e94b60`), and v2.7 refuses to start on a
+database it does not know. First downgrade, on the VPS, from the v2.8 code:
+`uv run alembic downgrade e5c9a1f37b24`. The downgrade is refused, before any change, as
+soon as an account has chosen an interface or card language, an `account.*` operation is
+in the journal or a refusal has been recorded with its code. After that, restore the
+`vtes-avant-deploiement-…` copy taken just before the deployment (everything entered since
+is lost, see “Restoring a copy”), then redeploy `-e gurchon_release_tag=v2.7.1`. An
+`account.*` operation still queued on a device is refused with 422 by v2.7 and isolated by
+the bisection: choose the language again after upgrading.

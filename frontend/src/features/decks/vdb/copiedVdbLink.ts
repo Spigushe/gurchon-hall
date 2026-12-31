@@ -65,9 +65,9 @@ export function resetClipboardAsk(): void {
 }
 
 /**
- * Le lien copié ne peut pas être proposé de lui-même sur cet appareil : le navigateur ne
- * connaît pas l'autorisation de lire le presse-papiers (Safari, Firefox), ou le joueur l'a
- * refusée. Le bouton « Coller un lien VDB » n'est utile que là (v2.7.1).
+ * The copied link cannot be offered by itself on this device: the browser does not know the
+ * permission to read the clipboard (Safari, Firefox), or the player has refused it. The
+ * “Paste a VDB link” button is only useful there (v2.7.1).
  */
 export async function clipboardNeedsGesture(): Promise<boolean> {
   try {

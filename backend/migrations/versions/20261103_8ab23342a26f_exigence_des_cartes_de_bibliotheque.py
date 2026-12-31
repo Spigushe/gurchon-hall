@@ -1,46 +1,41 @@
-"""Exigence des cartes de bibliothèque
+"""Requirement of library cards
 
-Douzième révision, seule du lot Chercher (`docs/lot-chercher-plan.md`, A3,
-étape A1). Elle ajoute `card.library_requirement`, texte nullable : la recopie
-brute de la colonne `Requirement` de `vteslibmeta.csv` (dépôt vtescsv), ce
-qu'une carte de bibliothèque exige du vampire qui la joue (« prince,justicar »,
-« sabbat,titled », « capacity 5 or more »…). krcg ne publie pas cette donnée ;
-l'import la lit dans ce fichier, seconde source à côté de krcg (P15).
+Twelfth revision, only one of the Chercher lot (`docs/lot-chercher-plan.md`, A3, step
+A1). It adds `card.library_requirement`, nullable text: the raw copy of the
+`Requirement` column of `vteslibmeta.csv` (vtescsv repository), what a library card
+requires of the vampire who plays it ("prince,justicar", "sabbat,titled", "capacity 5
+or more"…). krcg does not publish this data; the import reads it from this file, a
+second source next to krcg (P15).
 
-**Une colonne brute, aucune table.** Le découpage en sectes exigées, titres
-exigés et autres valeurs est une lecture faite par le serveur à chaque sortie
-de `GET /cartes` (`vtes_rules.library_requirement`), sur le modèle de
-`latest_card_set_id` : la règle « un titre implique sa secte » s'écrit une
-fois, côté serveur, et le client ne compare que des listes. Deux tables de
-liaison auraient permis des requêtes et des contraintes en base pour des
-filtres qui ne tournent que dans le client (P5). Le modèle reste à 25 tables.
+**A raw column, no table.** Splitting it into required sects, required titles and
+other values is a reading done by the server on each output of `GET /cartes`
+(`vtes_rules.library_requirement`), on the model of `latest_card_set_id`: the rule "a
+title implies its sect" is written once, on the server side, and the client only
+compares lists. Two link tables would have allowed queries and database constraints
+for filters that only run in the client (P5). The model stays at 25 tables.
 
-La secte des cartes de crypte, dérivée du texte (P13), n'a pas besoin de
-migration : la table `sect` et `card.sect_id` existent depuis la révision
-initiale.
+The sect of crypt cards, derived from the text (P13), needs no migration: the `sect`
+table and `card.sect_id` have existed since the initial revision.
 
-**`ADD COLUMN`, sans recréer la table.** SQLite ajoute une colonne nullable
-sans valeur par défaut en place, sans recopier les lignes : la forme la plus
-sûre ici. Recréer `card` à la main, comme R7 et R9 à R11 le font pour leurs
-tables, toucherait une table que six clés étrangères visent (stock, decklists
-figées, impressions, traductions, liens de types et de disciplines ; les
-lignes de deck la visent à travers `card_printing`), pour rien : aucune
-contrainte ne change. Le mode batch d'Alembic n'est pas utilisé non plus.
+**`ADD COLUMN`, without recreating the table.** SQLite adds a nullable column without
+a default in place, without copying rows: the safest form here. Recreating `card` by
+hand, as R7 and R9 to R11 do for their tables, would touch a table that six foreign
+keys target (stock, frozen decklists, printings, translations, type and discipline
+links; deck lines target it through `card_printing`), for nothing: no constraint
+changes. Alembic's batch mode is not used either.
 
-**Aucune donnée n'est convertie** : la colonne naît vide, et c'est le rejeu
-de l'import (`scripts/import_catalog.py`) qui la remplit. La montée n'a pas de
-garde et **se rend hors ligne** (`upgrade e2a7819dd4a2:8ab23342a26f --sql`).
+**No data is converted**: the column is born empty, and it is the replay of the
+import (`scripts/import_catalog.py`) that fills it. The upgrade has no guard and
+**renders offline** (`upgrade e2a7819dd4a2:8ab23342a26f --sql`).
 
-**Descente** : `ALTER TABLE card DROP COLUMN` (SQLite 3.35 ou plus), sans
-garde, hors ligne elle aussi. Elle perd les exigences importées, sciemment :
-ce n'est pas une donnée de l'utilisateur mais la copie d'une source publique,
-qu'un rejeu de l'import rétablit après une nouvelle montée. Une garde de
-vacuité rendrait la descente impossible dès le premier import.
+**Downgrade**: `ALTER TABLE card DROP COLUMN` (SQLite 3.35 or later), without guard,
+offline too. It loses the imported requirements, knowingly: this is not user data but
+a copy of a public source, which a replay of the import restores after a new upgrade.
+An emptiness guard would make the downgrade impossible from the first import.
 
 Revision ID: 8ab23342a26f
 Revises: e2a7819dd4a2
 Create Date: 2026-11-03 15:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -48,7 +43,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = '8ab23342a26f'
 down_revision: str | Sequence[str] | None = 'e2a7819dd4a2'
 branch_labels: str | Sequence[str] | None = None
@@ -56,12 +51,12 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Ajoute `card.library_requirement`, nullable, vide."""
+    """Adds `card.library_requirement`, nullable, empty."""
     op.add_column(
         'card', sa.Column('library_requirement', sa.Text(), nullable=True)
     )
 
 
 def downgrade() -> None:
-    """Retire la colonne, et les exigences importées avec elle."""
+    """Removes the column, and the imported requirements with it."""
     op.drop_column('card', 'library_requirement')

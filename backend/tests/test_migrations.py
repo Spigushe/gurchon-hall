@@ -1,25 +1,24 @@
-"""Migrations Alembic : le schéma migré est celui des modèles, et réversible.
+"""Alembic migrations: the migrated schema is that of the models, and reversible.
 
-Chaque test travaille sur un fichier SQLite jetable (`tmp_path`), pas sur une
-base en mémoire : Alembic s'y connecte comme en usage réel, par un second
-processus qui lit `DATABASE_URL` via `migrations/env.py`. Les commandes sont
-lancées en sous-processus (`python -m alembic`), comme `test_openapi_contract`
-le fait pour l'export OpenAPI, ce qui évite aussi que `fileConfig` d'Alembic ne
-reconfigure la journalisation du processus de test.
+Each test works on a throwaway SQLite file (`tmp_path`), not on an in-memory
+database: Alembic connects to it as in real use, through a second process that reads
+`DATABASE_URL` via `migrations/env.py`. Commands are run as subprocesses (`python -m
+alembic`), as `test_openapi_contract` does for the OpenAPI export, which also avoids
+Alembic's `fileConfig` reconfiguring the logging of the test process.
 
-Ces tests ne touchent jamais `backend/vtes.db` (cf. `test_migrations_never_touch
-_the_default_database`).
+These tests never touch `backend/vtes.db` (see
+`test_migrations_never_touch_the_default_database`).
 
-Note sur `alembic check` : il compare tables, colonnes, index et clés
-étrangères, mais **pas** les contraintes `CHECK` (Alembic ne les autogénère
-pas). Le test de comparaison de schéma ci-dessous comble ce trou, car ce sont
-elles qui portent les énumérations fermées et les bornes.
+Note on `alembic check`: it compares tables, columns, indexes and foreign keys, but
+**not** `CHECK` constraints (Alembic does not autogenerate them). The schema
+comparison test below fills that gap, because they are what carry the closed
+enumerations and the bounds.
 
-Note sur les données : le mode batch recrée les tables qu'il modifie. Les tests
-de la dernière section migrent donc des bases **peuplées** — composition de
-deck, partie jouée, catalogue — parce qu'une migration qui ne casse rien sur une
-base vide peut parfaitement vider une base réelle (cf. `migrations/env.py`, qui
-coupe les clés étrangères puis vérifie).
+Note on data: batch mode recreates the tables it modifies. The tests of the last
+section therefore migrate **populated** databases (deck composition, played game,
+catalogue), because a migration that breaks nothing on an empty database may
+perfectly well empty a real one (see `migrations/env.py`, which cuts foreign keys
+then checks).
 """
 
 import os
@@ -39,29 +38,30 @@ from app.models import Base
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 ALEMBIC_INI = BACKEND_DIR / "alembic.ini"
 INITIAL_REVISION = "a59a3613de12"
-ARCHIVE_REVISION = "de3b00e38c8d"  # archivage et suppression logique des decks
-DECK_IDENTITY_REVISION = "5dc50e3c1701"  # discriminant, decklist figée, légalité
-SYNC_REVISION = "8cc70f4bbbcc"  # journal d'idempotence de la file hors ligne (Lot 3)
-PROXY_REVISION = "6c9a178b7a1d"  # proxy autorisé au niveau du deck (Lot 4, passe A)
-EXTENSION_REVISION = "b7e41d0c9a52"  # extension dans l'identité du stock (Lot 4B)
-LOT4B_REVISION = "f3a91c47b2de"  # deck_card sans entrée de collection (Lot 4b, A1)
-ACCOUNTS_REVISION = "32d62f354d89"  # comptes et sessions (Lot 6, R8)
-OWNER_REVISION = "89695b77ef45"  # propriétaire sur les données (Lot 6, R9)
-PRACTICE_REVISION = "783b24f9e769"  # pratique de jeu (Lot 7, R10)
-IDS_REVISION = "e2a7819dd4a2"  # identifiants jamais réattribués (Lot 7, R11)
-REQUIREMENT_REVISION = "8ab23342a26f"  # exigence des cartes (lot Chercher, R12)
-VERSIONS_REVISION = "ac6cda5ad252"  # versions jouées et deck adverse (Lot 8, R13)
-VDB_LINK_REVISION = "5f2b8e9d0c41"  # lien VDB sur le deck (Lot 9, R14)
-SESSION_DEVICE_REVISION = "c4e8a1f2d7b3"  # appareil, dernière utilisation (Lot 12, R15)
-SHARES_REVISION = "dda2c510a2f2"  # liens publics vers une decklist (Lot 13, R16)
-REPORTS_REVISION = "b3f1c7a9e2d4"  # comptes-rendus de tournoi (lot Compte-rendu, R17)
-MY_NOTES_REVISION = "e6d2a4b8c1f5"  # mes notes de table au compte-rendu (v1.2.2, R18)
-DISPLAY_NAME_REVISION = "f7a3c9e1b5d2"  # nom à afficher du compte (v1.2.2, R19)
-INVENTORIES_REVISION = "af86e280b054"  # rangements de la collection (Lot 14, R20)
-REPRINT_REVISION = "c18e5a7d3f20"  # changer l'impression d'une ligne (Lot 18, R21)
-LOANS_REVISION = "d4b7e2a9c615"  # prêts de cartes (Lot 14b, R22)
-TUTORIALS_REVISION = "e5c9a1f37b24"  # progression des tutoriels (Lot 19, R23)
-HEAD_REVISION = TUTORIALS_REVISION
+ARCHIVE_REVISION = "de3b00e38c8d"  # archiving and soft deletion of decks
+DECK_IDENTITY_REVISION = "5dc50e3c1701"  # discriminator, frozen decklist, legality
+SYNC_REVISION = "8cc70f4bbbcc"  # idempotency journal of the offline queue (Lot 3)
+PROXY_REVISION = "6c9a178b7a1d"  # proxy allowed at deck level (Lot 4, pass A)
+EXTENSION_REVISION = "b7e41d0c9a52"  # set in the identity of the stock (Lot 4B)
+LOT4B_REVISION = "f3a91c47b2de"  # deck_card without collection entry (Lot 4b, A1)
+ACCOUNTS_REVISION = "32d62f354d89"  # accounts and sessions (Lot 6, R8)
+OWNER_REVISION = "89695b77ef45"  # owner on the data (Lot 6, R9)
+PRACTICE_REVISION = "783b24f9e769"  # practice of play (Lot 7, R10)
+IDS_REVISION = "e2a7819dd4a2"  # identifiers never reassigned (Lot 7, R11)
+REQUIREMENT_REVISION = "8ab23342a26f"  # requirement of cards (Chercher lot, R12)
+VERSIONS_REVISION = "ac6cda5ad252"  # played versions and opponent deck (Lot 8, R13)
+VDB_LINK_REVISION = "5f2b8e9d0c41"  # VDB link on the deck (Lot 9, R14)
+SESSION_DEVICE_REVISION = "c4e8a1f2d7b3"  # device, last use (Lot 12, R15)
+SHARES_REVISION = "dda2c510a2f2"  # public links to a decklist (Lot 13, R16)
+REPORTS_REVISION = "b3f1c7a9e2d4"  # tournament reports (tournament report lot, R17)
+MY_NOTES_REVISION = "e6d2a4b8c1f5"  # my table notes in the report (v1.2.2, R18)
+DISPLAY_NAME_REVISION = "f7a3c9e1b5d2"  # display name of the account (v1.2.2, R19)
+INVENTORIES_REVISION = "af86e280b054"  # collection storages (Lot 14, R20)
+REPRINT_REVISION = "c18e5a7d3f20"  # changing the printing of a line (Lot 18, R21)
+LOANS_REVISION = "d4b7e2a9c615"  # card loans (Lot 14b, R22)
+TUTORIALS_REVISION = "e5c9a1f37b24"  # tutorial progress (Lot 19, R23)
+LOCALE_REVISION = "a7d3c1e94b60"  # account language, error details (R24)
+HEAD_REVISION = LOCALE_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -86,10 +86,11 @@ REVISIONS = [
     REPRINT_REVISION,
     LOANS_REVISION,
     TUTORIALS_REVISION,
+    LOCALE_REVISION,
 ]
 
-# Compte historique créé par `ACCOUNTS_REVISION` (Lot 6, D6) : propriétaire de
-# toute ligne insérée « à la tête » par les tests ci-dessous.
+# Legacy account created by `ACCOUNTS_REVISION` (Lot 6, D6): owner of every row inserted
+# "at the head" by the tests below.
 LEGACY = 1
 
 EXPECTED_TABLES = {
@@ -133,15 +134,13 @@ EXPECTED_TABLES = {
     "venue",
 }
 
-# Les deux tables du Lot 13 (R16) : absentes de toute base montée à R15 ou
-# avant.
+# The two Lot 13 tables (R16): absent from any database migrated to R15 or before.
 LOT13_TABLES = {"deck_share", "deck_share_card"}
-# Les deux tables du lot Compte-rendu (R17) : absentes de toute base montée à
-# R16 ou avant.
+# The two tables of the tournament report lot (R17): absent from any database migrated
+# to R16 or before.
 REPORT_TABLES = {"tournament_report", "tournament_report_version"}
-# La table du Lot 14 (R20) : absente de toute base montée à R19 ou avant.
-# Les trois tables du Lot 14b (R22) : absentes de toute base montée à R21 ou
-# avant.
+# The Lot 14 table (R20): absent from any database migrated to R19 or before. The three
+# Lot 14b tables (R22): absent from any database migrated to R21 or before.
 LOT14B_TABLES = {"loan", "loan_line", "loan_return"}
 TABLES_AT_R22 = EXPECTED_TABLES - {"tutorial_progress"}
 TABLES_AT_R21 = TABLES_AT_R22 - LOT14B_TABLES
@@ -165,7 +164,7 @@ def url_for(path: Path) -> str:
 def alembic(
     db_path: Path, *args: str, check: bool = True
 ) -> subprocess.CompletedProcess:
-    """Lance `alembic <args>` sur `db_path`, depuis `backend/`."""
+    """Runs `alembic <args>` on `db_path`, from `backend/`."""
     env = {
         **os.environ,
         "DATABASE_URL": url_for(db_path),
@@ -216,16 +215,16 @@ def rows(db_path: Path, sql: str) -> list[tuple]:
 
 
 def snapshot(engine) -> dict:
-    """Description comparable d'un schéma : tout ce que l'inspecteur expose."""
+    """Comparable description of a schema: everything the inspector exposes."""
     inspector = inspect(engine)
     result = {}
     for table in sorted(inspector.get_table_names()):
         if table == "alembic_version":
             continue
         result[table] = {
-            # Triées par nom : `ALTER TABLE ... ADD COLUMN` (révision de
-            # `deck`) ajoute en fin de table, alors que `create_all` suit
-            # l'ordre du modèle. L'ordre des colonnes n'a pas de sens métier.
+            # Sorted by name: `ALTER TABLE ... ADD COLUMN` (the `deck` revision) appends
+            # at the end of the table, while `create_all` follows the model's order. The
+            # order of columns has no business meaning.
             "columns": sorted(
                 (
                     column["name"],
@@ -272,7 +271,7 @@ def snapshot_of(db_path: Path) -> dict:
 
 @pytest.fixture(scope="module")
 def migrated_template(tmp_path_factory) -> Path:
-    """Base migrée une fois pour le module, à copier pour les tests en lecture."""
+    """Database migrated once for the module, to be copied for the read tests."""
     path = tmp_path_factory.mktemp("migrated") / "template.db"
     alembic(path, "upgrade", "head")
     return path
@@ -296,7 +295,7 @@ def empty_db(tmp_path) -> Path:
 
 
 def test_history_has_a_single_head_and_a_single_root():
-    """Vingt-deux révisions à la suite, sans branche : une racine, une tête."""
+    """Twenty-two revisions in a row, without branch: one root, one head."""
     script = ScriptDirectory.from_config(Config(str(ALEMBIC_INI)))
     assert script.get_heads() == [HEAD_REVISION]
     assert script.get_bases() == [INITIAL_REVISION]
@@ -331,8 +330,9 @@ def test_upgrade_head_seeds_the_four_languages(migrated):
 
 
 def test_upgrade_head_seeds_nothing_else(migrated):
-    """Les quatre langues, le compte historique (Lot 6, D6), son « Moi »
-    (Lot 7, A1) et son « Non rangé » (Lot 14, A1), rien d'autre."""
+    """The four languages, the legacy account (Lot 6, D6), its "Moi" (Lot 7, A1) and its
+    "Non rangé" (Lot 14, A1), nothing else.
+    """
     assert scalar(migrated, "SELECT COUNT(*) FROM user_account") == 1
     assert scalar(migrated, "SELECT COUNT(*) FROM player") == 1
     assert rows(migrated, "SELECT user_id, name, kind FROM inventory") == [
@@ -352,10 +352,10 @@ def test_upgrade_head_twice_is_a_no_op(migrated):
 
 
 def test_seeded_language_is_usable_by_a_collection_entry(migrated):
-    """Les langues de départ satisfont la FK de `card_copy` sans autre insertion.
+    """The starting languages satisfy the FK of `card_copy` without further insertion.
 
-    L'entrée a aussi besoin d'une impression réelle (Lot 4, D2) : une carte et
-    une extension, liées par `card_printing`.
+    The entry also needs a real printing (Lot 4, D2): a card and a set, linked by
+    `card_printing`.
     """
     engine = create_app_engine(url_for(migrated))
     try:
@@ -390,7 +390,7 @@ def test_seeded_language_is_usable_by_a_collection_entry(migrated):
 
 
 # --------------------------------------------------------------------------
-# Pas de dérive entre les modèles et la migration
+# No drift between the models and the migration
 # --------------------------------------------------------------------------
 
 
@@ -401,7 +401,7 @@ def test_alembic_check_reports_no_drift(migrated):
 
 
 def test_alembic_check_is_not_vacuous(migrated):
-    """Contrôle négatif : une colonne hors modèle doit être détectée."""
+    """Negative control: a column outside the model must be detected."""
     engine = create_engine(url_for(migrated))
     try:
         with engine.begin() as connection:
@@ -414,7 +414,7 @@ def test_alembic_check_is_not_vacuous(migrated):
 
 
 def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
-    """Comparaison structurelle avec `create_all`, CHECK et index partiel inclus."""
+    """Structural comparison with `create_all`, CHECKs and partial index included."""
     models_path = tmp_path / "models.db"
     engine = create_engine(url_for(models_path))
     try:
@@ -424,6 +424,16 @@ def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
         engine.dispose()
 
     from_migration = snapshot_of(migrated)
+
+    # R24 adds `card_language` by `ADD COLUMN`, so its foreign key is written on the
+    # column, and SQLAlchemy does not read back the name of such a constraint on
+    # SQLite. The name is checked in the DDL instead; the rest is compared as usual.
+    name = "fk_user_account_card_language_language"
+    ddl = scalar(migrated, "SELECT sql FROM sqlite_master WHERE name = 'user_account'")
+    assert f"CONSTRAINT {name} REFERENCES language (code)" in ddl
+    accounts = from_migration["user_account"]
+    assert [fk[0] for fk in accounts["fks"]] == [None]
+    accounts["fks"] = [(name, *fk[1:]) for fk in accounts["fks"]]
 
     assert len(from_models) == 37
     assert set(from_migration) == set(from_models)
@@ -495,8 +505,9 @@ def test_migration_creates_the_partial_unique_index_on_is_me(migrated):
 
 
 def test_migration_adds_no_check_on_language(migrated):
-    """`docs/lots/00-02-socle/decisions.md` (décision 2) : la liste des langues reste
-    ouverte, y compris après migration."""
+    """`docs/lots/00-02-socle/decisions.md` (decision 2): the list of languages stays
+    open, including after migration.
+    """
     engine = create_engine(url_for(migrated))
     try:
         assert inspect(engine).get_check_constraints("language") == []
@@ -505,7 +516,7 @@ def test_migration_adds_no_check_on_language(migrated):
 
 
 # --------------------------------------------------------------------------
-# La base migrée applique bien ses contraintes
+# The migrated database does apply its constraints
 # --------------------------------------------------------------------------
 
 
@@ -528,11 +539,11 @@ def test_migrated_database_enforces_composite_foreign_key_and_partial_index(migr
             )
             connection.commit()
 
-            # Aucune impression pour cette carte -> refusée en deck. Depuis le
-            # Lot 4b (piste A1), `deck_card` ne vise plus `card_copy` : la FK
-            # qui bloque ici est celle vers `card_printing`, sur (card_id,
-            # card_set_id) — aucune ligne de `card_set`/`card_printing` n'a été
-            # insérée pour l'extension 1, donc l'impression n'existe pas.
+            # No printing for this card -> refused in a deck. Since Lot 4b (track A1),
+            # `deck_card` no longer targets `card_copy`: the FK that blocks here is the
+            # one to `card_printing`, on (card_id, card_set_id): no row of
+            # `card_set`/`card_printing` was inserted for set 1, so the printing does
+            # not exist.
             with pytest.raises(Exception) as no_printing:
                 connection.execute(
                     text(
@@ -544,8 +555,8 @@ def test_migrated_database_enforces_composite_foreign_key_and_partial_index(migr
             assert "FOREIGN KEY" in str(no_printing.value)
             connection.rollback()
 
-            # Deux « Moi » dans le même compte -> refusés. Celui du compte
-            # historique existe depuis R10 (Lot 7, A1).
+            # Two "Moi" in the same account -> refused. That of the legacy account
+            # exists since R10 (Lot 7, A1).
             with pytest.raises(Exception) as two_me:
                 connection.execute(
                     text("INSERT INTO player (user_id, name, is_me) VALUES (1, 'B', 1)")
@@ -553,7 +564,7 @@ def test_migrated_database_enforces_composite_foreign_key_and_partial_index(migr
             assert "UNIQUE" in str(two_me.value)
             connection.rollback()
 
-            # Valeur d'enum hors liste -> refusée par le CHECK.
+            # Enum value out of the list -> refused by the CHECK.
             with pytest.raises(Exception) as bad_enum:
                 connection.execute(
                     text(
@@ -564,7 +575,7 @@ def test_migrated_database_enforces_composite_foreign_key_and_partial_index(migr
             assert "ck_deck_deck_status" in str(bad_enum.value)
             connection.rollback()
 
-            # Discriminant hors format -> refusé aussi.
+            # Discriminator out of format -> refused too.
             with pytest.raises(Exception) as bad_discriminator:
                 connection.execute(
                     text(
@@ -599,7 +610,7 @@ def test_downgrade_base_leaves_no_index_or_view_behind(migrated):
 
 
 def test_downgrade_base_drops_data_too(migrated):
-    """Revenir à `base`, c'est revenir à une base vide (choix documenté)."""
+    """Going back to `base` is going back to an empty database (documented choice)."""
     engine = create_engine(url_for(migrated))
     try:
         with engine.begin() as connection:
@@ -624,7 +635,7 @@ def test_downgrade_on_a_fresh_database_is_a_no_op(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Aller-retour
+# Round trip
 # --------------------------------------------------------------------------
 
 
@@ -673,23 +684,22 @@ def test_alembic_check_still_passes_after_a_round_trip(migrated):
 
 
 def test_offline_sql_generation_works_and_touches_no_database(empty_db):
-    """`upgrade <initiale> --sql` produit le DDL et les 4 INSERT sans se connecter.
+    """`upgrade <initial> --sql` produces the DDL and the 4 INSERTs without connecting.
 
-    Limité à la révision initiale, et c'est structurel : celles du Lot 2
-    modifient des tables existantes, donc passent par `batch_alter_table`, qui a
-    besoin d'une base vivante pour réfléchir la table avant de la recréer. La
-    révision du discriminant va plus loin encore, avec un rattrapage de données
-    écrit en Python (numérotation par nom) qu'aucun SQL statique ne peut rendre.
-    Le mode hors ligne ne sert de toute façon qu'à relire du DDL, pas à migrer.
+    Limited to the initial revision, and this is structural: those of Lot 2 modify
+    existing tables, so go through `batch_alter_table`, which needs a live database
+    to reflect the table before recreating it. The discriminator revision goes
+    further still, with a data backfill written in Python (numbering by name) that no
+    static SQL can render. Offline mode is only used to reread DDL anyway, not to
+    migrate.
 
-    La révision du journal de synchronisation (`SYNC_REVISION`), elle, ne crée
-    qu'une table neuve : elle se rend bien hors ligne, prise isolément — cf.
-    `test_the_sync_revision_renders_offline`. Les deux révisions du Lot 4
-    (proxy au niveau du deck, puis extension dans l'identité du stock) ne le
-    peuvent pas non plus, mais pour une autre raison que le mode batch : leur
-    garde D3 lit la base (`SELECT COUNT(*)`) avant de modifier quoi que ce
-    soit — cf. `test_the_proxy_revision_does_not_render_offline` et
-    `test_the_extension_revision_does_not_render_offline`.
+    The synchronisation journal revision (`SYNC_REVISION`), for its part, only
+    creates a new table: it does render offline, taken alone (see
+    `test_the_sync_revision_renders_offline`). The two Lot 4 revisions (proxy at deck
+    level, then set in the identity of the stock) cannot either, but for another
+    reason than batch mode: their D3 guard reads the database (`SELECT COUNT(*)`)
+    before changing anything (see `test_the_proxy_revision_does_not_render_offline`
+    and `test_the_extension_revision_does_not_render_offline`).
     """
     result = alembic(empty_db, "upgrade", INITIAL_REVISION, "--sql")
     assert "CREATE TABLE card_copy" in result.stdout
@@ -717,7 +727,7 @@ def test_offline_sql_generation_works_up_to_head(empty_db):
 
 
 def test_migrations_read_database_url_from_the_environment(empty_db):
-    """Le fichier visé est celui de `DATABASE_URL`, pas un chemin en dur."""
+    """The file targeted is that of `DATABASE_URL`, not a hard-coded path."""
     alembic(empty_db, "upgrade", "head")
     assert empty_db.exists()
 
@@ -736,12 +746,12 @@ def test_migrations_never_touch_the_default_database(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Révisions du cycle de vie des decks : outillage commun
+# Deck life cycle revisions: common tooling
 # --------------------------------------------------------------------------
 
 
 def execute(db_path: Path, sql: str) -> None:
-    """Exécute une écriture SQL brute (clés étrangères non appliquées)."""
+    """Executes a raw SQL write (foreign keys not enforced)."""
     engine = create_engine(url_for(db_path))
     try:
         with engine.begin() as connection:
@@ -763,7 +773,7 @@ def foreign_key_violations(db_path: Path) -> list[tuple]:
 
 
 def seed_a_card_in_collection(db_path: Path) -> None:
-    """Une carte au catalogue, possédée en deux exemplaires anglais."""
+    """A card in the catalogue, owned in two English copies."""
     execute(
         db_path,
         "INSERT INTO card (id, vekn_id, name, category, advanced, burn_option, trifle)"
@@ -777,7 +787,7 @@ def seed_a_card_in_collection(db_path: Path) -> None:
 
 
 def seed_a_played_deck(db_path: Path) -> None:
-    """Le deck n° 2 a servi dans une partie : une `participation` le référence."""
+    """Deck no. 2 was used in a game: a `participation` references it."""
     execute(db_path, "INSERT INTO player (id, name, is_me) VALUES (1, 'Moi', 1)")
     execute(
         db_path,
@@ -791,7 +801,7 @@ def seed_a_played_deck(db_path: Path) -> None:
 
 
 def seed_decks_before_the_archive_revision(db_path: Path) -> None:
-    """Un deck composé (n° 2), dans le schéma d'avant `archived_at`/`deleted_at`."""
+    """A composed deck (no. 2), in the schema from before `archived_at`/`deleted_at`."""
     execute(
         db_path,
         "INSERT INTO deck (id, name, status) VALUES (2, 'Grinder', 'active')",
@@ -805,11 +815,12 @@ def seed_decks_before_the_archive_revision(db_path: Path) -> None:
 
 
 def seed_decks_before_the_head_revision(db_path: Path) -> None:
-    """Quatre decks homonymes et un `retired`, dans le schéma sans discriminant.
+    """Four decks of the same name and one `retired`, in the schema without
+    discriminator.
 
-    Les decks 1 et 3 sont supprimés, le 2 est vivant et composé, le 4 porte un
-    autre nom. Le 5 est `retired` avec une date de modification connue : c'est
-    lui qui doit devenir `active` et archivé.
+    Decks 1 and 3 are deleted, 2 is live and composed, 4 has another name. 5 is
+    `retired` with a known modification date: it is the one that must become `active`
+    and archived.
     """
     execute(
         db_path,
@@ -830,9 +841,9 @@ def seed_decks_before_the_head_revision(db_path: Path) -> None:
 
 
 def seed_decks_at_sync_revision(db_path: Path) -> None:
-    """Le même jeu de decks, au schéma de `SYNC_REVISION` (avec discriminants,
-    avant le déplacement du proxy vers le deck : `card_copy.proxy_allowed`
-    existe encore, `deck.proxy_allowed` n'existe pas encore).
+    """The same set of decks, at the schema of `SYNC_REVISION` (with discriminators,
+    before the proxy moved to the deck: `card_copy.proxy_allowed` still exists,
+    `deck.proxy_allowed` does not yet).
     """
     execute(
         db_path,
@@ -856,10 +867,9 @@ def seed_decks_at_sync_revision(db_path: Path) -> None:
 
 
 def seed_decks_at_proxy_revision(db_path: Path) -> None:
-    """Le même jeu de decks, au schéma de `PROXY_REVISION` (Lot 4, passe A) :
-    `card_copy` n'a plus `proxy_allowed`, `deck` l'a gagné (`false` par défaut) ;
-    pas encore de `card_set_id` dans la clé de `card_copy`/`deck_card`/
-    `deleted_deck_card`.
+    """The same set of decks, at the schema of `PROXY_REVISION` (Lot 4, pass A):
+    `card_copy` no longer has `proxy_allowed`, `deck` gained it (`false` by default);
+    no `card_set_id` yet in the key of `card_copy`/`deck_card`/`deleted_deck_card`.
     """
     execute(
         db_path,
@@ -892,11 +902,10 @@ def seed_decks_at_proxy_revision(db_path: Path) -> None:
 
 
 def seed_decks_at_head(db_path: Path) -> None:
-    """Le même jeu de decks, au schéma de tête (Lot 4, passe B, puis Lot 6 :
-    chaque ligne au compte historique) :
-    `card_copy`/`deck_card`/`deleted_deck_card` portent `card_set_id` dans leur
-    clé (D1), et `card_copy` exige une impression réelle du catalogue (D2) —
-    d'où la carte, l'extension et l'impression insérées avant la collection.
+    """The same set of decks, at the head schema (Lot 4, pass B, then Lot 6: each row to
+    the legacy account): `card_copy`/`deck_card`/`deleted_deck_card` carry
+    `card_set_id` in their key (D1), and `card_copy` requires a real catalogue
+    printing (D2), hence the card, set and printing inserted before the collection.
     """
     execute(
         db_path,
@@ -935,7 +944,7 @@ def seed_decks_at_head(db_path: Path) -> None:
 
 
 # --------------------------------------------------------------------------
-# Révision « archivage et suppression logique des decks »
+# Revision "archiving and soft deletion of decks"
 # --------------------------------------------------------------------------
 
 
@@ -962,7 +971,7 @@ def test_upgrade_from_the_initial_revision_keeps_existing_decks(empty_db):
 
 
 def test_upgrade_to_the_archive_revision_keeps_the_deck_composition(empty_db):
-    """Ce que le mode batch cassait : recréer `deck` vidait `deck_card`."""
+    """What batch mode broke: recreating `deck` emptied `deck_card`."""
     alembic(empty_db, "upgrade", INITIAL_REVISION)
     seed_decks_before_the_archive_revision(empty_db)
 
@@ -974,7 +983,7 @@ def test_upgrade_to_the_archive_revision_keeps_the_deck_composition(empty_db):
 
 
 def test_upgrade_to_the_archive_revision_succeeds_when_a_deck_has_been_played(empty_db):
-    """Et ce qu'il faisait carrément échouer : un deck référencé par une partie."""
+    """And what it made fail outright: a deck referenced by a game."""
     alembic(empty_db, "upgrade", INITIAL_REVISION)
     execute(empty_db, "INSERT INTO deck (id, name, status) VALUES (2, 'G', 'draft')")
     seed_a_played_deck(empty_db)
@@ -986,7 +995,7 @@ def test_upgrade_to_the_archive_revision_succeeds_when_a_deck_has_been_played(em
 
 
 def test_downgrade_to_the_initial_revision_suffixes_deleted_decks(empty_db):
-    """La révision d'archivage rend le nom réutilisable ; son retour le reprend."""
+    """The archiving revision makes the name reusable; going back takes it back."""
     alembic(empty_db, "upgrade", ARCHIVE_REVISION)
     seed_decks_before_the_head_revision(empty_db)
 
@@ -1009,7 +1018,7 @@ def test_downgrade_to_the_initial_revision_suffixes_deleted_decks(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Révision « discriminant de deck, decklist figée et légalité »
+# Revision "deck discriminator, frozen decklist and legality"
 # --------------------------------------------------------------------------
 
 
@@ -1025,7 +1034,7 @@ def test_head_replaces_the_partial_index_with_a_unique_pair(migrated):
     finally:
         engine.dispose()
     assert "uq_deck_name_not_deleted" not in indexes
-    # Depuis le Lot 6 (D2) : unique par compte, plus une cible de clés composites.
+    # Since Lot 6 (D2): unique per account, plus a target of composite keys.
     assert uniques == {
         ("user_id", "name", "discriminator"): "uq_deck_user_id_name_discriminator",
         ("id", "user_id"): "uq_deck_id_user_id",
@@ -1033,7 +1042,7 @@ def test_head_replaces_the_partial_index_with_a_unique_pair(migrated):
 
 
 def test_head_keeps_the_name_and_discriminator_unique_even_for_deleted_decks(migrated):
-    """L'identité d'affichage d'un deck supprimé n'est jamais réattribuée."""
+    """The display identity of a deleted deck is never reassigned."""
     execute(
         migrated,
         "INSERT INTO deck (user_id, name, discriminator, status, deleted_at)"
@@ -1102,9 +1111,8 @@ def test_head_creates_the_frozen_decklist_without_a_link_to_the_collection(migra
     finally:
         engine.dispose()
     referred = {fk["referred_table"] for fk in keys}
-    # Depuis Lot 4 passe B : `card_set_id` entre dans la clé, avec une FK vers
-    # `card_set` (pas `card_printing` ni `card_copy`) — une decklist figée ne
-    # réserve rien (D1).
+    # Since Lot 4 pass B: `card_set_id` enters the key, with an FK to `card_set` (not
+    # `card_printing` nor `card_copy`): a frozen decklist reserves nothing (D1).
     assert referred == {"deck", "card", "language", "card_set"}
     assert "card_copy" not in referred
     assert primary["constrained_columns"] == [
@@ -1116,7 +1124,7 @@ def test_head_creates_the_frozen_decklist_without_a_link_to_the_collection(migra
 
 
 def test_a_frozen_decklist_does_not_hold_a_collection_entry(migrated):
-    """Tout l'intérêt de la table : le stock redevient supprimable."""
+    """The whole point of the table: the stock becomes deletable again."""
     seed_decks_at_head(migrated)
 
     engine = create_app_engine(url_for(migrated))
@@ -1134,10 +1142,9 @@ def test_upgrade_numbers_existing_decks_by_name_in_id_order(empty_db):
     alembic(empty_db, "upgrade", ARCHIVE_REVISION)
     seed_decks_before_the_head_revision(empty_db)
 
-    # S'arrête à SYNC_REVISION, pas à « head » : au-delà, la garde D3 de la
-    # révision du proxy (6c9a178b7a1d) exige card_copy/deck_card vides, ce que
-    # ce jeu de données n'est pas (cf. test_upgrading_past_the_proxy_revision_
-    # refuses_a_populated_collection).
+    # Stops at SYNC_REVISION, not at "head": beyond, the D3 guard of the proxy revision
+    # (6c9a178b7a1d) requires card_copy/deck_card empty, which this data set is not (see
+    # test_upgrading_past_the_proxy_revision_refuses_a_populated_collection).
     alembic(empty_db, "upgrade", SYNC_REVISION)
 
     assert rows(empty_db, "SELECT id, name, discriminator FROM deck ORDER BY id") == [
@@ -1153,18 +1160,18 @@ def test_upgrade_turns_retired_decks_into_archived_active_decks(empty_db):
     alembic(empty_db, "upgrade", ARCHIVE_REVISION)
     seed_decks_before_the_head_revision(empty_db)
 
-    # Idem : s'arrête à SYNC_REVISION (cf. commentaire du test précédent).
+    # Same: stops at SYNC_REVISION (see the comment of the previous test).
     alembic(empty_db, "upgrade", SYNC_REVISION)
 
     assert rows(
         empty_db, "SELECT status, archived_at FROM deck WHERE id = 5"
     ) == [("active", "2026-08-05 09:00:00")]
-    # Les autres ne sont pas archivés au passage.
+    # The others are not archived in passing.
     assert scalar(empty_db, "SELECT COUNT(*) FROM deck WHERE archived_at IS NULL") == 4
 
 
 def test_upgrade_keeps_an_already_archived_date_on_a_retired_deck(empty_db):
-    """Un deck à la fois `retired` et archivé garde sa date d'archivage."""
+    """A deck both `retired` and archived keeps its archiving date."""
     alembic(empty_db, "upgrade", ARCHIVE_REVISION)
     execute(
         empty_db,
@@ -1184,7 +1191,7 @@ def test_upgrade_keeps_the_deck_composition_and_the_played_deck(empty_db):
     seed_decks_before_the_head_revision(empty_db)
     seed_a_played_deck(empty_db)
 
-    # Idem : s'arrête à SYNC_REVISION (cf. commentaire plus haut).
+    # Same: stops at SYNC_REVISION (see the comment above).
     alembic(empty_db, "upgrade", SYNC_REVISION)
 
     assert rows(empty_db, "SELECT deck_id, card_id, quantity FROM deck_card") == [
@@ -1195,7 +1202,7 @@ def test_upgrade_keeps_the_deck_composition_and_the_played_deck(empty_db):
 
 
 def test_upgrade_keeps_the_catalogue_tables(empty_db):
-    """Le catalogue ne passe pas par le mode batch : rien ne doit y bouger."""
+    """The catalogue does not go through batch mode: nothing must move there."""
     alembic(empty_db, "upgrade", ARCHIVE_REVISION)
     execute(
         empty_db,
@@ -1244,10 +1251,9 @@ def test_upgrade_keeps_the_catalogue_tables(empty_db):
 
 
 def test_downgrade_keeps_the_deck_composition(empty_db):
-    # S'arrête à SYNC_REVISION avant de seeder : la révision du proxy
-    # (6c9a178b7a1d, D3) refuserait de redescendre avec card_copy/deck_card
-    # peuplées. Le comportement testé ici (fusion à la descente) se joue à la
-    # révision du discriminant, bien en amont.
+    # Stops at SYNC_REVISION before seeding: the proxy revision (6c9a178b7a1d, D3) would
+    # refuse to go back down with card_copy/deck_card populated. The behaviour tested
+    # here (merge on downgrade) plays out at the discriminator revision, well upstream.
     alembic(empty_db, "upgrade", SYNC_REVISION)
     seed_decks_at_sync_revision(empty_db)
 
@@ -1278,7 +1284,7 @@ def test_downgrade_renames_only_the_decks_that_share_a_name(empty_db):
 
 
 def test_downgrade_truncates_the_merged_name_to_the_column_length(empty_db):
-    """Le discriminant survit à la troncature : c'est lui qui distingue."""
+    """The discriminator survives the truncation: it is what tells them apart."""
     alembic(empty_db, "upgrade", "head")
     long_name = "N" * 120
     execute(
@@ -1296,7 +1302,7 @@ def test_downgrade_truncates_the_merged_name_to_the_column_length(empty_db):
 
 
 def test_downgrade_drops_the_frozen_decklists(empty_db):
-    """Perte assumée : un deck supprimé redevient un deck sans composition."""
+    """Accepted loss: a deleted deck becomes a deck without composition again."""
     alembic(empty_db, "upgrade", SYNC_REVISION)
     seed_decks_at_sync_revision(empty_db)
     assert scalar(empty_db, "SELECT COUNT(*) FROM deleted_deck_card") == 1
@@ -1327,14 +1333,13 @@ def test_downgrade_to_base_from_head_leaves_nothing(empty_db):
 
 
 def test_upgrade_again_after_the_downgrade_keeps_discriminators(empty_db):
-    """Aller-retour jusqu'à `SYNC_REVISION` : les noms homonymes se fusionnent
-    à la descente, puis se redistribuent à la remontée, sans perdre la
-    composition du deck.
+    """Round trip down to `SYNC_REVISION`: the homonymous names merge on the way down,
+    then redistribute on the way up, without losing the deck's composition.
 
-    S'arrête à `SYNC_REVISION`, pas à « head » : au-delà, la garde D3 de la
-    révision du proxy (6c9a178b7a1d) exige card_copy/deck_card vides, ce
-    qu'elles ne sont plus après ce va-et-vient (cf. le test suivant, qui
-    vérifie justement cet arrêt).
+    Stops at `SYNC_REVISION`, not at "head": beyond, the D3 guard of the proxy
+    revision (6c9a178b7a1d) requires card_copy/deck_card empty, which they no longer
+    are after this back and forth (see the next test, which checks precisely that
+    stop).
     """
     alembic(empty_db, "upgrade", SYNC_REVISION)
     seed_decks_at_sync_revision(empty_db)
@@ -1343,8 +1348,8 @@ def test_upgrade_again_after_the_downgrade_keeps_discriminators(empty_db):
     alembic(empty_db, "upgrade", SYNC_REVISION)
 
     assert scalar(empty_db, "SELECT version_num FROM alembic_version") == SYNC_REVISION
-    # Les noms fusionnés au downgrade sont désormais distincts : chacun repart
-    # avec le discriminant « 0001 ».
+    # The names merged at downgrade are now distinct: each leaves with the discriminator
+    # "0001".
     assert rows(empty_db, "SELECT id, name, discriminator FROM deck ORDER BY id") == [
         (1, "Grinder#0001", "0001"),
         (2, "Grinder#0002", "0001"),
@@ -1355,8 +1360,8 @@ def test_upgrade_again_after_the_downgrade_keeps_discriminators(empty_db):
 
 
 def test_upgrading_past_the_proxy_revision_refuses_a_populated_collection(empty_db):
-    """La garde D3 (6c9a178b7a1d) arrête la migration : ni conversion, ni
-    perte silencieuse. `card_copy`/`deck_card` non vides -> rien n'est migré.
+    """The D3 guard (6c9a178b7a1d) stops the migration: neither conversion nor silent
+    loss. `card_copy`/`deck_card` not empty -> nothing is migrated.
     """
     alembic(empty_db, "upgrade", SYNC_REVISION)
     seed_decks_at_sync_revision(empty_db)
@@ -1371,16 +1376,16 @@ def test_upgrading_past_the_proxy_revision_refuses_a_populated_collection(empty_
 
 
 # --------------------------------------------------------------------------
-# Révision « journal d'idempotence de la file hors ligne » (Lot 3)
+# Revision "idempotency journal of the offline queue" (Lot 3)
 # --------------------------------------------------------------------------
 
 
 def insert_sync_row(db_path: Path, **columns) -> None:
-    """Insère une ligne de journal, colonnes nommées, sans passer par l'ORM.
+    """Inserts a journal row, columns named, without going through the ORM.
 
-    À partir du Lot 6, la ligne appartient à un compte : sans `user_id` explicite,
-    elle va au compte historique — mais seulement si la colonne existe, car le
-    même outil sert aussi aux révisions antérieures.
+    From Lot 6 on, the row belongs to an account: without explicit `user_id`, it goes
+    to the legacy account, but only if the column exists, because the same tool also
+    serves the earlier revisions.
     """
     if "user_id" not in columns and "user_id" in {
         name for (_, name, *_) in rows(db_path, "PRAGMA table_info(sync_operation)")
@@ -1400,7 +1405,7 @@ def insert_sync_row(db_path: Path, **columns) -> None:
 
 
 def applied_row(**overrides) -> dict:
-    """Ligne minimale d'une opération appliquée."""
+    """Minimal row of an applied operation."""
     return {
         "operation_id": "op-1",
         "batch_id": "batch-1",
@@ -1415,14 +1420,14 @@ def applied_row(**overrides) -> dict:
 
 
 def test_the_journal_holds_no_foreign_key(migrated):
-    """Un journal décrit ce qui s'est passé, pas ce qui existe (cf. modèle)."""
+    """A journal describes what happened, not what exists (see the model)."""
     engine = create_engine(url_for(migrated))
     try:
         assert inspect(engine).get_foreign_keys("sync_operation") == []
     finally:
         engine.dispose()
 
-    # Conséquence directe : on journalise un deck qui n'existe pas (ou plus).
+    # Direct consequence: we journal a deck that does not exist (or no longer does).
     insert_sync_row(migrated, **applied_row(deck_id=4242))
     assert foreign_key_violations(migrated) == []
 
@@ -1445,7 +1450,7 @@ def test_a_client_reference_is_claimed_by_a_single_applied_creation(migrated):
 
 
 def test_a_rejected_creation_does_not_lock_its_client_reference(migrated):
-    """Tout l'intérêt de l'index *partiel* : un refus se corrige et se rejoue."""
+    """The whole point of the *partial* index: a refusal is corrected and replayed."""
     insert_sync_row(
         migrated,
         **applied_row(
@@ -1470,12 +1475,12 @@ def test_a_rejected_creation_does_not_lock_its_client_reference(migrated):
 
 
 def test_a_verdict_carries_its_reason_only_when_it_is_a_refusal(migrated):
-    # Appliquée avec un motif d'erreur : incohérent.
+    # Applied with an error reason: inconsistent.
     with pytest.raises(Exception) as applied_with_error:
         insert_sync_row(migrated, **applied_row(error_code="conflict"))
     assert "CHECK" in str(applied_with_error.value)
 
-    # Refusée sans motif : incohérent aussi.
+    # Refused without a reason: inconsistent too.
     with pytest.raises(Exception) as rejected_without_error:
         insert_sync_row(
             migrated,
@@ -1512,13 +1517,13 @@ def test_the_journal_enumerations_are_closed(migrated, column, value):
 
 
 def test_upgrading_an_existing_database_adds_only_the_journal(empty_db, tmp_path):
-    """La révision ne touche à aucune table existante : rien ne doit bouger."""
+    """The revision touches no existing table: nothing must move."""
     alembic(empty_db, "upgrade", DECK_IDENTITY_REVISION)
     seed_decks_at_sync_revision(empty_db)
     before = snapshot_of(empty_db)
 
-    # S'arrête à SYNC_REVISION : au-delà, la garde D3 de 6c9a178b7a1d exige
-    # card_copy/deck_card vides.
+    # Stops at SYNC_REVISION: beyond, the D3 guard of 6c9a178b7a1d requires
+    # card_copy/deck_card empty.
     alembic(empty_db, "upgrade", SYNC_REVISION)
 
     after = snapshot_of(empty_db)
@@ -1555,11 +1560,11 @@ def test_downgrading_the_sync_revision_drops_the_journal_and_nothing_else(
 
 
 def test_the_sync_revision_renders_offline(empty_db):
-    """Prise isolément, elle se rejoue en `--sql` : elle ne crée qu'une table.
+    """Taken alone, it replays in `--sql`: it only creates one table.
 
-    Contre-exemple utile face aux deux révisions du Lot 2, qui ne le peuvent pas
-    (mode batch, rattrapage en Python). Ce n'est pas une garantie de l'histoire
-    complète — `upgrade head --sql` reste en échec, cf. le `xfail` plus haut.
+    Useful counter-example against the two Lot 2 revisions, which cannot (batch mode,
+    backfill in Python). This is no guarantee for the whole history: `upgrade head
+    --sql` still fails, see the `xfail` above.
     """
     result = alembic(
         empty_db, "upgrade", f"{DECK_IDENTITY_REVISION}:{SYNC_REVISION}", "--sql"
@@ -1571,7 +1576,7 @@ def test_the_sync_revision_renders_offline(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Révision « proxy autorisé au niveau du deck » (Lot 4, passe A)
+# Revision "proxy allowed at deck level" (Lot 4, pass A)
 # --------------------------------------------------------------------------
 
 
@@ -1597,9 +1602,9 @@ def test_deck_proxy_allowed_defaults_to_false_at_the_database_level(migrated):
 
 
 def test_upgrading_the_proxy_revision_refuses_a_populated_deleted_decklist(empty_db):
-    """La garde D3 porte sur les trois tables indépendamment : ici seule
-    `deleted_deck_card` reste peuplée (`card_copy` référencée par `deck_card`
-    via une FK, on vide donc les deux dans cet ordre).
+    """The D3 guard bears on the three tables independently: here only
+    `deleted_deck_card` stays populated (`card_copy` referenced by `deck_card`
+    through an FK, so both are emptied in that order).
     """
     alembic(empty_db, "upgrade", SYNC_REVISION)
     seed_decks_at_sync_revision(empty_db)
@@ -1613,10 +1618,10 @@ def test_upgrading_the_proxy_revision_refuses_a_populated_deleted_decklist(empty
 
 
 def test_downgrading_the_proxy_revision_refuses_a_populated_collection(empty_db):
-    """Symétrique à la montée : la garde D3 s'applique aussi à la descente.
+    """Symmetrical to the upgrade: the D3 guard also applies to the downgrade.
 
-    Isolée sur `PROXY_REVISION` (pas `head`, qui passe désormais par la
-    révision de l'extension et sa propre garde D3, testée plus bas).
+    Isolated on `PROXY_REVISION` (not `head`, which now goes through the set revision
+    and its own D3 guard, tested further down).
     """
     alembic(empty_db, "upgrade", PROXY_REVISION)
     seed_decks_at_proxy_revision(empty_db)
@@ -1640,11 +1645,11 @@ def test_downgrade_from_the_proxy_revision_to_the_sync_revision_gives_the_sync_s
 
 
 def test_the_proxy_revision_does_not_render_offline(empty_db):
-    """Contrairement à la révision du journal de sync, celle-ci ne se rejoue
-    pas hors ligne, même prise isolément : la garde D3 lit la base (`SELECT
-    COUNT(*)`), ce que le mode `--sql` ne peut pas exécuter. Limite connue du
-    Lot 4, à distinguer des deux révisions du Lot 2 (mode batch) : ici c'est
-    la garde elle-même, pas `batch_alter_table`, qui l'empêche.
+    """Unlike the sync journal revision, this one does not replay offline, even taken
+    alone: the D3 guard reads the database (`SELECT COUNT(*)`), which `--sql` mode
+    cannot execute. Known limit of Lot 4, to be told apart from the two Lot 2
+    revisions (batch mode): here it is the guard itself, not `batch_alter_table`,
+    that prevents it.
     """
     result = alembic(
         empty_db, "upgrade", f"{SYNC_REVISION}:{PROXY_REVISION}", "--sql", check=False
@@ -1653,7 +1658,7 @@ def test_the_proxy_revision_does_not_render_offline(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Révision « extension dans l'identité du stock » (Lot 4, passe B)
+# Revision "set in the identity of the stock" (Lot 4, pass B)
 # --------------------------------------------------------------------------
 
 
@@ -1668,7 +1673,7 @@ def test_head_adds_the_card_set_id_columns_and_the_placeholder_marker(migrated):
         copy_fks = inspector.get_foreign_keys("card_copy")
     finally:
         engine.dispose()
-    # Le compte est entré en tête de la clé au Lot 6.
+    # The account entered at the head of the key at Lot 6.
     assert copy_pk == [
         "user_id",
         "inventory_id",
@@ -1693,7 +1698,7 @@ def test_card_set_is_placeholder_defaults_to_false_at_the_database_level(migrate
 def test_migrated_database_enforces_the_composite_foreign_key_to_card_printing(
     migrated,
 ):
-    """`card_copy` refuse une extension où la carte n'a pas été imprimée (D2)."""
+    """`card_copy` refuses a set in which the card was not printed (D2)."""
     engine = create_app_engine(url_for(migrated))
     try:
         with engine.connect() as connection:
@@ -1741,10 +1746,10 @@ def test_migrated_database_enforces_the_composite_foreign_key_to_card_printing(
 def test_upgrading_past_the_extension_revision_refuses_a_populated_collection(
     empty_db,
 ):
-    """La garde D3 (`b7e41d0c9a52`) arrête la migration comme celle du proxy.
+    """The D3 guard (`b7e41d0c9a52`) stops the migration like that of the proxy.
 
-    Elle bloque avant même d'atteindre `f3a91c47b2de` (Lot 4b) : la tête reste
-    hors de portée, comme pour la révision du proxy.
+    It blocks before even reaching `f3a91c47b2de` (Lot 4b): the head stays out of
+    reach, as for the proxy revision.
     """
     alembic(empty_db, "upgrade", PROXY_REVISION)
     seed_decks_at_proxy_revision(empty_db)
@@ -1757,12 +1762,12 @@ def test_upgrading_past_the_extension_revision_refuses_a_populated_collection(
 
 
 def test_downgrading_the_extension_revision_refuses_a_populated_collection(empty_db):
-    """Symétrique à la montée : la garde D3 s'applique aussi à la descente.
+    """Symmetrical to the upgrade: the D3 guard also applies to the downgrade.
 
-    La descente s'arrête entre les deux révisions du Lot 4 : celle de
-    `f3a91c47b2de` (Lot 4b) réussit d'abord — aucune ligne orpheline dans ce
-    jeu de données — puis celle de `b7e41d0c9a52` (Lot 4, passe B) échoue sur
-    sa propre garde D3, laissant la base à `EXTENSION_REVISION`.
+    The downgrade stops between the two Lot 4 revisions: that of `f3a91c47b2de` (Lot
+    4b) succeeds first (no orphan line in this data set), then that of `b7e41d0c9a52`
+    (Lot 4, pass B) fails on its own D3 guard, leaving the database at
+    `EXTENSION_REVISION`.
     """
     alembic(empty_db, "upgrade", "head")
     seed_decks_at_head(empty_db)
@@ -1788,7 +1793,7 @@ def test_downgrade_from_head_to_the_proxy_revision_gives_the_proxy_schema(
 
 
 def test_the_extension_revision_does_not_render_offline(empty_db):
-    """Comme la révision du proxy : la garde D3 lit la base, `--sql` échoue."""
+    """Like the proxy revision: the D3 guard reads the database, `--sql` fails."""
     result = alembic(
         empty_db,
         "upgrade",
@@ -1800,15 +1805,15 @@ def test_the_extension_revision_does_not_render_offline(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Révision « ligne de deck sans entrée de collection » (Lot 4b, piste A1)
+# Revision "deck line without collection entry" (Lot 4b, track A1)
 # --------------------------------------------------------------------------
 
 
 def seed_a_fully_proxy_line_without_a_collection_entry(db_path: Path) -> None:
-    """Une carte, une impression, un deck ``proxy_allowed`` et une ligne
-    100 % proxy (`quantity == proxy_quantity`) qui ne référence aucune
-    `card_copy` — exactement ce que la révision `f3a91c47b2de` rend possible.
-    Au schéma de tête : chaque ligne appartient au compte historique (Lot 6).
+    """A card, a printing, a ``proxy_allowed`` deck and a 100 % proxy line (`quantity ==
+    proxy_quantity`) that references no `card_copy`: exactly what revision
+    `f3a91c47b2de` makes possible. At the head schema: each row belongs to the legacy
+    account (Lot 6).
     """
     execute(
         db_path,
@@ -1833,8 +1838,7 @@ def seed_a_fully_proxy_line_without_a_collection_entry(db_path: Path) -> None:
 
 
 def test_head_no_longer_links_deck_card_to_the_collection(migrated):
-    """La FK composite vers `card_copy` a cédé la place à `card_printing` +
-    `language`."""
+    """The composite FK to `card_copy` gave way to `card_printing` + `language`."""
     engine = create_engine(url_for(migrated))
     try:
         keys = inspect(engine).get_foreign_keys("deck_card")
@@ -1848,7 +1852,7 @@ def test_head_no_longer_links_deck_card_to_the_collection(migrated):
 
 
 def test_head_accepts_a_fully_proxied_line_without_any_collection_entry(migrated):
-    """Le cas exact du rapport d'incident : plus jamais un mur pour ce cas-là."""
+    """The exact case of the incident report: never again a wall for that case."""
     seed_a_fully_proxy_line_without_a_collection_entry(migrated)
     assert scalar(migrated, "SELECT COUNT(*) FROM deck_card") == 1
     assert scalar(migrated, "SELECT COUNT(*) FROM card_copy") == 0
@@ -1856,15 +1860,16 @@ def test_head_accepts_a_fully_proxied_line_without_any_collection_entry(migrated
 
 
 def test_downgrading_the_no_collection_revision_refuses_an_orphan_line(empty_db):
-    """La garde de descente : une ligne tout-proxy sans entrée bloque le retour
-    à la FK composite vers `card_copy`, qu'elle ne pourrait plus satisfaire."""
+    """The downgrade guard: an all-proxy line without entry blocks the return to the
+    composite FK to `card_copy`, which it could no longer satisfy.
+    """
     alembic(empty_db, "upgrade", "head")
     seed_a_fully_proxy_line_without_a_collection_entry(empty_db)
 
     result = alembic(empty_db, "downgrade", EXTENSION_REVISION, check=False)
 
-    # Les deux révisions du Lot 6 redescendent d'abord (tout est au compte
-    # historique), puis la garde de `f3a91c47b2de` arrête la descente.
+    # The two Lot 6 revisions go down first (everything is in the legacy account), then
+    # the guard of `f3a91c47b2de` stops the downgrade.
     assert result.returncode != 0
     assert "f3a91c47b2de" in result.stdout + result.stderr
     assert scalar(empty_db, "SELECT version_num FROM alembic_version") == LOT4B_REVISION
@@ -1873,8 +1878,9 @@ def test_downgrading_the_no_collection_revision_refuses_an_orphan_line(empty_db)
 def test_downgrading_the_no_collection_revision_succeeds_without_orphans(
     empty_db, tmp_path
 ):
-    """Sans ligne orpheline, la descente rend le schéma exact de la révision
-    précédente : toute ligne en place référence déjà une `card_copy`."""
+    """Without orphan line, the downgrade restores the exact schema of the previous
+    revision: every line in place already references a `card_copy`.
+    """
     alembic(empty_db, "upgrade", "head")
 
     alembic(empty_db, "downgrade", EXTENSION_REVISION)
@@ -1885,8 +1891,9 @@ def test_downgrading_the_no_collection_revision_succeeds_without_orphans(
 
 
 def test_the_no_collection_revision_upgrade_renders_offline(empty_db):
-    """Contrairement à sa descente, la montée ne lit aucune donnée (§ docstring
-    de la révision) : elle se rejoue hors ligne, prise isolément."""
+    """Unlike its downgrade, the upgrade reads no data (see the revision docstring): it
+    replays offline, taken alone.
+    """
     result = alembic(
         empty_db,
         "upgrade",
@@ -1898,7 +1905,7 @@ def test_the_no_collection_revision_upgrade_renders_offline(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Lot 6 : comptes et sessions (R8), propriétaire sur les données (R9)
+# Lot 6: accounts and sessions (R8), owner on the data (R9)
 # --------------------------------------------------------------------------
 
 OWNED_TABLES = (
@@ -1915,12 +1922,12 @@ OWNED_TABLES = (
 
 
 def seed_the_state_before_the_accounts(db_path: Path) -> None:
-    """L'état de départ du Lot 6, en réduit, au schéma de `LOT4B_REVISION`.
+    """The starting state of Lot 6, in miniature, at the schema of `LOT4B_REVISION`.
 
-    Une collection de trois entrées, un deck vivant qui en consomme deux (une
-    ligne réelle, une ligne mi-proxy), une ligne tout-proxy sans entrée en face,
-    un deck supprimé avec sa decklist figée, et un journal qui contient la
-    création appliquée d'un deck par `client_ref` et un refus.
+    A collection of three entries, a live deck that consumes two (one real line, one
+    half-proxy line), an all-proxy line without an entry facing it, a deleted deck
+    with its frozen decklist, and a journal that contains the applied creation of a
+    deck by `client_ref` and a refusal.
     """
     execute(
         db_path,
@@ -1973,10 +1980,10 @@ def seed_the_state_before_the_accounts(db_path: Path) -> None:
 
 
 def availabilities(db_path: Path, *, by_owner: bool) -> list[tuple]:
-    """Disponibilité de chaque entrée : possédé moins réel alloué aux decks vivants.
+    """Availability of each entry: owned minus real allocated to live decks.
 
-    La même règle que `services/stock.py`, écrite en SQL. `by_owner` ajoute la
-    condition de compte que la règle du Lot 6 impose.
+    The same rule as `services/stock.py`, written in SQL. `by_owner` adds the account
+    condition that the Lot 6 rule imposes.
     """
     owner = " AND dc.user_id = cc.user_id" if by_owner else ""
     return rows(
@@ -1992,8 +1999,9 @@ def availabilities(db_path: Path, *, by_owner: bool) -> list[tuple]:
 
 
 def add_account(db_path: Path, account_id: int = 2) -> None:
-    """Un compte de plus ; à partir de R20, avec son « Non rangé » (Lot 14, A1),
-    comme le crée l'inscription."""
+    """One more account; from R20 on, with its "Non rangé" (Lot 14, A1), as sign-up
+    creates it.
+    """
     execute(
         db_path,
         "INSERT INTO user_account (id, email, username, password_hash) VALUES"
@@ -2008,7 +2016,7 @@ def add_account(db_path: Path, account_id: int = 2) -> None:
 
 
 def test_head_creates_the_legacy_account(migrated):
-    """D6 : identifiant 1, rôle admin, mot de passe inutilisable."""
+    """D6: identifier 1, admin role, unusable password."""
     assert rows(
         migrated,
         "SELECT id, email, username, password_hash, role FROM user_account",
@@ -2069,8 +2077,8 @@ def test_a_session_stores_a_unique_token_hash_and_follows_its_account(migrated):
     engine = create_app_engine(url_for(migrated))
     try:
         with engine.begin() as connection:
-            # Le « Non rangé » du compte (Lot 14) ne le suit pas, comme toute
-            # donnée privée : aucune cascade, on le retire d'abord.
+            # The account's "Non rangé" (Lot 14) does not follow it, like all private
+            # data: no cascade, it is removed first.
             connection.execute(text("DELETE FROM inventory WHERE user_id = 2"))
             connection.execute(text("DELETE FROM user_account WHERE id = 2"))
     finally:
@@ -2098,14 +2106,14 @@ def test_every_private_table_has_a_mandatory_owner(migrated):
         assert "user_id" not in {
             c["name"] for c in inspector.get_columns("deleted_deck_card")
         }
-        # Le journal garde son principe : aucune clé étrangère, `user_id` compris.
+        # The journal keeps its principle: no foreign key, `user_id` included.
         assert inspector.get_foreign_keys("sync_operation") == []
     finally:
         engine.dispose()
 
 
 def test_two_accounts_can_hold_the_same_deck_identity_but_not_one(migrated):
-    """D2 : le couple (nom, discriminant) est unique par compte seulement."""
+    """D2: the (name, discriminator) pair is unique per account only."""
     add_account(migrated)
     execute(
         migrated,
@@ -2136,7 +2144,7 @@ def test_two_accounts_can_own_the_same_collection_entry(migrated):
 
 
 def test_a_deck_line_cannot_belong_to_another_account_than_its_deck(migrated):
-    """La clé composite `(deck_id, user_id)` interdit que la copie diverge."""
+    """The composite key `(deck_id, user_id)` forbids the copy to diverge."""
     add_account(migrated)
     seed_decks_at_head(migrated)
     engine = create_app_engine(url_for(migrated))
@@ -2156,7 +2164,7 @@ def test_a_deck_line_cannot_belong_to_another_account_than_its_deck(migrated):
 
 
 def test_a_participation_cannot_point_at_another_accounts_deck(migrated):
-    """Tables du Lot 7 (D7) : la base refuse le mélange de comptes."""
+    """Lot 7 tables (D7): the database refuses the mixing of accounts."""
     add_account(migrated)
     engine = create_app_engine(url_for(migrated))
     try:
@@ -2172,10 +2180,10 @@ def test_a_participation_cannot_point_at_another_accounts_deck(migrated):
             connection.commit()
 
             for foreign in (
-                # Le deck de A dans une partie de B.
+                # A's deck in a game of B.
                 "INSERT INTO participation (user_id, game_id, player_id, deck_id)"
                 " VALUES (2, 30, 20, 10)",
-                # La partie de B depuis le compte A.
+                # B's game from account A.
                 "INSERT INTO participation (user_id, game_id, player_id)"
                 " VALUES (1, 30, 20)",
             ):
@@ -2184,7 +2192,7 @@ def test_a_participation_cannot_point_at_another_accounts_deck(migrated):
                 assert "FOREIGN KEY" in str(refused.value)
                 connection.rollback()
 
-            # Un adversaire sans deck : `deck_id` nul, contrôle désactivé.
+            # An opponent without a deck: `deck_id` null, check disabled.
             connection.execute(
                 text(
                     "INSERT INTO participation (user_id, game_id, player_id)"
@@ -2197,8 +2205,9 @@ def test_a_participation_cannot_point_at_another_accounts_deck(migrated):
 
 
 def test_one_me_per_account(migrated):
-    """Le compte historique a déjà le sien (R10) ; un second compte, ajouté
-    après la migration, peut recevoir le sien sous le même nom."""
+    """The legacy account already has its own (R10); a second account, added after the
+    migration, may receive its own under the same name.
+    """
     add_account(migrated)
     execute(
         migrated,
@@ -2224,7 +2233,7 @@ def test_the_idempotency_key_and_the_client_reference_are_per_account(migrated):
 
 
 def test_upgrade_gives_every_existing_row_to_the_legacy_account(empty_db):
-    """D5 : conversion, pas refus ; disponibilités du stock inchangées."""
+    """D5: conversion, not refusal; stock availability unchanged."""
     alembic(empty_db, "upgrade", LOT4B_REVISION)
     seed_the_state_before_the_accounts(empty_db)
     before = availabilities(empty_db, by_owner=False)
@@ -2244,8 +2253,7 @@ def test_upgrade_gives_every_existing_row_to_the_legacy_account(empty_db):
     assert scalar(empty_db, "SELECT COUNT(*) FROM deleted_deck_card") == 1
     assert availabilities(empty_db, by_owner=True) == before
     assert before == [(1, "EN", 1, 1), (2, "EN", 2, 1), (2, "FR", 1, 1)]
-    # Le journal garde ses verdicts sous le compte historique : un rejeu reste
-    # un rejeu.
+    # The journal keeps its verdicts under the legacy account: a replay stays a replay.
     assert rows(
         empty_db,
         "SELECT operation_id, request_hash, status, client_ref, deck_id"
@@ -2255,8 +2263,9 @@ def test_upgrade_gives_every_existing_row_to_the_legacy_account(empty_db):
 
 
 def test_upgrade_keeps_the_frozen_decklist_pointing_at_the_deck_table(empty_db):
-    """`deleted_deck_card` n'est pas recréée : renommer `deck` ne doit pas
-    réécrire sa clé étrangère (d'où `legacy_alter_table`, cf. la révision)."""
+    """`deleted_deck_card` is not recreated: renaming `deck` must not rewrite its
+    foreign key (hence `legacy_alter_table`, see the revision).
+    """
     alembic(empty_db, "upgrade", "head")
     sql = scalar(
         empty_db, "SELECT sql FROM sqlite_master WHERE name = 'deleted_deck_card'"
@@ -2291,7 +2300,7 @@ def test_downgrade_to_lot4b_restores_its_schema_and_its_data(empty_db, tmp_path)
 
 
 def test_downgrading_the_owner_revision_refuses_data_of_another_account(empty_db):
-    # Arrêt à R9 : à la tête, la garde de R10 refuserait d'abord ce lieu.
+    # Stop at R9: at the head, the guard of R10 would first refuse this venue.
     alembic(empty_db, "upgrade", OWNER_REVISION)
     add_account(empty_db)
     execute(empty_db, "INSERT INTO venue (user_id, name) VALUES (2, 'Club de B')")
@@ -2301,13 +2310,13 @@ def test_downgrading_the_owner_revision_refuses_data_of_another_account(empty_db
     assert result.returncode != 0
     output = result.stdout + result.stderr
     assert OWNER_REVISION in output
-    assert "venue : 1" in output
+    assert "venue: 1" in output
     assert scalar(empty_db, "SELECT version_num FROM alembic_version") == OWNER_REVISION
     assert scalar(empty_db, "SELECT user_id FROM venue") == 2
 
 
 def test_downgrading_the_accounts_revision_refuses_another_account(empty_db):
-    """Un second compte sans aucune donnée ne bloque pas R9, mais bloque R8."""
+    """A second account without any data does not block R9, but blocks R8."""
     alembic(empty_db, "upgrade", "head")
     add_account(empty_db)
 
@@ -2323,9 +2332,10 @@ def test_downgrading_the_accounts_revision_refuses_another_account(empty_db):
 
 
 def test_upgrading_the_owner_revision_refuses_a_missing_legacy_account(empty_db):
-    """Le journal n'a pas de clé étrangère : sans cette garde, ses lignes
-    seraient rattachées en silence à un compte inexistant, ce que le
-    `foreign_key_check` final ne relèverait pas."""
+    """The journal has no foreign key: without this guard, its rows would be silently
+    attached to a non-existent account, which the final `foreign_key_check` would not
+    notice.
+    """
     alembic(empty_db, "upgrade", ACCOUNTS_REVISION)
     insert_sync_row(empty_db, **applied_row(client_ref="ref-1"))
     execute(empty_db, "DELETE FROM user_account WHERE id = 1")
@@ -2366,7 +2376,7 @@ def test_the_owner_revision_renders_offline(empty_db):
 
 @pytest.mark.parametrize("revision", [ACCOUNTS_REVISION, OWNER_REVISION])
 def test_the_lot6_downgrades_do_not_render_offline(empty_db, revision):
-    """Leurs gardes lisent la base : elles le disent au lieu d'écrire du SQL."""
+    """Their guards read the database: they say so instead of writing SQL."""
     previous = {ACCOUNTS_REVISION: LOT4B_REVISION, OWNER_REVISION: ACCOUNTS_REVISION}
     result = alembic(
         empty_db, "downgrade", f"{revision}:{previous[revision]}", "--sql", check=False
@@ -2376,7 +2386,7 @@ def test_the_lot6_downgrades_do_not_render_offline(empty_db, revision):
 
 
 # --------------------------------------------------------------------------
-# Lot 7 : pratique de jeu (R10)
+# Lot 7: practice of play (R10)
 # --------------------------------------------------------------------------
 
 LOT6_JOURNAL_COLUMNS = (
@@ -2387,7 +2397,7 @@ LOT6_JOURNAL_COLUMNS = (
 
 
 def seed_a_journal(db_path: Path) -> None:
-    """Une création appliquée par `client_ref` et un refus, au compte 1."""
+    """A creation applied by `client_ref` and a refusal, on account 1."""
     insert_sync_row(
         db_path,
         **applied_row(
@@ -2419,7 +2429,7 @@ def journal(db_path: Path) -> list[tuple]:
 
 
 def refusal(db_path: Path, statement: str) -> str:
-    """Exécute `statement` (clés étrangères actives) et rend le message du refus."""
+    """Runs `statement` (foreign keys active) and returns the refusal message."""
     engine = create_app_engine(url_for(db_path))
     try:
         with engine.connect() as connection:
@@ -2432,7 +2442,7 @@ def refusal(db_path: Path, statement: str) -> str:
 
 
 def test_head_gives_the_legacy_account_its_me(migrated):
-    """A1 : le « Moi » porte le `username` du compte."""
+    """A1: "Moi" bears the account's `username`."""
     assert rows(migrated, "SELECT user_id, name, is_me FROM player") == [
         (1, "compte-historique", 1)
     ]
@@ -2461,7 +2471,7 @@ def test_upgrade_gives_a_me_to_every_account_that_has_none(empty_db):
 
 
 def test_upgrade_copies_the_journal_as_it_was(empty_db):
-    """La seule table peuplée du lot : un rejeu doit rester un rejeu."""
+    """The only populated table of the lot: a replay must stay a replay."""
     alembic(empty_db, "upgrade", OWNER_REVISION)
     seed_a_journal(empty_db)
     before = journal(empty_db)
@@ -2512,7 +2522,7 @@ def test_head_journal_accepts_the_lot7_types_and_kinds(migrated):
     ],
 )
 def test_head_enforces_the_tournament_rules(migrated, values, constraint):
-    """A11 et P6, portés par la ligne elle-même."""
+    """A11 and P6, carried by the row itself."""
     message = refusal(
         migrated,
         "INSERT INTO tournament (user_id, name, start_date, format, deck_policy,"
@@ -2573,7 +2583,7 @@ def game_insert(values: str) -> str:
     ],
 )
 def test_head_enforces_the_round_rules(migrated, values, constraint):
-    """A6 : tournoi et ronde se tiennent."""
+    """A6: tournament and round go together."""
     seed_two_tournaments(migrated)
     message = refusal(migrated, game_insert(values))
     assert f"ck_game_{constraint}" in message
@@ -2626,8 +2636,8 @@ def test_upgrading_the_practice_revision_refuses_an_inconsistent_game(empty_db):
     assert result.returncode != 0
     output = result.stdout + result.stderr
     assert PRACTICE_REVISION in output
-    assert "amicale avec tournoi" in output
-    assert "plusieurs finales pour un tournoi : 1" in output
+    assert "casual game with a tournament" in output
+    assert "several finals for one tournament: 1" in output
     assert scalar(empty_db, "SELECT version_num FROM alembic_version") == OWNER_REVISION
     assert scalar(empty_db, "SELECT COUNT(*) FROM game") == 3
     assert scalar(empty_db, "SELECT COUNT(*) FROM player") == 0
@@ -2654,12 +2664,12 @@ def test_upgrading_the_practice_revision_refuses_a_me_name_already_taken(empty_d
             "INSERT INTO tournament (user_id, name, start_date, format, deck_policy,"
             " event_tier) VALUES (1, 'Open', '2026-10-24', 'constructed', 'mono',"
             " 'standard')",
-            "tournament : 1",
+            "tournament: 1",
         ),
         (
             "INSERT INTO game (user_id, played_at, player_count, round_type)"
             " VALUES (1, '2026-10-26 20:00', 4, 'casual')",
-            "game : 1",
+            "game: 1",
         ),
     ],
 )
@@ -2697,13 +2707,13 @@ def test_downgrading_the_practice_revision_refuses_a_lot7_journal_entry(empty_db
     result = alembic(empty_db, "downgrade", OWNER_REVISION, check=False)
 
     assert result.returncode != 0
-    assert "sync_operation (Lot 7) : 1" in result.stdout + result.stderr
+    assert "sync_operation (Lot 7): 1" in result.stdout + result.stderr
 
 
 def test_downgrade_to_the_owner_revision_restores_its_schema_and_its_data(
     empty_db, tmp_path
 ):
-    """Lieux et adversaires survivent ; les « Moi » partent ; le journal reste."""
+    """Venues and opponents survive; the "Moi" rows go; the journal stays."""
     alembic(empty_db, "upgrade", OWNER_REVISION)
     seed_a_journal(empty_db)
     before = journal(empty_db)
@@ -2735,7 +2745,7 @@ def test_the_practice_revision_renders_offline(empty_db):
 
 
 def test_the_practice_revision_downgrade_does_not_render_offline(empty_db):
-    """Sa garde lit la base : elle le dit au lieu d'écrire du SQL."""
+    """Its guard reads the database: it says so instead of writing SQL."""
     result = alembic(
         empty_db,
         "downgrade",
@@ -2748,12 +2758,12 @@ def test_the_practice_revision_downgrade_does_not_render_offline(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Lot 7 : identifiants jamais réattribués (R11)
+# Lot 7: identifiers never reassigned (R11)
 # --------------------------------------------------------------------------
 
-# Les quatre tables à suppression physique que le client désigne par leur
-# identifiant ou par une `client_ref` du journal. `participation` n'en fait
-# pas partie : rien ne la désigne par son identifiant.
+# The four physically deleted tables that the client designates by their identifier or
+# by a `client_ref` of the journal. `participation` is not one of them: nothing
+# designates it by its identifier.
 NEVER_REUSED = ("venue", "player", "tournament", "game")
 IDS_SUFFIX = f"_avant_{IDS_REVISION}"
 
@@ -2783,7 +2793,7 @@ def sequences(db_path: Path) -> dict[str, int]:
 
 
 def schema_text(db_path: Path) -> list[tuple]:
-    """Le DDL tel que SQLite le garde, hors objets internes (`sqlite_…`)."""
+    """The DDL as SQLite keeps it, without internal objects (`sqlite_…`)."""
     return rows(
         db_path,
         "SELECT type, name, tbl_name, sql FROM sqlite_master"
@@ -2796,12 +2806,12 @@ def practice_rows(db_path: Path) -> dict[str, list[tuple]]:
 
 
 def seed_practice_at_r10(db_path: Path) -> None:
-    """Une pratique complète, avec des trous laissés par des suppressions :
-    chaque table a perdu sa ligne de plus grand identifiant, et le journal
-    garde la trace de ces lignes disparues (le cas exact du défaut).
+    """A complete practice, with holes left by deletions: each table lost its row with
+    the largest identifier, and the journal keeps the trace of these vanished rows
+    (the exact case of the defect).
 
-    Le « Moi » du compte 1 (id 1) vient de R10. Un second compte, pour
-    vérifier que la séquence, commune à la table, couvre aussi ses lignes.
+    Account 1's "Moi" (id 1) comes from R10. A second account, to check that the
+    sequence, common to the table, also covers its rows.
     """
     add_account(db_path, 2)
     execute(
@@ -2848,8 +2858,8 @@ def seed_practice_at_r10(db_path: Path) -> None:
         " (4, 1, 2, 1, 1, NULL, 1.0, 0),"
         " (5, 1, 4, 1, NULL, NULL, 0.5, 0)",
     )
-    # Le journal se souvient de ressources supprimées depuis : le joueur 7
-    # (compte 2), le lieu 5, le tournoi 3, la partie 9.
+    # The journal remembers resources deleted since: player 7 (account 2), venue 5,
+    # tournament 3, game 9.
     for operation_id, kind, column, ident in (
         ("op-player", "player", "player_id", 7),
         ("op-venue", "venue", "venue_id", 5),
@@ -2873,12 +2883,12 @@ def seed_practice_at_r10(db_path: Path) -> None:
 def test_head_gives_an_autoincrement_key_to_the_four_tables_and_the_versions(
     migrated, tmp_path
 ):
-    """Les tables migrées et celles des modèles sont les mêmes ; rien d'autre.
-    Les quatre de R11, plus `deck_version` (Lot 8, R13) : un client garde
-    l'identifiant d'une version dans son miroir ; plus `deck_share` (Lot 13,
-    R16) : un lien purgé ne rend jamais son identifiant à un autre ; plus les
-    deux tables du compte-rendu (lot Compte-rendu, R17), qui se suppriment
-    physiquement."""
+    """The migrated tables and those of the models are the same; nothing else. The four
+    of R11, plus `deck_version` (Lot 8, R13): a client keeps the identifier of a
+    version in its mirror; plus `deck_share` (Lot 13, R16): a purged link never gives
+    its identifier to another; plus the two tables of the tournament report
+    (tournament report lot, R17), which are physically deleted.
+    """
     models_path = tmp_path / "models.db"
     engine = create_engine(url_for(models_path))
     try:
@@ -2892,9 +2902,9 @@ def test_head_gives_an_autoincrement_key_to_the_four_tables_and_the_versions(
         "deck_share",
         "tournament_report",
         "tournament_report_version",
-        # Lot 14 (R20) : un rangement supprimé ne rend jamais son identifiant.
+        # Lot 14 (R20): a deleted storage never gives its identifier back.
         "inventory",
-        # Lot 14b (R22) : un prêt supprimé non plus (le client le garde).
+        # Lot 14b (R22): a deleted loan neither (the client keeps it).
         "loan",
     }
     assert autoincrement_tables(migrated) == expected
@@ -2919,8 +2929,9 @@ def test_head_gives_an_autoincrement_key_to_the_four_tables_and_the_versions(
     ],
 )
 def test_head_never_gives_a_deleted_identifier_again(migrated, table, insert):
-    """Le défaut corrigé par R11 : supprimer la dernière ligne puis en créer une
-    autre ne redonne pas son identifiant."""
+    """The defect fixed by R11: deleting the last row then creating another does not
+    give its identifier back.
+    """
     execute(migrated, insert.format(name="Marc"))
     execute(migrated, insert.format(name="Paul"))
     deleted = scalar(migrated, f"SELECT MAX(id) FROM {table}")
@@ -2955,8 +2966,9 @@ def test_upgrade_keeps_every_practice_row_and_its_identifier(empty_db):
 
 
 def test_upgrade_starts_each_sequence_above_every_known_identifier(empty_db):
-    """Au-dessus des lignes recopiées, et des lignes disparues que le journal
-    cite encore : la référence d'un joueur supprimé ne désignera personne."""
+    """Above the copied rows, and the vanished rows that the journal still quotes: the
+    reference of a deleted player will designate nobody.
+    """
     alembic(empty_db, "upgrade", PRACTICE_REVISION)
     seed_practice_at_r10(empty_db)
 
@@ -2968,15 +2980,16 @@ def test_upgrade_starts_each_sequence_above_every_known_identifier(empty_db):
 
 
 def test_upgrade_of_an_empty_practice_writes_only_the_me_sequence(empty_db):
-    """Une table vide, que le journal ne cite pas, n'a pas d'entrée de séquence
-    (comme SQLite la laisse) ; le « Moi » de R10 en donne une à `player`, et le
-    « Non rangé » de R20 une à `inventory`."""
+    """An empty table, that the journal does not quote, has no sequence entry (as SQLite
+    leaves it); the "Moi" of R10 gives one to `player`, and the "Non rangé" of R20
+    one to `inventory`.
+    """
     alembic(empty_db, "upgrade", "head")
     assert sequences(empty_db) == {"player": 1, "inventory": 1}
 
 
 def test_head_still_enforces_the_practice_constraints_after_the_rebuild(empty_db):
-    """Index partiels, clés composites et cascade survivent à la recréation."""
+    """Partial indexes, composite keys and cascade survive the recreation."""
     alembic(empty_db, "upgrade", PRACTICE_REVISION)
     seed_practice_at_r10(empty_db)
     alembic(empty_db, "upgrade", IDS_REVISION)
@@ -2987,13 +3000,13 @@ def test_head_still_enforces_the_practice_constraints_after_the_rebuild(empty_db
     assert "UNIQUE" in refusal(
         empty_db, game_insert("(1, '2026-10-24 23:00', 5, 1, 'final', NULL)")
     )
-    # Une partie du compte 1 ne peut pas pointer le lieu du compte 2.
+    # A game of account 1 cannot point at account 2's venue.
     assert "FOREIGN KEY" in refusal(
         empty_db,
         "INSERT INTO game (user_id, played_at, player_count, round_type, venue_id)"
         " VALUES (1, '2026-10-27 20:00', 4, 'casual', 3)",
     )
-    # Supprimer une partie emporte toujours ses participations.
+    # Deleting a game still takes its participations.
     engine = create_app_engine(url_for(empty_db))
     try:
         with engine.begin() as connection:
@@ -3004,8 +3017,9 @@ def test_head_still_enforces_the_practice_constraints_after_the_rebuild(empty_db
 
 
 def test_downgrade_to_the_practice_revision_restores_its_ddl_and_its_rows(empty_db):
-    """Sans perte de ligne, au caractère près pour le DDL ; la table
-    `sqlite_sequence` reste, vide (SQLite interdit de la supprimer)."""
+    """Without row loss, to the character for the DDL; the `sqlite_sequence` table
+    stays, empty (SQLite forbids dropping it).
+    """
     alembic(empty_db, "upgrade", PRACTICE_REVISION)
     seed_practice_at_r10(empty_db)
     ddl_before = schema_text(empty_db)
@@ -3055,10 +3069,11 @@ def test_the_ids_revision_renders_offline_in_both_directions(empty_db):
 
 
 def test_a_populated_lot6_database_crosses_r10_and_r11_without_loss(empty_db):
-    """Lot 7, étape E : base au Lot 6 avec un deck et un journal, montée d'une
-    traite jusqu'à la tête (R10 puis R11), puis redescendue au Lot 6. Deck et
-    journal sont identiques aux trois étapes ; le « Moi » du compte historique
-    apparaît à la montée et repart à la descente."""
+    """Lot 7, step E: a database at Lot 6 with a deck and a journal, upgraded in one go
+    to the head (R10 then R11), then downgraded to Lot 6. Deck and journal are
+    identical at the three steps; the legacy account's "Moi" appears on upgrade and
+    leaves on downgrade.
+    """
     alembic(empty_db, "upgrade", OWNER_REVISION)
     execute(
         empty_db,
@@ -3071,8 +3086,8 @@ def test_a_populated_lot6_database_crosses_r10_and_r11_without_loss(empty_db):
 
     alembic(empty_db, "upgrade", "head")
 
-    # R14 (Lot 9) ajoute `vdb_deck_id` en fin de `deck`, vide ; R20 (Lot 14)
-    # ajoute `inventory_id` après lui, « Non rangé » (1) pour ce deck vivant.
+    # R14 (Lot 9) adds `vdb_deck_id` at the end of `deck`, empty; R20 (Lot 14) adds
+    # `inventory_id` after it, "Non rangé" (1) for this live deck.
     decks_at_head = rows(empty_db, "SELECT * FROM deck ORDER BY id")
     assert [deck[:-2] for deck in decks_at_head] == decks_before
     assert [deck[-2:] for deck in decks_at_head] == [(None, 1)]
@@ -3088,7 +3103,7 @@ def test_a_populated_lot6_database_crosses_r10_and_r11_without_loss(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Lot Chercher : exigence des cartes de bibliothèque (R12)
+# Chercher lot: requirement of library cards (R12)
 # --------------------------------------------------------------------------
 
 
@@ -3097,9 +3112,9 @@ def card_columns(db_path: Path) -> list[str]:
 
 
 def seed_catalog_at_r11(db_path: Path) -> None:
-    """Un petit catalogue, avec un exemplaire en collection et une ligne de
-    deck : la colonne s'ajoute à `card` sans toucher aux tables qui la
-    visent."""
+    """A small catalogue, with a copy in collection and a deck line: the column is added
+    to `card` without touching the tables that target it.
+    """
     execute(db_path, "INSERT INTO sect (id, name) VALUES (1, 'Camarilla')")
     execute(
         db_path,
@@ -3160,7 +3175,7 @@ def test_the_requirement_revision_adds_no_table(empty_db):
     alembic(empty_db, "upgrade", IDS_REVISION)
     before = table_names(empty_db)
     alembic(empty_db, "upgrade", REQUIREMENT_REVISION)
-    # Les trois tables du Lot 8 (R13) viennent après.
+    # The three Lot 8 tables (R13) come after.
     assert table_names(empty_db) == before == TABLES_BEFORE_LOT13 - {
         "deck_version",
         "deck_version_card",
@@ -3182,9 +3197,10 @@ def test_upgrade_keeps_a_populated_catalogue_and_starts_empty(empty_db):
 
 
 def test_downgrade_drops_the_column_and_keeps_every_row(empty_db):
-    """Sans garde : l'exigence est la copie d'une source publique, qu'un rejeu
-    de l'import rétablit. Les autres colonnes et les tables qui visent `card`
-    ne bougent pas."""
+    """Without guard: the requirement is a copy of a public source, which a replay of
+    the import restores. The other columns and the tables that target `card` do not
+    move.
+    """
     alembic(empty_db, "upgrade", IDS_REVISION)
     seed_catalog_at_r11(empty_db)
     columns_before = card_columns(empty_db)
@@ -3229,13 +3245,13 @@ def test_the_requirement_revision_renders_offline_in_both_directions(empty_db):
 
 
 # --------------------------------------------------------------------------
-# Lot 8 : versions jouées et deck adverse (R13)
+# Lot 8: played versions and opponent deck (R13)
 # --------------------------------------------------------------------------
 
 VERSIONS_SUFFIX = f"_avant_{VERSIONS_REVISION}"
 LOT8_TABLES = ("deck_version", "deck_version_card", "tournament_deck_version")
 
-# Tout `deck` sauf l'archétype, seule colonne que R13 convertit.
+# All of `deck` except the archetype, the only column R13 converts.
 DECK_WITHOUT_ARCHETYPE = (
     "SELECT id, user_id, name, discriminator, created_on, status, notes,"
     " proxy_allowed, archived_at, deleted_at, created_at, updated_at"
@@ -3249,7 +3265,7 @@ CONVERTED_ARCHETYPES = [
     (4, None),
     (5, "bleed"),
 ]
-# Les colonnes de `participation` d'avant le Lot 8, dans l'ordre des deux DDL.
+# The `participation` columns from before Lot 8, in the order of both DDLs.
 PARTICIPATION_BEFORE_LOT8 = (
     "SELECT id, user_id, game_id, player_id, deck_id, seat, victory_points,"
     " game_win, notes FROM participation ORDER BY id"
@@ -3261,9 +3277,9 @@ LOT8_PARTICIPATION_COLUMNS = (
 
 
 def seed_practice_at_r12(db_path: Path) -> None:
-    """La pratique de R10 (parties, tables, deck prêté, deux comptes) et des
-    decks dont l'archétype, en texte libre, se convertit : casse, espaces de
-    bord, valeur faite d'espaces, NULL."""
+    """The practice of R10 (games, tables, lent deck, two accounts) and decks whose
+    free-text archetype converts: case, edge spaces, value made of spaces, NULL.
+    """
     seed_practice_at_r10(db_path)
     execute(db_path, "INSERT INTO clan (id, name) VALUES (1, 'Banu Haqim')")
     execute(
@@ -3277,8 +3293,9 @@ def seed_practice_at_r12(db_path: Path) -> None:
 
 
 def lot8_rows(db_path: Path) -> dict[str, list[tuple]]:
-    """La pratique de R11, `participation` réduite à ses colonnes d'avant le
-    Lot 8, et `deck` sans son archétype."""
+    """The practice of R11, `participation` reduced to its columns from before Lot 8,
+    and `deck` without its archetype.
+    """
     return {
         **practice_rows(db_path),
         "participation": rows(db_path, PARTICIPATION_BEFORE_LOT8),
@@ -3293,9 +3310,9 @@ def migrated_r12_with_practice(db_path: Path) -> None:
 
 
 def test_upgrade_converts_the_archetypes_and_keeps_every_row(empty_db):
-    """Base peuplée par les fixtures : rien ne se perd, les participations
-    ressortent identiques, colonnes du Lot 8 à NULL, et aucune liste n'est
-    figée (P4)."""
+    """Database populated by the fixtures: nothing is lost, participations come out
+    identical, Lot 8 columns NULL, and no list is frozen (P4).
+    """
     migrated_r12_with_practice(empty_db)
     before = lot8_rows(empty_db)
 
@@ -3322,8 +3339,9 @@ def test_upgrade_converts_the_archetypes_and_keeps_every_row(empty_db):
 
 
 def test_upgrade_refuses_an_archetype_outside_the_six(empty_db):
-    """La révision ne devine pas : la montée s'arrête avant toute
-    modification et nomme les valeurs fautives, et elles seules."""
+    """The revision does not guess: the upgrade stops before any change and names the
+    offending values, and them alone.
+    """
     migrated_r12_with_practice(empty_db)
     execute(
         empty_db,
@@ -3338,7 +3356,7 @@ def test_upgrade_refuses_an_archetype_outside_the_six(empty_db):
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
+    assert "before any change" in output
     assert "'Stealth bleed'" in output
     assert "'Ministère'" in output
     assert "'Toolbox'" not in output
@@ -3350,14 +3368,15 @@ def test_upgrade_refuses_an_archetype_outside_the_six(empty_db):
     assert rows(empty_db, ARCHETYPES_BY_DECK) == archetypes_before
 
 
-# --- Contraintes à la tête --------------------------------------------------
+# --- Constraints at the head --------------------------------------------------
 
 
 @pytest.fixture
 def versioned(migrated) -> Path:
-    """Tête avec un deck joué à deux rondes d'un tournoi, sa version et la
-    ligne qui la fixe pour le tournoi ; un second deck versionné, et le deck
-    versionné d'un second compte."""
+    """Head with a deck played in two rounds of a tournament, its version and the row
+    that fixes it for the tournament; a second versioned deck, and the versioned deck
+    of a second account.
+    """
     add_account(migrated, 2)
     execute(migrated, "INSERT INTO clan (id, name) VALUES (1, 'Banu Haqim')")
     execute(
@@ -3411,7 +3430,7 @@ def versioned(migrated) -> Path:
 
 
 def participation_insert(columns: str, values: str) -> str:
-    """Une ligne de plus à la ronde 2, sans joueur sauf mention."""
+    """One more line in round 2, without player unless mentioned."""
     return (
         f"INSERT INTO participation (user_id, game_id, {columns})"
         f" VALUES (1, 2, {values})"
@@ -3503,8 +3522,9 @@ def test_head_enforces_the_version_and_opponent_rules(
 
 
 def test_head_accepts_unnamed_opponents_with_their_deck(versioned):
-    """P6 : plusieurs lignes sans joueur à la même table, avec un deck
-    adverse ; l'unicité (`game_id`, `player_id`) ne compare pas les NULL."""
+    """P6: several lines without player at the same table, with an opponent deck; the
+    uniqueness (`game_id`, `player_id`) does not compare NULLs.
+    """
     engine = create_app_engine(url_for(versioned))
     try:
         with engine.begin() as connection:
@@ -3531,8 +3551,7 @@ def test_head_accepts_unnamed_opponents_with_their_deck(versioned):
 
 
 def test_head_drops_the_cards_of_a_deleted_version(versioned):
-    """Une version ne s'efface pas en pratique ; si elle s'efface, ses cartes
-    partent avec elle."""
+    """A version is not erased in practice; if it is, its cards go with it."""
     engine = create_app_engine(url_for(versioned))
     try:
         with engine.begin() as connection:
@@ -3557,12 +3576,13 @@ def test_head_never_gives_a_deleted_version_identifier_again(versioned):
     assert scalar(versioned, "SELECT MAX(id) FROM deck_version") == 4
 
 
-# --- Descente, aller-retour, hors ligne ------------------------------------
+# --- Downgrade, round trip, offline ----------------------------------------
 
 
 def test_downgrade_restores_the_r12_ddl_and_every_row(empty_db):
-    """Au caractère près pour le DDL ; l'archétype redescend en texte sous sa
-    forme convertie, sans perte."""
+    """To the character for the DDL; the archetype goes back to text in its converted
+    form, without loss.
+    """
     migrated_r12_with_practice(empty_db)
     ddl_before = schema_text(empty_db)
     rows_before = lot8_rows(empty_db)
@@ -3582,22 +3602,22 @@ def test_downgrade_restores_the_r12_ddl_and_every_row(empty_db):
     [
         pytest.param(
             "INSERT INTO deck_version (user_id, deck_id, number) VALUES (1, 1, 1)",
-            "deck_version : 1",
+            "deck_version: 1",
             id="une version",
         ),
         pytest.param(
             "UPDATE participation SET opponent_deck_name = 'Ministry' WHERE id = 2",
-            "participation avec un deck adverse : 1",
+            "participation with an opponent deck: 1",
             id="un nom de deck adverse",
         ),
         pytest.param(
             "UPDATE participation SET opponent_clan_id = 1 WHERE id = 3",
-            "participation avec un deck adverse : 1",
+            "participation with an opponent deck: 1",
             id="un clan adverse",
         ),
         pytest.param(
             "UPDATE participation SET player_id = NULL WHERE id = 3",
-            "participation sans joueur : 1",
+            "participation without a player: 1",
             id="une ligne sans joueur",
         ),
     ],
@@ -3638,8 +3658,9 @@ def test_the_versions_revision_round_trip_is_identical(empty_db):
 
 
 def test_the_versions_revision_upgrade_renders_offline(empty_db):
-    """La garde est sautée ; le script appelle `fold_text`, que l'application
-    enregistre sur chaque connexion SQLite."""
+    """The guard is skipped; the script calls `fold_text`, which the application
+    registers on each SQLite connection.
+    """
     up = alembic(
         empty_db, "upgrade", f"{REQUIREMENT_REVISION}:{VERSIONS_REVISION}", "--sql"
     )
@@ -3661,19 +3682,19 @@ def test_the_versions_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# Lot 9 : lien VDB sur le deck (R14)
+# Lot 9: VDB link on the deck (R14)
 # --------------------------------------------------------------------------
 
 
 def every_row(db_path: Path) -> dict[str, list[tuple]]:
-    """Toutes les lignes de toutes les tables, triées par leur représentation
-    (des NULL voisinent avec des entiers, et certaines tables n'ont pas de
-    `rowid`)."""
+    """All the rows of all the tables, sorted by their representation (NULLs sit next to
+    integers, and some tables have no `rowid`).
+    """
     return {
         table: sorted(rows(db_path, f"SELECT * FROM {table}"), key=repr)
         for table in sorted(table_names(db_path) - {"alembic_version"})
@@ -3685,8 +3706,9 @@ def deck_column_names(db_path: Path) -> list[str]:
 
 
 def populated_at_r13(db_path: Path) -> None:
-    """La base peuplée des tests de R13 (pratique, decks de deux comptes),
-    montée à R13."""
+    """The populated database of the R13 tests (practice, decks of two accounts),
+    upgraded to R13.
+    """
     migrated_r12_with_practice(db_path)
     alembic(db_path, "upgrade", VERSIONS_REVISION)
 
@@ -3701,8 +3723,9 @@ def test_head_adds_a_nullable_vdb_deck_id_to_the_deck(migrated):
 
 
 def test_the_vdb_link_revision_adds_no_table_and_no_index(empty_db):
-    """Ni index ni unicité (A6) : le serveur ne cherche jamais un deck par ce
-    champ, et deux decks liés au même deck VDB restent possibles."""
+    """Neither index nor uniqueness (A6): the server never looks a deck up by this
+    field, and two decks linked to the same VDB deck remain possible.
+    """
     alembic(empty_db, "upgrade", VERSIONS_REVISION)
     tables = table_names(empty_db)
     indexes = rows(empty_db, "SELECT name, sql FROM sqlite_master WHERE type = 'index'")
@@ -3724,8 +3747,9 @@ def test_the_vdb_link_revision_adds_no_table_and_no_index(empty_db):
 
 
 def test_upgrade_keeps_every_row_of_a_populated_base(empty_db):
-    """Aucune conversion : toutes les tables ressortent identiques, et la
-    colonne naît vide sur chaque deck."""
+    """No conversion: all the tables come out identical, and the column is born empty on
+    each deck.
+    """
     populated_at_r13(empty_db)
     before = every_row(empty_db)
     columns_before = deck_column_names(empty_db)
@@ -3764,9 +3788,9 @@ def test_downgrade_without_a_linked_deck_drops_the_column_and_keeps_every_row(
 
 
 def test_downgrade_refuses_a_linked_deck_before_any_change(empty_db):
-    """Le lien est une donnée de l'utilisateur : rien ne le reconstruirait
-    après une nouvelle montée. La descente s'arrête et nomme les decks liés,
-    et eux seuls."""
+    """The link is user data: nothing would rebuild it after a new upgrade. The
+    downgrade stops and names the linked decks, and them alone.
+    """
     populated_at_r13(empty_db)
     alembic(empty_db, "upgrade", VDB_LINK_REVISION)
     execute(empty_db, "UPDATE deck SET vdb_deck_id = 'SV5:PCaine' WHERE id = 3")
@@ -3777,8 +3801,8 @@ def test_downgrade_refuses_a_linked_deck_before_any_change(empty_db):
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
-    assert "1 deck(s) lié(s) à VDB" in output
+    assert "before any change" in output
+    assert "1 deck(s) linked to VDB" in output
     assert "Vote Tremere#0001 (deck 3, VDB SV5:PCaine)" in output
     assert "Wall Ventrue" not in output
     assert (
@@ -3803,10 +3827,10 @@ def test_the_vdb_link_refusal_lists_ten_decks_then_counts_the_rest(empty_db):
     result = alembic(empty_db, "downgrade", VERSIONS_REVISION, check=False)
 
     output = result.stdout + result.stderr
-    assert "12 deck(s) lié(s) à VDB" in output
+    assert "12 deck(s) linked to VDB" in output
     assert "Deck 10#0001 (deck 10, VDB id10)" in output
     assert "Deck 11#0001" not in output
-    assert "et 2 de plus" in output
+    assert "and 2 more" in output
 
 
 def test_the_vdb_link_revision_round_trip_keeps_the_ddl_and_the_rows(empty_db):
@@ -3840,12 +3864,12 @@ def test_the_vdb_link_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# Lot 12 : appareil et dernière utilisation des sessions (R15)
+# Lot 12: device and last use of sessions (R15)
 # --------------------------------------------------------------------------
 
 
@@ -3854,8 +3878,9 @@ def session_column_names(db_path: Path) -> list[str]:
 
 
 def populated_at_r14_with_sessions(db_path: Path) -> None:
-    """La base peuplée des tests de R13 et R14, montée à R14, avec une session
-    ouverte pour chacun de ses deux comptes."""
+    """The populated database of the R13 and R14 tests, upgraded to R14, with a session
+    opened for each of its two accounts.
+    """
     populated_at_r13(db_path)
     alembic(db_path, "upgrade", VDB_LINK_REVISION)
     accounts = [
@@ -3884,8 +3909,7 @@ def test_head_adds_the_device_and_the_last_use_to_the_sessions(migrated):
 
 
 def test_the_session_device_revision_adds_no_table_and_no_index(empty_db):
-    """Le serveur ne cherche jamais une session par l'appareil ni par la
-    dernière utilisation : pas d'index."""
+    """The server never looks a session up by device nor by last use: no index."""
     alembic(empty_db, "upgrade", VDB_LINK_REVISION)
     tables = table_names(empty_db)
     indexes = rows(empty_db, "SELECT name, sql FROM sqlite_master WHERE type = 'index'")
@@ -3899,9 +3923,9 @@ def test_the_session_device_revision_adds_no_table_and_no_index(empty_db):
 
 
 def test_upgrade_keeps_every_row_and_open_sessions_start_empty(empty_db):
-    """Aucune conversion : les sessions déjà ouvertes gardent leur échéance et
-    reçoivent deux colonnes vides (« appareil inconnu », dernière utilisation
-    lue comme la création)."""
+    """No conversion: the sessions already open keep their expiry and receive two empty
+    columns ("unknown device", last use read as the creation).
+    """
     populated_at_r14_with_sessions(empty_db)
     before = every_row(empty_db)
     columns_before = session_column_names(empty_db)
@@ -3943,8 +3967,9 @@ def test_head_still_refuses_a_session_that_expires_before_it_starts(migrated):
 
 
 def test_downgrade_drops_both_columns_without_guard_and_keeps_every_row(empty_db):
-    """Sans garde : ni l'appareil ni la dernière utilisation ne sont des
-    saisies. Les sessions restent valides, à leur échéance du moment."""
+    """Without guard: neither the device nor the last use are user entries. The sessions
+    stay valid, until their current expiry.
+    """
     populated_at_r14_with_sessions(empty_db)
     before = every_row(empty_db)
     columns_before = session_column_names(empty_db)
@@ -4005,7 +4030,7 @@ def test_the_session_device_revision_renders_offline_in_both_directions(empty_db
 
 
 # --------------------------------------------------------------------------
-# Lot 13 : liens publics vers une decklist (R16)
+# Lot 13: public links to a decklist (R16)
 # --------------------------------------------------------------------------
 
 SHARE_INSERT = (
@@ -4020,9 +4045,10 @@ def share_insert(values: str) -> str:
 
 @pytest.fixture
 def shared(versioned) -> Path:
-    """La tête de `versioned`, avec trois liens du compte 1 : un vivant du
-    deck 1, un figé de la liste courante du deck 2, un figé de la version 1
-    du deck 1, et la liste copiée des deux figés."""
+    """The head of `versioned`, with three links of account 1: a live one of deck 1, a
+    frozen one of the current list of deck 2, a frozen one of version 1 of deck 1,
+    and the copied list of the two frozen ones.
+    """
     execute(
         versioned,
         SHARE_INSERT.format(
@@ -4103,7 +4129,7 @@ def _bad_share(values: str, refused_by: str, label: str):
         ),
         _bad_share(
             "9, 1, 1, 'Nouveau1', 'shared', 0, NULL, NULL, NULL, NULL",
-            # Le CHECK des genres, ou celui des champs figés, déclaré avant lui.
+            # The CHECK of kinds, or that of frozen fields, declared before it.
             "CHECK constraint failed: ck_deck_share_",
             "genre inconnu",
         ),
@@ -4177,7 +4203,7 @@ def test_head_never_gives_a_purged_share_identifier_again(shared):
 
 
 def test_head_keeps_the_frozen_share_of_a_deleted_deck(shared):
-    """Un deck ne se supprime que logiquement : le figé garde sa clé (P5)."""
+    """A deck is only deleted softly: the frozen one keeps its key (P5)."""
     execute(
         shared,
         "UPDATE deck SET deleted_at = '2026-11-20 10:00:00', inventory_id = NULL"
@@ -4188,14 +4214,15 @@ def test_head_keeps_the_frozen_share_of_a_deleted_deck(shared):
 
 
 def populated_at_r15(db_path: Path) -> None:
-    """La base peuplée des tests de R13 à R15, montée à R15."""
+    """The populated database of the R13 to R15 tests, upgraded to R15."""
     populated_at_r14_with_sessions(db_path)
     alembic(db_path, "upgrade", SESSION_DEVICE_REVISION)
 
 
 def test_upgrade_keeps_every_row_and_adds_two_empty_tables(empty_db):
-    """Aucune conversion : toutes les tables ressortent identiques, DDL
-    compris, et les deux tables du lot naissent vides."""
+    """No conversion: all the tables come out identical, DDL included, and the two
+    tables of the lot are born empty.
+    """
     populated_at_r15(empty_db)
     before = every_row(empty_db)
     ddl_before = schema_text(empty_db)
@@ -4233,8 +4260,9 @@ def test_downgrade_without_a_share_drops_both_tables_and_keeps_every_row(empty_d
 
 
 def test_downgrade_refuses_a_share_before_any_change(empty_db):
-    """Un lien est une saisie de l'utilisateur, peut-être déjà envoyé : la
-    descente s'arrête et compte les liens, avant toute modification."""
+    """A link is a user entry, perhaps already sent: the downgrade stops and counts the
+    links, before any change.
+    """
     populated_at_r15(empty_db)
     alembic(empty_db, "upgrade", SHARES_REVISION)
     execute(
@@ -4251,8 +4279,8 @@ def test_downgrade_refuses_a_share_before_any_change(empty_db):
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
-    assert "2 lien(s) public(s)" in output
+    assert "before any change" in output
+    assert "2 public link(s)" in output
     assert (
         scalar(empty_db, "SELECT version_num FROM alembic_version") == SHARES_REVISION
     )
@@ -4294,12 +4322,12 @@ def test_the_shares_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# Lot Compte-rendu : comptes-rendus de tournoi (R17)
+# Tournament report lot: tournament reports (R17)
 # --------------------------------------------------------------------------
 
 REPORT_INSERT = (
@@ -4309,8 +4337,9 @@ REPORT_INSERT = (
 
 
 def populated_at_r16(db_path: Path) -> None:
-    """La base peuplée des tests de R13 à R16, montée à R16, avec un tournoi
-    du compte 1 (id 9001)."""
+    """The populated database of the R13 to R16 tests, upgraded to R16, with a
+    tournament of account 1 (id 9001).
+    """
     populated_at_r15(db_path)
     alembic(db_path, "upgrade", SHARES_REVISION)
     execute(
@@ -4340,7 +4369,7 @@ def test_head_creates_the_two_report_tables_with_their_named_checks(migrated):
 
 @pytest.fixture
 def reported(empty_db) -> Path:
-    """La base peuplée, montée à R17, avec le tournoi 9001 du compte 1."""
+    """The populated database, upgraded to R17, with tournament 9001 of account 1."""
     populated_at_r16(empty_db)
     alembic(empty_db, "upgrade", REPORTS_REVISION)
     return empty_db
@@ -4429,8 +4458,8 @@ def test_downgrade_refuses_a_report_before_any_change(reported):
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
-    assert "1 compte(s)-rendu(s)" in output
+    assert "before any change" in output
+    assert "1 tournament report(s)" in output
     assert schema_text(reported) == ddl_before
     assert every_row(reported) == data_before
 
@@ -4464,12 +4493,12 @@ def test_the_reports_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# v1.2.2 : mes notes de table au compte-rendu (R18)
+# v1.2.2: my table notes in the report (R18)
 # --------------------------------------------------------------------------
 
 
@@ -4478,9 +4507,10 @@ def report_column_names(db_path: Path) -> list[str]:
 
 
 def populated_at_r17(db_path: Path) -> None:
-    """La base peuplée des tests de R13 à R17, montée à R17, avec deux
-    comptes-rendus sur deux tournois du compte 1 (l'un partagé, l'autre avec
-    les notes sur les adversaires) et une version chacun."""
+    """The populated database of the R13 to R17 tests, upgraded to R17, with two reports
+    on two tournaments of account 1 (one shared, the other with the notes on
+    opponents) and one version each.
+    """
     populated_at_r16(db_path)
     alembic(db_path, "upgrade", REPORTS_REVISION)
     execute(
@@ -4527,8 +4557,9 @@ def test_the_my_notes_revision_adds_no_table_and_no_index(empty_db):
 
 
 def test_upgrade_to_my_notes_keeps_every_row_and_checks_the_box_everywhere(empty_db):
-    """Aucune conversion : toutes les tables ressortent identiques, et chaque
-    compte-rendu existant a la case cochée, ce qu'il montrait déjà."""
+    """No conversion: all the tables come out identical, and each existing report has
+    the box ticked, which it already showed.
+    """
     populated_at_r17(empty_db)
     before = every_row(empty_db)
     columns_before = report_column_names(empty_db)
@@ -4580,8 +4611,9 @@ def test_downgrade_with_every_box_checked_drops_the_column_and_keeps_every_row(
 
 
 def test_downgrade_refuses_an_unchecked_box_before_any_change(empty_db):
-    """La case décochée est un choix de l'utilisateur : une nouvelle montée la
-    rendrait cochée. La descente s'arrête et compte les comptes-rendus."""
+    """The unticked box is a user choice: a new upgrade would render it ticked. The
+    downgrade stops and counts the reports.
+    """
     populated_at_r17(empty_db)
     alembic(empty_db, "upgrade", MY_NOTES_REVISION)
     execute(empty_db, "UPDATE tournament_report SET include_my_notes = 0 WHERE id = 2")
@@ -4592,8 +4624,8 @@ def test_downgrade_refuses_an_unchecked_box_before_any_change(empty_db):
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
-    assert "1 compte(s)-rendu(s) excluent les notes de table" in output
+    assert "before any change" in output
+    assert "1 report(s) exclude the table notes" in output
     assert (
         scalar(empty_db, "SELECT version_num FROM alembic_version")
         == MY_NOTES_REVISION
@@ -4636,12 +4668,12 @@ def test_the_my_notes_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# v1.2.2 : nom à afficher du compte (R19)
+# v1.2.2: display name of the account (R19)
 # --------------------------------------------------------------------------
 
 
@@ -4650,8 +4682,9 @@ def account_column_names(db_path: Path) -> list[str]:
 
 
 def populated_at_r18(db_path: Path) -> None:
-    """La base peuplée des tests de R13 à R18, montée à R18 : deux comptes,
-    leurs sessions, decks, parties, liens et deux comptes-rendus."""
+    """The populated database of the R13 to R18 tests, upgraded to R18: two accounts,
+    their sessions, decks, games, links and two reports.
+    """
     populated_at_r17(db_path)
     alembic(db_path, "upgrade", MY_NOTES_REVISION)
 
@@ -4662,7 +4695,12 @@ def test_head_adds_a_nullable_display_name_to_the_account(migrated):
     }
     # (type, notnull, dflt_value, pk)
     assert columns["display_name"] == ("VARCHAR(64)", 0, None, 0)
-    assert account_column_names(migrated)[-1] == "display_name"
+    # `locale` and `card_language` (R24) come after it.
+    assert account_column_names(migrated)[-3:] == [
+        "display_name",
+        "locale",
+        "card_language",
+    ]
     assert scalar(migrated, "SELECT display_name FROM user_account") is None
 
 
@@ -4680,8 +4718,9 @@ def test_the_display_name_revision_adds_no_table_and_no_index(empty_db):
 
 
 def test_upgrade_to_display_name_keeps_every_row_and_names_nobody(empty_db):
-    """Aucune conversion : toutes les tables ressortent identiques, et chaque
-    compte existant reste sans nom à afficher."""
+    """No conversion: all the tables come out identical, and each existing account stays
+    without a display name.
+    """
     populated_at_r18(empty_db)
     before = every_row(empty_db)
     columns_before = account_column_names(empty_db)
@@ -4721,8 +4760,9 @@ def test_downgrade_without_any_name_drops_the_column_and_keeps_every_row(empty_d
 
 
 def test_downgrade_refuses_a_display_name_before_any_change(empty_db):
-    """Le nom est une saisie de l'utilisateur : une nouvelle montée ne le
-    rendrait pas. La descente s'arrête et compte les comptes nommés."""
+    """The name is a user entry: a new upgrade would not give it back. The downgrade
+    stops and counts the named accounts.
+    """
     populated_at_r18(empty_db)
     alembic(empty_db, "upgrade", DISPLAY_NAME_REVISION)
     execute(empty_db, "UPDATE user_account SET display_name = 'Martin' WHERE id = 1")
@@ -4733,8 +4773,8 @@ def test_downgrade_refuses_a_display_name_before_any_change(empty_db):
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
-    assert "1 compte(s) ont un nom à afficher" in output
+    assert "before any change" in output
+    assert "1 account(s) have a display name" in output
     assert (
         scalar(empty_db, "SELECT version_num FROM alembic_version")
         == DISPLAY_NAME_REVISION
@@ -4776,29 +4816,29 @@ def test_the_display_name_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# Lot 14 : rangements de la collection (R20)
+# Lot 14: collection storages (R20)
 # --------------------------------------------------------------------------
 
 INVENTORY_INSERT = (
     "INSERT INTO inventory (id, user_id, name, kind, icon, color, notes) VALUES {}"
 )
-# `inventory` sans ses horodatages, posés par `CURRENT_TIMESTAMP` à la montée.
+# `inventory` without its timestamps, set by `CURRENT_TIMESTAMP` on upgrade.
 INVENTORY_ROWS = "SELECT id, user_id, name, kind, icon, color, notes FROM inventory"
 
 
 def populated_at_r19(db_path: Path) -> None:
-    """Une collection et des decks de deux comptes, et un journal, montés à R19.
+    """A collection and decks of two accounts, and a journal, upgraded to R19.
 
-    L'état de départ du Lot 6 (trois entrées, un deck vivant qui en consomme,
-    une ligne tout-proxy, un deck supprimé et sa liste figée, une création
-    appliquée et un refus au journal) traverse R9 à R19 ; on y ajoute un deck
-    archivé du compte 1, un second compte avec son entrée, son deck et sa
-    ligne, et une opération du Lot 7 au journal.
+    The starting state of Lot 6 (three entries, a live deck consuming them, an
+    all-proxy line, a deleted deck and its frozen list, an applied creation and a
+    refusal in the journal) goes through R9 to R19; added to it are an archived deck
+    of account 1, a second account with its entry, deck and line, and a Lot 7
+    operation in the journal.
     """
     alembic(db_path, "upgrade", LOT4B_REVISION)
     seed_the_state_before_the_accounts(db_path)
@@ -4836,8 +4876,9 @@ def populated_at_r19(db_path: Path) -> None:
 
 
 def availabilities_by_inventory(db_path: Path) -> list[tuple]:
-    """La disponibilité de chaque entrée à R20 (A4) : possédé moins réel alloué
-    par les decks vivants du compte qui puisent dans son rangement."""
+    """The availability of each entry at R20 (A4): owned minus real allocated by the
+    live decks of the account that draw from its storage.
+    """
     return rows(
         db_path,
         "SELECT cc.user_id, cc.card_id, cc.language_code, cc.card_set_id,"
@@ -4851,7 +4892,7 @@ def availabilities_by_inventory(db_path: Path) -> list[tuple]:
 
 
 def availabilities_by_account(db_path: Path) -> list[tuple]:
-    """La même chose à R19 : par compte seulement."""
+    """The same at R19: per account only."""
     return rows(
         db_path,
         "SELECT cc.user_id, cc.card_id, cc.language_code, cc.card_set_id,"
@@ -4872,8 +4913,9 @@ def unsorted_of(db_path: Path) -> dict[int, int]:
 
 @pytest.fixture
 def ranged(migrated) -> Path:
-    """La tête, avec un second compte et son « Non rangé » (id 2), un classeur
-    du compte 1 (id 5) et une impression où ranger des entrées."""
+    """The head, with a second account and its "Non rangé" (id 2), a binder of account 1
+    (id 5) and a printing to file entries under.
+    """
     add_account(migrated)
     execute(
         migrated,
@@ -4935,7 +4977,7 @@ def test_head_puts_the_inventory_in_the_key_of_the_stock_and_on_the_deck(migrate
     journal_columns = [
         row[1] for row in rows(migrated, "PRAGMA table_info(sync_operation)")
     ]
-    # Lot 14b (R22) : `loan_id` après `inventory_id`.
+    # Lot 14b (R22): `loan_id` after `inventory_id`.
     assert journal_columns[-4:] == [
         "inventory_id",
         "loan_id",
@@ -5075,10 +5117,11 @@ def test_head_journal_accepts_the_lot14_types_and_kind(migrated):
 
 
 def test_upgrade_puts_everything_in_unsorted_without_loss(empty_db):
-    """La conversion de R20 (A8) : un « Non rangé » par compte, chaque entrée
-    rangée dans celui de son compte, chaque deck vivant (archivé compris) qui y
-    puise, chaque deck supprimé sans rangement, le journal recopié, et la
-    disponibilité de chaque entrée inchangée."""
+    """The conversion of R20 (A8): one "Non rangé" per account, each entry filed in that
+    of its account, each live deck (archived included) drawing from it, each deleted
+    deck without storage, the journal copied, and the availability of each entry
+    unchanged.
+    """
     populated_at_r19(empty_db)
     before = every_row(empty_db)
     available = availabilities_by_account(empty_db)
@@ -5192,8 +5235,9 @@ def _journal_an_inventory_creation(db_path: Path) -> None:
 
 
 def _journal_a_deleted_binder(db_path: Path) -> None:
-    """Une entrée versée dans un classeur supprimé depuis : seule la trace au
-    journal en reste."""
+    """An entry transferred into a binder deleted since: only the trace in the journal
+    remains.
+    """
     insert_sync_row(
         db_path,
         **applied_row(
@@ -5218,14 +5262,14 @@ def _annotate_unsorted(db_path: Path) -> None:
 @pytest.mark.parametrize(
     "use,label",
     [
-        (_use_a_binder, "rangement(s) autre(s) que « Non rangé » : 1"),
+        (_use_a_binder, 'storage(s) other than "Non rangé": 1'),
         (
             _range_an_entry_in_the_binder,
-            "entrée(s) de collection hors de « Non rangé » : 1",
+            'collection entry(ies) outside "Non rangé": 1',
         ),
-        (_journal_an_inventory_creation, "opération(s) de rangement au journal : 1"),
-        (_journal_a_deleted_binder, "opération(s) de rangement au journal : 1"),
-        (_annotate_unsorted, "« Non rangé » annoté(s) : 1"),
+        (_journal_an_inventory_creation, "storage operation(s) in the journal: 1"),
+        (_journal_a_deleted_binder, "storage operation(s) in the journal: 1"),
+        (_annotate_unsorted, 'annotated "Non rangé": 1'),
     ],
     ids=[
         "classeur",
@@ -5246,7 +5290,7 @@ def test_downgrade_refuses_inventory_use_before_any_change(empty_db, use, label)
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
+    assert "before any change" in output
     assert label in output
     assert (
         scalar(empty_db, "SELECT version_num FROM alembic_version")
@@ -5266,7 +5310,7 @@ def test_downgrade_refuses_a_deck_drawing_from_another_inventory(empty_db):
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "deck(s) qui puisent ailleurs que dans « Non rangé » : 1" in output
+    assert 'deck(s) drawing from elsewhere than "Non rangé": 1' in output
 
 
 def test_the_inventories_revision_round_trip_keeps_the_ddl_and_the_rows(empty_db):
@@ -5311,12 +5355,12 @@ def test_the_inventories_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# R21 : changer l'impression d'une ligne de deck (Lot 18, A1)
+# R21: changing the printing of a deck line (Lot 18, A1)
 # --------------------------------------------------------------------------
 
 
@@ -5351,9 +5395,10 @@ def test_head_journal_accepts_the_reprint_type(migrated):
 
 
 def test_the_reprint_revision_copies_the_journal_and_restores_r20_exactly(empty_db):
-    """Montée puis descente sans changement d'impression journalisé : le journal
-    de R20 revient au caractère près, ses lignes à l'identique, et la montée
-    suivante redonne le DDL de la tête."""
+    """Upgrade then downgrade without journalled printing change: the R20 journal comes
+    back to the character, its rows identical, and the next upgrade gives the head
+    DDL again.
+    """
     alembic(empty_db, "upgrade", INVENTORIES_REVISION)
     insert_sync_row(
         empty_db,
@@ -5392,8 +5437,8 @@ def test_the_reprint_revision_downgrade_refuses_a_journaled_reprint(empty_db):
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
-    assert "changement(s) d'impression au journal : 1" in output
+    assert "before any change" in output
+    assert "printing change(s) in the journal: 1" in output
     assert (
         scalar(empty_db, "SELECT version_num FROM alembic_version")
         == REPRINT_REVISION
@@ -5423,12 +5468,12 @@ def test_the_reprint_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# R22 : prêts de cartes (Lot 14b, A1)
+# R22: card loans (Lot 14b, A1)
 # --------------------------------------------------------------------------
 
 LOAN_INSERT = (
@@ -5444,7 +5489,7 @@ LOAN_LINE_INSERT = (
 
 
 def write_with_foreign_keys(db_path: Path, *statements: str) -> None:
-    """Écritures avec les clés étrangères actives, comme l'application."""
+    """Writes with foreign keys active, like the application."""
     engine = create_app_engine(url_for(db_path))
     try:
         with engine.begin() as connection:
@@ -5455,8 +5500,9 @@ def write_with_foreign_keys(db_path: Path, *statements: str) -> None:
 
 
 def seed_a_loan_at_head(db_path: Path) -> None:
-    """Un prêt sortant du compte historique à un ami : une ligne tirée du
-    rangement 1, une tirée du deck 2, un retour partiel sur la première."""
+    """An outgoing loan from the legacy account to a friend: a line taken from storage
+    1, one taken from deck 2, a partial return on the first.
+    """
     seed_decks_at_head(db_path)
     write_with_foreign_keys(
         db_path,
@@ -5535,8 +5581,9 @@ def test_head_enforces_the_loan_checks(migrated, statement, constraint):
 
 
 def test_a_line_shares_the_direction_and_the_account_of_its_loan(migrated):
-    """La clé composite (`loan_id`, `user_id`, `direction`) vers `loan` : une
-    ligne d'emprunt ne s'accroche pas à un prêt sortant (C1)."""
+    """The composite key (`loan_id`, `user_id`, `direction`) to `loan`: a borrowing line
+    does not attach to an outgoing loan (C1).
+    """
     seed_a_loan_at_head(migrated)
     assert "FOREIGN KEY" in refusal(
         migrated,
@@ -5548,8 +5595,9 @@ def test_a_line_shares_the_direction_and_the_account_of_its_loan(migrated):
 
 
 def test_a_borrowed_line_never_has_an_inventory_but_may_serve_a_deck(migrated):
-    """D19 (étape A2) : une ligne d'emprunt n'a jamais de rangement, et au plus
-    le deck qu'elle sert à la place d'un proxy."""
+    """D19 (step A2): a borrowing line never has a storage, and at most the deck it
+    serves in place of a proxy.
+    """
     seed_a_loan_at_head(migrated)
     write_with_foreign_keys(
         migrated,
@@ -5623,9 +5671,9 @@ def test_head_journal_accepts_the_loan_types_and_kind(migrated):
 
 
 def test_the_loans_revision_copies_the_journal_and_restores_r21_exactly(empty_db):
-    """Montée puis descente sans prêt : le journal de R21 revient au caractère
-    près, ses lignes à l'identique, et la montée suivante redonne le DDL de la
-    tête."""
+    """Upgrade then downgrade without loan: the R21 journal comes back to the character,
+    its rows identical, and the next upgrade gives the head DDL again.
+    """
     alembic(empty_db, "upgrade", REPRINT_REVISION)
     _journal_a_reprint(empty_db)
     ddl_r21 = schema_text(empty_db)
@@ -5656,8 +5704,8 @@ def test_the_loans_revision_copies_the_journal_and_restores_r21_exactly(empty_db
 @pytest.mark.parametrize(
     ("seed", "detail"),
     [
-        (seed_a_loan_at_head, "prêt(s) : 1"),
-        (_journal_a_loan, "opération(s) de prêt au journal : 1"),
+        (seed_a_loan_at_head, "loan(s): 1"),
+        (_journal_a_loan, "loan operation(s) in the journal: 1"),
     ],
 )
 def test_the_loans_revision_downgrade_refuses_once_loans_were_used(
@@ -5672,7 +5720,7 @@ def test_the_loans_revision_downgrade_refuses_once_loans_were_used(
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
+    assert "before any change" in output
     assert detail in output
     assert (
         scalar(empty_db, "SELECT version_num FROM alembic_version") == LOANS_REVISION
@@ -5705,12 +5753,12 @@ def test_the_loans_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()
 
 
 # --------------------------------------------------------------------------
-# R23 : progression des tutoriels (Lot 19, D4, A10)
+# R23: tutorial progress (Lot 19, D4, A10)
 # --------------------------------------------------------------------------
 
 
@@ -5789,9 +5837,9 @@ def test_head_journal_accepts_the_tutorial_type_and_kind(migrated):
 
 
 def test_the_tutorials_revision_copies_the_journal_and_restores_r22_exactly(empty_db):
-    """Montée puis descente sans donnée du lot : le schéma de R22 revient au
-    caractère près, ses lignes à l'identique, et la montée suivante redonne le
-    DDL de la tête."""
+    """Upgrade then downgrade without data of the lot: the R22 schema comes back to the
+    character, its rows identical, and the next upgrade gives the head DDL again.
+    """
     alembic(empty_db, "upgrade", LOANS_REVISION)
     _journal_a_loan(empty_db)
     ddl_r22 = schema_text(empty_db)
@@ -5816,8 +5864,8 @@ def test_the_tutorials_revision_copies_the_journal_and_restores_r22_exactly(empt
 @pytest.mark.parametrize(
     ("seed", "label"),
     [
-        (_record_a_tutorial, "progression(s) de tutoriel : 1"),
-        (_journal_a_tutorial, "opération(s) de tutoriel au journal : 1"),
+        (_record_a_tutorial, "tutorial progress row(s): 1"),
+        (_journal_a_tutorial, "tutorial operation(s) in the journal: 1"),
     ],
 )
 def test_the_tutorials_revision_downgrade_refuses_lot19_data(empty_db, seed, label):
@@ -5830,7 +5878,7 @@ def test_the_tutorials_revision_downgrade_refuses_lot19_data(empty_db, seed, lab
 
     output = result.stdout + result.stderr
     assert result.returncode != 0
-    assert "avant toute modification" in output
+    assert "before any change" in output
     assert label in output
     assert (
         scalar(empty_db, "SELECT version_num FROM alembic_version")
@@ -5862,5 +5910,208 @@ def test_the_tutorials_revision_downgrade_does_not_render_offline(empty_db):
         check=False,
     )
     assert result.returncode != 0
-    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert "does not render offline" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R24: account language and error details
+# --------------------------------------------------------------------------
+
+
+def _choose_a_language(db_path: Path) -> None:
+    execute(db_path, f"UPDATE user_account SET locale = 'pt-BR' WHERE id = {LEGACY}")
+
+
+def _choose_a_card_language(db_path: Path) -> None:
+    execute(
+        db_path, f"UPDATE user_account SET card_language = 'FR' WHERE id = {LEGACY}"
+    )
+
+
+def _journal_a_language(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-locale",
+            operation_type="account.set_locale",
+            resource_kind="account",
+            deck_id=None,
+        ),
+    )
+
+
+def _refused_row(**overrides) -> dict:
+    return (
+        applied_row(
+            operation_id="op-refused",
+            operation_type="venue.delete",
+            status="rejected",
+            resource_kind=None,
+            deck_id=None,
+            error_code="conflict",
+            error_message="Club est encore utilisé.",
+        )
+        | overrides
+    )
+
+
+def _journal_a_reason(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **_refused_row(error_reason="venue_not_found", error_params='{"venue_id": 3}'),
+    )
+
+
+def populated_at_r23(db_path: Path) -> None:
+    """Two accounts with their decks, games, sessions and reports, a tutorial and
+    a journal holding an applied and a refused operation, at R23."""
+    populated_at_r18(db_path)
+    alembic(db_path, "upgrade", TUTORIALS_REVISION)
+    _record_a_tutorial(db_path)
+    _journal_a_tutorial(db_path)
+    insert_sync_row(db_path, **_refused_row())
+
+
+def test_head_adds_a_nullable_locale_to_the_account(migrated):
+    columns = {
+        row[1]: row[2:] for row in rows(migrated, "PRAGMA table_info(user_account)")
+    }
+    # (type, notnull, dflt_value, pk)
+    assert columns["locale"] == ("VARCHAR(5)", 0, None, 0)
+    assert scalar(migrated, "SELECT locale FROM user_account") is None
+    _choose_a_language(migrated)
+    assert "ck_user_account_locale" in refusal(
+        migrated, "UPDATE user_account SET locale = 'it'"
+    )
+
+
+def test_head_adds_a_nullable_card_language_to_the_account(migrated):
+    columns = {
+        row[1]: row[2:] for row in rows(migrated, "PRAGMA table_info(user_account)")
+    }
+    assert columns["card_language"] == ("VARCHAR(8)", 0, None, 0)
+    assert scalar(migrated, "SELECT card_language FROM user_account") is None
+    _choose_a_card_language(migrated)
+    assert foreign_key_violations(migrated) == []
+    foreign_keys = rows(migrated, "PRAGMA foreign_key_list(user_account)")
+    assert [row[2:5] for row in foreign_keys] == [("language", "card_language", "code")]
+
+
+def test_head_journal_accepts_the_language_type_and_kind(migrated):
+    _journal_a_language(migrated)
+    assert rows(
+        migrated, "SELECT operation_type, resource_kind FROM sync_operation"
+    ) == [("account.set_locale", "account")]
+
+
+@pytest.mark.parametrize(
+    ("row", "constraint"),
+    [
+        (
+            applied_row(error_reason="venue_not_found"),
+            "ck_sync_operation_error_reason_only_when_rejected",
+        ),
+        (
+            _refused_row(error_params="{}"),
+            "ck_sync_operation_error_details_need_reason",
+        ),
+        (
+            _refused_row(error_causes="[]"),
+            "ck_sync_operation_error_details_need_reason",
+        ),
+    ],
+)
+def test_head_journal_keeps_error_details_on_explained_refusals(
+    migrated, row, constraint
+):
+    with pytest.raises(Exception) as refused:
+        insert_sync_row(migrated, **row)
+    assert constraint in str(refused.value)
+
+
+def test_the_locale_revision_keeps_every_row_and_restores_r23_exactly(empty_db):
+    populated_at_r23(empty_db)
+    ddl_r23 = schema_text(empty_db)
+    rows_r23 = every_row(empty_db)
+    assert len(rows_r23["user_account"]) >= 2
+    assert len(rows_r23["sync_operation"]) >= 2
+
+    alembic(empty_db, "upgrade", LOCALE_REVISION)
+
+    ddl_r24 = schema_text(empty_db)
+    rows_r24 = every_row(empty_db)
+    changed = {"user_account", "sync_operation"}
+    assert {t: r for t, r in rows_r24.items() if t not in changed} == {
+        t: r for t, r in rows_r23.items() if t not in changed
+    }
+    assert sorted((r[:-2] for r in rows_r24["user_account"]), key=repr) == (
+        rows_r23["user_account"]
+    )
+    assert {r[-2:] for r in rows_r24["user_account"]} == {(None, None)}
+    # The three columns follow `error_message`, the ninth.
+    assert sorted((r[:9] + r[12:] for r in rows_r24["sync_operation"]), key=repr) == (
+        rows_r23["sync_operation"]
+    )
+    assert {r[9:12] for r in rows_r24["sync_operation"]} == {(None, None, None)}
+    assert foreign_key_violations(empty_db) == []
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+    alembic(empty_db, "downgrade", TUTORIALS_REVISION)
+    assert schema_text(empty_db) == ddl_r23
+    assert every_row(empty_db) == rows_r23
+
+    alembic(empty_db, "upgrade", LOCALE_REVISION)
+    assert schema_text(empty_db) == ddl_r24
+    assert every_row(empty_db) == rows_r24
+
+
+@pytest.mark.parametrize(
+    ("seed", "label"),
+    [
+        (_choose_a_language, "account(s) with a chosen language: 1"),
+        (_choose_a_card_language, "account(s) with a chosen language: 1"),
+        (_journal_a_language, "language operation(s) in the journal: 1"),
+        (_journal_a_reason, "refusal(s) with a reason in the journal: 1"),
+    ],
+)
+def test_the_locale_revision_downgrade_refuses_to_lose_data(empty_db, seed, label):
+    alembic(empty_db, "upgrade", LOCALE_REVISION)
+    seed(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", TUTORIALS_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "stopped before any change" in output
+    assert label in output
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version") == LOCALE_REVISION
+    )
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_the_locale_revision_upgrade_renders_offline(empty_db):
+    up = alembic(
+        empty_db, "upgrade", f"{TUTORIALS_REVISION}:{LOCALE_REVISION}", "--sql"
+    )
+    assert "ADD COLUMN locale VARCHAR(5) CONSTRAINT ck_user_account_locale" in up.stdout
+    assert "ADD COLUMN card_language VARCHAR(8)" in up.stdout
+    assert "sync_operation_before_a7d3c1e94b60" in up.stdout
+    assert not empty_db.exists()
+
+
+def test_the_locale_revision_downgrade_does_not_render_offline(empty_db):
+    result = alembic(
+        empty_db,
+        "downgrade",
+        f"{LOCALE_REVISION}:{TUTORIALS_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()

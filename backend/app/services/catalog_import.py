@@ -1,67 +1,63 @@
-"""Import rejouable du catalogue krcg (`docs/lots/00-02-socle/decisions.md`, décision
-1).
+"""Replayable import of the krcg catalogue (`docs/lots/00-02-socle/decisions.md`,
+decision 1).
 
-Deux sources depuis le lot Chercher (P15, amendement de la décision 1) :
+Two sources since the Search lot (P15, amendment to decision 1):
 
-* krcg, les deux fichiers JSON qu'il publie (licence MIT), qui font tout le
-  catalogue. L'`id` krcg est l'identifiant VEKN, clé naturelle de `card` ;
-* `vteslibmeta.csv` du dépôt vtescsv, pour une seule donnée que krcg ne publie
-  pas : l'exigence d'une carte de bibliothèque envers le vampire qui la joue
-  (`card.library_requirement`, recopie brute). Jointure par identifiant VEKN.
-  Le dépôt ne déclare aucune licence ; krcg en dérive déjà. Facultative pour
-  l'import : sans elle (`library_meta=None`), la colonne n'est pas touchée.
-  Une ligne dont l'identifiant est inconnu, qui vise une carte de crypte, ou
-  dont le nom diverge de celui de krcg est signalée au rapport
-  (`ImportReport.library_meta_issues`), sans faire échouer l'import ; la
-  dernière est appliquée quand même, l'identifiant faisant foi. Une carte sans
-  ligne dans le fichier n'a pas d'exigence.
+* krcg, the two JSON files it publishes (MIT licence), which make up the whole
+  catalogue. The krcg `id` is the VEKN identifier, natural key of `card`;
+* `vteslibmeta.csv` from the vtescsv repository, for a single piece of data krcg does
+  not publish: the requirement of a library card on the vampire playing it
+  (`card.library_requirement`, raw copy). Joined by VEKN identifier. The repository
+  declares no licence; krcg already derives from it. Optional for the import: without it
+  (`library_meta=None`), the column is not touched. A line whose identifier is unknown,
+  which targets a crypt card, or whose name differs from that of krcg is flagged in the
+  report (`ImportReport.library_meta_issues`), without failing the import; the last one
+  is applied all the same, the identifier being authoritative. A card without a line in
+  the file has no requirement.
 
-La secte d'une carte de crypte, que krcg ne publie pas non plus, est dérivée de
-son texte (`vtes_rules.crypt_sect`, P13) ; un vampire dont le texte ne commence
-pas par une secte connue est signalé (`ImportReport.unknown_sect_cards`).
+The sect of a crypt card, which krcg does not publish either, is derived from its text
+(`vtes_rules.crypt_sect`, P13); a vampire whose text does not start with a known sect is
+flagged (`ImportReport.unknown_sect_cards`).
 
-**Rejouable** : l'import est un *upsert* de bout en bout, à rejouer chaque fois
-que krcg publie du nouveau (traductions, rééditions, cartes récentes).
+**Replayable**: the import is an *upsert* from end to end, to replay whenever krcg
+publishes something new (translations, reprints, recent cards).
 
-* une carte connue est mise à jour, jamais dupliquée ; ses liens (types,
-  disciplines) et ses impressions sont alignés sur la source ;
-* les occurrences d'une impression sont réécrites en bloc ;
-* les traductions sont fusionnées : le repli sur le nom anglais est celui de
-  l'affichage, l'import ne supprime donc jamais une traduction déjà connue ;
-* une carte absente de la source n'est **pas** supprimée — des exemplaires ou
-  des decks peuvent la référencer ;
-* tout est fait dans une seule transaction : un fichier corrompu ne laisse pas
-  un catalogue à moitié importé.
+* a known card is updated, never duplicated; its links (types, disciplines) and
+  printings are aligned on the source;
+* the occurrences of a printing are rewritten as a block;
+* translations are merged: falling back to the English name is the display's job, so the
+  import never deletes an already known translation;
+* a card absent from the source is **not** deleted, since copies or decks may reference
+  it;
+* everything is done in a single transaction: a corrupt file does not leave a
+  half-imported catalogue.
 
-La date d'entrée en légalité (`legal` de krcg) alimente `Card.legal_from`, mise à
-jour au rejeu. La liste krcg paraît après la sortie commerciale : la règle
-s'applique telle quelle (carte pas encore légale = deck illégal), et une carte
-sans date est tenue pour légale.
+The date of legality (`legal` in krcg) feeds `Card.legal_from`, updated on replay. The
+krcg list appears after the commercial release: the rule applies as is (card not yet
+legal = illegal deck), and a card without a date is held to be legal.
 
-Non importés par choix (`docs/lots/00-02-socle/decisions.md`) : `rulings`,
+Not imported by choice (`docs/lots/00-02-socle/decisions.md`): `rulings`,
 `name_variants`, `variants`, `formats`.
 
-La logique est pure vis-à-vis du réseau : `import_catalog` reçoit les données
-déjà parsées (facile à tester contre un fixture) ; `fetch_krcg_sources` et
-`fetch_library_meta` font le téléchargement, appelés par
-`scripts/import_catalog.py`, et `parse_library_meta` lit le CSV.
+The logic is pure with respect to the network: `import_catalog` receives already parsed
+data (easy to test against a fixture); `fetch_krcg_sources` and `fetch_library_meta` do
+the download, called by `scripts/import_catalog.py`, and `parse_library_meta` reads the
+CSV.
 
-**Identifiants stables au rejeu** (Lot 4, D2/D2a) : `card_set` et
-`card_printing` sont désormais référencés par le stock (`CardCopy.card_set_id`,
-FK composite vers `card_printing`). `_sync_card_sets` et `_sync_printings`
-réutilisent donc toujours l'instance existante (clé `abbrev` pour l'extension,
-`card_set_id` pour l'impression) plutôt que d'en recréer une : un rejeu ne
-change ni l'un ni l'autre.
+**Stable identifiers on replay** (Lot 4, D2/D2a): `card_set` and `card_printing` are now
+referenced by the stock (`CardCopy.card_set_id`, composite FK to `card_printing`).
+`_sync_card_sets` and `_sync_printings` therefore always reuse the existing instance
+(key `abbrev` for the set, `card_set_id` for the printing) rather than creating a new
+one: a replay changes neither.
 
-**Extension tampon** (D2b, D2c) : une carte publiée sans aucune impression
-reçoit une impression sous une extension tampon (`card_set.is_placeholder`),
-créée une seule fois pour tout le catalogue. `ImportReport.placeholder_cards`
-liste ces cartes ; `scripts/import_catalog.py` les affiche en avertissement,
-sans faire échouer l'import. Au rejeu, une fois l'impression réelle publiée
-par la source, l'impression tampon est retirée si le stock ne la référence
-pas, et gardée sinon — la carte apparaît alors dans
-`ImportReport.reassign_cards` (« à réattribuer »). C'est la seule suppression
-que l'import s'autorise, limitée à ce qu'il a lui-même fabriqué.
+**Placeholder set** (D2b, D2c): a card published without any printing gets a printing
+under a placeholder set (`card_set.is_placeholder`), created only once for the whole
+catalogue. `ImportReport.placeholder_cards` lists these cards;
+`scripts/import_catalog.py` shows them as a warning, without failing the import. On
+replay, once the real printing is published by the source, the placeholder printing is
+removed if the stock does not reference it, and kept otherwise, the card then appearing
+in `ImportReport.reassign_cards` (“to reassign”). This is the only deletion the import
+allows itself, limited to what it made itself.
 """
 
 import csv
@@ -104,18 +100,18 @@ KRCG_SOURCES: dict[str, str] = {
     "expansions.json": "https://static.krcg.org/data/v5/expansions.json",
 }
 
-# Seconde source (lot Chercher, P15). Figée sur la branche `main` du dépôt
-# officiel, comme krcg l'est sur `v5` : un changement de forme du fichier se
-# voit à la lecture de l'en-tête (`parse_library_meta`), pas en silence.
+# Second source (Search lot, P15). Fixed on the `main` branch of the official
+# repository, as krcg is on `v5`: a change in the shape of the file shows when the
+# header is read (`parse_library_meta`), not silently.
 LIBRARY_META_FILE = "vteslibmeta.csv"
 LIBRARY_META_URL = (
     "https://raw.githubusercontent.com/GiottoVerducci/vtescsv/main/vteslibmeta.csv"
 )
 LIBRARY_META_HEADER = ("Id", "Name", "Requirement")
 
-# krcg ne publie que les codes trois lettres des disciplines ; le nom complet
-# est celui du règlement. Un code inconnu (discipline future) retombe sur le
-# code en majuscules plutôt que de faire échouer l'import.
+# krcg only publishes the three-letter codes of disciplines; the full name is that of
+# the rules. An unknown code (future discipline) falls back to the code in uppercase
+# rather than failing the import.
 DISCIPLINE_NAMES: dict[str, str] = {
     "abo": "Abombwe",
     "ani": "Animalism",
@@ -158,16 +154,17 @@ DISCIPLINE_NAMES: dict[str, str] = {
     "viz": "Visions",
 }
 
-# Extension tampon (Lot 4, décision D2b) : abréviation réservée, improbable
-# côté krcg (les codes réels font deux à six caractères sans souligné).
+# Placeholder set (Lot 4, decision D2b): reserved abbreviation, unlikely on the krcg
+# side (real codes are two to six characters without an underscore).
 PLACEHOLDER_CARD_SET_ABBREV = "_placeholder_"
 PLACEHOLDER_CARD_SET_NAME = "Extension tampon (carte sans impression connue)"
 
 
 @dataclass(frozen=True, slots=True)
 class PlaceholderCard:
-    """Une carte signalée par l'import (D2c, puis secte inconnue au lot
-    Chercher) : identifiant VEKN et nom."""
+    """A card flagged by the import (D2c, then unknown sect in the Search lot): VEKN
+    identifier and name.
+    """
 
     vekn_id: int
     name: str
@@ -175,7 +172,7 @@ class PlaceholderCard:
 
 @dataclass(frozen=True, slots=True)
 class LibraryMetaRow:
-    """Une ligne de `vteslibmeta.csv`, telle que lue (champs rognés)."""
+    """A line of `vteslibmeta.csv`, as read (trimmed fields)."""
 
     row_id: str
     name: str
@@ -183,23 +180,25 @@ class LibraryMetaRow:
 
 
 class LibraryMetaIssue:
-    """Motifs d'un écart entre `vteslibmeta.csv` et le catalogue krcg."""
+    """Reasons for a discrepancy between `vteslibmeta.csv` and the krcg catalogue."""
 
     UNKNOWN_ID = "unknown_id"
-    """Identifiant inconnu du catalogue (ou illisible) : ligne ignorée."""
+    """Identifier unknown to the catalogue (or unreadable): line ignored."""
     CRYPT_CARD = "crypt_card"
-    """La ligne vise une carte de crypte : ignorée, une exigence de
-    bibliothèque n'a pas de sens pour elle."""
+    """The line targets a crypt card: ignored, a library requirement makes no sense for
+    it.
+    """
     NAME_MISMATCH = "name_mismatch"
-    """Le nom diverge de celui de krcg : la ligne est appliquée, l'identifiant
-    VEKN faisant foi, et signalée pour qu'on vérifie."""
+    """The name differs from that of krcg: the line is applied, the VEKN identifier
+    being authoritative, and flagged so that it gets checked.
+    """
     DUPLICATE_ID = "duplicate_id"
-    """Second exemplaire d'un identifiant déjà lu : ignoré, le premier reste."""
+    """Second copy of an identifier already read: ignored, the first stays."""
 
 
 @dataclass(frozen=True, slots=True)
 class LibraryMetaReport:
-    """Une ligne du CSV signalée par l'import, sans le faire échouer."""
+    """A CSV line flagged by the import, without failing it."""
 
     row_id: str
     name: str
@@ -209,26 +208,24 @@ class LibraryMetaReport:
 
 @dataclass
 class ImportReport:
-    """Ce que l'import a fait, pour l'affichage en ligne de commande."""
+    """What the import did, for display on the command line."""
 
     cards_created: int = 0
     cards_updated: int = 0
     card_sets: int = 0
     bundles: int = 0
     translations: int = 0
-    # D2c : cartes rangées sous l'extension tampon faute d'impression connue
-    # dans la source, et cartes qui en gardent une bien qu'une impression
-    # réelle soit désormais connue (le stock l'utilise encore : « à
-    # réattribuer » côté utilisateur).
+    # D2c: cards placed under the placeholder set for lack of a known printing in the
+    # source, and cards that keep one although a real printing is now known (the stock
+    # still uses it: “to reassign” on the user's side).
     placeholder_cards: list[PlaceholderCard] = field(default_factory=list)
     reassign_cards: list[PlaceholderCard] = field(default_factory=list)
-    # Lot Chercher (P13) : cartes de crypte classées par secte, et vampires
-    # dont le texte ne commence pas par une secte connue (secte laissée vide).
+    # Search lot (P13): crypt cards classified by sect, and vampires whose text does not
+    # start with a known sect (sect left empty).
     crypt_sects: dict[str, int] = field(default_factory=dict)
     unknown_sect_cards: list[PlaceholderCard] = field(default_factory=list)
-    # Lot Chercher (P15) : `None` quand `vteslibmeta.csv` n'a pas été fourni
-    # (colonne laissée telle quelle), sinon le nombre de cartes qui ont reçu
-    # une exigence ; et les lignes signalées.
+    # Search lot (P15): `None` when `vteslibmeta.csv` was not supplied (column left as
+    # is), otherwise the number of cards that got a requirement; and the flagged lines.
     library_requirements: int | None = None
     library_meta_issues: list[LibraryMetaReport] = field(default_factory=list)
 
@@ -240,7 +237,7 @@ class ImportReport:
 def fetch_krcg_sources(
     urls: dict[str, str] = KRCG_SOURCES, timeout: float = 60.0
 ) -> tuple[list[dict], list[dict]]:
-    """Télécharge `vtes.json` et `expansions.json`."""
+    """Downloads `vtes.json` and `expansions.json`."""
     parsed: dict[str, Any] = {}
     for name, url in urls.items():
         with urllib.request.urlopen(url, timeout=timeout) as response:  # noqa: S310
@@ -249,26 +246,25 @@ def fetch_krcg_sources(
 
 
 def fetch_library_meta(url: str = LIBRARY_META_URL, timeout: float = 60.0) -> str:
-    """Télécharge `vteslibmeta.csv` et le rend en texte (UTF-8, BOM retiré)."""
+    """Downloads `vteslibmeta.csv` and returns it as text (UTF-8, BOM removed)."""
     with urllib.request.urlopen(url, timeout=timeout) as response:  # noqa: S310
         return response.read().decode("utf-8-sig")
 
 
 def parse_library_meta(text: str) -> list[LibraryMetaRow]:
-    """Lit `vteslibmeta.csv` : en-tête `"Id","Name","Requirement"` exigé.
+    """Reads `vteslibmeta.csv`: header `"Id","Name","Requirement"` required.
 
-    Un en-tête différent lève `ValueError` avant que l'import ne touche la
-    base : le fichier est suivi sur une branche, pas sur une version, et un
-    changement de forme doit se voir. Une ligne vide est sautée ; une ligne
-    qui n'a pas trois champs aussi, sous un identifiant illisible, pour être
-    signalée comme inconnue.
+    A different header raises `ValueError` before the import touches the database: the
+    file is followed on a branch, not on a version, and a change of shape must show. An
+    empty line is skipped; a line that does not have three fields is too, under an
+    unreadable identifier, so as to be flagged as unknown.
     """
     reader = csv.reader(io.StringIO(text.removeprefix("﻿")))
     header = tuple(next(reader, ()))
     if header != LIBRARY_META_HEADER:
         raise ValueError(
-            f"{LIBRARY_META_FILE} : en-tête inattendu {header!r}, "
-            f"{LIBRARY_META_HEADER!r} attendu."
+            f"{LIBRARY_META_FILE}: unexpected header {header!r}, "
+            f"expected {LIBRARY_META_HEADER!r}."
         )
     return [_library_meta_row(fields) for fields in reader if any(fields)]
 
@@ -281,24 +277,26 @@ def _library_meta_row(fields: list[str]) -> LibraryMetaRow:
 
 
 _VEKN_ID = re.compile(r"[0-9]{1,9}")
-"""`[0-9]` et non `\\d`, qui couvre les chiffres Unicode ; neuf chiffres au
-plus, donc sous `MAX_DB_INT`."""
+r"""`[0-9]` and not `\\d`, which covers Unicode digits; nine digits at most, hence below
+`MAX_DB_INT`.
+"""
 
 _TRAILING_ARTICLE = re.compile(r"^(?P<rest>.+), The$")
 
 
 def same_card_name(catalog_name: str, csv_name: str) -> bool:
-    """Le nom de vtescsv désigne-t-il la carte de krcg ? vtescsv range
-    l'article en fin de nom (« Embrace, The »), krcg le laisse en tête (« The
-    Embrace ») : 18 cartes au 2026-11-03, qui ne sont pas des écarts."""
+    """Does the vtescsv name designate the krcg card? vtescsv puts the article at the
+    end of the name (“Embrace, The”), krcg leaves it at the start (“The Embrace”): 18
+    cards as of 2026-11-03, which are not discrepancies.
+    """
     match = _TRAILING_ARTICLE.match(csv_name)
     expected = f"The {match['rest']}" if match else csv_name
     return expected == catalog_name
 
 
 def _date_or_none(value: str | None) -> date | None:
-    """Date ISO complète, ou `None` : une date krcg partielle (« 2020-01 ») ou
-    vide vaut « inconnue » et ne doit pas faire échouer tout l'import.
+    """Full ISO date, or `None`: a partial krcg date (“2020-01”) or an empty one counts
+    as “unknown” and must not fail the whole import.
     """
     if not value:
         return None
@@ -313,10 +311,9 @@ def _text_or_none(value: str | None) -> str | None:
 
 
 class _References:
-    """Tables de référence ouvertes (clans, disciplines, types, langues).
+    """Open reference tables (clans, disciplines, types, languages).
 
-    Chargées une fois, complétées à la demande : une valeur nouvelle chez krcg
-    devient une ligne, pas une erreur.
+    Loaded once, completed on demand: a new value from krcg becomes a row, not an error.
     """
 
     def __init__(self, db: Session) -> None:
@@ -363,7 +360,7 @@ class _References:
 def _sync_card_sets(
     db: Session, expansions: list[dict], report: ImportReport
 ) -> dict[str, CardSet]:
-    """Extensions, clés sur `abbrev` (l'`id` krcg n'est pas unique, cf. §6)."""
+    """Sets, keyed on `abbrev` (the krcg `id` is not unique, see §6)."""
     card_sets = {s.abbrev: s for s in db.scalars(select(CardSet))}
     for raw in expansions:
         card_set = card_sets.get(raw["code"])
@@ -381,10 +378,10 @@ def _sync_card_sets(
 def _card_set_for(
     code: str, card_sets: dict[str, CardSet], db: Session
 ) -> CardSet:
-    """L'extension `code`, créée à la volée si `expansions.json` l'ignore.
+    """The set `code`, created on the fly if `expansions.json` does not know it.
 
-    Comme pour les produits : on garde le lien plutôt que de perdre la carte ;
-    les autres champs restent nuls (un rejeu les complétera si krcg les publie).
+    As for products: keep the link rather than lose the card; the other fields stay null
+    (a replay will fill them if krcg publishes them).
     """
     card_set = card_sets.get(code)
     if card_set is None:
@@ -400,7 +397,7 @@ def _sync_bundles(
     card_sets: dict[str, CardSet],
     report: ImportReport,
 ) -> dict[tuple[int, str], Bundle]:
-    """Produits, clés sur (extension, code) ; le code peut être vide."""
+    """Products, keyed on (set, code); the code may be empty."""
     bundles = {(b.card_set_id, b.code): b for b in db.scalars(select(Bundle))}
     for raw_set in expansions:
         card_set = card_sets[raw_set["code"]]
@@ -411,7 +408,7 @@ def _sync_bundles(
                 bundle = bundles[key] = Bundle(card_set_id=card_set.id, code=key[1])
                 db.add(bundle)
             bundle.name = _text_or_none(raw.get("name"))
-            # `size >= 1` en base : un 0 déclaratif vaut « inconnu ».
+            # `size >= 1` in the database: a declared 0 counts as “unknown”.
             bundle.size = raw.get("size") or None
             bundle.release_date = _date_or_none(raw.get("release_date"))
             report.bundles += 1
@@ -431,14 +428,14 @@ def _card_fields(raw: dict, refs: _References) -> dict[str, Any]:
         "group_code": raw.get("group"),
         "advanced": raw.get("advanced", False),
         "title": _text_or_none(raw.get("title")),
-        # Une valeur « X » est textuelle : `cost_value` est une chaîne.
+        # A value “X” is textual: `cost_value` is a string.
         "cost_type": CostType(cost["type"].lower()) if cost else None,
         "cost_value": str(cost["value"]) if cost else None,
         "burn_option": raw.get("burn_option", False),
         "trifle": raw.get("trifle", False),
         "clan_requirement": ", ".join(raw.get("clan_requirement") or []) or None,
         "path_requirement": ", ".join(raw.get("path_requirement") or []) or None,
-        # « Mono » sans discipline = pas de prérequis : le modèle le veut nul.
+        # “Mono” without a discipline = no requirement: the model wants it null.
         "discipline_requirement": (
             DisciplineRequirement(requirement["type"].lower())
             if requirement.get("disciplines")
@@ -455,7 +452,7 @@ def _card_fields(raw: dict, refs: _References) -> dict[str, Any]:
 
 
 def _sync_links(card: Card, raw: dict, refs: _References) -> None:
-    """Aligne types et disciplines de la carte sur la source."""
+    """Aligns the card's types and disciplines on the source."""
     wanted_types = {refs.card_type(name) for name in raw["types"]}
     kept = []
     for link in card.type_links:
@@ -465,8 +462,8 @@ def _sync_links(card: Card, raw: dict, refs: _References) -> None:
     kept.extend(CardTypeLink(card_type=card_type) for card_type in wanted_types)
     card.type_links = kept
 
-    # Crypt : la casse du code porte le niveau (majuscules = supérieur).
-    # Library : les disciplines requises, toujours en minuscules.
+    # Crypt: the case of the code carries the level (uppercase = superior). Library: the
+    # required disciplines, always in lowercase.
     if raw["kind"] == "Crypt":
         codes = raw.get("disciplines") or []
     else:
@@ -487,7 +484,7 @@ def _sync_links(card: Card, raw: dict, refs: _References) -> None:
 
 
 def _sync_sect(card: Card, raw: dict, refs: _References, report: ImportReport) -> None:
-    """Secte dérivée du texte pour une carte de crypte (P13), nulle sinon."""
+    """Sect derived from the text for a crypt card (P13), null otherwise."""
     if raw["kind"] != "Crypt":
         card.sect = None
         return
@@ -505,7 +502,7 @@ def _sync_sect(card: Card, raw: dict, refs: _References, report: ImportReport) -
 def _library_meta_verdict(
     row: LibraryMetaRow, cards: dict[int, Card], seen: set[int]
 ) -> tuple[Card | None, LibraryMetaReport | None]:
-    """La carte que la ligne alimente (ou aucune), et l'écart à signaler."""
+    """The card the line feeds (or none), and the discrepancy to flag."""
     vekn_id = int(row.row_id) if _VEKN_ID.fullmatch(row.row_id) else None
     card = cards.get(vekn_id) if vekn_id is not None else None
     if card is None:
@@ -534,11 +531,11 @@ def _issue(
 def _sync_library_requirements(
     cards: dict[int, Card], rows: list[LibraryMetaRow], report: ImportReport
 ) -> None:
-    """Aligne `card.library_requirement` sur `vteslibmeta.csv` (P15).
+    """Aligns `card.library_requirement` on `vteslibmeta.csv` (P15).
 
-    Toute carte du catalogue est revue : celle qu'une ligne retenue désigne
-    reçoit sa valeur brute, les autres n'ont plus d'exigence. Un rejeu
-    réécrit les mêmes valeurs, sans doublon possible (une colonne par carte).
+    Every card of the catalogue is revisited: the one a retained line designates gets
+    its raw value, the others no longer have a requirement. A replay rewrites the same
+    values, with no possible duplicate (one column per card).
     """
     wanted: dict[int, str | None] = {}
     seen: set[int] = set()
@@ -570,15 +567,15 @@ def _occurrences(
             code = raw.get("bundle") or ""
             bundle = bundles.get((card_set.id, code))
             if bundle is None:
-                # Précon cité mais absent de expansions.json : on garde le lien
-                # plutôt que de perdre le contenu du produit.
+                # Precon cited but missing from expansions.json: keep the link rather
+                # than lose the contents of the product.
                 bundle = bundles[(card_set.id, code)] = Bundle(
                     card_set_id=card_set.id, code=code
                 )
                 db.add(bundle)
                 db.flush()
-            # Par la clé et non par la relation : `occurrence.bundle = ...` la
-            # ferait entrer dans la session (backref) avant son impression.
+            # By the key and not by the relationship: `occurrence.bundle = ...` would
+            # bring it into the session (backref) before its printing.
             occurrence.bundle_id = bundle.id
             occurrence.copies = raw.get("copies") or None
         else:
@@ -588,8 +585,9 @@ def _occurrences(
 
 
 def _placeholder_card_set(db: Session, card_sets: dict[str, CardSet]) -> CardSet:
-    """L'extension tampon (D2b), créée au besoin — une seule pour tout le
-    catalogue, retrouvée par son marqueur plutôt que recréée à chaque import."""
+    """The placeholder set (D2b), created if needed: a single one for the whole
+    catalogue, found by its marker rather than recreated on each import.
+    """
     card_set = card_sets.get(PLACEHOLDER_CARD_SET_ABBREV)
     if card_set is not None:
         return card_set
@@ -626,24 +624,22 @@ def _sync_printings(
         kept.append(printing)
 
     if kept:
-        # Des impressions réelles existent. Une éventuelle impression tampon
-        # posée par un import précédent (D2b) n'a alors plus lieu d'être — la
-        # seule suppression que l'import s'autorise
-        # (`docs/lots/00-02-socle/decisions.md`), limitée à ce qu'il
-        # a lui-même fabriqué — sauf si le stock la référence encore : dans ce
-        # cas on la garde et on signale la carte « à réattribuer » (D2c).
+        # Real printings exist. A placeholder printing set by a previous import (D2b)
+        # then has no reason to exist any more (the only deletion the import allows
+        # itself, `docs/lots/00-02-socle/decisions.md`, limited to what it made itself),
+        # unless the stock still references it: in that case it is kept and the card is
+        # flagged “to reassign” (D2c).
         placeholder = next(
             (p for p in card.printings if p.card_set.is_placeholder and p not in kept),
             None,
         )
         if placeholder is not None:
-            # Depuis le Lot 4b (piste A1,
-            # `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
-            # une ligne de deck peut référencer une impression sans
-            # passer par une entrée de collection (ligne tout-proxy, `card_copy`
-            # absente) : la compter aussi, sinon l'import supprimerait une
-            # impression tampon encore utilisée par un deck et échouerait par
-            # `IntegrityError`.
+            # Since Lot 4b (track A1,
+            # `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`), a
+            # deck line can reference a printing without going through a collection
+            # entry (all-proxy line, `card_copy` absent): count it too, otherwise the
+            # import would delete a placeholder printing still used by a deck and would
+            # fail with an `IntegrityError`.
             still_used_copies = db.scalar(
                 select(func.count())
                 .select_from(CardCopy)
@@ -666,11 +662,11 @@ def _sync_printings(
                 report.reassign_cards.append(
                     PlaceholderCard(vekn_id=card.vekn_id, name=card.name)
                 )
-            # sinon : ne pas la rajouter à `kept` suffit à la faire disparaître
-            # à l'affectation `card.printings = kept` ci-dessous (delete-orphan).
+            # otherwise: not adding it to `kept` is enough to make it disappear at the
+            # assignment `card.printings = kept` below (delete-orphan).
     else:
-        # Aucune impression connue de la source (D2b) : extension tampon,
-        # créée au besoin, avec une impression tampon pour cette carte.
+        # No printing known from the source (D2b): placeholder set, created if needed,
+        # with a placeholder printing for this card.
         placeholder_set = _placeholder_card_set(db, card_sets)
         placeholder = existing.get(placeholder_set.id) or CardPrinting(
             card_set=placeholder_set
@@ -708,11 +704,11 @@ def import_catalog(
     expansions: list[dict],
     library_meta: list[LibraryMetaRow] | None = None,
 ) -> ImportReport:
-    """Importe (ou met à jour) le catalogue, en une seule transaction.
+    """Imports (or updates) the catalogue, in a single transaction.
 
-    `library_meta` : lignes de `vteslibmeta.csv` (`parse_library_meta`). Sans
-    elles, les exigences déjà en base ne sont pas touchées : un import krcg
-    seul ne les efface pas.
+    `library_meta`: lines of `vteslibmeta.csv` (`parse_library_meta`). Without them, the
+    requirements already in the database are not touched: a krcg-only import does not
+    erase them.
     """
     report = ImportReport()
     try:
@@ -728,8 +724,8 @@ def import_catalog(
                     selectinload(Card.discipline_links).selectinload(
                         CardDisciplineLink.discipline
                     ),
-                    # Les occurrences aussi, sinon un rejeu les charge une
-                    # impression à la fois (elles sont réécrites en bloc).
+                    # The occurrences too, otherwise a replay loads them one printing at
+                    # a time (they are rewritten as a block).
                     selectinload(Card.printings).selectinload(
                         CardPrinting.occurrences
                     ),
@@ -745,8 +741,8 @@ def import_catalog(
             for attr, value in _card_fields(raw, refs).items():
                 setattr(card, attr, value)
             if created:
-                # Ajoutée une fois ses colonnes obligatoires renseignées : un
-                # flush automatique ne doit jamais voir une carte sans nom.
+                # Added once its mandatory columns are filled in: an automatic flush
+                # must never see a card without a name.
                 db.add(card)
                 report.cards_created += 1
             else:

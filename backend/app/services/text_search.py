@@ -1,24 +1,23 @@
-"""Recherche « contient » sans tenir compte de la casse ni des accents.
+"""“Contains” search ignoring case and accents.
 
-Point unique des quatre recherches `q` (cartes, produits, collection, decks).
-SQLite ne replie la casse que pour l'ASCII (`ilike`) et ne connaît pas les
-accents : on compare donc `fold_text(colonne)`, fonction SQL enregistrée à la
-connexion (`app.db.session`), à un motif construit à partir du texte cherché
-passé par la **même** normalisation (`app.db.folding.fold_text`).
+Single point for the four `q` searches (cards, products, collection, decks). SQLite only
+folds case for ASCII (`ilike`) and knows nothing about accents: we therefore compare
+`fold_text(column)`, an SQL function registered at connection time (`app.db.session`),
+with a pattern built from the searched text passed through the **same** normalisation
+(`app.db.folding.fold_text`).
 
-Ordre important : le texte est normalisé *puis* ses jokers sont échappés. Un
-`%` ou un `_` saisi reste littéral, y compris ceux que la normalisation ferait
-apparaître (« ％ » pleine chasse devient « % » en NFKD).
+The order matters: the text is normalised *then* its wildcards are escaped. A typed `%`
+or `_` stays literal, including those normalisation would bring out (the full-width “％”
+becomes “%” in NFKD).
 
-Base cible : l'équivalent Postgres serait `unaccent(lower(colonne)) LIKE ...`
-(extension `unaccent`), à prévoir si la base migre (§2). La recherche locale du
-Lot 3 (IndexedDB) devra appliquer la même normalisation côté front.
+Target database: the Postgres equivalent would be `unaccent(lower(column)) LIKE ...`
+(`unaccent` extension), to plan if the database migrates (§2). The local search of Lot 3
+(IndexedDB) must apply the same normalisation on the front side.
 
-Depuis le Lot 12 (A7), le module porte aussi l'ordre d'affichage des noms :
-`folded_order` trie par nom replié, puis par nom brut pour départager deux noms
-qui ne diffèrent que par la casse ou un accent. Le miroir local suit la même
-règle (`compareFolded`), sur la table de cas commune
-`backend/tests/fixtures/folded_sort_cases.json`.
+Since Lot 12 (A7), the module also carries the display order of names: `folded_order`
+sorts by folded name, then by raw name to separate two names that only differ by case or
+an accent. The local mirror follows the same rule (`compareFolded`), on the shared case
+table `backend/tests/fixtures/folded_sort_cases.json`.
 """
 
 from sqlalchemy import ColumnElement, func
@@ -28,37 +27,35 @@ from app.db.folding import fold_text
 
 
 def like_pattern(text: str) -> str:
-    """Motif `LIKE` « contient » du texte normalisé, jokers neutralisés."""
+    """“Contains” `LIKE` pattern of the normalised text, wildcards neutralised."""
     folded = fold_text(text)
     escaped = folded.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
 
 
 def contains_folded(column: InstrumentedAttribute, text: str) -> ColumnElement[bool]:
-    """Condition : `column` contient `text`, casse et accents ignorés."""
+    """Condition: `column` contains `text`, ignoring case and accents."""
     return func.fold_text(column).like(like_pattern(text), escape="\\")
 
 
 def equals_folded(column: InstrumentedAttribute, text: str) -> ColumnElement[bool]:
-    """Condition : `column` égale `text`, casse et accents ignorés.
+    """Condition: `column` equals `text`, ignoring case and accents.
 
-    Comparaison de noms (Lot 7, P5) : « Marc » et « marc » sont le même joueur,
-    alors que la contrainte d'unicité de la base, elle, reste sensible à la
-    casse. Même normalisation que la recherche, des deux côtés ; pas de motif,
-    donc aucun joker à neutraliser.
+    Comparison of names (Lot 7, P5): “Marc” and “marc” are the same player, whereas the
+    database's unique constraint stays case sensitive. Same normalisation as the search,
+    on both sides; no pattern, hence no wildcard to neutralise.
     """
     return func.fold_text(column) == fold_text(text)
 
 
 def folded_order(column: InstrumentedAttribute) -> tuple[ColumnElement, ...]:
-    """Clés de tri d'un nom : replié d'abord, brut ensuite (Lot 12, A7).
+    """Sort keys of a name: folded first, raw next (Lot 12, A7).
 
-    `ORDER BY name` suivait la collation binaire de SQLite : majuscules avant
-    minuscules, « Élan » après « Zoé ». Le nom replié range « Élan » entre
-    « Dame » et « Zoé » ; le nom brut, comparé point de code par point de code,
-    rend l'ordre stable entre « Abbot » et « abbot ». Les clés propres à chaque
-    liste (groupe, identifiant, langue…) suivent, à la charge de l'appelant.
-    `fold_text` s'appelle en Python pour chaque ligne : mesuré sur le catalogue
-    complet au Lot 12 (`docs/lots/12-consolidation/plan.md`, « Livré à B4 »).
+    `ORDER BY name` followed SQLite's binary collation: uppercase before lowercase,
+    “Élan” after “Zoé”. The folded name puts “Élan” between “Dame” and “Zoé”; the raw
+    name, compared code point by code point, makes the order stable between “Abbot” and
+    “abbot”. The keys specific to each list (group, identifier, language…) follow, at
+    the caller's charge. `fold_text` is called in Python for each row: measured on the
+    full catalogue at Lot 12 (`docs/lots/12-consolidation/plan.md`, “Delivered at B4”).
     """
     return (func.fold_text(column), column)

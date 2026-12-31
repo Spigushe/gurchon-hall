@@ -3,6 +3,7 @@ import type { DeckCardFacts } from "../decks/deckTablesModel";
 import { DEFAULT_IMPORT_LANGUAGE, importDayLabel, importedDeckName } from "../decks/import";
 import type { EffectiveCard } from "./effectiveList";
 import type { SharedDecklist } from "./usePublicDecklist";
+import { t } from "../../i18n/translate";
 
 /**
  * Plan pur d'un « Dupliquer » (Lot 13, D5, A8) : la liste partagée devient un
@@ -44,7 +45,7 @@ export const duplicateName = (list: Pick<SharedDecklist, "name">): string => imp
  * « Dupliqué de la liste partagée le … » (jour local `AAAA-MM-JJ`).
  */
 export function duplicateNotes(list: Pick<SharedDecklist, "notes">, day: string): string {
-  const origin = `Dupliqué de la liste partagée le ${importDayLabel(day)}`;
+  const origin = t("share.duplicatedFrom", { date: importDayLabel(day) });
   const own = list.notes?.trim();
   return own ? `${own}\n\n${origin}` : origin;
 }

@@ -1,14 +1,14 @@
-"""Progression des tutoriels : `/moi/tutoriels` (Lot 19, D4).
+"""Tutorial progress: `/moi/tutoriels` (Lot 19, D4).
 
-Sous session, sous le préfixe `/moi` (déjà dans `API_ROUTE_PREFIXES`) : la
-progression est une donnée du compte, sans identifiant serveur. Le tutoriel se
-désigne par sa clé, que le client tient (D1) ; aucune clé ne désigne la ligne
-d'un autre compte, si bien qu'il n'y a pas de 404 à rendre.
+With a session, under the `/moi` prefix (already in `API_ROUTE_PREFIXES`): progress is
+account data, without a server identifier. The tutorial is designated by its key, which
+the client holds (D1); no key designates another account's row, so there is no 404 to
+return.
 
-`PUT` est l'équivalent en ligne de l'opération `/sync` `tutorial.record`, qui
-en reprend le corps tel quel (`app.schemas.sync.TutorialRecordOperation`).
-Le client écrit par la file, hors ligne comme en ligne ; la route sert le
-contrat, les tests et un client qui écrirait sans file.
+`PUT` is the online equivalent of the `/sync` operation `tutorial.record`, which takes
+its body as is (`app.schemas.sync.TutorialRecordOperation`). The client writes through
+the queue, offline as online; the route serves the contract, the tests and a client that
+would write without a queue.
 """
 
 from typing import Annotated
@@ -35,8 +35,8 @@ TutorialKeyPath = Annotated[
         max_length=TUTORIAL_KEY_MAX_LENGTH,
         pattern=TUTORIAL_KEY_PATTERN,
         description=(
-            "Clé stable du tutoriel : minuscules, chiffres et tirets simples, "
-            "64 caractères au plus."
+            "Stable key of the tutorial: lowercase letters, digits and single "
+            "hyphens, 64 characters at most."
         ),
         examples=["decouvrir-l-application"],
     ),
@@ -47,12 +47,11 @@ TutorialKeyPath = Annotated[
     "",
     response_model=list[TutorialProgressRead],
     operation_id="listTutorialProgress",
-    summary="Progression des tutoriels du compte",
+    summary="Tutorial progress of the account",
     description=(
-        "Une ligne par tutoriel dont l'issue est connue (`completed` ou "
-        "`dismissed`), par clé croissante. Un tutoriel absent n'a jamais été "
-        "terminé ni quitté : c'est ce qui le fait proposer au premier lancement "
-        "de l'accueil guidé."
+        "One row per tutorial whose outcome is known (`completed` or `dismissed`), by "
+        "increasing key. A tutorial that is absent was never finished nor left: this "
+        "is what gets it offered at the first launch of the guided home."
     ),
 )
 def list_tutorial_progress(db: DbSession, user: CurrentUser):
@@ -63,14 +62,14 @@ def list_tutorial_progress(db: DbSession, user: CurrentUser):
     "/{tutorial_key}",
     response_model=TutorialProgressRead,
     operation_id="recordTutorialProgress",
-    summary="Enregistrer l'issue d'un tutoriel",
+    summary="Record the outcome of a tutorial",
     description=(
-        "Enregistre `completed` ou `dismissed` pour le tutoriel du chemin, en "
-        "gardant le plus avancé : un `dismissed` ne défait jamais un "
-        "`completed`, et renvoyer le même statut ne change rien. Rend l'état "
-        "après fusion. Idempotente et indifférente à l'ordre, d'où le `PUT`. "
-        "409 si le compte a déjà son plafond de tutoriels et que la clé est "
-        "nouvelle. Équivalent hors ligne : `tutorial.record`."
+        "Records `completed` or `dismissed` for the tutorial of the path, keeping the "
+        "most advanced: a `dismissed` never undoes a `completed`, and sending the "
+        "same status again changes nothing. Returns the state after merging. "
+        "Idempotent and independent of order, hence the `PUT`. 409 if the account "
+        "already has its limit of tutorials and the key is new. Offline equivalent: "
+        "`tutorial.record`."
     ),
     responses={**CONFLICT, **FORBIDDEN_ORIGIN},
 )

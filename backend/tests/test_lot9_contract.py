@@ -1,15 +1,15 @@
-"""Lot 9, étape A1 : le contrat de l'import depuis VDB.
+"""Lot 9, step A1: the contract of the import from VDB.
 
-Ce que ce fichier fige (`docs/lots/09-import-vdb/plan.md`, A6 et A7) :
+What this file freezes (`docs/lots/09-import-vdb/plan.md`, A6 and A7):
 
-* le motif fermé d'un identifiant de deck VDB, éprouvé sur les identifiants
-  réels des fixtures (deck d'utilisateur, deck de la TWDA, précon) ;
-* `vdb_deck_id` à la création d'un deck, en ligne comme par `/sync`, et en
-  lecture ; jamais en modification ;
-* l'empreinte inchangée d'une `deck.create` écrite avant le lot ;
-* la déclaration de `GET /vdb/decks/{vdb_deck_id}` au contrat, et le refus
-  en 422 d'un identifiant hors motif. Le corps de la route (étape B1) est
-  éprouvé dans `test_lot9_vdb_route.py`.
+* the closed pattern of a VDB deck identifier, exercised on the real identifiers of
+  the fixtures (user deck, TWDA deck, precon);
+* `vdb_deck_id` at deck creation, online as through `/sync`, and on read; never on
+  update;
+* the unchanged fingerprint of a `deck.create` written before the lot;
+* the declaration of `GET /vdb/decks/{vdb_deck_id}` in the contract, and the 422
+  refusal of an identifier outside the pattern. The body of the route (step B1) is
+  exercised in `test_lot9_vdb_route.py`.
 """
 
 import json
@@ -28,8 +28,8 @@ from tests.auth_helpers import log_in, make_account
 VDB_FIXTURES = Path(__file__).resolve().parents[2] / "frontend/tests/fixtures/vdb"
 RECORDED_AT = "2026-11-13T20:00:00+01:00"
 
-# Identifiants relevés le 2026-11-13 : decks d'utilisateur (adresses courtes et
-# instantanés), deck de la TWDA, précon.
+# Identifiers recorded on 2026-11-13: user decks (short addresses and snapshots), TWDA
+# deck, precon.
 REAL_IDS = ["4fc0ee5e9", "b4a7ee6d5", "31203cb9e", "6cd179ff5", "12761", "SV5:PCaine"]
 
 REFUSED_IDS = [
@@ -66,13 +66,14 @@ def _op(type_: str, **fields) -> dict:
 
 
 # --------------------------------------------------------------------------
-# Motif de l'identifiant
+# Pattern of the identifier
 # --------------------------------------------------------------------------
 
 
 def test_every_real_vdb_fixture_id_matches_the_pattern():
-    """Les `deckid` rendus par l'API de VDB dans les fixtures de
-    l'utilisateur passent tous le motif."""
+    """The `deckid`s returned by VDB's API in the user's fixtures all pass the
+    pattern.
+    """
     deck_ids = {
         json.loads(path.read_text(encoding="utf-8"))["deckid"]
         for path in VDB_FIXTURES.glob("*-api.json")
@@ -90,9 +91,9 @@ def test_a_deck_accepts_a_vdb_deck_id(value):
 
 @pytest.mark.parametrize("value", REFUSED_IDS)
 def test_a_deck_refuses_an_id_outside_the_pattern(value):
-    """Ni rognage ni repli : un identifiant qui ferait sortir la route de
-    l'adresse fixée (`/`, `.`, `?`, `#`, `%`) ou une adresse entière est
-    refusé."""
+    """No trimming nor folding: an identifier that would take the route out of the fixed
+    address (`/`, `.`, `?`, `#`, `%`) or a whole address is refused.
+    """
     with pytest.raises(ValidationError):
         DeckCreate.model_validate({"name": "D", "vdb_deck_id": value})
 
@@ -104,14 +105,14 @@ def test_a_deck_is_unlinked_by_default():
 
 
 def test_the_link_cannot_be_set_or_cleared_by_an_update():
-    """Ni lien après coup ni « délier » dans ce lot (A6)."""
+    """No linking after the fact nor "unlinking" in this lot (A6)."""
     for value in ("4fc0ee5e9", None):
         with pytest.raises(ValidationError):
             DeckUpdate.model_validate({"vdb_deck_id": value})
 
 
 # --------------------------------------------------------------------------
-# En ligne
+# Online
 # --------------------------------------------------------------------------
 
 
@@ -146,8 +147,9 @@ def test_a_patch_cannot_touch_the_link(me_api):
 
 
 def test_two_decks_may_share_a_vdb_link(me_api):
-    """Ni unicité ni index (A6) : deux appareils hors ligne peuvent importer
-    le même deck VDB."""
+    """Neither uniqueness nor index (A6): two offline devices may import the same VDB
+    deck.
+    """
     for _ in range(2):
         body = {"name": "Twin", "vdb_deck_id": "SV5:PCaine"}
         response = me_api.post("/decks", json=body)
@@ -156,7 +158,7 @@ def test_two_decks_may_share_a_vdb_link(me_api):
 
 
 # --------------------------------------------------------------------------
-# Par /sync
+# Through /sync
 # --------------------------------------------------------------------------
 
 
@@ -184,8 +186,9 @@ def test_a_queued_deck_create_carries_the_link(me_api):
 
 
 def test_a_queued_id_outside_the_pattern_fails_the_whole_batch(me_api):
-    """Borne de schéma : le lot entier est refusé en 422, comme tout champ
-    mal formé, et la bissection du client isole l'opération."""
+    """Schema bound: the whole batch is refused as 422, like any malformed field, and
+    the client's bisection isolates the operation.
+    """
     response = me_api.post(
         "/sync",
         json={
@@ -204,8 +207,9 @@ def test_a_queued_id_outside_the_pattern_fails_the_whole_batch(me_api):
 
 
 def test_a_deck_create_written_before_the_lot_keeps_its_fingerprint():
-    """L'empreinte suit `exclude_unset` : une opération en file d'avant le lot,
-    sans le champ, garde la sienne, et son rejeu reste un rejeu."""
+    """The fingerprint follows `exclude_unset`: an operation queued from before the lot,
+    without the field, keeps its own, and its replay stays a replay.
+    """
     body = {
         "type": "deck.create",
         "operation_id": "0b8f6d1e-5c2a-4f3e-9d7b-1a2b3c4d5e6f",
@@ -315,7 +319,7 @@ def test_vdb_deck_read_serializes_with_explicit_utc():
 
 
 # --------------------------------------------------------------------------
-# Route : motif contrôlé (corps de la route : `test_lot9_vdb_route.py`)
+# Route: checked pattern (body of the route: `test_lot9_vdb_route.py`)
 # --------------------------------------------------------------------------
 
 

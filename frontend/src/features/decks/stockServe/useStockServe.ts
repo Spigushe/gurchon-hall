@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useLiveQuery } from "../../../offline/react";
 import {
   INVENTORY_KIND_ORDER,
-  UNSORTED_INVENTORY_NAME,
+  UNSORTED_INVENTORY_LABEL,
   availableStock,
   borrowedSources,
   readCardSets,
@@ -67,7 +67,7 @@ export async function readStockSnapshot(db: VtesOfflineDb, cardIds: readonly num
   }
   const unsorted = inventories.get(projection.unsortedKey);
   return {
-    unsorted: { key: projection.unsortedKey, name: unsorted?.name ?? UNSORTED_INVENTORY_NAME },
+    unsorted: { key: projection.unsortedKey, name: unsorted?.name ?? UNSORTED_INVENTORY_LABEL },
     sources: sources.sort((a, b) => a.inventoryRank - b.inventoryRank || (a.inventoryName < b.inventoryName ? -1 : 1)),
     borrowed: borrowedOf(projection, ids),
     releasedOn: new Map(sets.map((set) => [set.id, set.releaseDate])),

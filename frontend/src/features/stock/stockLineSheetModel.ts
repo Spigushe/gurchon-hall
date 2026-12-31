@@ -1,4 +1,3 @@
-import { plural } from "../../labels";
 import {
   PROVISIONAL_UNSORTED_KEY,
   type DeckKey,
@@ -7,6 +6,7 @@ import {
   type LocalStockLine,
 } from "../../offline/vtes";
 import { findInventory, type ZoneContext } from "./stockLinesModel";
+import { t } from "../../i18n";
 
 /**
  * Feuille d'une ligne de la Collection (Lot 14, D2, A10) : un bloc par rangement
@@ -53,7 +53,7 @@ export function lineBlocks(line: LocalStockLine, inventories: readonly LocalInve
       {
         key: zone.inventoryKey,
         inventory,
-        name: inventory?.name ?? "Rangement",
+        name: inventory?.name ?? t("stock.unnamedStorage"),
         owned: zone.owned,
         free: zone.count,
         allocated: zone.owned - zone.count,
@@ -70,10 +70,10 @@ export function lineDecks(line: LocalStockLine, context: ZoneContext): LineDeck[
     return [
       {
         deckKey: zone.deckKey,
-        name: context.deckNames.get(zone.deckKey) ?? "Deck",
+        name: context.deckNames.get(zone.deckKey) ?? t("stock.unnamedDeck"),
         count: zone.count,
         takesFrom: zone.takesFrom,
-        from: findInventory(context.inventories, zone.takesFrom)?.name ?? "Rangement",
+        from: findInventory(context.inventories, zone.takesFrom)?.name ?? t("stock.unnamedStorage"),
       },
     ];
   });
@@ -103,10 +103,10 @@ export function transferDestinations(
 /** Pourquoi une quantité ne peut pas s'écrire dans un bloc, ou `null`. */
 export function quantityProblem(quantity: number, block: LineBlock | undefined): string | null {
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_INT) {
-    return "Le nombre d'exemplaires est un entier, 0 ou plus.";
+    return t("stock.copiesError");
   }
   if (block && quantity < block.allocated) {
-    return `Dans « ${block.name} », ${plural(block.allocated, "exemplaire")} ${block.allocated > 1 ? "sont joués" : "est joué"} par des decks : la quantité ne descend pas sous ${block.allocated}.`;
+    return t("stock.blockedByDecks", { name: block.name, count: block.allocated });
   }
   return null;
 }
@@ -134,7 +134,8 @@ export function decksReminder(source: TransferSource): string | null {
   if (source.block.allocated === 0) return null;
   const names = source.decks.map((deck) => deck.name).join(", ");
   const played = source.block.allocated;
-  return `${plural(played, "exemplaire")} ${played > 1 ? "restent joués" : "reste joué"} par ${names || "des decks"} et ${played > 1 ? "ne bougent" : "ne bouge"} pas : ${source.block.free > 0 ? `${source.block.free} au plus peuvent partir` : "aucun ne peut partir"}.`;
+  const key = source.block.free > 0 ? "stock.reminderSome" : "stock.reminderNone";
+  return t(key, { count: played, names: names || t("stock.deckList"), free: source.block.free });
 }
 
 /** Pourquoi le transfert ne peut pas partir, ou `null`. */
@@ -143,12 +144,12 @@ export function transferProblem(
   destination: LocalInventory | undefined,
   quantity: number,
 ): string | null {
-  if (!destination) return "Choisissez le rangement de destination.";
-  if (!Number.isInteger(quantity) || quantity < 1) return "La quantité à ranger est un entier, 1 ou plus.";
+  if (!destination) return t("stock.chooseDestination");
+  if (!Number.isInteger(quantity) || quantity < 1) return t("stock.moveQuantityError");
   if (quantity > source.block.free) {
     return source.block.free === 0
-      ? "Aucun exemplaire libre à ranger : les decks jouent tout ce rangement."
-      : `Au plus ${plural(source.block.free, "exemplaire")} à ranger (le reste est joué par des decks).`;
+      ? t("stock.moveNoneFree")
+      : t("stock.moveAtMost", { count: source.block.free });
   }
   return null;
 }
@@ -264,10 +265,10 @@ function floorProblem(pool: LineBlock, others: readonly LineBlock[], draft: Pool
   const floor = pooledTotalFloor(pool, others, draft);
   const placed = floor - pool.allocated;
   const parts = [
-    placed > 0 ? `${plural(placed, "exemplaire")} dans d'autres rangements` : null,
-    pool.allocated > 0 ? `${plural(pool.allocated, "exemplaire joué", "exemplaires joués")} par des decks dans « ${pool.name} »` : null,
+    placed > 0 ? t("stock.floorPlaced", { count: placed }) : null,
+    pool.allocated > 0 ? t("stock.floorPlayed", { count: pool.allocated, name: pool.name }) : null,
   ].filter((part) => part !== null);
-  return `Le total ne descend pas sous ${floor} : ${parts.join(", ")}. Baissez d'abord un autre rangement.`;
+  return t("stock.floorProblem", { floor, reasons: parts.join(", ") });
 }
 
 /** Une écriture de la feuille en vue « Tout », dans l'ordre où elle part. */
@@ -275,13 +276,13 @@ export type PooledStep =
   | { kind: "save"; key: InventoryKey; quantity: number; notes: string | null }
   | { kind: "transfer"; source: InventoryKey; destination: InventoryKey; quantity: number };
 
-const PROVISIONAL_HINT = "Les rangements sont en cours de lecture : réessayez dans un instant.";
+const PROVISIONAL_HINT = t("stock.retryShortly");
 
 /** Une note n'existe que sur une entrée : sans exemplaire, « Non rangé » n'a pas où écrire la sienne (recette T1). */
 function poolNoteProblem(pool: LineBlock, others: readonly LineBlock[], draft: PoolDraft): string | null {
   const note = draft.notes.get(pool.key);
   if (note === undefined || note === null || poolQuantity(pool, others, draft) > 0) return null;
-  return `« ${pool.name} » ne garde aucun exemplaire : écrivez la note dans le rangement qui les reçoit.`;
+  return t("stock.poolNoteProblem", { name: pool.name });
 }
 
 function pooledProblem(pool: LineBlock, others: readonly LineBlock[], draft: PoolDraft): string | null {
@@ -289,8 +290,8 @@ function pooledProblem(pool: LineBlock, others: readonly LineBlock[], draft: Poo
     const problem = quantityProblem(quantityOf(block, draft), block);
     if (problem) return problem;
   }
-  if (draft.extras.some((extra) => extra.key === "")) return "Choisissez le rangement où ranger la carte.";
-  if (draft.extras.some((extra) => !Number.isInteger(extra.quantity) || extra.quantity < 1)) return "Rangez au moins un exemplaire.";
+  if (draft.extras.some((extra) => extra.key === "")) return t("stock.chooseStoreTarget");
+  if (draft.extras.some((extra) => !Number.isInteger(extra.quantity) || extra.quantity < 1)) return t("stock.storeAtLeastOne");
   const totalProblem = quantityProblem(pooledTotal(pool, others, draft), undefined);
   if (totalProblem) return totalProblem;
   const room = poolRoom(pool, others, draft);
@@ -299,7 +300,7 @@ function pooledProblem(pool: LineBlock, others: readonly LineBlock[], draft: Poo
   if (draft.added < 0) return floorProblem(pool, others, draft);
   // Les rangements demandent plus que « Non rangé » n'a de libre, ce qui y revient compris.
   const free = room + takenOut(others, draft);
-  return `« ${pool.name} » n'a que ${plural(free, "exemplaire libre", "exemplaires libres")} : montez les exemplaires possédés pour en ranger davantage, ou baissez un autre rangement.`;
+  return t("stock.poolShort", { name: pool.name, count: free });
 }
 
 function transfersOf(pool: LineBlock, others: readonly LineBlock[], draft: PoolDraft): PooledStep[] {

@@ -1,4 +1,7 @@
 import { findByKey, type GameRoundType, type LocalGame, type LocalPlayer, type ResourceKey } from "../../offline/vtes";
+import { formatDate, formatNumber } from "../../i18n/format";
+import { intlTag, t, type MessageParams } from "../../i18n/translate";
+import type { MessageKey } from "../../i18n/types";
 
 /**
  * Mise en forme des parties (Lot 7, D1). Fonctions pures : l'affichage se fait
@@ -6,7 +9,7 @@ import { findByKey, type GameRoundType, type LocalGame, type LocalPlayer, type R
  */
 
 /** Une ligne de table sans joueur (Lot 8, P6), libellé du handoff (1b-48, 1b-50). */
-export const UNNAMED_OPPONENT = "Joueur non nommé";
+export const UNNAMED_OPPONENT = t("games.unnamedPlayer");
 
 /**
  * Nom d'un adversaire d'une table. Une ligne sans joueur (Lot 8, P6) se dit
@@ -14,16 +17,16 @@ export const UNNAMED_OPPONENT = "Joueur non nommé";
  */
 export function opponentName(players: readonly LocalPlayer[] | undefined, key: ResourceKey | null): string {
   if (key === null) return UNNAMED_OPPONENT;
-  return (players && findByKey(players, key)?.name) ?? "Joueur inconnu";
+  return (players && findByKey(players, key)?.name) ?? t("games.unknownPlayer");
 }
 
 const NUMBER_WORDS: Record<number, string> = {
-  1: "un",
-  2: "deux",
-  3: "trois",
-  4: "quatre",
-  5: "cinq",
-  6: "six",
+  1: t("games.number1"),
+  2: t("games.number2"),
+  3: t("games.number3"),
+  4: t("games.number4"),
+  5: t("games.number5"),
+  6: t("games.number6"),
 };
 
 /** « quatre » pour 4 (les tables vont de 2 à 6) ; le chiffre au-delà. */
@@ -31,9 +34,9 @@ export function numberWord(value: number): string {
   return NUMBER_WORDS[value] ?? String(value);
 }
 
-/** « 2,5 » : les VP vont par demi-points, virgule française. */
+/** « 2,5 » : les VP vont par demi-points, séparateur décimal de la langue. */
 export function formatVp(vp: number): string {
-  return String(vp).replace(".", ",");
+  return formatNumber(vp, { useGrouping: false });
 }
 
 /** « 3 VP » (« 1 VP », « 2,5 VP »), ou `null` si rien n'est saisi. */
@@ -41,11 +44,39 @@ export function vpLabel(vp: number | null): string | null {
   return vp === null ? null : `${formatVp(vp)} VP`;
 }
 
+type RoundOfGame = { roundType: GameRoundType; roundNumber: number | null };
+
 /** « finale », « ronde 2 », ou `null` pour une partie amicale. */
-export function roundLabel(game: { roundType: GameRoundType; roundNumber: number | null }): string | null {
-  if (game.roundType === "final") return "finale";
-  if (game.roundNumber !== null) return `ronde ${game.roundNumber}`;
+export function roundLabel(game: RoundOfGame): string | null {
+  if (game.roundType === "final") return t("games.finalInline");
+  if (game.roundNumber !== null) return t("games.roundInline", { number: game.roundNumber });
   return null;
+}
+
+/** A whole sentence per case (final, numbered round, neither): languages agree words differently. */
+export function byRound(
+  game: RoundOfGame,
+  keys: { final: MessageKey; round: MessageKey; other: MessageKey },
+  params: MessageParams = {},
+): string {
+  if (game.roundType === "final") return t(keys.final, params);
+  if (game.roundNumber !== null) return t(keys.round, { ...params, number: game.roundNumber });
+  return t(keys.other, params);
+}
+
+/** First letter in upper case, for a date that opens a line. */
+function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase(intlTag()) + text.slice(1);
+}
+
+/** « samedi 24 octobre », with the casing of the language. */
+export function weekdayDate(date: Date): string {
+  return formatDate(date, { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** « 24/10 ». */
+export function numericDayMonth(date: Date): string {
+  return formatDate(date, { day: "2-digit", month: "2-digit" });
 }
 
 function validDate(iso: string): Date | null {
@@ -68,8 +99,7 @@ export function dayKey(iso: string): string {
 export function dayHeading(iso: string): string {
   const date = validDate(iso);
   if (!date) return iso;
-  const text = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return capitalize(weekdayDate(date));
 }
 
 /** « 16:35 ». */
@@ -83,24 +113,26 @@ export function timeOfDay(iso: string): string {
 export function shortDateTime(iso: string): string {
   const date = validDate(iso);
   if (!date) return iso;
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)} ${timeOfDay(iso)}`;
+  return `${numericDayMonth(date)} ${timeOfDay(iso)}`;
 }
 
 /** « Samedi 24/10/2026, 16:35 » : la date complète du détail. */
 export function fullDateTime(iso: string): string {
   const date = validDate(iso);
   if (!date) return iso;
-  const weekday = date.toLocaleDateString("fr-FR", { weekday: "long" });
-  const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
-  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)} ${day}, ${timeOfDay(iso)}`;
+  return t("games.fullDateTime", {
+    weekday: capitalize(formatDate(date, { weekday: "long" })),
+    date: formatDate(date, { day: "2-digit", month: "2-digit", year: "numeric" }),
+    time: timeOfDay(iso),
+  });
 }
 
 /** « Samedi 24 octobre 2026 à 16:35 » : la date de la page d'une partie. */
 export function longDateTime(iso: string): string {
   const date = validDate(iso);
   if (!date) return iso;
-  const day = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  return `${day.charAt(0).toUpperCase()}${day.slice(1)} à ${timeOfDay(iso)}`;
+  const day = formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return t("games.longDateTime", { date: capitalize(day), time: timeOfDay(iso) });
 }
 
 /** Valeur d'un `<input type="datetime-local">` (heure locale, à la minute) pour un instant. */
@@ -123,10 +155,10 @@ export function fromLocalInput(value: string): string | null {
 /** « Aujourd'hui, 21:42 » ou « 24/10, 21:42 », pour le champ « Quand ». */
 export function whenLabel(localValue: string, now: Date = new Date()): string {
   const date = new Date(localValue);
-  if (Number.isNaN(date.getTime())) return "Date à saisir";
+  if (Number.isNaN(date.getTime())) return t("games.dateToEnter");
   const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  if (dayKey(date.toISOString()) === dayKey(now.toISOString())) return `Aujourd'hui, ${time}`;
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}, ${time}`;
+  if (dayKey(date.toISOString()) === dayKey(now.toISOString())) return t("games.todayAt", { time });
+  return t("games.dateAt", { date: numericDayMonth(date), time });
 }
 
 /** Ma ligne d'une partie en un mot : « 3 VP », « 3 VP · GW ». */
@@ -141,5 +173,5 @@ export function formatLocalDate(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return value;
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(date, { day: "numeric", month: "short", year: "numeric" });
 }

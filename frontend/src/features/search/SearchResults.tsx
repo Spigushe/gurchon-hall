@@ -6,6 +6,7 @@ import { LegalityMention } from "./CardDetail";
 import { ClanGlyph, CostGlyph, DisciplineGlyphs, TypeGlyph } from "../../components/glyphs/Glyph";
 import type { CategoryTab } from "./searchModel";
 import { TRANCHE, useTranches } from "./useTranches";
+import { t } from "../../i18n/translate";
 
 /** Sentinelle observée au bas de la liste ; sans `IntersectionObserver` (jsdom), seul le bouton reste. */
 function useAutoLoad(onVisible: () => void, enabled: boolean) {
@@ -61,7 +62,7 @@ function RowMeta({ item }: { item: SearchableCard }) {
   return (
     <span className="search-row__meta">
       {types[0] && <TypeGlyph type={types[0]} decorative />}
-      {types.join(" / ") || "Bibliothèque"}
+      {types.join(" / ") || t("search.libraryFallback")}
     </span>
   );
 }
@@ -70,9 +71,9 @@ function RowEnd({ item }: { item: SearchableCard }) {
   const { card, details } = item;
   if (card.category === "crypt") {
     return card.capacity === null ? null : (
-      <span className="search-row__end" aria-label={`Capacité ${card.capacity}`}>
+      <span className="search-row__end" aria-label={t("search.capacityAria", { value: card.capacity })}>
         <span className="search-row__capacity">{card.capacity}</span>
-        <small aria-hidden="true">cap.</small>
+        <small aria-hidden="true">{t("search.capacityShort")}</small>
       </span>
     );
   }
@@ -80,7 +81,7 @@ function RowEnd({ item }: { item: SearchableCard }) {
   return (
     <span className="search-row__end">
       <CostGlyph costType={details.costType} value={details.costValue} />
-      <small aria-hidden="true">{details.costType === "blood" ? "sang" : details.costType}</small>
+      <small aria-hidden="true">{details.costType === "blood" ? t("search.costBlood") : details.costType}</small>
     </span>
   );
 }
@@ -99,10 +100,10 @@ function ResultRow({ item, status, onOpen }: { item: SearchableCard; status: Row
             {item.details && <DisciplineGlyphs disciplines={item.details.disciplines} size="row" />}
             {owned > 0 && (
               <span className="search-row__owned" data-testid="search-row-owned">
-                {owned} en collection
+                {t("search.inCollection", { total: owned })}
               </span>
             )}
-            {status.hasDeck && inDeck > 0 && <span className="search-row__deck">dans ce deck ×{inDeck}</span>}
+            {status.hasDeck && inDeck > 0 && <span className="search-row__deck">{t("search.inDeckTimes", { total: inDeck })}</span>}
             <LegalityMention item={item} on={status.on} />
             <Confirmed text={confirmed} />
           </span>
@@ -117,10 +118,10 @@ function MoreButton({ shown, total, onMore }: { shown: number; total: number; on
   return (
     <div className="search-more">
       <p className="page-meta">
-        {shown} sur {total} · la suite se charge en descendant
+        {t("search.moreProgress", { shown, total })}
       </p>
       <button type="button" className="btn btn-secondary search-more__button" onClick={onMore} data-testid="search-more">
-        Afficher {Math.min(TRANCHE, total - shown)} de plus
+        {t("search.showMore", { total: Math.min(TRANCHE, total - shown) })}
       </button>
     </div>
   );
@@ -167,16 +168,16 @@ interface Column {
   cell: (item: SearchableCard, status: RowStatus) => ReactNode;
 }
 
-const nameColumn: Column = { id: "name", label: "Nom", sortKey: "name", className: "col-name", cell: (item) => cardLabel(item.card) };
+const nameColumn: Column = { id: "name", label: t("search.sortName"), sortKey: "name", className: "col-name", cell: (item) => cardLabel(item.card) };
 const ownedColumn: Column = {
   id: "owned",
-  label: "Coll.",
+  label: t("search.columnCollection"),
   className: "col-num",
   cell: (item, status) => <span className={status.owned(item.card.id) > 0 ? "" : "muted"}>{status.owned(item.card.id)}</span>,
 };
 const deckColumn: Column = {
   id: "deck",
-  label: "Deck",
+  label: t("search.filterDeck"),
   className: "col-num",
   cell: (item, status) => (status.inDeck(item.card.id) > 0 ? status.inDeck(item.card.id) : <span className="muted">—</span>),
 };
@@ -199,16 +200,16 @@ const costCell = (item: SearchableCard) =>
 
 const LIBRARY_COLUMNS: Column[] = [
   nameColumn,
-  { id: "type", label: "Type", className: "col-type", cell: typeCell },
-  { id: "requires", label: "Requiert", className: "col-glyphs", cell: requiresCell },
-  { id: "cost", label: "Coût", sortKey: "cost", className: "col-num", cell: costCell },
+  { id: "type", label: t("search.factType"), className: "col-type", cell: typeCell },
+  { id: "requires", label: t("search.factRequires"), className: "col-glyphs", cell: requiresCell },
+  { id: "cost", label: t("search.factCost"), sortKey: "cost", className: "col-num", cell: costCell },
 ];
 
 const CRYPT_COLUMNS: Column[] = [
   nameColumn,
   {
     id: "clan",
-    label: "Clan · secte",
+    label: t("search.factClanSect"),
     className: "col-clan",
     cell: (item) => (
       <>
@@ -216,9 +217,9 @@ const CRYPT_COLUMNS: Column[] = [
       </>
     ),
   },
-  { id: "disciplines", label: "Disciplines", className: "col-glyphs", cell: (item) => item.details && <DisciplineGlyphs disciplines={item.details.disciplines} size="meta" /> },
-  { id: "capacity", label: "Cap.", sortKey: "capacity", className: "col-num", cell: (item) => item.card.capacity },
-  { id: "group", label: "Grp", sortKey: "group", className: "col-num", cell: (item) => item.card.groupCode?.replace(/^G/, "") ?? "" },
+  { id: "disciplines", label: t("search.factDisciplines"), className: "col-glyphs", cell: (item) => item.details && <DisciplineGlyphs disciplines={item.details.disciplines} size="meta" /> },
+  { id: "capacity", label: t("search.columnCapacity"), sortKey: "capacity", className: "col-num", cell: (item) => item.card.capacity },
+  { id: "group", label: t("search.columnGroup"), sortKey: "group", className: "col-num", cell: (item) => item.card.groupCode?.replace(/^G/, "") ?? "" },
 ];
 
 function columnsFor(category: CategoryTab, hasDeck: boolean): Column[] {

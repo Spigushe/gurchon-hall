@@ -7,6 +7,7 @@ import { ImportInputStep } from "./ImportInputStep";
 import type { ImportSelection, ImportStart, LinkedRefresh } from "./importSheetModel";
 import { ImportPreviewStep } from "./ImportPreviewStep";
 import { useImportCardIndex } from "./useImportCardIndex";
+import { t } from "../../../i18n/translate";
 
 /**
  * Feuille « Importer depuis VDB » (Lot 9, D2, écrans 2 et 3) : une liste
@@ -44,14 +45,14 @@ export function DeckImportSheet({ start, onClose }: { start?: ImportStart; onClo
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="deck-import-sheet">
       <SheetHeader
-        kicker={refresh ? refresh.deck.name : selection ? "Aperçu de l'import" : "Liste, fichier ou lien"}
-        title={refresh ? "Mettre à jour depuis VDB" : "Importer depuis VDB"}
+        kicker={refresh ? refresh.deck.name : selection ? t("decks.importPreview") : t("decks.listFileOrLink")}
+        title={refresh ? t("decks.refreshFromVdb") : t("decks.importFromVdb")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}
       />
       {index === null ? (
-        <LoadingState caption="Lecture du catalogue…" />
+        <LoadingState caption={t("decks.readingCatalog")} />
       ) : refresh ? (
         <DeckRefreshStep
           deckKey={refresh.deck.key}

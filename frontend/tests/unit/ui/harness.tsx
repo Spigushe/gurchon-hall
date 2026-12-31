@@ -274,6 +274,8 @@ export interface AppOptions {
   account?: { id: number; email: string; username: string; role: "user" | "admin"; display_name?: string | null };
   /** Réglage du serveur simulé des lectures en ligne avant le premier rendu (sessions du compte…). */
   configure?: (ui: UiServer) => void;
+  /** Default card language of the account; English when omitted. */
+  cardLanguage?: string;
 }
 
 export async function renderApp(options: AppOptions = {}) {
@@ -297,6 +299,10 @@ export async function renderApp(options: AppOptions = {}) {
   }
   server.state.requests.length = 0;
   if (options.account) await saveLocalAccount(runtime.db, options.account);
+  if (options.cardLanguage) {
+    const account = options.account ?? { id: 1, email: "a@x.fr", username: "alice", role: "user" };
+    await saveLocalAccount(runtime.db, { ...account, card_language: options.cardLanguage });
+  }
   options.configure?.(ui);
 
   const view = render(

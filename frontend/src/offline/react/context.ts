@@ -20,7 +20,7 @@ export const OfflineContext = createContext<OfflineRuntime | null>(null);
 export function useOfflineRuntime(): OfflineRuntime {
   const runtime = useContext(OfflineContext);
   if (!runtime) {
-    throw new Error("useOfflineRuntime : aucun <OfflineProvider> au-dessus de ce composant.");
+    throw new Error("useOfflineRuntime: no <OfflineProvider> above this component.");
   }
   return runtime;
 }

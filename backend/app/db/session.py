@@ -1,20 +1,18 @@
-"""Moteur et sessions SQLAlchemy.
+"""SQLAlchemy engine and sessions.
 
-L'URL vient de la variable d'environnement `DATABASE_URL`, avec une valeur de
-repli SQLite dans le dossier `backend/`. Même logique que `BACKEND_CORS_ORIGINS`
-côté application : un défaut de dev explicite, surchargeable sans toucher au
-code.
+The URL comes from the `DATABASE_URL` environment variable, with a SQLite fallback in
+the `backend/` folder. Same logic as `BACKEND_CORS_ORIGINS` on the application side:
+an explicit dev default, overridable without touching the code.
 
-Point SQLite important : les contraintes de clé étrangère ne sont **pas**
-appliquées tant que `PRAGMA foreign_keys = ON` n'a pas été exécuté sur la
-connexion. Or le modèle s'appuie dessus (`card_copy` et `deck_card` référencent
-`card_printing` pour interdire un exemplaire ou une ligne de deck rangés sous
-une extension où la carte n'a pas été imprimée, cf. décision D2 du Lot 4).
-D'où l'écouteur ci-dessous.
+Important SQLite point: foreign key constraints are **not** applied until `PRAGMA
+foreign_keys = ON` has been executed on the connection. The model relies on them
+(`card_copy` and `deck_card` reference `card_printing` to forbid a copy or a deck
+line filed under a set where the card was not printed, see decision D2 of Lot 4).
+Hence the listener below.
 
-Le même écouteur enregistre `fold_text(texte)`, fonction SQL déterministe qui
-replie casse et accents : `ilike` ne couvre que l'ASCII sur SQLite. Posée sur
-la classe `Engine`, elle vaut pour l'application, les tests et les migrations.
+The same listener registers `fold_text(text)`, a deterministic SQL function that
+folds case and accents: `ilike` only covers ASCII on SQLite. Set on the `Engine`
+class, it applies to the application, the tests and the migrations.
 """
 
 import os
@@ -32,13 +30,13 @@ DEFAULT_DATABASE_URL = f"sqlite+pysqlite:///{_DEFAULT_SQLITE_PATH}"
 
 
 def database_url() -> str:
-    """URL de connexion courante."""
+    """Current connection URL."""
     return os.getenv("DATABASE_URL") or DEFAULT_DATABASE_URL
 
 
 @event.listens_for(Engine, "connect")
 def _configure_sqlite_connection(dbapi_connection, connection_record) -> None:
-    """Réglages de toute connexion SQLite : clés étrangères, `fold_text`."""
+    """Settings of every SQLite connection: foreign keys, `fold_text`."""
     if dbapi_connection.__class__.__module__.startswith("sqlite3"):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys = ON")
@@ -47,7 +45,7 @@ def _configure_sqlite_connection(dbapi_connection, connection_record) -> None:
 
 
 def create_app_engine(url: str | None = None) -> Engine:
-    """Crée un moteur configuré pour l'application."""
+    """Creates an engine configured for the application."""
     return create_engine(url or database_url(), future=True)
 
 
@@ -56,6 +54,6 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_session() -> Iterator[Session]:
-    """Dépendance FastAPI : une session par requête (utilisée dès le Lot 2)."""
+    """FastAPI dependency: one session per request (used since Lot 2)."""
     with SessionLocal() as session:
         yield session

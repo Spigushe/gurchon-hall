@@ -22,7 +22,7 @@ export function normalizeLanguageCode(code: string): string {
 export function resolveLanguageCode(code: string, known: Iterable<string>): string {
   const normalized = normalizeLanguageCode(code);
   if (normalized === "") {
-    throw new RangeError("Le code de langue est obligatoire (jamais vide).");
+    throw new RangeError("The language code is required (never empty).");
   }
   const knownCodes = new Set<string>(known);
   return knownCodes.has(normalized) ? normalized : FALLBACK_LANGUAGE;

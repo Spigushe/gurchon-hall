@@ -1,18 +1,15 @@
-"""`POST /sync` sous concurrence réelle : le verrou d'écriture tient-il ?
+"""`POST /sync` under real concurrency: does the write lock hold?
 
-Ce qui est en jeu, c'est la limite connue n° 1 de `docs/lots/00-02-socle/decisions.md` :
-la comptabilité du stock
-est un « vérifier puis écrire », donc deux écritures simultanées pouvaient
-chacune trouver assez d'exemplaires et, ensemble, en allouer trop. Ces tests
-lancent de **vrais fils d'exécution** contre une **vraie base SQLite** (fichier),
-sans simulation de la concurrence.
+What is at stake is known limit no. 1 of `docs/lots/00-02-socle/decisions.md`: the
+stock accounting is a "check then write", so two simultaneous writes could each find
+enough copies and, together, allocate too many. These tests start **real threads**
+against a **real SQLite database** (file), without simulating concurrency.
 
-Comme la course est rare à l'état naturel, on **agrandit sa fenêtre** : le
-contrôle de disponibilité est enveloppé d'une courte pause, après qu'il a rendu
-son verdict et avant l'écriture. Sans verrou, tous les fils passent le contrôle
-avant qu'aucun n'écrive ; avec lui, ils se font la queue. (Vérifié à la main :
-avec un `BEGIN` différé à la place de `BEGIN IMMEDIATE` dans `app.db.locking`,
-les trois tests de course échouent, à chaque essai.)
+As the race is rare in the natural state, **its window is widened**: the availability
+check is wrapped in a short pause, after it has given its verdict and before the
+write. Without the lock, all threads pass the check before any writes; with it, they
+queue up. (Checked by hand: with a deferred `BEGIN` instead of `BEGIN IMMEDIATE` in
+`app.db.locking`, the three race tests fail, at each try.)
 """
 
 import threading
@@ -43,13 +40,14 @@ from tests.helpers import (
 )
 
 RECORDED_AT = "2026-09-20T20:00:00+02:00"
-RACE_WINDOW = 0.05  # secondes entre le contrôle et l'écriture
+RACE_WINDOW = 0.05  # seconds between the check and the write
 
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ces tests de concurrence portent
-    sur le verrou d'écriture, pas sur l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): these concurrency tests bear on the write
+    lock, not on authentication itself.
+    """
     return login_default_account(api, db)
 
 
@@ -62,7 +60,7 @@ def op(type_: str, **fields) -> dict:
 
 
 def widen_the_race(monkeypatch) -> None:
-    """Pause après le contrôle de disponibilité, avant l'écriture de la ligne."""
+    """Pause after the availability check, before writing the line."""
     check = decks._check_allocation
 
     def slow_check(*args, **kwargs):
@@ -73,7 +71,7 @@ def widen_the_race(monkeypatch) -> None:
 
 
 def run_concurrently(calls):
-    """Lance tous les appels d'un coup (barrière) et rend leurs résultats."""
+    """Starts all the calls at once (barrier) and returns their results."""
     barrier = threading.Barrier(len(calls))
 
     def run(call):
@@ -85,20 +83,20 @@ def run_concurrently(calls):
 
 
 # --------------------------------------------------------------------------
-# Le cœur : la comptabilité du stock ne se sur-alloue plus
+# The core: stock accounting no longer over-allocates
 # --------------------------------------------------------------------------
 
 
 def test_concurrent_batches_cannot_oversubscribe_a_stock_entry(
     api, db, world, monkeypatch
 ):
-    """Trois exemplaires, six decks qui en veulent un chacun, au même instant."""
+    """Three copies, six decks each wanting one, at the same instant."""
     card = make_card(db, "Rare Copy", CardCategory.LIBRARY)
     copy = make_copy(db, card, "EN", quantity_owned=3)
     deck_ids = [make_deck(db, f"Course {n}").id for n in range(6)]
     db.commit()
-    # Les identifiants sont lus ici : les fils ne doivent pas rafraîchir, en
-    # même temps, des objets de la session du test (elle n'est pas partagée).
+    # The identifiers are read here: the threads must not refresh, at the same time,
+    # objects of the test session (it is not shared).
     card_id = card.id
     card_set_id = copy.card_set_id
     widen_the_race(monkeypatch)
@@ -131,19 +129,19 @@ def test_concurrent_batches_cannot_oversubscribe_a_stock_entry(
     assert len(applied) == 3
     assert len(refused) == 3
     assert {r["error"]["code"] for r in refused} == {"conflict"}
-    assert all("insuffisants" in r["error"]["message"] for r in refused)
+    assert all("Not enough" in r["error"]["message"] for r in refused)
 
     db.expire_all()
     unsorted = unsorted_inventory_id(db, world.user_id)
     assert (
         stock.allocated_real(db, world.user_id, unsorted, card_id, "EN", card_set_id)
         == 3
-    )  # jamais 4-6
+    )  # never 4-6
     assert db.scalar(select(func.count()).select_from(DeckCard)) == 3 + 1  # + `world`
 
 
 def test_concurrent_replays_of_one_batch_apply_it_once(api, db, world):
-    """Le rejeu qui double l'original (réseau lent, client impatient)."""
+    """The replay that overtakes the original (slow network, impatient client)."""
     deposit = op(
         "bundle.deposit",
         bundle_id=world.bundle.id,
@@ -157,7 +155,7 @@ def test_concurrent_replays_of_one_batch_apply_it_once(api, db, world):
     outcomes = sorted(r.json()["results"][0]["outcome"] for r in responses)
     assert outcomes == ["applied"] + ["replayed"] * 4
     db.expire_all()
-    # 0 possédé au départ, 2 exemplaires dans le produit : versé une seule fois.
+    # 0 owned at the start, 2 copies in the product: deposited only once.
     assert (
         db.scalar(
             select(CardCopy.quantity_owned).where(
@@ -171,7 +169,9 @@ def test_concurrent_replays_of_one_batch_apply_it_once(api, db, world):
 def test_concurrent_lowering_of_the_stock_cannot_undercut_an_allocation(
     api, db, world, monkeypatch
 ):
-    """L'autre sens de la course : baisser le stock pendant qu'on l'alloue."""
+    """The other direction of the race: lowering the stock while it is being
+    allocated.
+    """
     card = make_card(db, "Contested", CardCategory.LIBRARY)
     copy = make_copy(db, card, "EN", quantity_owned=3)
     card_set_id = copy.card_set_id
@@ -205,7 +205,7 @@ def test_concurrent_lowering_of_the_stock_cannot_undercut_an_allocation(
         ]
     )
     assert [r.status_code for r in responses] == [200, 200]
-    # Exactement un des deux passe : ils se contredisent (3 alloués ≠ 1 possédé).
+    # Exactly one of the two passes: they contradict each other (3 allocated ≠ 1 owned).
     outcomes = sorted(r.json()["results"][0]["outcome"] for r in responses)
     assert outcomes == ["applied", "rejected"]
 
@@ -213,7 +213,7 @@ def test_concurrent_lowering_of_the_stock_cannot_undercut_an_allocation(
     owned = db.scalar(
         select(CardCopy.quantity_owned).where(CardCopy.card_id == card.id)
     )
-    # Selon l'ordre d'arrivée, l'un des deux est refusé : jamais les deux appliqués.
+    # Depending on the arrival order, one of the two is refused: never both applied.
     unsorted = unsorted_inventory_id(db, world.user_id)
     assert (
         stock.allocated_real(db, world.user_id, unsorted, card.id, "EN", card_set_id)
@@ -222,15 +222,15 @@ def test_concurrent_lowering_of_the_stock_cannot_undercut_an_allocation(
 
 
 # --------------------------------------------------------------------------
-# Le verrou lui-même
+# The lock itself
 # --------------------------------------------------------------------------
 
 
 def test_the_lock_survives_the_commits_of_the_services(db_engine, db, world):
-    """Un `commit()` de service ne relâche que son point de sauvegarde.
+    """A service `commit()` only releases its savepoint.
 
-    Sur une session ordinaire il libérerait le verrou ; c'est ce qui
-    empêcherait de tenir un lot d'un bout à l'autre.
+    On an ordinary session it would release the lock; that is what would prevent
+    holding a batch from end to end.
     """
     card = make_card(db, "Locked", CardCategory.LIBRARY)
     printing = make_printing(db, card)
@@ -248,12 +248,12 @@ def test_the_lock_survives_the_commits_of_the_services(db_engine, db, world):
                 card_set_id=printing.card_set_id,
                 quantity_owned=1,
             ),
-        )  # commit() du service, à l'intérieur du bloc
+        )  # commit() of the service, inside the block
         with pytest.raises(WriteLockTimeout):
             with serialized_writes(impatient):
                 pytest.fail("le verrou aurait dû être tenu")
 
-    # Le bloc est sorti : le verrou est rendu, et l'écriture est bien validée.
+    # The block has exited: the lock is released, and the write is committed.
     with serialized_writes(impatient) as session:
         assert (
             session.scalar(
@@ -296,12 +296,12 @@ def test_an_exception_in_the_block_undoes_everything_and_releases_the_lock(
         )
         == 0
     )
-    with serialized_writes(db_engine):  # verrou rendu
+    with serialized_writes(db_engine):  # lock released
         pass
 
 
 def test_a_service_rollback_only_undoes_its_own_operation(db_engine, db, world):
-    """Le `rollback()` d'un service revient à son point de sauvegarde, pas plus loin."""
+    """A service `rollback()` goes back to its savepoint, no further."""
     kept = make_card(db, "Kept", CardCategory.LIBRARY)
     printing = make_printing(db, kept)
     db.commit()
@@ -327,7 +327,7 @@ def test_a_service_rollback_only_undoes_its_own_operation(db_engine, db, world):
                 quantity_owned=1,
             )
         )
-        session.rollback()  # ce que fait un service qui refuse
+        session.rollback()  # what a refusing service does
 
     languages = list(
         db.scalars(select(CardCopy.language_code).where(CardCopy.card_id == kept.id))
@@ -336,7 +336,7 @@ def test_a_service_rollback_only_undoes_its_own_operation(db_engine, db, world):
 
 
 def test_readers_are_not_blocked_while_a_batch_holds_the_lock(db_engine, db, world):
-    """`BEGIN IMMEDIATE` ne prend que le droit d'écrire : on peut lire en parallèle."""
+    """`BEGIN IMMEDIATE` only takes the right to write: one can read in parallel."""
     impatient = create_engine(db_engine.url, connect_args={"timeout": 0.2})
     with serialized_writes(db_engine):
         with Session(impatient) as reader:
@@ -345,14 +345,16 @@ def test_readers_are_not_blocked_while_a_batch_holds_the_lock(db_engine, db, wor
 
 
 # --------------------------------------------------------------------------
-# Verrou non obtenu
+# Lock not obtained
 # --------------------------------------------------------------------------
 
 
 def test_a_batch_that_cannot_get_the_lock_answers_503_and_writes_nothing(
     db_engine, db, world
 ):
-    """Hors contrat 200 : ce n'est pas un verdict sur le lot, il se renvoie tel quel."""
+    """Outside the 200 contract: it is not a verdict on the batch, it is sent back as
+    is.
+    """
     impatient = create_engine(db_engine.url, connect_args={"timeout": 0.2})
 
     def session_on_impatient():
@@ -376,7 +378,7 @@ def test_a_batch_that_cannot_get_the_lock_answers_503_and_writes_nothing(
     try:
         with TestClient(app) as client:
             log_in(client, DEFAULT_ACCOUNT_EMAIL, DEFAULT_PASSWORD)
-            with serialized_writes(db_engine):  # une autre écriture est en cours
+            with serialized_writes(db_engine):  # another write is in progress
                 blocked = client.post("/sync", json=batch)
             assert blocked.status_code == 503
             assert blocked.headers["retry-after"] == "1"
@@ -387,7 +389,7 @@ def test_a_batch_that_cannot_get_the_lock_answers_503_and_writes_nothing(
                 )
             ) == 4
 
-            # Le verrou est rendu : le même lot, clé comprise, passe.
+            # The lock is released: the same batch, key included, passes.
             retried = client.post("/sync", json=batch)
             assert retried.status_code == 200
             assert retried.json()["results"][0]["outcome"] == "applied"

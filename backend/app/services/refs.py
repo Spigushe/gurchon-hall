@@ -1,23 +1,22 @@
-"""Résolution des désignations d'une ressource (Lot 7, B2).
+"""Resolution of the designations of a resource (Lot 7, B2).
 
-Une écriture désigne le lieu, le tournoi, chaque joueur et chaque deck par une
-référence (`app.schemas.refs`) : un identifiant serveur, ou la `client_ref` d'un
-objet créé hors ligne. Ce module est commun aux routes en ligne et à `/sync`
-(B3), pour qu'un refus ait la même cause et le même message des deux côtés.
+A write designates the venue, the tournament, each player and each deck by a reference
+(`app.schemas.refs`): a server identifier, or the `client_ref` of an object created
+offline. This module is common to the online routes and to `/sync` (B3), so that a
+refusal has the same cause and the same message on both sides.
 
-* **Chaque ressource désignée est chargée en la limitant au compte** : celle d'un
-  autre compte rend 404, avec le message d'un identifiant inconnu. Sans ce
-  chargement, c'est la clé étrangère composite qui refuserait, par un 409
-  trompeur qui révélerait l'existence de la ressource.
-* **Une `client_ref` en ligne est refusée (422)** : le client n'écrit que par la
-  file, et seule `/sync` connaît les références qu'il a créées. `/sync` passe
+* **Each designated resource is loaded limited to the account**: that of another account
+  returns 404, with the message of an unknown identifier. Without this loading, it is
+  the composite foreign key that would refuse, with a misleading 409 that would reveal
+  the existence of the resource.
+* **An online `client_ref` is refused (422)**: the client only writes through the queue,
+  and only `/sync` knows the references it created. `/sync` passes
   `allow_client_ref=True`.
-* **Une référence se résout au journal, par genre** : une référence de deck
-  passée là où l'on attend un tournoi ne désigne rien (A10). Seules comptent les
-  créations **appliquées** : une création refusée laisse sa trace sans réserver
-  la référence.
-* **Tout se résout avant la première écriture** : un refus de désignation ne
-  laisse donc rien derrière lui.
+* **A reference is resolved in the journal, by kind**: a deck reference passed where a
+  tournament is expected designates nothing (A10). Only **applied** creations count: a
+  refused creation leaves its trace without reserving the reference.
+* **Everything is resolved before the first write**: a refused designation therefore
+  leaves nothing behind it.
 """
 
 from sqlalchemy import select
@@ -36,7 +35,12 @@ from app.schemas.refs import (
     VenueRef,
 )
 from app.services import players
-from app.services.errors import DomainError, InvalidRequestError, NotFoundError
+from app.services.errors import (
+    ConflictError,
+    DomainError,
+    InvalidRequestError,
+    NotFoundError,
+)
 
 _JOURNAL_COLUMN = {
     SyncResourceKind.DECK: SyncOperation.deck_id,
@@ -50,18 +54,19 @@ _JOURNAL_COLUMN = {
 
 _NOUN = {
     SyncResourceKind.DECK: "deck",
-    SyncResourceKind.PLAYER: "joueur",
-    SyncResourceKind.VENUE: "lieu",
-    SyncResourceKind.TOURNAMENT: "tournoi",
-    SyncResourceKind.GAME: "partie",
-    SyncResourceKind.INVENTORY: "rangement",
-    SyncResourceKind.LOAN: "prêt",
+    SyncResourceKind.PLAYER: "player",
+    SyncResourceKind.VENUE: "venue",
+    SyncResourceKind.TOURNAMENT: "tournament",
+    SyncResourceKind.GAME: "game",
+    SyncResourceKind.INVENTORY: "storage",
+    SyncResourceKind.LOAN: "loan",
 }
 
 
 class UnresolvedClientRef(DomainError):
-    """La ressource désignée par une référence client n'a jamais été créée (ou
-    sa création a été refusée). Verdict `unresolved_client_ref` de `/sync`."""
+    """The resource designated by a client reference was never created (or its creation
+    was refused). Verdict `unresolved_client_ref` of `/sync`.
+    """
 
     status_code = 404
 
@@ -69,14 +74,13 @@ class UnresolvedClientRef(DomainError):
 def applied_creation(
     db: Session, user_id: int, client_ref: str, kind: SyncResourceKind | None = None
 ) -> SyncOperation | None:
-    """La création **appliquée** qui a donné son identité à cette référence, pour
-    ce compte et, si `kind` est donné, pour ce genre de ressource.
+    """The **applied** creation that gave its identity to this reference, for this
+    account and, if `kind` is given, for this kind of resource.
 
-    Une `client_ref` d'un autre compte ne compte pas : elle se comporte comme
-    une référence inconnue (Lot 6, `docs/lots/06-comptes/decisions.md`). Sans `kind`,
-    c'est la recherche
-    d'une référence déjà prise, quel que soit son genre : l'index unique
-    partiel du journal vaut pour tous les genres à la fois.
+    A `client_ref` of another account does not count: it behaves like an unknown
+    reference (Lot 6, `docs/lots/06-comptes/decisions.md`). Without `kind`, this is the
+    search for a reference already taken, whatever its kind: the partial unique index of
+    the journal holds for all kinds at once.
     """
     stmt = select(SyncOperation).where(
         SyncOperation.user_id == user_id,
@@ -88,31 +92,46 @@ def applied_creation(
     return db.scalars(stmt).one_or_none()
 
 
-def designation(entry: SyncOperation) -> str:
-    """La ressource que cette création a désignée, pour un message : « le deck
-    12 », « la partie 4 »."""
+def designated(entry: SyncOperation) -> tuple[SyncResourceKind | None, int | None]:
+    """The resource this creation designated: kind and identifier, null for a kind
+    without a column in the journal.
+    """
     kind = entry.resource_kind
     if kind not in _JOURNAL_COLUMN:
-        return "une ressource"
-    article = "la" if kind is SyncResourceKind.GAME else "le"
-    ident = getattr(entry, _JOURNAL_COLUMN[kind].key)
-    return f"{article} {_NOUN[kind]} {ident}"
+        return None, None
+    return kind, getattr(entry, _JOURNAL_COLUMN[kind].key)
+
+
+def ref_taken(entry: SyncOperation, client_ref: str) -> ConflictError:
+    """The refusal of a `client_ref` already given to the creation `entry`."""
+    kind, ident = designated(entry)
+    what = "a resource" if kind is None else f"{_NOUN[kind]} {ident}"
+    return ConflictError(
+        f"Client reference {client_ref!r} already designates {what}: a reference "
+        "is never reused, draw a new one.",
+        code="client_ref_taken",
+        client_ref=client_ref,
+        kind=None if kind is None else kind.value,
+        resource_id=ident,
+    )
 
 
 def resolve_client_ref(
     db: Session, user_id: int, client_ref: str, kind: SyncResourceKind
 ) -> int:
-    """Identifiant serveur de la ressource de ce genre créée sous cette
-    référence, ou `UnresolvedClientRef`."""
+    """Server identifier of the resource of this kind created under this reference, or
+    `UnresolvedClientRef`.
+    """
     creation = applied_creation(db, user_id, client_ref, kind)
     column = _JOURNAL_COLUMN[kind].key
     resolved = None if creation is None else getattr(creation, column)
     if resolved is None:
-        feminine = kind is SyncResourceKind.GAME
         raise UnresolvedClientRef(
-            f"{'Aucune' if feminine else 'Aucun'} {_NOUN[kind]} n'a été "
-            f"{'créée' if feminine else 'créé'} sous la référence client "
-            f"{client_ref!r} (création absente du journal, ou refusée)."
+            f"No {_NOUN[kind]} was created under client reference {client_ref!r} "
+            "(creation missing from the journal, or refused).",
+            code="client_ref_unresolved",
+            kind=kind.value,
+            client_ref=client_ref,
         )
     return resolved
 
@@ -127,22 +146,51 @@ def _id_of(
     loc: tuple[str, ...],
 ) -> int:
     if client_ref is None:
-        assert identifier is not None  # « exactement une désignation », schéma
+        assert identifier is not None  # “exactly one designation”, schema
         return identifier
     if not allow_client_ref:
         raise InvalidRequestError(
-            f"Une référence client ne s'emploie que par la synchronisation : "
-            f"désigner le {_NOUN[kind]} par son identifiant.",
+            "A client reference is only used by sync: designate the "
+            f"{_NOUN[kind]} by its identifier.",
+            code="client_ref_online_not_allowed",
             loc=(*loc, "client_ref"),
+            kind=kind.value,
         )
     return resolve_client_ref(db, user_id, client_ref, kind)
 
 
-def _loader(db: Session, user_id: int, model, article: str, ident: int):
+def _loader(db: Session, user_id: int, model, ident: int, missing):
+    """The account's resource `ident`, or the error that `missing(ident)` returns."""
     row = db.scalar(select(model).where(model.id == ident, model.user_id == user_id))
     if row is None:
-        raise NotFoundError(f"{article} {ident} introuvable.")
+        raise missing(ident)
     return row
+
+
+def _no_venue(ident: int) -> NotFoundError:
+    return NotFoundError(
+        f"Venue {ident} not found.", code="venue_not_found", venue_id=ident
+    )
+
+
+def _no_tournament(ident: int) -> NotFoundError:
+    return NotFoundError(
+        f"Tournament {ident} not found.",
+        code="tournament_not_found",
+        tournament_id=ident,
+    )
+
+
+def _no_deck(ident: int) -> NotFoundError:
+    return NotFoundError(
+        f"Deck {ident} not found.", code="deck_not_found", deck_id=ident
+    )
+
+
+def _no_player(ident: int) -> NotFoundError:
+    return NotFoundError(
+        f"Player {ident} not found.", code="player_not_found", player_id=ident
+    )
 
 
 def resolve_venue(
@@ -153,7 +201,7 @@ def resolve_venue(
     allow_client_ref: bool = False,
     loc: tuple[str, ...] = ("body", "venue"),
 ) -> Venue | None:
-    """Le lieu du compte désigné, `None` si `ref` est `None`."""
+    """The designated venue of the account, `None` if `ref` is `None`."""
     if ref is None:
         return None
     ident = _id_of(
@@ -165,7 +213,7 @@ def resolve_venue(
         allow_client_ref,
         loc,
     )
-    return _loader(db, user_id, Venue, "Lieu", ident)
+    return _loader(db, user_id, Venue, ident, _no_venue)
 
 
 def resolve_tournament(
@@ -176,7 +224,7 @@ def resolve_tournament(
     allow_client_ref: bool = False,
     loc: tuple[str, ...] = ("body", "tournament"),
 ) -> Tournament | None:
-    """Le tournoi du compte désigné, `None` si `ref` est `None`."""
+    """The designated tournament of the account, `None` if `ref` is `None`."""
     if ref is None:
         return None
     ident = _id_of(
@@ -188,7 +236,7 @@ def resolve_tournament(
         allow_client_ref,
         loc,
     )
-    return _loader(db, user_id, Tournament, "Tournoi", ident)
+    return _loader(db, user_id, Tournament, ident, _no_tournament)
 
 
 def resolve_deck(
@@ -199,8 +247,9 @@ def resolve_deck(
     allow_client_ref: bool = False,
     loc: tuple[str, ...] = ("body", "deck"),
 ) -> Deck:
-    """Le deck du compte désigné, supprimé ou non (le refus d'un deck supprimé
-    dépend de la ligne, A8 : c'est l'affaire de l'appelant)."""
+    """The designated deck of the account, deleted or not (the refusal of a deleted deck
+    depends on the line, A8: that is the caller's business).
+    """
     ident = _id_of(
         db,
         user_id,
@@ -210,7 +259,7 @@ def resolve_deck(
         allow_client_ref,
         loc,
     )
-    return _loader(db, user_id, Deck, "Deck", ident)
+    return _loader(db, user_id, Deck, ident, _no_deck)
 
 
 def resolve_game_id(
@@ -221,8 +270,9 @@ def resolve_game_id(
     allow_client_ref: bool = False,
     loc: tuple[str, ...] = ("body", "game"),
 ) -> int:
-    """Identifiant de la partie désignée (existence vérifiée par le service de
-    la partie, qui la charge pour le compte)."""
+    """Identifier of the designated game (existence checked by the game service, which
+    loads it for the account).
+    """
     return _id_of(
         db,
         user_id,
@@ -242,8 +292,9 @@ def resolve_player(
     allow_client_ref: bool = False,
     loc: tuple[str, ...] = ("body", "player"),
 ) -> Player:
-    """Le joueur désigné : `{"me": true}` donne le « Moi » du compte (créé au
-    besoin, sans valider : l'appelant garde la transaction)."""
+    """The designated player: `{"me": true}` gives the account's “Moi” (created if
+    needed, without committing: the caller keeps the transaction).
+    """
     if isinstance(ref, ParticipantRef) and ref.me:
         return players.get_or_create_me(db, user_id)
     ident = _id_of(
@@ -255,7 +306,7 @@ def resolve_player(
         allow_client_ref,
         loc,
     )
-    return _loader(db, user_id, Player, "Joueur", ident)
+    return _loader(db, user_id, Player, ident, _no_player)
 
 
 def inventory_id_of(
@@ -266,12 +317,12 @@ def inventory_id_of(
     allow_client_ref: bool = False,
     loc: tuple[str, ...] = ("body", "inventory"),
 ) -> int:
-    """L'identifiant que désigne une référence de rangement (Lot 14, A1).
+    """The identifier a storage location reference designates (Lot 14, A1).
 
-    Une `client_ref` en ligne est refusée (422), comme pour les autres genres ;
-    par `/sync`, elle se résout au journal. L'appartenance au compte n'est pas
-    vérifiée ici : `app.services.inventories.load` la vérifie (404 pour le
-    rangement d'un autre compte), et `resolve_ref` enchaîne les deux.
+    An online `client_ref` is refused (422), as for the other kinds; through `/sync`, it
+    is resolved in the journal. Membership of the account is not checked here:
+    `app.services.inventories.load` checks it (404 for the storage location of another
+    account), and `resolve_ref` chains both.
     """
     return _id_of(
         db,
@@ -292,9 +343,10 @@ def resolve_loan_id(
     allow_client_ref: bool = False,
     loc: tuple[str, ...] = ("body", "loan"),
 ) -> int:
-    """Identifiant du prêt désigné (Lot 14b, A1), sur le patron de
-    `resolve_game_id` : l'existence et l'appartenance au compte sont vérifiées
-    par le service des prêts, qui le charge pour le compte (404 sinon)."""
+    """Identifier of the designated loan (Lot 14b, A1), on the pattern of
+    `resolve_game_id`: existence and membership of the account are checked by the
+    loan service, which loads it for the account (404 otherwise).
+    """
     return _id_of(
         db,
         user_id,

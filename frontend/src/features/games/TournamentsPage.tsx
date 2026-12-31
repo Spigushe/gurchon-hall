@@ -7,7 +7,6 @@ import { LoadingState } from "../../components/Loading";
 import { Pill } from "../../components/Pill";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
-import { plural } from "../../labels";
 import {
   findByKey,
   useLocalGames,
@@ -22,13 +21,14 @@ import "./playModule.css";
 import { TournamentDetail } from "./TournamentDetail";
 import { TournamentForm } from "./TournamentForm";
 import { ordinal, summaryLine, tournamentMeta } from "./tournamentModel";
+import { t } from "../../i18n/translate";
 
 /** Classement à droite de la ligne : « 3e / 27 », ou « en cours » tant qu'il n'est pas saisi. */
 function RankingCell({ tournament }: { tournament: LocalTournament }) {
   if (tournament.myRanking === null) {
     return (
       <span className="result-mark__win" data-testid="tournament-ranking-cell">
-        en cours
+        {t("games.inProgressInline")}
       </span>
     );
   }
@@ -68,7 +68,7 @@ function TournamentItem({
         {tournament.pending && (
           <span className="row__pending" data-testid="pending-badge">
             <ClockCountdownIcon size={14} />
-            En attente de synchronisation
+            {t("games.pendingSync")}
           </span>
         )}
       </span>
@@ -122,7 +122,7 @@ export function TournamentsPage() {
     [tournaments, selectedKey],
   );
 
-  useKeyboardShortcuts([{ keys: ["n"], onTrigger: () => setCreating(true), legend: "Nouveau tournoi" }], {
+  useKeyboardShortcuts([{ keys: ["n"], onTrigger: () => setCreating(true), legend: t("games.newTournament") }], {
     enabled: isDesktop && !creating && !detailEditing,
   });
 
@@ -135,15 +135,15 @@ export function TournamentsPage() {
     <div className="page page--with-floating page--games" data-testid="tournaments-page">
       <div className="decks-header play-header">
         <div>
-          <h2 className="page-title">Parties</h2>
+          <h2 className="page-title">{t("games.gamesTitle")}</h2>
           <p className="page-meta" data-testid="tournaments-count">
-            {tournaments ? plural(tournaments.length, "tournoi") : "…"}
+            {tournaments ? t("games.tournamentCount", { count: tournaments.length }) : "…"}
           </p>
         </div>
         <div className="play-header__actions">
           <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
             <AddressBookIcon size={16} />
-            Carnet
+            {t("games.addressBook")}
           </Link>
           {isDesktop && (
             <button
@@ -154,7 +154,8 @@ export function TournamentsPage() {
               onClick={() => setCreating(true)}
             >
               <PlusIcon size={16} />
-              Nouveau tournoi
+              {t("games.newTournament")}
+              {/* i18n-ignore: keyboard key */}
               <Kbd>N</Kbd>
             </button>
           )}
@@ -168,11 +169,11 @@ export function TournamentsPage() {
       <div className="play-grid play-grid--wide-panel">
         <div className="play-list">
           {tournaments === undefined ? (
-            <LoadingState variant={isDesktop ? "table" : "list"} caption="Lecture des tournois…" />
+            <LoadingState variant={isDesktop ? "table" : "list"} caption={t("games.readingTournaments")} />
           ) : tournaments.length === 0 ? (
             <div className="empty-state" data-testid="tournaments-empty">
-              <h3 className="empty-state__title">Aucun tournoi</h3>
-              <p className="empty-state__body">Créez le tournoi en arrivant : les rondes s'y rattachent ensuite.</p>
+              <h3 className="empty-state__title">{t("games.noTournamentsTitle")}</h3>
+              <p className="empty-state__body">{t("games.noTournamentsBody")}</p>
               <div className="empty-state__actions">
                 <button
                   type="button"
@@ -181,7 +182,7 @@ export function TournamentsPage() {
                   onClick={() => setCreating(true)}
                 >
                   <PlusIcon size={18} />
-                  Nouveau tournoi
+                  {t("games.newTournament")}
                 </button>
               </div>
             </div>
@@ -212,7 +213,7 @@ export function TournamentsPage() {
               />
             ) : (
               <p className="empty-state__body" data-testid="tournaments-detail-empty">
-                Aucun tournoi à afficher. Créez-en un avec « Nouveau tournoi ».
+                {t("games.noTournamentToShow")}
               </p>
             )}
           </div>
@@ -222,7 +223,7 @@ export function TournamentsPage() {
       <div className="floating-actions">
         <Pill onClick={() => setCreating(true)} data-testid="tournament-add">
           <PlusIcon size={20} />
-          Nouveau tournoi
+          {t("games.newTournament")}
         </Pill>
       </div>
 

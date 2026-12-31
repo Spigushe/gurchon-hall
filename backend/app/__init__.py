@@ -1,11 +1,10 @@
-"""Application FastAPI du suivi VtES.
+"""FastAPI application of the VtES tracker.
 
-`__version__` est dérivé de `pyproject.toml` (source unique de vérité) au lieu
-d'être dupliqué ici : on lit le fichier directement avec `tomllib`, ce qui
-fonctionne en dev sans avoir besoin d'installer le paquet (`pip install -e .`).
-Si le fichier est introuvable (paquet packagé sans son pyproject.toml, cas qui
-ne se présente pas encore pour ce pilote), on retombe sur une version par
-défaut plutôt que de planter au démarrage.
+`__version__` is derived from `pyproject.toml` (single source of truth) instead of
+being duplicated here: the file is read directly with `tomllib`, which works in dev
+without having to install the package (`pip install -e .`). If the file cannot be
+found (package shipped without its pyproject.toml, a case that does not yet arise for
+this pilot), a default version is used rather than crashing at start-up.
 """
 
 import tomllib

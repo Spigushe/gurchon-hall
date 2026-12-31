@@ -1,486 +1,512 @@
-# Journal des versions
+# Version log
 
-> Statut : pilotage, une entrée par mise en production (checklist de [deploiement.md](reference/deploiement.md))
-> Lot : tous, depuis la v1.0.0
-> Voir aussi : [roadmap.md](roadmap.md), [README.md](README.md), releases GitHub (`Spigushe/gurchon-hall`)
+> Status: steering, one entry per production release (checklist of [deploiement.md](reference/deploiement.md))
+> Lot: all, since v1.0.0
+> See also: [roadmap.md](roadmap.md), [README.md](README.md), GitHub releases (`Spigushe/gurchon-hall`)
 
-Une version par entrée, la plus récente en tête. La date est celle de la mise en
-production ; la release GitHub porte sa propre date de publication, parfois le
-lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
-version est dans les notes de sa release et dans le `decisions.md` du lot.
+One version per entry, the most recent first. The date is that of the production
+release; the GitHub release carries its own publication date, sometimes the
+next day (v1.2.0 published on 2026-11-23, v1.2.1 on 2026-11-27). The detail of each
+version is in the notes of its release and in the lot's `decisions.md`.
+
+## v2.8.0, in preparation
+
+Lot 21, interface languages, on the branch `feat/i18n` (PR #112). One revision, R24
+(`a7d3c1e94b60`): `locale` and `card_language` on `user_account`, and the
+`sync_operation` log recreated with the details of refusals; still 37 tables. Two
+routes, `PUT /moi/langue` and `PUT /moi/langue-cartes`: 88 operations on 56 paths. Two
+`/sync` types, `account.set_locale` and `account.set_card_language` (32 types, 12 resource
+kinds). No new Dexie version.
+
+- Interface in English, French, Spanish, German and Brazilian Portuguese. English is the
+  default, existing accounts included. The choice is made on the Account page, the sign-in
+  screen and the public pages; it is kept on the account and works offline. Help and
+  tutorials are translated too.
+- Default card language, on the Account page: the forms and the proxies of an import start
+  from it. It is English until chosen (it was French); nothing already recorded changes.
+- Refusals are sent as codes with their params, listed in `contracts/error-codes.json`,
+  and shown in the interface language, with the server's English sentence as fallback.
+- “Update from VDB” recognises notes already imported whatever the language they were
+  imported in.
+- The origin check now covers `PUT` requests.
+- Back end, documentation, scripts and release notes in English.
+- A queue written by v2.7.1 replays as is. A v2.7 server refuses the two new types with
+  422: the back end is deployed before the front end, or with it.
+
+Decisions: [lots/21-langues/decisions.md](lots/21-langues/decisions.md).
 
 ## v2.7.1, 2026-12-31
 
-Corrections et retours d'usage après la v2.7.0, sur la branche `fix/v2.7.1`, une PR par
-sujet (#111, #113, #114 et #115), réunies par la PR #117 fusionnée en `8e14d01`. Front seul : aucune révision, aucune route, aucun champ
-du contrat, aucun type `/sync` ni version Dexie nouveaux. La base reste à `e5c9a1f37b24`
-et le contrat à 86 opérations sur 54 chemins.
+Fixes and usage feedback after v2.7.0, on the branch `fix/v2.7.1`, one PR per
+subject (#111, #113, #114 and #115), gathered by PR #117 merged as `8e14d01`. Front end
+only: no new revision, route, contract field, `/sync` type or Dexie version. The database
+stays at `e5c9a1f37b24` and the contract at 86 operations on 54 paths.
 
-- Symbole du clan Hecata, absent de la police des clans : il s'affiche partout où les
-  autres clans ont le leur, impression comprise (#111).
-- Barre haute du bureau : elle tient sur une ligne quand la synchronisation échoue ou hors
-  ligne, et le menu du compte ne sort plus de l'écran. Sous 1200 px de large, les
-  raccourcis `G A`, `G C`, `G D` et `G P` marchent toujours mais ne s'affichent plus (#113).
-- « Mettre à jour depuis VDB » propose aussi les notes quand la description de VDB
-  diffère : les deux textes se lisent avant de choisir. Les notes déjà écrites dans
-  l'application sont gardées par défaut, et une description vide n'efface rien (#114).
-- Aide : un onzième article, « Jouer sur Master of the Night », avec les premières images
-  du centre d'aide, lisibles hors ligne (#115).
-- Accueil : « Coller un lien VDB » passe en capsule et n'apparaît que là où le navigateur
-  ne propose pas de lui-même le lien copié.
-- Une file écrite par la v2.7.0 se rejoue telle quelle.
+- Symbol of the Hecata clan, missing from the clan font: it is displayed wherever the
+  other clans have theirs, printing included (#111).
+- Desktop top bar: it fits on one line when sync fails or offline, and the account menu
+  no longer leaves the screen. Below 1200 px wide, the shortcuts `G A`, `G C`, `G D` and
+  `G P` still work but are no longer displayed (#113).
+- “Update from VDB” also offers the notes when the VDB description differs: both texts
+  can be read before choosing. Notes already written in the application are kept by
+  default, and an empty description erases nothing (#114).
+- Help: an eleventh article, “Playing on Master of the Night”, with the first images of
+  the help centre, readable offline (#115).
+- Home page: “Paste a VDB link” becomes a pill and only appears where the browser does
+  not offer the copied link by itself.
+- A queue written by v2.7.0 replays as is.
 
-Décisions : [hors-lot](lots/hors-lot/decisions.md) (Hecata, barre haute),
+Decisions: [out of lot](lots/hors-lot/decisions.md) (Hecata, top bar),
 [Lot 9](lots/09-import-vdb/decisions.md) (notes),
-[Lot 19](lots/19-aide-utilisateur/decisions.md) (article) et
-[Lot 20](lots/20-lien-jeu/decisions.md) (bouton de l'accueil).
+[Lot 19](lots/19-aide-utilisateur/decisions.md) (article) and
+[Lot 20](lots/20-lien-jeu/decisions.md) (home page button).
 
 ## v2.7.0, 2026-12-31
 
-Lot 20, lien avec Master of the Night, placé avant le Lot 16 (V27 de
-[roadmap-v3.md](roadmap-v3.md)), sur la branche `feat/lien-jeu` (PR #110 fusionnée en `29bc222`). Aucune
-révision, aucune route, aucun type `/sync` ni version Dexie nouveaux : la base reste à
-`e5c9a1f37b24` et le contrat à 86 opérations sur 54 chemins. Deux champs s'ajoutent au
-contrat : `played_decklist`, facultatif, dans `GameCreate` et `game.create`, et
-`snapshot` dans `VdbDeckRead`.
+Lot 20, link with Master of the Night, placed before Lot 16 (V27 of
+[roadmap-v3.md](roadmap-v3.md)), on the branch `feat/lien-jeu` (PR #110 merged as `29bc222`). No new
+revision, route, `/sync` type or Dexie version: the database stays at
+`e5c9a1f37b24` and the contract at 86 operations on 54 paths. Two fields are added to the
+contract: `played_decklist`, optional, in `GameCreate` and `game.create`, and
+`snapshot` in `VdbDeckRead`.
 
-- Lien avec le jeu. « Copier pour Master of the Night » donne au jeu un deck et sa
-  liste ; à la fin d'une partie, « Envoyer à Gurchon » ouvre une saisie déjà remplie,
-  enregistrée seulement après validation. Le deck est retrouvé par sa référence, par VDB ou
-  par sa liste, et la partie garde la liste réellement jouée. Un lien reçu pendant une
-  saisie attend qu'elle soit finie. « Coller un lien » reste le secours quand la PWA
-  ne capte pas le lien. Format : [reference/lien-jeu.md](reference/lien-jeu.md).
-- Lien VDB copié. L'application propose d'importer le deck dont l'adresse vient d'être
-  copiée sur VDB, ou de le mettre à jour s'il est déjà lié, sur toute page. Un deck vivant
-  reste lié à VDB, un snapshot ou une liste portée par l'adresse non.
-- Parties, Tournois, Bilan et compte-rendu dans le même style : le résultat en grand,
-  « Game Win » en étiquette, des cartes au téléphone, une liste et un panneau au bureau.
-  Le Bilan montre un axe à la fois. L'impression d'un compte-rendu ne change pas.
-- Tournoi en cours : une pastille les compte dans l'onglet « Tournois », et « Saisir le
-  classement » mène, en haut de page, à l'étape qui termine le tournoi.
-- Finale gagnée au classement : le Game Win d'une finale s'enregistre dès 0,5 VP, une
-  égalité de VP se départageant par le classement des rondes (VEKN 3.7.5). Les autres
-  parties gardent le seuil de 2 VP.
-- Actions d'un deck regroupées en trois menus, Éditer, Collection et Partager, en haut
-  de l'éditeur au téléphone.
-- Synchronisation : la correction d'une opération refusée, au bureau, repart des valeurs
-  de l'opération choisie, et non de celle affichée avant.
-- Staging : nom et icône propres à la PWA du staging.
-- Une file écrite par la v2.6.0 se rejoue telle quelle. Une partie avec
-  `played_decklist`, envoyée à un serveur v2.6, y est refusée : back et front se
-  déploient ensemble, et avant la sortie publique du bouton dans le jeu.
+- Link with the game. “Copy for Master of the Night” gives the game a deck and its
+  list; at the end of a game, “Send to Gurchon” opens an entry already filled in,
+  saved only after validation. The deck is found by its reference, by VDB or
+  by its list, and the game keeps the list really played. A link received during an
+  entry waits until it is finished. “Paste a link” remains the fallback when the PWA
+  does not catch the link. Format: [reference/lien-jeu.md](reference/lien-jeu.md).
+- Copied VDB link. The application offers to import the deck whose address has just been
+  copied on VDB, or to update it if it is already linked, on any page. A live deck
+  stays linked to VDB, a snapshot or a list carried by the address does not.
+- Games, Tournaments, Statistics and report in the same style: the result in large,
+  “Game Win” as a tag, cards on the phone, a list and a panel on desktop.
+  Statistics show one axis at a time. The printing of a report does not change.
+- Tournament in progress: a pill counts them in the “Tournaments” tab, and “Enter the
+  ranking” leads, at the top of the page, to the step that finishes the tournament.
+- Final won on ranking: the Game Win of a final is recorded from 0.5 VP, a
+  VP tie being broken by the ranking of the rounds (VEKN 3.7.5). Other
+  games keep the 2 VP threshold.
+- Deck actions gathered into three menus, Edit, Collection and Share, at the top
+  of the editor on the phone.
+- Sync: correcting a refused operation, on desktop, starts again from the values
+  of the chosen operation, and not from the one displayed before.
+- Staging: name and icon specific to the staging PWA.
+- A queue written by v2.6.0 replays as is. A game with
+  `played_decklist`, sent to a v2.6 server, is refused there: back end and front end are
+  deployed together, and before the public release of the button in the game.
 
-Décisions : [lots/20-lien-jeu/decisions.md](lots/20-lien-jeu/decisions.md).
+Decisions: [lots/20-lien-jeu/decisions.md](lots/20-lien-jeu/decisions.md).
 
 ## v2.6.0, 2026-12-30
 
-Lots 15 et 19 repris en parallèle le 2026-12-19 (V24 de
-[roadmap-v3.md](roadmap-v3.md)), pour l'accueil et l'onboarding, sur la branche
-`feat/accueil-guide` (V25, PR #97 fusionnée en `93e74bb`, release publiée le
-2026-12-29). Une
-révision, R23 (`e5c9a1f37b24`), après celle des prêts : une table nouvelle,
-`tutorial_progress` (37 tables), et le
-journal `sync_operation` recréé pour élargir ses deux CHECK. Un type `/sync`
-nouveau, `tutorial.record` (30 types, 11 genres de ressource), et deux routes,
-`GET /moi/tutoriels` et `PUT /moi/tutoriels/{tutorial_key}` : 86 opérations
-sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
+Lots 15 and 19 taken up in parallel on 2026-12-19 (V24 of
+[roadmap-v3.md](roadmap-v3.md)), for the home page and onboarding, on the branch
+`feat/accueil-guide` (V25, PR #97 merged as `93e74bb`, release published on
+2026-12-29). One
+revision, R23 (`e5c9a1f37b24`), after that of loans: a new table,
+`tutorial_progress` (37 tables), and the
+`sync_operation` log recreated to widen its two CHECKs. One new `/sync`
+type, `tutorial.record` (30 types, 11 resource kinds), and two routes,
+`GET /moi/tutoriels` and `PUT /moi/tutoriels/{tutorial_key}`: 86 operations
+on 54 paths. Version 12 of the Dexie mirror (`tutorialProgress` store).
 
-- Accueil (Lot 15, aucun changement de données). La mise en route se fait dans
-  l'accueil, en tableau au bureau et en liste au téléphone ; ses étapes
-  sont concurrentes, « Faite » ou « À faire », avec un bouton sur chaque étape
-  non faite (D1, D7), et « Masquer » retire le bloc pour le compte, sans retour
-  (D12). Deux listes de cinq decks au plus, « Derniers modifiés » et
-  « Derniers joués », montrent quand et un badge de légalité (D9) ; le bloc « À
-  faire » est retiré, l'alerte de synchronisation reste seule. Les dernières
-  parties ont un lien vers le bilan (D5). L'accueil ne fait plus aucun
-  appel serveur : la légalité d'un deck a une jumelle TypeScript, sur une table
-  de cas commune avec le serveur (D2, D6). Le chiffre de la collection compte
-  les exemplaires possédés, et non les lignes. Les compteurs ne s'affichent que
-  non nuls, case par case, la rangée disparaît sur un compte vide (D8), et la
-  case « GW » ne compte que les trois derniers mois (D9). Au téléphone, les
-  compteurs tiennent en carré, sur deux colonnes égales.
-- Centre d'aide (Lot 19). La page `#/aide`, avec des liens profonds
-  `#/aide/<article>`, porte dix articles en Markdown embarqués dans la PWA, donc
-  lisibles hors ligne, classés en cinq catégories et recherchables. Une icône
-  « ? » dans la barre du haut et du téléphone y mène, avec des liens
-  contextuels depuis la Collection, les Decks et la Synchronisation, et une entrée
-  « Aide » dans le menu du compte, au bureau.
-- Tutoriels (Lot 19). Deux parcours, « Découvrir l'application » et « Ajouter une
-  carte à sa collection », qui mettent un élément en évidence et se pilotent au
-  clavier ; ils n'enregistrent aucune donnée métier. L'accueil propose le tour au
-  premier lancement, jamais automatiquement. L'issue d'un tutoriel, terminé ou
-  quitté, est mémorisée par compte : le statut le plus avancé l'emporte, dans
-  la limite de 100 lignes par compte. Pas de remise à zéro (D5), et la
-  progression reste hors de l'export du compte (D6).
-- Prêts dans la prise en main : une quatrième étape de mise en route, le bouton
-  des prêts en action secondaire sur l'accueil, un article d'aide « Prêts et
-  emprunts » et une huitième étape au tour guidé.
-- Checklist d'assemblage : les cases d'une carte qui ne tiennent pas sur une
-  ligne passent sur une ligne supplémentaire, à l'écran et à l'impression.
-- « Cartes nouvellement acquises » : le stepper passe à gauche de la ligne.
-- Déploiement : nginx compresse les fichiers statiques du front (rôle
-  `react_frontend`), 856 Ko à télécharger pour l'application complète au lieu de
-  2 270 Ko.
-- Documentation : feuille de route découpée par version (`roadmap-v1`,
-  `roadmap-v2`, `roadmap-v3`), vision d'architecture de l'écosystème et
-  proposition de découpage modulaire.
-- Dépendances : mise à jour des groupes Dependabot du front (9 paquets, dont
-  `vite` 8.4.3 et `@playwright/test` 1.66.0) et du back (`fastapi` 0.168.1,
+- Home page (Lot 15, no data change). The set-up is done in
+  the home page, as a table on desktop and a list on the phone; its steps
+  are concurrent, “Done” or “To do”, with a button on each step
+  not done (D1, D7), and “Hide” removes the block for the account, for good
+  (D12). Two lists of five decks at most, “Recently edited” and
+  “Recently played”, show when and a legality badge (D9); the “To
+  do” block is removed, the sync alert remains alone. The latest
+  games have a link to the statistics (D5). The home page no longer makes any
+  server call: the legality of a deck has a TypeScript twin, on a case table
+  common with the server (D2, D6). The collection figure counts
+  owned copies, not lines. Counters are only displayed when
+  non-zero, box by box, the row disappears on an empty account (D8), and the
+  “GW” box only counts the last three months (D9). On the phone, the
+  counters fit in a square, over two equal columns.
+- Help centre (Lot 19). The page `#/aide`, with deep links
+  `#/aide/<article>`, carries ten Markdown articles embedded in the PWA, hence
+  readable offline, filed in five categories and searchable. A “?” icon
+  in the top bar and on the phone leads to it, with contextual
+  links from the Collection, the Decks and Sync, and a “Help”
+  entry in the account menu, on desktop.
+- Tutorials (Lot 19). Two walkthroughs, “Discover the app” and “Add a
+  card to your collection”, which highlight an element and are driven from the
+  keyboard; they save no business data. The home page offers the tour at
+  first launch, never automatically. The outcome of a tutorial, finished or
+  quit, is remembered per account: the most advanced status wins, within
+  the limit of 100 rows per account. No reset (D5), and the
+  progress stays out of the account export (D6).
+- Loans in the onboarding: a fourth set-up step, the loans button
+  as a secondary action on the home page, a help article “Loans and
+  borrowings” and an eighth step of the guided tour.
+- Assembly checklist: the boxes of a card that do not fit on one
+  line go to an additional line, on screen and in print.
+- “Newly acquired cards”: the stepper moves to the left of the line.
+- Deployment: nginx compresses the front end's static files (`react_frontend`
+  role), 856 KB to download for the complete application instead of
+  2,270 KB.
+- Documentation: roadmap split by version (`roadmap-v1`,
+  `roadmap-v2`, `roadmap-v3`), architecture vision of the ecosystem and
+  proposal for modular splitting.
+- Dependencies: update of the Dependabot groups of the front end (9 packages, including
+  `vite` 8.4.3 and `@playwright/test` 1.66.0) and of the back end (`fastapi` 0.168.1,
   `ruff` 0.17.7).
-- Une file écrite par la v2.5.1 se rejoue telle quelle après la montée du miroir.
-  Une file qui porte un `tutorial.record`, envoyée à un serveur v2.5, y est
-  refusée : back et front se déploient ensemble. Le `downgrade` de R23 est
-  refusé dès qu'une progression ou une opération `tutorial.record` existe. La
-  révision a été essayée sur une copie de la base servie avant la mise en service.
+- A queue written by v2.5.1 replays as is after the mirror upgrade.
+  A queue that carries a `tutorial.record`, sent to a v2.5 server, is
+  refused there: back end and front end are deployed together. The `downgrade` of R23 is
+  refused as soon as a progress or a `tutorial.record` operation exists. The
+  revision was tried on a copy of the served database before going live.
 
-Décisions : [lots/15-accueil/decisions.md](lots/15-accueil/decisions.md),
+Decisions: [lots/15-accueil/decisions.md](lots/15-accueil/decisions.md),
 [lots/19-aide-utilisateur/decisions.md](lots/19-aide-utilisateur/decisions.md).
 
 ## v2.5.1, 2026-12-29
 
-Suites du Lot 14b et corrections, issues #100 à #106, PR #107 fusionnée en
-`98bc2d2`, tag sur le commit de clôture, qui ne change que la documentation. Aucune révision ni version Dexie. Le contrat garde ses
-84 opérations : `LoanUpdate` gagne un champ facultatif, `base_lines` (D37), et
-deux descriptions d'erreur changent.
+Follow-ups to Lot 14b and fixes, issues #100 to #106, PR #107 merged as
+`98bc2d2`, tag on the closing commit, which only changes the documentation. No revision or Dexie version. The contract keeps its
+84 operations: `LoanUpdate` gains an optional field, `base_lines` (D37), and
+two error descriptions change.
 
-- Une carte empruntée qui ne sert aucun deck entre dans un deck en un geste,
-  par tous les chemins : picker, détail d'une carte, « Prendre au stock »,
-  import et mise à jour depuis VDB, ajout depuis Chercher. Les libres passent
-  d'abord, et le `+` d'une ligne ne prend jamais une carte empruntée d'office
-  (D24, D31, D34). « + Une carte empruntée », dans le détail d'une ligne,
-  remplace d'abord un proxy de la carte, même d'une autre impression (D33).
-  Un deck « Complet » en reçoit une : l'autorisation de proxy s'ouvre le temps
-  du geste (D30). Le résumé compte les cartes par prêteur (D35).
-- D12 compte les cartes prêtées pendant le tournoi, des deux côtés de la
-  jumelle. Les refus de championnat s'écrivent une phrase par ligne, avec les
-  nombres en gras, par un seul composant (#101) ; un tournoi qui passe en
-  championnat rend D12 et D20 dans le même 409.
-- Sur la fiche d'une carte, « Prêter » d'abord, puis « Emprunter », en 44 px
-  (D26) ; au téléphone, les boutons du Carnet restent sur la ligne du nom
-  (D27) ; les compteurs des prêts prennent le format de `CountStepper` (D32,
+- A borrowed card that serves no deck enters a deck in one gesture,
+  by every path: picker, card detail, “Take from stock”,
+  import and update from VDB, addition from Search. Free copies go
+  first, and the `+` of a line never takes a borrowed card as a matter of course
+  (D24, D31, D34). “+ A borrowed card”, in the detail of a line,
+  first replaces a proxy of the card, even of another printing (D33).
+  A “Complete” deck receives one: the proxy permission opens for the duration of the
+  gesture (D30). The summary counts the cards by lender (D35).
+- D12 counts the cards lent during the tournament, on both sides of the
+  twin. Championship refusals are written one sentence per line, with the
+  numbers in bold, by a single component (#101); a tournament that becomes
+  a championship returns D12 and D20 in the same 409.
+- On a card's sheet, “Lend” first, then “Borrow”, at 44 px
+  (D26); on the phone, the address book buttons stay on the name line
+  (D27); the loan counters take the `CountStepper` format (D32,
   D36).
-- La popup de mise à jour montre les notes de toutes les versions parues
-  depuis celle de l'appareil (D29). Le « Journal des versions »
-  (`#/compte/versions`) les garde toutes et se lit hors ligne ; il s'ouvre
-  depuis l'écran Compte et, au bureau, depuis le menu du compte (D39).
-  `release-notes.json` porte une liste `releases`, lue sans jeton au
-  déploiement.
-- Un `loan.update` rejoué n'efface plus un retour saisi sur un autre appareil :
-  le serveur fusionne ligne à ligne contre `base_lines` et refuse en
-  `conflict`, sans rien écrire, une ligne touchée qui a changé (D37, recette
-  T10). Une ligne rendue qui nomme un deck supprimé n'empêche plus de modifier
-  le prêt.
-- Les noms longs ne débordent plus, à 390, 320 et 1440 px (D38, recette T21).
-  Sous 440 px, « Prêté à … » passe sur sa ligne dans « Mes prêts » et le
-  journal, et le nom d'une carte prend sa rangée dans la composition d'un deck,
-  où il disparaissait à 320 px.
-- La CI gagne un quatrième job, « Style et débordement » : Stylelint, Prettier
-  sur le CSS, un contrôle e2e de débordement et de chevauchement, et sur une
-  PR une comparaison d'images du CSS de la base et de la tête, qui signale
-  sans bloquer (D38). Sept vulnérabilités npm des outils de build sont
-  corrigées.
-- Technique : la fuite de `CatalogProvider` qui rendait la CI rouge par
-  intermittence est corrigée (#104) ; les avertissements de pytest sont traités
-  à la cause, avec Starlette 1.11.2 (#105).
+- The update popup shows the notes of all the versions released
+  since that of the device (D29). The “Version log”
+  (`#/compte/versions`) keeps them all and can be read offline; it opens
+  from the Account screen and, on desktop, from the account menu (D39).
+  `release-notes.json` carries a `releases` list, read without a token at
+  deployment.
+- A replayed `loan.update` no longer erases a return entered on another device:
+  the server merges line by line against `base_lines` and refuses with
+  `conflict`, writing nothing, a touched line that has changed (D37, acceptance
+  T10). A returned line that names a deleted deck no longer prevents modifying
+  the loan.
+- Long names no longer overflow, at 390, 320 and 1440 px (D38, acceptance T21).
+  Below 440 px, “Lent to …” moves to its own line in “My loans” and the
+  log, and the name of a card takes its own row in the composition of a deck,
+  where it disappeared at 320 px.
+- The CI gains a fourth job, “Style et débordement”: Stylelint, Prettier
+  on the CSS, an e2e check of overflow and overlap, and on a
+  PR a comparison of images of the CSS of the base and the head, which reports
+  without blocking (D38). Seven npm vulnerabilities of the build tools are
+  fixed.
+- Technical: the `CatalogProvider` leak that turned the CI red
+  intermittently is fixed (#104); the pytest warnings are treated
+  at the cause, with Starlette 1.11.2 (#105).
 
-Décisions : [lots/14d-suites-prets/decisions.md](lots/14d-suites-prets/decisions.md),
-recette : [lots/14d-suites-prets/recette.md](lots/14d-suites-prets/recette.md).
+Decisions: [lots/14d-suites-prets/decisions.md](lots/14d-suites-prets/decisions.md),
+acceptance: [lots/14d-suites-prets/recette.md](lots/14d-suites-prets/recette.md).
 
 ## v2.5.0, 2026-12-28
 
-Lot 14b, prêts de cartes, PR #99, tag sur `ed713c1`. Une révision, R22
-(`d4b7e2a9c615`), qui crée `loan`, `loan_line` et `loan_return` (36 tables) et
-recrée le journal `sync_operation` avec une colonne `loan_id` ; aucune
-conversion de données. Quatre types `/sync` nouveaux (`loan.create`,
-`loan.update`, `loan.return`, `loan.delete`, vingt-neuf en tout) et six routes
-sous `/prets` : 84 opérations sur 52 chemins. Base IndexedDB en version 11
-(110 dans le panneau Application), avec un magasin `loans` ; export du compte
-en forme 5.
+Lot 14b, card loans, PR #99, tag on `ed713c1`. One revision, R22
+(`d4b7e2a9c615`), which creates `loan`, `loan_line` and `loan_return` (36 tables) and
+recreates the `sync_operation` log with a `loan_id` column; no
+data conversion. Four new `/sync` types (`loan.create`,
+`loan.update`, `loan.return`, `loan.delete`, twenty-nine in all) and six routes
+under `/prets`: 84 operations on 52 paths. IndexedDB database at version 11
+(110 in the Application panel), with a `loans` store; account export
+in shape 5.
 
-- « Mes prêts », rangement fictif de la Collection sous « Non rangé », montre
-  les prêts en cours dans les deux sens ; son « Journal des prêts » garde les
-  prêts clos. Les deux se trient par échéance, retards d'abord, par date,
-  carte, quantité, personne, sens ou notes.
-- On prête depuis un rangement ou depuis un deck, à une personne du Carnet ou
-  créée à la volée, avec une date de retour prévue si on veut. Une carte
-  prêtée n'est plus libre ; prêtée depuis un deck, elle reste dans sa ligne
-  avec l'icône « prêtée ». Un prêt se rend en une ou plusieurs fois, se
-  modifie et se supprime.
-- Une carte empruntée entre dans « Mes prêts ». Elle peut servir un deck, où
-  elle prend la place d'un proxy de la même impression, par « Pour un deck » à
-  la saisie de l'emprunt ou par « Remplacer par une carte empruntée » dans le
-  détail de la ligne. Rendue, ou retirée de la ligne par le « − », elle laisse
-  de nouveau un proxy (D23). Un deck que l'emprunt rend complet perd son
-  autorisation de proxy et la retrouve au retour. Une carte empruntée qui ne
-  sert aucun deck n'est proposée nulle part.
-- En championnat national, en Grand Prix et en championnat continental, la
-  saisie d'une partie refuse un deck qui a une carte prêtée pendant le tournoi
-  (D12) ou qui joue un proxy (D20, règlement VEKN 4.5). Une carte empruntée y
-  compte comme réelle si elle est dans le deck du premier au dernier jour. Les
-  parties d'un tournoi déjà terminé ne sont pas contrôlées (D22).
-- « Emprunter » et « Prêter » sur la fiche d'une carte de la Collection ; sur
-  l'accueil, « Prêter une carte », qui devient « Suivre mes prêts » dès qu'un
-  prêt court, et les retards signalés.
-- Le Carnet ajoute directement une personne ou un lieu, par le champ en tête
-  de chaque liste ; une personne qui a un prêt ne se supprime pas.
-- Tout marche hors ligne, prêts et retours compris. Une file écrite par la
-  v2.4 se rejoue telle quelle ; une opération `loan.*` envoyée à un serveur
-  v2.4 y serait refusée en 422 : back et front se déploient ensemble.
+- “My loans”, a fictitious storage place of the Collection under “Unsorted”, shows
+  the loans in progress in both directions; its “Loan log” keeps the
+  closed loans. Both can be sorted by due date, overdue first, by date,
+  card, quantity, person, direction or notes.
+- One lends from a storage place or from a deck, to a person of the address book or
+  created on the fly, with an expected return date if wanted. A lent card
+  is no longer free; lent from a deck, it stays in its line
+  with the “lent” icon. A loan is returned in one or several goes, can be
+  modified and deleted.
+- A borrowed card enters “My loans”. It can serve a deck, where
+  it takes the place of a proxy of the same printing, through “For a deck” at
+  the entry of the borrowing or through “Replace with a borrowed card” in the
+  detail of the line. Returned, or removed from the line by the “−”, it leaves
+  a proxy again (D23). A deck that the borrowing makes complete loses its
+  proxy permission and gets it back on return. A borrowed card that serves
+  no deck is offered nowhere.
+- In national championship, Grand Prix and continental championship, the
+  entry of a game refuses a deck that has a card lent during the tournament
+  (D12) or that plays a proxy (D20, VEKN rules 4.5). A borrowed card
+  counts as real there if it is in the deck from the first to the last day. The
+  games of a tournament already finished are not checked (D22).
+- “Borrow” and “Lend” on the sheet of a card of the Collection; on
+  the home page, “Lend a card”, which becomes “Track my loans” as soon as a
+  loan is running, and overdue ones signalled.
+- The address book adds a person or a venue directly, through the field at the head
+  of each list; a person who has a loan cannot be deleted.
+- Everything works offline, loans and returns included. A queue written by
+  v2.4 replays as is; a `loan.*` operation sent to a v2.4
+  server would be refused there with a 422: back end and front end are deployed together.
 
-Décisions : [lots/14b-prets/decisions.md](lots/14b-prets/decisions.md),
-recette : [lots/14b-prets/recette.md](lots/14b-prets/recette.md).
+Decisions: [lots/14b-prets/decisions.md](lots/14b-prets/decisions.md),
+acceptance: [lots/14b-prets/recette.md](lots/14b-prets/recette.md).
 
 ## v2.4.0, 2026-12-14
 
-Lot 18, changer l'impression d'une ligne de deck, PR #94, tag sur `d7f6ab7`.
-Une révision, R21 (`c18e5a7d3f20`), qui élargit le CHECK de type du journal
-`sync_operation` ; aucune table ni colonne nouvelle, aucune version Dexie. Un
-type `/sync` nouveau, `deck_card.reprint`, et sa route : 78 opérations sur
-49 chemins.
+Lot 18, change the printing of a deck line, PR #94, tag on `d7f6ab7`.
+One revision, R21 (`c18e5a7d3f20`), which widens the type CHECK of the
+`sync_operation` log; no new table or column, no Dexie version. One
+new `/sync` type, `deck_card.reprint`, and its route: 78 operations on
+49 paths.
 
-- Changer l'impression d'une ligne de deck. Dans le détail d'une carte, le
-  bouton « Impression » au bout d'une ligne déplie un contrôle sous elle. Les
-  proxies passent vers n'importe quelle extension et n'importe quelle langue,
-  en totalité ou en partie : on peut ne changer que la langue. Les exemplaires
-  possédés passent vers une impression qui a des exemplaires libres ; si « Non
-  rangé » n'en a pas assez, on choisit les rangements d'où prendre le reste,
-  transféré vers « Non rangé ». Une ligne qui existe déjà dans l'impression
-  choisie absorbe le changement, possédés et proxies comptés à part. Les
-  exemplaires libérés retournent dans « Non rangé ». Le changement passe en
-  entier ou il est refusé, la ligne d'origine intacte.
-- « Remplacer des proxies » se replie derrière une pilule
-  « Remplacer des proxies · N ». Dépliée, elle propose d'abord les cartes
-  libres de la collection, s'il y en a, puis « Cartes nouvellement acquises » :
-  un compteur par ligne en proxy et un seul « Confirmer · N » pour toutes les
-  lignes, envoyées dans une seule transaction de la file.
-- « + Un proxy » rejoint les boutons d'ajout depuis le stock, sur la même rangée.
-- La mention Dark Pack se tient en bas de l'écran, sur toutes les pages, y
-  compris une liste partagée et un compte-rendu public, qui partagent désormais
-  la même marque en tête. Elle ne s'imprime pas avec le compte-rendu.
-- Un deck archivé n'a plus ni « Impression » ni « Checklist d'assemblage » (D17,
-  constaté pendant la recette).
-- La branche porte aussi la relecture de la refonte d'apparence (V16) : filtres
-  de la Collection en pilules, suppression groupée en trois temps, détail d'une
-  carte en proxy. La CI tient désormais des planchers de couverture : 98 % des
-  lignes au back ; au front, 97 % des instructions, 98 % des lignes, 97 % des
-  fonctions et 90 % des branches.
-- Une file écrite par la v2.3 se rejoue telle quelle. Une file qui porte un
-  `deck_card.reprint`, envoyée à un serveur v2.3, y est refusée : back et front
-  se déploient ensemble.
+- Change the printing of a deck line. In the detail of a card, the
+  “Printing” button at the end of a line unfolds a control under it. Proxies
+  can move to any set and any language,
+  in full or in part: one can change only the language. Owned
+  copies move to a printing that has free copies; if “Unsorted”
+  does not have enough, one chooses the storage places from which to take the rest,
+  transferred to “Unsorted”. A line that already exists in the chosen
+  printing absorbs the change, owned and proxies counted separately. The
+  freed copies return to “Unsorted”. The change goes through in
+  full or is refused, the original line intact.
+- “Replace proxies” collapses behind a pill
+  “Replace proxies · N”. Unfolded, it offers first the free
+  cards of the collection, if any, then “Newly acquired cards”:
+  one counter per proxy line and a single “Confirm · N” for all the
+  lines, sent in a single transaction of the queue.
+- “+ A proxy” joins the buttons for adding from stock, on the same row.
+- The Dark Pack mention sits at the bottom of the screen, on every page, including
+  a shared list and a public report, which now share
+  the same header brand. It is not printed with the report.
+- An archived deck no longer has “Printing” or “Assembly checklist” (D17,
+  observed during acceptance).
+- The branch also carries the review of the visual redesign (V16): Collection
+  filters as pills, bulk deletion in three stages, detail of a
+  proxy card. The CI now holds coverage floors: 98 % of
+  lines on the back end; on the front end, 97 % of statements, 98 % of lines, 97 % of
+  functions and 90 % of branches.
+- A queue written by v2.3 replays as is. A queue that carries a
+  `deck_card.reprint`, sent to a v2.3 server, is refused there: back end and front end are
+  deployed together.
 
-Décisions : [lots/18-impression-proxy/decisions.md](lots/18-impression-proxy/decisions.md),
-recette : [lots/18-impression-proxy/recette.md](lots/18-impression-proxy/recette.md).
+Decisions: [lots/18-impression-proxy/decisions.md](lots/18-impression-proxy/decisions.md),
+acceptance: [lots/18-impression-proxy/recette.md](lots/18-impression-proxy/recette.md).
 
 ## v2.3.0, 2026-12-12
 
-Lot 17, manques et assemblage, PR #93, tag sur `a362a1a`. Aucune révision,
-contrat inchangé dans sa forme,
-aucun type `/sync` nouveau.
+Lot 17, missing cards and assembly, PR #93, tag on `a362a1a`. No revision,
+contract unchanged in shape,
+no new `/sync` type.
 
-- Le statut d'un deck ne se règle plus à la main, il se calcule. Un deck est
-  « Complet » quand sa liste est légale ce jour-là et qu'il ne joue aucun proxy :
-  il est prêt à jouer avec vos propres cartes. Tout autre deck est « En
-  préparation ». Le bouton « Marquer monté » disparaît, l'onglet « Montés »
-  s'appelle « Complets », et l'accueil compte les « decks complets ». Un deck
-  peut aussi changer de statut le jour où une carte est bannie ou une extension
-  devient légale.
-- À la mise à jour, les decks jusqu'ici « Montés » qui jouent des proxies passent
-  « En préparation ». Sur la production, huit decks sont dans ce cas. Ils
-  redeviennent « Complets » une fois leurs proxies remplacés par de vraies
-  cartes, par exemple avec « Prendre au stock ».
-- La checklist d'assemblage, depuis la page d'un deck qui joue des proxies : une
-  ligne par carte et une case par exemplaire, grise pour une carte déjà dans le
-  deck, colorée pour un proxy qu'une carte libre de votre collection peut
-  remplacer, vide pour une carte à vous procurer. Une case colorée dit, au survol
-  ou au toucher, dans quels rangements sont les cartes libres. « POD » signale
-  les cartes disponibles en impression à la demande. Les notes du deck sont en
-  tête, une légende en bas. Elle s'imprime sur une page A4 et s'ouvre hors ligne.
-- Quand une modification rend un deck complet, l'autorisation de proxy est
-  retirée d'elle-même, et la mention « proxies autorisés » disparaît d'un deck
-  complet. Un deck encore illégal garde la sienne. La case reste dans
-  « Modifier » pour la remettre.
-- Un vampire advanced porte l'icône ADV dans les tableaux de deck.
-- Hors ligne, le statut et l'autorisation de proxy restent ceux que le serveur a
-  donnés en dernier, jusqu'à la synchronisation.
+- The status of a deck is no longer set by hand, it is computed. A deck is
+  “Complete” when its list is legal on that day and it plays no proxy:
+  it is ready to play with your own cards. Every other deck is “In
+  preparation”. The “Mark as assembled” button disappears, the “Assembled” tab
+  is called “Complete”, and the home page counts the “complete decks”. A deck
+  can also change status on the day a card is banned or a set
+  becomes legal.
+- On update, the decks until now “Assembled” that play proxies move to
+  “In preparation”. In production, eight decks are in that case. They
+  become “Complete” again once their proxies are replaced by real
+  cards, for example with “Take from stock”.
+- The assembly checklist, from the page of a deck that plays proxies: one
+  line per card and one box per copy, grey for a card already in the
+  deck, coloured for a proxy that a free card of your collection can
+  replace, empty for a card to get hold of. A coloured box says, on hover
+  or touch, in which storage places the free cards are. “POD” signals
+  the cards available in print on demand. The deck's notes are at the
+  top, a legend at the bottom. It prints on an A4 page and opens offline.
+- When a modification makes a deck complete, the proxy permission is
+  withdrawn by itself, and the “proxies allowed” mention disappears from a
+  complete deck. A still illegal deck keeps its own. The box stays in
+  “Edit” to put it back.
+- An advanced vampire carries the ADV icon in the deck tables.
+- Offline, the status and the proxy permission remain those the server last
+  gave, until the sync.
 
-Décisions : [lots/17-manques-assemblage/decisions.md](lots/17-manques-assemblage/decisions.md),
-recette : [lots/17-manques-assemblage/recette.md](lots/17-manques-assemblage/recette.md).
+Decisions: [lots/17-manques-assemblage/decisions.md](lots/17-manques-assemblage/decisions.md),
+acceptance: [lots/17-manques-assemblage/recette.md](lots/17-manques-assemblage/recette.md).
 
 ## v2.2.0, 2026-12-10
 
-Lot Import VDB, PR #89, tag sur `a71a86e`. Aucune révision, contrat inchangé,
-aucun type `/sync` nouveau : seul l'ordre des écritures d'un deck change.
+VDB import lot, PR #89, tag on `a71a86e`. No revision, contract unchanged,
+no new `/sync` type: only the order of the writes of a deck changes.
 
-- À l'import d'un deck VDB, un formulaire propose carte par carte les exemplaires
-  libres de la collection, rangement par rangement, dans toute langue et toute
-  extension ; rien n'est choisi d'avance. Ce qui n'est pas pris entre en proxy,
-  comme avant. Une carte prise dans un autre rangement passe dans « Non rangé »
-  (tant que le Lot 15 n'est pas fait).
-- « Mettre à jour depuis VDB » propose les mêmes exemplaires pour les cartes
-  ajoutées et les hausses, et sa liste des changements dit ce qui vient de la
+- When importing a VDB deck, a form offers card by card the free
+  copies of the collection, storage place by storage place, in any language and any
+  set; nothing is chosen in advance. What is not taken enters as a proxy,
+  as before. A card taken from another storage place moves to “Unsorted”
+  (as long as Lot 15 is not done).
+- “Update from VDB” offers the same copies for the cards
+  added and the increases, and its list of changes says what comes from the
   collection.
-- « Prendre au stock » remplace les proxies d'un deck par les exemplaires libres,
-  pour le deck entier ou, depuis son détail, pour une carte seule ; l'autorisation
-  de proxy part quand il n'en reste plus.
-- Dans le détail d'une carte, un exemplaire du stock remplace un proxy au lieu
-  d'ajouter une carte, « Ajouter à ma collection » remplace « Plus un proxy », et
-  une ligne qui mêle cartes possédées et proxies s'affiche sur deux rangées.
-- Hors ligne, une carte prise à la collection s'écrit en deux temps : la ligne en
-  proxy, puis la prise. Si un autre appareil a pris les exemplaires entre-temps,
-  seule la prise est refusée et la ligne reste en proxy. Cela vaut aussi pour un
-  simple ajout au deck dans un deck qui autorise les proxies (P11, issu de la
-  recette sur le staging).
+- “Take from stock” replaces the proxies of a deck with the free copies,
+  for the whole deck or, from its detail, for a single card; the proxy
+  permission goes when none are left.
+- In the detail of a card, a copy from stock replaces a proxy instead
+  of adding a card, “Add to my collection” replaces “One proxy fewer”, and
+  a line that mixes owned cards and proxies is displayed on two rows.
+- Offline, a card taken from the collection is written in two stages: the line in
+  proxy, then the take. If another device took the copies in the meantime,
+  only the take is refused and the line stays in proxy. This also applies to a
+  simple addition to the deck in a deck that allows proxies (P11, arising from the
+  acceptance on staging).
 
-Décisions : [lots/14c-import-vdb/decisions.md](lots/14c-import-vdb/decisions.md),
-recette : [lots/14c-import-vdb/recette.md](lots/14c-import-vdb/recette.md).
+Decisions: [lots/14c-import-vdb/decisions.md](lots/14c-import-vdb/decisions.md),
+acceptance: [lots/14c-import-vdb/recette.md](lots/14c-import-vdb/recette.md).
 
 ## v2.1.0, 2026-12-09
 
-Hors lot, PR #88 et le correctif `bae18e4`, tag sur `bae18e4`. Aucune révision,
-contrat inchangé, aucun type `/sync` nouveau.
+Out of lot, PR #88 and the fix `bae18e4`, tag on `bae18e4`. No revision,
+contract unchanged, no new `/sync` type.
 
-- Suppression groupée dans la Collection, sur un retour d'usage : un précon versé
-  dans la mauvaise langue ne se retirait que ligne par ligne. « Sélectionner »
-  met une case devant chaque ligne (mobile et bureau), et une ligne cochée
-  montre « − 1/3 + à supprimer ». « Supprimer les N lignes affichées » prend ce
-  que montrent une recherche, un filtre ou un rangement, et n'est proposé que
-  sous l'un d'eux. Une feuille récapitule les lignes, puis confirme.
-- Seuls les exemplaires libres partent : une entrée en partie jouée par un deck
-  descend jusqu'au nombre joué, une ligne toute jouée reste, et la feuille dit
-  dans quel deck. Corrigé à la recette sur le staging, avant la production : le
-  tag, d'abord posé sur `8b1cb5b`, a été déplacé sur le correctif.
-- Les écritures partent en file en une seule transaction
-  (`actions.writeStockEntries`) : la suppression marche hors ligne.
-- Feuille de route : la v2.1 étant prise, les lots prévus reculent d'une
-  mineure (V12) ; le lot Import VDB passe en v2.2.
+- Bulk deletion in the Collection, following usage feedback: a precon added
+  in the wrong language could only be removed line by line. “Select”
+  puts a box in front of each line (mobile and desktop), and a ticked line
+  shows “− 1/3 + to delete”. “Delete the N displayed lines” takes what
+  a search, a filter or a storage place shows, and is only offered
+  under one of them. A sheet summarises the lines, then confirms.
+- Only free copies leave: an entry partly played by a deck
+  goes down to the number played, a line entirely played stays, and the sheet says
+  in which deck. Fixed at acceptance on staging, before production: the
+  tag, first set on `8b1cb5b`, was moved to the fix.
+- The writes go into the queue in a single transaction
+  (`actions.writeStockEntries`): deletion works offline.
+- Roadmap: v2.1 being taken, the planned lots move back by one
+  minor version (V12); the VDB import lot moves to v2.2.
 
 ## v2.0.1, 2026-12-09
 
-Hors lot, PR #84, #85 et #87, tag sur `1ec0318`. Aucune révision, contrat
-inchangé.
+Out of lot, PR #84, #85 and #87, tag on `1ec0318`. No revision, contract
+unchanged.
 
-- Une popup annonce une nouvelle version avec les notes de sa release GitHub,
-  lues au déploiement de production dans `release-notes.json`, et ne propose
-  « Mettre à jour » qu'une fois la file de saisies vide ; elle remplace le
-  bandeau. Les notes ne paraissent qu'à partir de la version suivante : une
-  coquille v2.0.0 ne sait pas les lire et montre encore le bandeau.
-- L'application s'appelle « Gurchon Hall: VTES collection, decks and results »
-  (manifeste et titre de la page), et l'écran « Atelier » devient « Accueil ».
-- Un test vitest instable stabilisé (#84).
-- Déploiement : les fragments JS des builds précédents restent servis 90 jours,
-  et un fichier absent de `/assets/` rend une 404. Sans cela, une page restée
-  sur l'ancienne version pendant la mise à jour recevait la page d'accueil à la
-  place d'un fragment et restait blanche jusqu'au rechargement (vu sur le
-  staging en passant de 2.0.0 à 2.0.1, corrigé avant la production, commit
+- A popup announces a new version with the notes of its GitHub release,
+  read at production deployment into `release-notes.json`, and only offers
+  “Update” once the queue of entries is empty; it replaces the
+  banner. The notes only appear from the next version on: a
+  v2.0.0 shell cannot read them and still shows the banner.
+- The application is called “Gurchon Hall: VTES collection, decks and results”
+  (manifest and page title), and the “Atelier” screen becomes “Home”.
+- An unstable vitest test stabilised (#84).
+- Deployment: the JS chunks of previous builds stay served for 90 days,
+  and a file absent from `/assets/` returns a 404. Without that, a page left
+  on the old version during the update received the home page instead
+  of a chunk and stayed blank until reload (seen on
+  staging when going from 2.0.0 to 2.0.1, fixed before production, commit
   `36e9a85`).
 
-Décisions : [lots/hors-lot/decisions.md](lots/hors-lot/decisions.md), et
-[reference/deploiement.md](reference/deploiement.md) pour les notes de release
-et les fragments gardés.
+Decisions: [lots/hors-lot/decisions.md](lots/hors-lot/decisions.md), and
+[reference/deploiement.md](reference/deploiement.md) for the release notes
+and the kept chunks.
 
 ## v2.0.0, 2026-12-08
 
-Lot 14, inventaires et classeurs, PR #82, tag sur `fad8743`. Révision R20, la
-première qui convertit des données de production.
+Lot 14, inventories and binders, PR #82, tag on `fad8743`. Revision R20, the
+first to convert production data.
 
-- Rangements (classeur, boîte, tiroir, autre) avec pictogramme et couleur, et
-  « Non rangé », réservé, où R20 place toute la collection d'avant ; gestion dans
-  une feuille « Rangements », hors ligne compris.
-- Collection en vue « Tout » : une ligne par carte, langue et extension, avec le
-  total et un symbole par rangement et par deck ; filtres par rangement (dans
-  l'adresse) et par type de carte de bibliothèque.
-- Feuille d'une ligne par rangement, « Ranger… » (`stock.transfer`), « Ajouter dans
-  un autre rangement » ; champ « Rangement » à la création, au versement et dans
-  Chercher. Supprimer un rangement plein verse son contenu dans « Non rangé ».
-- Le deck devient une zone calculée et puise toujours dans « Non rangé » ; le choix
-  du rangement d'un deck vient au Lot 15.
-- Contrat à 77 opérations sur 48 chemins, quatre types `/sync` de plus (24), Dexie 10,
-  export du compte en `format_version` 4.
-- La coquille sonde la version du serveur et propose une nouvelle version en
-  quelques minutes (recette T10) ; chunk d'entrée ramené de 633 à 140 kB.
-- Mises à jour Dependabot #80 et #81.
+- Storage places (binder, box, drawer, other) with pictogram and colour, and
+  “Unsorted”, reserved, where R20 puts the whole collection from before; managed in
+  a “Storage places” sheet, offline included.
+- Collection in “All” view: one line per card, language and set, with the
+  total and one symbol per storage place and per deck; filters by storage place (in
+  the address) and by library card type.
+- Sheet of a line by storage place, “Store…” (`stock.transfer`), “Add to
+  another storage place”; “Storage place” field at creation, at adding a product and in
+  Search. Deleting a full storage place pours its content into “Unsorted”.
+- The deck becomes a computed zone and still draws from “Unsorted”; the choice
+  of the storage place of a deck comes in Lot 15.
+- Contract at 77 operations on 48 paths, four more `/sync` types (24), Dexie 10,
+  account export in `format_version` 4.
+- The shell probes the server version and offers a new version within
+  a few minutes (acceptance T10); entry chunk brought from 633 down to 140 kB.
+- Dependabot updates #80 and #81.
 
-Décisions : [lots/14-inventaires/decisions.md](lots/14-inventaires/decisions.md),
-recette et relevés de mise en service dans
+Decisions: [lots/14-inventaires/decisions.md](lots/14-inventaires/decisions.md),
+acceptance and go-live readings in
 [lots/14-inventaires/recette.md](lots/14-inventaires/recette.md).
 
 ## v1.2.2, 2026-11-28
 
-Retours d'usage, PR #78, tag sur `e68a3a7`. Révisions R18 et R19.
+Usage feedback, PR #78, tag on `e68a3a7`. Revisions R18 and R19.
 
-- La légalité d'un deck se relit d'elle-même, sans clic ni touche `R` (issue #72) ;
-  une seule pastille « Légal » / « Illégal », motifs au survol ou au toucher.
-- « Verser un produit » choisit dans une liste groupée par extension (issue #73).
-- Une note par ligne de la table d'une partie, la mienne comprise, et la case
-  « Inclure mes notes de table » du compte-rendu, cochée par défaut.
-- Écran du compte-rendu refait (panneau au bureau, feuille Réglages au téléphone).
-- Nom à afficher dans les comptes-rendus, réglé dans l'écran Compte (`PATCH /moi`),
-  repris dans l'export du compte sans changer `format_version`.
-- Mises à jour Dependabot #75, #76 et #77.
+- The legality of a deck rereads by itself, with no click or `R` key (issue #72);
+  a single “Legal” / “Illegal” pill, reasons on hover or touch.
+- “Add a product” chooses from a list grouped by set (issue #73).
+- A note per row of the table of a game, mine included, and the box
+  “Include my table notes” of the report, ticked by default.
+- Report screen remade (panel on desktop, Settings sheet on the phone).
+- Name to display in reports, set in the Account screen (`PATCH /moi`),
+  taken up in the account export without changing `format_version`.
+- Dependabot updates #75, #76 and #77.
 
-Décisions : [lots/13c-retours-usage/decisions.md](lots/13c-retours-usage/decisions.md). Les issues
-#72 et #73 ont été fermées à la mise en production.
+Decisions: [lots/13c-retours-usage/decisions.md](lots/13c-retours-usage/decisions.md). Issues
+#72 and #73 were closed at production release.
 
 ## v1.2.1, 2026-11-26
 
-Compte-rendu de tournoi et issue #71, PR #74, tag sur `a9573ea`. Révision R17.
+Tournament report and issue #71, PR #74, tag on `a9573ea`. Revision R17.
 
-- Compte-rendu d'un tournoi (issue #68, sans ses commentaires) : trame fixe nourrie
-  par les notes, aperçu hors ligne, versions coupées par le serveur, lien public
-  toujours vivant, PDF par l'impression de la page.
-- Image d'une carte au survol ou au toucher d'une ligne sur une liste partagée
+- Report of a tournament (issue #68, without its comments): fixed layout fed
+  by the notes, offline preview, versions cut by the server, public link
+  always live, PDF through printing the page.
+- Image of a card on hover or touch of a line on a shared list
   (issue #71).
-- Toutes les decklists suivent l'ordre des types de bibliothèque de VDB.
-- Export du compte en `format_version` 3.
+- All decklists follow the VDB order of library types.
+- Account export in `format_version` 3.
 
-Décisions : [lots/13b-compte-rendu/decisions.md](lots/13b-compte-rendu/decisions.md).
+Decisions: [lots/13b-compte-rendu/decisions.md](lots/13b-compte-rendu/decisions.md).
 
 ## v1.2.0, 2026-11-22
 
-Lot 13, partage, tag sur `2b26ab1`. Révision R16.
+Lot 13, sharing, tag on `2b26ab1`. Revision R16.
 
-- Lien public vers une decklist, vivant ou figé, lu sans compte sur `#/liste/<jeton>`,
-  révoqué seulement par une purge.
-- Depuis la page publique : export, « Réviser », « Dupliquer » et « Comparer ».
-- Export aux formats `TWD`, `JOL` et `LACKEY` de VDB ; art de l'extension dans la
+- Public link to a decklist, live or frozen, read without an account on `#/liste/<token>`,
+  revoked only by a purge.
+- From the public page: export, “Revise”, “Duplicate” and “Compare”.
+- Export in VDB's `TWD`, `JOL` and `LACKEY` formats; set art in the
   Collection.
-- Correctif de la purge d'une sélection trouvé sur le staging (PR #70).
+- Fix of the purge of a selection found on staging (PR #70).
 
-Décisions : [lots/13-partage/decisions.md](lots/13-partage/decisions.md).
+Decisions: [lots/13-partage/decisions.md](lots/13-partage/decisions.md).
 
 ## v1.1.1, 2026-11-21
 
-Correction hors lot, tag sur `c954d51`, sans révision.
+Out-of-lot fix, tag on `c954d51`, without revision.
 
-- Connexion par l'adresse ou le nom d'utilisateur, dans un seul champ.
-- Bouton « Afficher le mot de passe » et règles du mot de passe cochées à
-  l'inscription.
+- Sign in with the address or the user name, in a single field.
+- “Show password” button and password rules ticked at
+  registration.
 
-Les numéros de version n'avaient pas été montés : `/health` et l'écran Compte
-affichaient encore 1.1.0 jusqu'à la v1.2.0. Décisions :
+The version numbers had not been bumped: `/health` and the Account screen
+still displayed 1.1.0 until v1.2.0. Decisions:
 [lots/hors-lot/decisions.md](lots/hors-lot/decisions.md).
 
 ## v1.1.0, 2026-11-20
 
-Lot 12, consolidation, tag sur `ddb2cf3`. Révision R15, la première appliquée à la
-base de production.
+Lot 12, consolidation, tag on `ddb2cf3`. Revision R15, the first applied to the
+production database.
 
-- Écran Compte : mot de passe, sessions ouvertes et fermeture, export du compte.
-- Sessions glissantes, 14 jours sans usage et 90 jours au plus.
-- Service worker en mode `prompt`, avec un bandeau qui attend la file.
-- Journaux JSON de l'API, `scripts/sync_report.py`, `ops/fetch_backups.sh`.
-- Tris repliés, légende des raccourcis `?`, onglets de la liste des decks.
-- Correctif du champ « Ex. » de la Collection avec jsdom 31 (PR #66).
+- Account screen: password, open sessions and closing, account export.
+- Sliding sessions, 14 days without use and 90 days at most.
+- Service worker in `prompt` mode, with a banner that waits for the queue.
+- JSON logs of the API, `scripts/sync_report.py`, `ops/fetch_backups.sh`.
+- Folded sorting, shortcut legend `?`, tabs of the deck list.
+- Fix of the “Ex.” field of the Collection with jsdom 31 (PR #66).
 
-Décisions : [lots/12-consolidation/decisions.md](lots/12-consolidation/decisions.md).
+Decisions: [lots/12-consolidation/decisions.md](lots/12-consolidation/decisions.md).
 
 ## v1.0.0, 2026-11-17
 
-Première mise en ligne (Lot 11), sur `gurchon.spigushe.com`. Elle contient les
-Lots 0 à 9, Chercher et Affichage des decks. Publiée d'abord en pré-release, elle a
-été passée en release complète parce que le rôle de déploiement ne lit que
-`/releases/latest`. Le tag avait été coupé avant la correction du domaine dans
-`ops/`, réalignée par la v1.1.0.
+First go-live (Lot 11), on `gurchon.spigushe.com`. It contains
+Lots 0 to 9, Search and Deck display. First published as a pre-release, it was
+turned into a full release because the deployment role only reads
+`/releases/latest`. The tag had been cut before the domain correction in
+`ops/`, realigned by v1.1.0.
 
-Décisions : [lots/11-deploiement/decisions.md](lots/11-deploiement/decisions.md) et
-les dossiers des lots précédents.
+Decisions: [lots/11-deploiement/decisions.md](lots/11-deploiement/decisions.md) and
+the directories of the previous lots.

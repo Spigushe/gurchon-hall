@@ -32,6 +32,8 @@ import {
   type SummaryContext,
 } from "./searchModel";
 import { buildSearchOptions } from "./searchOptions";
+import { compareText } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 const EMPTY_SETS: CardSetRow[] = [];
 const EMPTY_DECKS: LocalDeck[] = [];
@@ -109,7 +111,7 @@ export function useSearchPage(initialQuery: string, initialDeck: DeckKey | undef
   const summary: SummaryContext = {
     cardSetName: (id) => {
       const set = setsById.get(id);
-      return set ? (set.fullName ?? set.abbrev) : `n° ${id}`;
+      return set ? (set.fullName ?? set.abbrev) : t("search.setShort", { id });
     },
     deckName: (key) => decks?.find((item) => item.key === key)?.name ?? null,
     disciplineName: options.disciplineName,
@@ -121,7 +123,7 @@ export function useSearchPage(initialQuery: string, initialDeck: DeckKey | undef
     inDeck: (cardId) => status?.deckQuantities.get(cardId) ?? 0,
     hasDeck: state.deckKey !== null,
     on,
-    confirmed: (cardId) => (tinted?.cardId === cardId ? `+${tinted.added} à l'instant` : null),
+    confirmed: (cardId) => (tinted?.cardId === cardId ? t("search.justAdded", { added: tinted.added }) : null),
   };
 
   const setCategory = (category: CategoryTab) =>
@@ -131,7 +133,7 @@ export function useSearchPage(initialQuery: string, initialDeck: DeckKey | undef
     state,
     onChange: setState,
     options,
-    cardSets: [...cardSets].sort((a, b) => cardSetLabel(a).localeCompare(cardSetLabel(b), "fr")),
+    cardSets: [...cardSets].sort((a, b) => compareText(cardSetLabel(a), cardSetLabel(b))),
     decks: decks ?? EMPTY_DECKS,
     virtues: VIRTUE_CODES,
   };

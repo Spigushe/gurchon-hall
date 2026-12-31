@@ -1,217 +1,202 @@
-# Décisions : Lot 18, changer l'impression d'une ligne de deck (v2.4.0)
+# Decisions: Lot 18, changing the printing of a deck line (v2.4.0)
 
-> Statut : ouvert le 2026-12-12 à l'étape A1, D1 à D9 décidés par l'utilisateur, C1 à C14 posés par l'architecte le même jour ; Q1 à Q4 tranchées le 2026-12-13 (D10 à D13), D14 à D16 le même jour ; cœur du lot livré sur `lot-v24` (CI verte sur `c7d0dfe` le 2026-12-14), recette passée sur le staging le même jour ([recette.md](recette.md)), D17 issue de la recette ; complété à la clôture, v2.4.0 en production le 2026-12-14
-> Lot : 18 (v2.4), point 27 de la feuille de route (V13, avancé en v2.4 par V15, précisé le 2026-12-12)
-> Voir aussi : [plan.md](plan.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md), [../14c-import-vdb/decisions.md](../14c-import-vdb/decisions.md)
+> Status: opened on 12 December 2026 at step A1, D1 to D9 decided by the user, C1 to C14 set by the architect the same day; Q1 to Q4 settled on 13 December 2026 (D10 to D13), D14 to D16 the same day; core of the lot delivered on `lot-v24` (CI green on `c7d0dfe` on 14 December 2026), acceptance tests passed on staging the same day ([recette.md](recette.md)), D17 arising from the acceptance tests; completed at close, v2.4.0 in production on 14 December 2026
+> Lot: 18 (v2.4), item 27 of the roadmap (V13, brought forward to v2.4 by V15, clarified on 12 December 2026)
+> See also: [plan.md](plan.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md), [../14c-import-vdb/decisions.md](../14c-import-vdb/decisions.md)
 
-Le plan, qui fait foi pour le détail (forme de l'opération, table de cas,
-découpage), est dans [plan.md](plan.md). Ce qui vaut aujourd'hui est dans
-`docs/reference/` : l'opération dans `sync.md` (section « Lot 18 (v2.4) »), la
-route dans `contrat-api.md` et `routes.md`, la révision R21 dans
-`modele-donnees.md`, la convention d'usage dans `regles-vtes.md`.
+The plan, which is authoritative for the detail (shape of the operation, case table,
+breakdown), is in [plan.md](plan.md). What applies today is in `docs/reference/`:
+the operation in `sync.md` (section “Lot 18 (v2.4)”), the route in `contrat-api.md`
+and `routes.md`, the R21 revision in `modele-donnees.md`, the usage convention in
+`regles-vtes.md`.
 
-## Décidé par l'utilisateur (2026-12-12)
+## Decided by the user (12 December 2026)
 
-**D1. Le lot.** Lot 18, dossier `docs/lots/18-impression-proxy/`, version
-v2.4.0. Le cœur du lot est la fonction avec ses tests verts : contrat, `/sync`,
-back, projection et file hors ligne, interface au téléphone et au bureau,
-pytest, vitest, e2e, CRAP, docs de référence. La recette sur le staging, le
-journal des versions et la release n'en font pas partie.
+**D1. The lot.** Lot 18, folder `docs/lots/18-impression-proxy/`, version v2.4.0.
+The core of the lot is the feature with its tests green: contract, `/sync`, back
+end, offline projection and queue, interface on phone and desktop, pytest, vitest,
+e2e, CRAP, reference docs. The staging acceptance tests, the changelog and the
+release are not part of it.
 
-**D2. Ce qui change d'impression.** Dans un deck, on change l'impression
-(extension × langue) d'une ligne sans la retirer. Les proxies changent
-librement, vers n'importe quelle impression, en totalité ou en partie (un
-stepper de 1 au nombre de proxies de la ligne). Les exemplaires possédés aussi,
-en totalité ou en partie, mais seulement vers une impression dont la collection
-a des exemplaires libres.
+**D2. What changes printing.** In a deck, the printing (set × language) of a line
+is changed without removing it. Proxies change freely, to any printing, in whole or
+in part (a stepper from 1 to the number of proxies of the line). Owned copies too,
+in whole or in part, but only to a printing of which the collection has available
+copies.
 
-**D3. D'où viennent les possédés.** Les exemplaires possédés de la nouvelle
-impression se prennent dans tous les rangements, comme « Prendre au stock » :
-d'abord dans « Non rangé » (ou le rangement d'où puise le deck), puis dans un
-autre rangement, par un `stock.transfer` vers ce rangement envoyé juste avant,
-dans la même transaction de la file. Un transfert appliqué suivi d'un changement
-refusé n'a fait que changer des cartes de rangement, ce qui est accepté, comme au
-lot Import VDB.
+**D3. Where the owned copies come from.** The owned copies of the new printing are
+taken from all storage places, like “Take from stock”: first from “Unsorted” (or
+the storage place the deck draws from), then from another storage place, through a
+`stock.transfer` to that storage place sent just before, in the same queue
+transaction. An applied transfer followed by a refused change has only moved cards
+from one storage place to another, which is accepted, as in the VDB import lot.
 
-**D4. Un type `/sync` atomique.** Un nouveau type d'opération, appliqué d'un bloc
-par le serveur, pour les proxies comme pour les possédés : tout passe, ou
-l'opération est refusée et la ligne d'origine reste intacte. Pas d'écriture en
-deux temps dans ce lot. Une file v2.4 peut ne pas se rejouer sur un serveur v2.3
-(back et front se déploient ensemble) ; une file écrite par la v2.3 doit se
-rejouer telle quelle sur la v2.4.
+**D4. An atomic `/sync` type.** A new operation type, applied as one block by the
+server, for proxies as for owned copies: either everything goes through, or the
+operation is refused and the original line stays intact. No two-step write in this
+lot. A v2.4 queue may fail to replay on a v2.3 server (back end and front end are
+deployed together); a queue written by v2.3 must replay as is on v2.4.
 
-**D5. Fusion.** Si l'impression choisie a déjà une ligne dans le deck, les deux
-fusionnent, possédés et proxies gardés séparés. Une ligne d'origine qui tombe à
-zéro disparaît.
+**D5. Merge.** If the chosen printing already has a line in the deck, the two
+merge, owned copies and proxies kept separate. An original line that falls to zero
+disappears.
 
-**D6. Les possédés libérés.** Ils retournent dans « Non rangé » (ou là où va
-toute carte retirée d'un deck), comme toute carte retirée d'un deck.
+**D6. The released owned copies.** They go back to “Unsorted” (or wherever any card
+removed from a deck goes), like any card removed from a deck.
 
-**D7. Le choix d'impression.** Il propose en tête les impressions présentes en
-collection, avec leur nombre d'exemplaires libres tous rangements confondus,
-puis, pour une part en proxy seulement, toutes les extensions où la carte a été
-imprimée croisées avec toutes les langues de la table `language`.
+**D7. The choice of printing.** It offers first the printings present in the
+collection, with their number of available copies across all storage places, then,
+for a proxy part only, all the sets in which the card was printed crossed with all
+the languages of the `language` table.
 
-**D8. L'interface.** Le contrôle « Changer d'impression » vit dans la ligne, dans
-le détail de la carte, sous chaque ligne langue × extension, sans feuille
-par-dessus, une part à la fois : choix de la part (proxies ou possédés) quand la
-ligne a les deux, stepper, choix de l'impression, validation. Un seul contrôle,
-sans bloc à part pour les possédés libérés. La checklist d'assemblage ne montre
-pas l'impression. Au téléphone et au bureau.
+**D8. The interface.** The “Change printing” control lives in the line, in the card
+detail, under each language × set line, without a sheet on top, one part at a time:
+choice of the part (proxies or owned) when the line has both, stepper, choice of
+printing, confirmation. A single control, without a separate block for the released
+owned copies. The assembly checklist does not show the printing. On phone and
+desktop.
 
-**D9. Git.** Tout reste non commité sur `lot-v24` : ni commit, ni remisage, ni
-branche, ni envoi.
+**D9. Git.** Everything stays uncommitted on `lot-v24`: no commit, no stash, no
+branch, no push.
 
-## Conception de l'architecte (A1, 2026-12-12)
+## Architect's design (A1, 12 December 2026)
 
-Justifiées dans [plan.md](plan.md), « Décisions de conception ».
+Justified in [plan.md](plan.md), “Design decisions”.
 
-- **C1.** Le type s'appelle `deck_card.reprint` ; sa route en ligne est
+- **C1.** The type is called `deck_card.reprint`; its online route is
   `POST /decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`
-  (`reprintDeckCard`), comme chaque type `/sync` a la sienne. 78 opérations sur
-  49 chemins, 25 types `/sync`.
-- **C2.** L'opération est un delta (parts déplacées), pas l'état des deux lignes :
-  c'est le refus d'une part que la ligne ne tient plus qui garantit D4.
-- **C3.** Le contrat accepte proxies et réels ensemble ; l'interface en envoie
-  une part à la fois.
-- **C4.** La ligne d'origine est à plat (et dans le chemin), la nouvelle
-  impression et les quantités dans `data` (`DeckCardReprint` : `language_code`,
-  `card_set_id`, `proxy_quantity`, `real_quantity`).
-- **C5.** Ordre des contrôles : deck, impression identique, ligne d'origine,
-  nouvelle impression et sa langue, parts, quantité fusionnée, allocation.
-- **C6.** Une part que la ligne ne tient plus est un `conflict`.
-- **C7.** L'impression d'origine comme cible est `invalid`, décidé par le service
-  après normalisation de la langue ; une opération qui ne déplace rien est un
-  422 du schéma.
-- **C8.** D3 et D6 vérifiés dans le code : le serveur alloue dans le rangement
-  d'où puise le deck (`deck.inventory_id`, « Non rangé » jusqu'au Lot 15), et les
-  réels libérés y redeviennent libres sans écriture. Le client transfère vers
-  « Non rangé », comme « Prendre au stock ».
-- **C9.** Pas d'acquisition dans l'opération.
-- **C10.** Ni statut ni autorisation de proxy ne changent ; aucune `deck.update`
-  autour du changement. La veille du Lot 17 note quand même le deck.
-- **C11.** La révision R21 (`c18e5a7d3f20`) recrée `sync_operation` à la main,
-  comme R7 à R20, et non en mode batch ; seul le CHECK du type s'élargit. Sa
-  descente est refusée tant qu'un `deck_card.reprint` est au journal.
-- **C12.** Aucune forme existante ne change : une file v2.3 se rejoue telle
-  quelle. Une file v2.4 envoyée à un serveur v2.3 reçoit un 422 du lot.
-- **C13.** Aucune règle VtES nouvelle, ni jumelle TypeScript.
-- **C14.** Pas de version Dexie a priori, à confirmer à l'étape C1.
-  Confirmé à l'étape C1 (2026-12-13) : aucune version Dexie, la file range
-  l'opération en JSON sous des index qui ne portent pas le type (`operationId`,
-  `rank`, `state`, `clientRef`), et la projection lit les lignes de deck et les
-  entrées du miroir déjà en base, donc une file v2.3 se projette et se rejoue
-  telle quelle.
+  (`reprintDeckCard`), as each `/sync` type has its own. 78 operations on 49 paths,
+  25 `/sync` types.
+- **C2.** The operation is a delta (parts moved), not the state of the two lines: it
+  is the refusal of a part that the line no longer holds that guarantees D4.
+- **C3.** The contract accepts proxies and real copies together; the interface
+  sends one part at a time.
+- **C4.** The original line is flat (and in the path), the new printing and the
+  quantities in `data` (`DeckCardReprint`: `language_code`, `card_set_id`,
+  `proxy_quantity`, `real_quantity`).
+- **C5.** Order of the checks: deck, identical printing, original line, new
+  printing and its language, parts, merged quantity, allocation.
+- **C6.** A part that the line no longer holds is a `conflict`.
+- **C7.** The original printing as target is `invalid`, decided by the service
+  after normalising the language; an operation that moves nothing is a 422 from the
+  schema.
+- **C8.** D3 and D6 verified in the code: the server allocates in the storage place
+  the deck draws from (`deck.inventory_id`, “Unsorted” until Lot 15), and the
+  released real copies become available there again without any write. The client
+  transfers to “Unsorted”, like “Take from stock”.
+- **C9.** No acquisition in the operation.
+- **C10.** Neither status nor proxy permission changes; no `deck.update` around the
+  change. The Lot 17 watch still notes the deck.
+- **C11.** The R21 revision (`c18e5a7d3f20`) recreates `sync_operation` by hand,
+  like R7 to R20, and not in batch mode; only the type CHECK widens. Its downgrade
+  is refused as long as a `deck_card.reprint` is in the journal.
+- **C12.** No existing shape changes: a v2.3 queue is replayed as is. A v2.4 queue
+  sent to a v2.3 server receives a 422 from the batch.
+- **C13.** No new VtES rule, no TypeScript twin.
+- **C14.** No Dexie version a priori, to be confirmed at step C1. Confirmed at step
+  C1 (13 December 2026): no Dexie version, the queue stores the operation as JSON
+  under indexes that do not carry the type (`operationId`, `rank`, `state`,
+  `clientRef`), and the projection reads the deck lines and the mirror entries
+  already in the database, so a v2.3 queue is projected and replayed as is.
 
-## Tranché par l'utilisateur (2026-12-13), réponses à Q1 à Q4 du plan
+## Settled by the user (13 December 2026), answers to Q1 to Q4 of the plan
 
-- **D10 (Q1).** Quand « Non rangé » n'a pas assez d'exemplaires libres de
-  l'impression choisie pour une part possédée, c'est l'utilisateur qui choisit
-  le ou les rangements d'où ils viennent. Aucun ordre automatique : le contrôle
-  montre les rangements qui ont des libres de cette impression, avec leur
-  nombre, et les transferts suivent ce choix.
-- **D11 (Q2).** Aucune impression n'est grisée ni masquée parce qu'elle a moins
-  de libres que le nombre réglé : l'utilisateur peut vouloir dépareiller ses
-  exemplaires. Le stepper d'une part possédée se borne aux libres de
-  l'impression choisie ; pour répartir la part entre plusieurs impressions, on
-  refait le changement vers une autre.
-- **D12 (Q3).** Le contrôle se replie derrière un bouton placé dans la ligne
-  langue × extension, pour économiser la place : le bouton déplie le contrôle
-  sous la ligne, avec le choix de la part quand la ligne a des possédés et des
-  proxies (D8 tient).
-- **D13 (Q4).** Pour une part en proxy, la tête de liste « En collection » ne
-  montre que les impressions qui ont au moins un exemplaire libre (tous
-  rangements), puis viennent toutes les extensions de la carte croisées avec
-  toutes les langues (D7).
-- **D14 (2026-12-13).** Le contrôle nomme « Non rangé » là où il disait « le
-  rangement du deck » : c'est de là que viennent les exemplaires de la nouvelle
-  impression, et c'est là qu'arrivent ceux transférés d'un autre rangement
-  (jusqu'au Lot 15, tous les decks puisent dans « Non rangé » ; *depuis le
-  2026-12-14, V17 de la feuille de route, le Lot 15 ne change plus le rangement
-  d'un deck : tous les decks y puisent toujours*). Les exemplaires
-  libérés y retournent aussi, sans rien de plus à l'écran (D6).
-- **D15 (2026-12-13).** La section « Remplacer les proxies » du détail d'une carte
-  se replie derrière une pilule « Remplacer des proxies · N », placée après les
-  ajouts de cartes possédées et avant « + Un proxy ». Dépliée, elle montre deux
-  blocs : « Depuis votre collection » (seulement s'il y a des exemplaires libres :
-  « Prendre au stock » et les boutons d'impressions qui remplacent un proxy), puis
-  « Cartes nouvellement acquises » (un stepper par ligne en proxy, à 0 par défaut,
-  une seule phrase de récapitulatif, un seul « Confirmer · N » en pilule, grisé à 0).
-  Les conversions de toutes les lignes partent dans une seule transaction de la
-  file, sans type `/sync` nouveau. Le changement d'impression reste sur la ligne.
-- **D16 (2026-12-13).** Quand le contrôle d'impression n'a rien à proposer, il ne
-  montre que l'explication et « Annuler » ; sur une ligne sans proxy, l'explication
-  ajoute que les proxies, eux, changent librement d'impression.
-- **D17 (2026-12-14, recette T10).** Un deck archivé n'a plus le bouton
-  « Checklist d'assemblage » : il ne s'assemble plus. Le Lot 17 le laissait
-  exprès, sans décision écrite. Comme sur un deck sans proxy (Lot 17, P12),
-  l'adresse `#/decks/<clé>/checklist` reste ouverte.
+- **D10 (Q1).** When “Unsorted” does not have enough available copies of the chosen
+  printing for an owned part, the user chooses the storage place or places they come
+  from. No automatic order: the control shows the storage places that have available
+  copies of that printing, with their number, and the transfers follow that choice.
+- **D11 (Q2).** No printing is greyed out or hidden because it has fewer available
+  copies than the number set: the user may want to mismatch their copies. The
+  stepper of an owned part is bounded by the available copies of the chosen
+  printing; to split the part between several printings, the change is done again
+  towards another one.
+- **D12 (Q3).** The control folds behind a button placed in the language × set line,
+  to save room: the button unfolds the control under the line, with the choice of
+  the part when the line has owned copies and proxies (D8 holds).
+- **D13 (Q4).** For a proxy part, the “In collection” head of the list shows only
+  the printings that have at least one available copy (all storage places), then
+  come all the card's sets crossed with all languages (D7).
+- **D14 (13 December 2026).** The control names “Unsorted” where it said “the deck's
+  storage place”: that is where the copies of the new printing come from, and where
+  those transferred from another storage place arrive (until Lot 15, all decks draw
+  from “Unsorted”; *since 14 December 2026, V17 of the roadmap, Lot 15 no longer
+  changes a deck's storage place: all decks still draw from it*). The released
+  copies also go back there, with nothing more on screen (D6).
+- **D15 (13 December 2026).** The “Replace proxies” section of a card's detail folds
+  behind a “Replace proxies · N” pill, placed after the additions of owned cards and
+  before “+ One proxy”. Unfolded, it shows two blocks: “From your collection” (only
+  if there are available copies: “Take from stock” and the buttons of the printings
+  that replace a proxy), then “Newly acquired cards” (one stepper per proxy line, at
+  0 by default, a single summary sentence, a single “Confirm · N” pill, greyed at
+  0). The conversions of all the lines go in a single queue transaction, without a
+  new `/sync` type. The printing change stays on the line.
+- **D16 (13 December 2026).** When the printing control has nothing to offer, it
+  shows only the explanation and “Cancel”; on a line without proxies, the
+  explanation adds that proxies, for their part, change printing freely.
+- **D17 (14 December 2026, acceptance test T10).** An archived deck no longer has
+  the “Assembly checklist” button: it is no longer assembled. Lot 17 left it on
+  purpose, without a written decision. As on a deck without proxies (Lot 17, P12),
+  the address `#/decks/<clé>/checklist` stays open.
 
-## Limites connues
+## Known limits
 
-- Les possédés ne passent que vers une impression qui a des exemplaires libres,
-  et le nombre se borne aux libres de l'impression choisie (D11). Pour répartir
-  une part entre plusieurs impressions, on refait le changement vers une autre.
-- Un changement de possédés qui prend des exemplaires dans un autre rangement
-  s'écrit en deux temps dans la file : les `stock.transfer` vers « Non rangé »,
-  puis le `deck_card.reprint`. Si le changement est refusé (un autre appareil a
-  pris les libres entre-temps), les transferts appliqués restent : les cartes
-  ont changé de rangement, rien de plus (D3).
-- Une file qui porte un `deck_card.reprint`, envoyée à un serveur v2.3, reçoit
-  un 422 que la bissection isole. Back et front se déploient donc ensemble, et
-  un retour arrière laisse ces changements à refaire après la remontée.
-- La descente de R21 est refusée dès qu'un `deck_card.reprint` est au journal,
-  ce qui est le cas en production depuis le premier changement d'impression,
-  le 2026-12-14 à 17:38 UTC. Un retour vers la v2.3.0 passe par la
-  restauration de la copie d'avant déploiement
-  (`docs/reference/deploiement.md`).
-- La checklist d'assemblage ne montre pas l'impression choisie : elle compte
-  les exemplaires par carte, comme au Lot 17.
-- Sur un deck archivé, seuls les boutons disparaissent (D17) : l'adresse de la
-  checklist reste ouverte, et le serveur refuse un changement d'impression
-  (`conflict`).
-- « Cette carte n'a aucune autre impression à proposer. » ne s'affiche que
-  pour une carte sans extension réelle : toute langue de la table est proposée
-  pour chaque extension, même là où la carte n'a jamais été imprimée dans
-  cette langue.
+- Owned copies only move to a printing that has available copies, and the number is
+  bounded by the available copies of the chosen printing (D11). To split a part
+  between several printings, the change is done again towards another one.
+- A change of owned copies that takes copies from another storage place is written
+  in two steps in the queue: the `stock.transfer` to “Unsorted”, then the
+  `deck_card.reprint`. If the change is refused (another device took the available
+  copies in the meantime), the applied transfers remain: the cards have changed
+  storage place, nothing more (D3).
+- A queue that carries a `deck_card.reprint`, sent to a v2.3 server, receives a 422
+  that bisection isolates. Back end and front end are therefore deployed together,
+  and a rollback leaves these changes to be redone after moving back up.
+- The downgrade of R21 is refused as soon as a `deck_card.reprint` is in the
+  journal, which has been the case in production since the first printing change, on
+  14 December 2026 at 17:38 UTC. Going back to v2.3.0 goes through restoring the
+  copy taken before deployment (`docs/reference/deploiement.md`).
+- The assembly checklist does not show the chosen printing: it counts copies per
+  card, as in Lot 17.
+- On an archived deck, only the buttons disappear (D17): the checklist's address
+  stays open, and the server refuses a printing change (`conflict`).
+- “This card has no other printing to offer.” is only displayed for a card without a
+  real set: every language of the table is offered for each set, even where the card
+  was never printed in that language.
 
-## Vérifié à la clôture (2026-12-14)
+## Verified at close (14 December 2026)
 
-CI verte sur `c8c3cf0`, après D17 : pytest 3594 verts et 2 `xfail` (3530 avant
-le lot), couverture du back au-dessus de son plancher de 98 % des lignes ;
-vitest 2818 tests sur 180 fichiers (2529 sur 156), au-dessus des planchers de
-97 % des instructions, 98 % des lignes, 97 % des fonctions et 90 % des
-branches ; Playwright 162 tests (148), soit 9 dans `chromium`, 82 dans
-`real-backend`, 4 dans `desktop` et 67 dans `desktop-real-backend`, dont les
-scénarios du Lot 18 à chaque largeur contre le vrai back ; CRAP sans hausse aux
-deux couches.
+CI green on `c8c3cf0`, after D17: pytest 3594 green and 2 `xfail` (3530 before the
+lot), back-end coverage above its floor of 98 % of lines; vitest 2818 tests over
+180 files (2529 over 156), above the floors of 97 % of statements, 98 % of lines,
+97 % of functions and 90 % of branches; Playwright 162 tests (148), namely 9 in
+`chromium`, 82 in `real-backend`, 4 in `desktop` and 67 in `desktop-real-backend`,
+including the Lot 18 scenarios at each width against the real back end; CRAP with
+no increase on both layers.
 
-Recensement des `data-testid` : aucun identifiant ne disparaît par rapport à la
-clôture du Lot 17. Le Lot 18 et la relecture V16 en ajoutent 30. La référence
-est `docs/qa-baselines/testids-lot-18.txt` (1160 lignes).
+`data-testid` census: no identifier disappears compared with the close of Lot 17.
+Lot 18 and the V16 review add 30. The baseline is
+`docs/qa-baselines/testids-lot-18.txt` (1160 lines).
 
-## Mise en service
+## Release
 
-Recette ([recette.md](recette.md)) : T1 à T13 passés le 2026-12-14, sur le
-staging pour ce que les tests ne voient pas (rendu, toucher, téléphone, file
-réelle), par l'e2e pour le reste. T11 a rejoué une saisie faite hors ligne sur
-un téléphone (14 opérations, 14 appliquées). T12 a rejoué une file écrite hors
-ligne par la v2.3.0 après le déploiement de la branche (deux envois, 8 et 13
-opérations, toutes appliquées). T10 a fait naître D17, corrigée le même jour
-(`c8c3cf0`) et revue sur le staging.
+Acceptance tests ([recette.md](recette.md)): T1 to T13 passed on 14 December 2026,
+on staging for what the tests do not see (rendering, touch, phone, real queue), by
+the e2e for the rest. T11 replayed an entry made offline on a phone (14 operations,
+14 applied). T12 replayed a queue written offline by v2.3.0 after the deployment of
+the branch (two sends, 8 and 13 operations, all applied). T10 gave rise to D17,
+fixed the same day (`c8c3cf0`) and reviewed on staging.
 
-Essai de R21 sur la copie de la production du 2026-12-14 à 03:30 UTC : les 33
-tables identiques après la montée, journal compris, `integrity_check` ok ; la
-descente rend une base identique à l'origine. Le même essai sur la copie du
-2026-12-12 avait donné le même résultat.
+Trial of R21 on the copy of production of 14 December 2026 at 03:30 UTC: the 33
+tables identical after the upgrade, journal included, `integrity_check` ok; the
+downgrade returns a database identical to the original. The same trial on the copy
+of 12 December 2026 had given the same result.
 
-Mise en production le 2026-12-14 : PR #94 fusionnée (`d7f6ab7`) à 17:27 UTC,
-release `v2.4.0` sur ce commit, puis `ansible-playbook gurchon_hall.yml`, l'API
-d'abord (copie `vtes-avant-deploiement-20261214T173159Z.db`, R21 passée,
-redémarrage à 17:32:34), le front ensuite (`dist/` construit à 17:34:36).
-Relevés en lecture seule : `/health` rend `2.4.0`, `alembic current` rend
-`c18e5a7d3f20`, l'écran Compte dit « Application 2.4.0 · Serveur 2.4.0 ».
-Entre les deux déploiements, une suppression groupée faite depuis la coquille
-v2.3 (63 `stock.delete`) est passée sans refus sur le serveur v2.4. Le premier
-changement d'impression réel, à 17:38:25, a été appliqué. Le retour arrière est
-décrit dans [deploiement.md](../../reference/deploiement.md).
+Put into production on 14 December 2026: PR #94 merged (`d7f6ab7`) at 17:27 UTC,
+release `v2.4.0` on that commit, then `ansible-playbook gurchon_hall.yml`, the API
+first (copy `vtes-avant-deploiement-20261214T173159Z.db`, R21 applied, restart at
+17:32:34), the front end next (`dist/` built at 17:34:36). Read-only reports:
+`/health` returns `2.4.0`, `alembic current` returns `c18e5a7d3f20`, the Account
+screen says “Application 2.4.0 · Server 2.4.0”. Between the two deployments, a bulk
+deletion made from the v2.3 shell (63 `stock.delete`) went through without refusal
+on the v2.4 server. The first real printing change, at 17:38:25, was applied.
+Rollback is described in [deploiement.md](../../reference/deploiement.md).

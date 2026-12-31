@@ -1,4 +1,5 @@
 import type { DeckKey, LoanReturnLineInput, LocalLoan, LocalLoanLine } from "../../offline/vtes";
+import { t } from "../../i18n";
 
 /** Le retour d'un prêt (Lot 14b, D6) : les lignes à rendre et ce qui empêche de l'enregistrer. */
 
@@ -26,9 +27,9 @@ export function returnLinesOf(loan: LocalLoan, counts: ReadonlyMap<string, numbe
 /** Ce que le retour pose comme problème, sans rien écrire. */
 export function returnProblems(loan: LocalLoan, day: string, total: number): string[] {
   const problems: string[] = [];
-  if (day === "") problems.push("Indiquez le jour du retour.");
-  else if (day < loan.lentOn) problems.push("Le retour précède le jour du prêt.");
-  if (total === 0) problems.push("Choisissez au moins une carte à rendre.");
+  if (day === "") problems.push(t("loans.problemNoReturnDay"));
+  else if (day < loan.lentOn) problems.push(t("loans.problemReturnEarly"));
+  if (total === 0) problems.push(t("loans.problemNothingReturned"));
   return problems;
 }
 

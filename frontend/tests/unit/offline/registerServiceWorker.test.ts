@@ -106,10 +106,10 @@ describe("registerServiceWorker", () => {
     options.onRegisterError?.(failure);
 
     expect(info.mock.calls.map(([message]) => message)).toEqual([
-      "[pwa] nouvelle version de l'app shell en attente",
-      "[pwa] app shell disponible hors-ligne",
+      "[pwa] new app shell version waiting",
+      "[pwa] app shell available offline",
     ]);
-    expect(error).toHaveBeenCalledWith("[pwa] échec de l'enregistrement du service worker", failure);
+    expect(error).toHaveBeenCalledWith("[pwa] service worker registration failed", failure);
   });
 
   it("mode prompt : une version en attente est offerte au store, sans rien installer", () => {

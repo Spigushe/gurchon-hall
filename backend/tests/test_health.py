@@ -1,7 +1,7 @@
-"""Tests de l'endpoint `GET /health` (Lot 0).
+"""Tests of the `GET /health` endpoint (Lot 0).
 
-Sert de test de bout en bout du squelette FastAPI : disponibilité, forme et
-contenu de la réponse. Voir `docs/roadmap.md` (Lot 0) et contracts/README.md.
+Serves as an end-to-end test of the FastAPI skeleton: availability, shape and content
+of the response. See `docs/roadmap.md` (Lot 0) and contracts/README.md.
 """
 
 from app import __version__
@@ -28,7 +28,7 @@ def test_health_reports_version_as_non_empty_string(client):
 
 
 def test_health_version_matches_app_version(client):
-    """La version renvoyée doit venir de `pyproject.toml`, pas être codée en dur."""
+    """The returned version must come from `pyproject.toml`, not be hard-coded."""
     body = client.get("/health").json()
 
     assert body["version"] == __version__

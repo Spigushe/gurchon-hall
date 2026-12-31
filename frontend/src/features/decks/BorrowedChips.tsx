@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { HandArrowDownIcon, PlusIcon } from "@phosphor-icons/react";
 import type { BorrowedOption } from "../loans/borrowedPick";
+import { t } from "../../i18n/translate";
 
 /**
  * « Cartes empruntées » du détail d'une carte (v2.5.1, D24, C45) : une puce par emprunt
@@ -21,7 +22,7 @@ export function BorrowedChips({
   if (options.length === 0) return null;
   return (
     <div className="deck-card-detail__add" data-testid="deck-card-borrowed-options">
-      <p className="deck-card-detail__kicker">Cartes empruntées</p>
+      <p className="deck-card-detail__kicker">{t("decks.borrowedCards")}</p>
       {options.map((option) => (
         <button
           key={`${option.loan}|${option.languageCode}|${option.cardSetId}`}
@@ -35,7 +36,12 @@ export function BorrowedChips({
           onClick={() => onAdd(option)}
         >
           <HandArrowDownIcon size={14} aria-hidden="true" />
-          Empruntée à {option.lender} · {option.languageCode} · {setAbbrev(option.cardSetId)} · {option.quantity}
+          {t("decks.borrowedFrom", {
+            lender: option.lender,
+            language: option.languageCode,
+            set: setAbbrev(option.cardSetId),
+            quantity: option.quantity,
+          })}
         </button>
       ))}
     </div>
@@ -76,7 +82,7 @@ export function AddBorrowedControl({
       >
         <PlusIcon size={14} />
         <HandArrowDownIcon size={14} aria-hidden="true" />
-        Une carte empruntée
+        {t("decks.oneBorrowedCard")}
       </button>
       {!single && choosing && <BorrowedChips options={options} busy={busy} setAbbrev={setAbbrev} onAdd={add} />}
     </>

@@ -14,6 +14,7 @@
  */
 
 import type { Route } from "../app/routes";
+import { t } from "../i18n";
 
 export type ShortcutScope = "screen" | "global";
 
@@ -41,7 +42,7 @@ export interface LegendSnapshot {
 
 const NAMED_KEYS: Record<string, string> = {
   enter: "↵",
-  escape: "Échap",
+  escape: t("common.keyEscape"),
   arrowup: "↑",
   arrowdown: "↓",
   arrowleft: "←",
@@ -128,26 +129,26 @@ class ShortcutLegendRegistry {
 export const shortcutLegendRegistry = new ShortcutLegendRegistry();
 
 const SCREEN_TITLES: Record<Route["name"], string> = {
-  home: "Accueil",
-  stock: "Collection",
-  decks: "Decks",
-  deck: "Deck",
-  deckChecklist: "Checklist d'assemblage",
-  deckVersion: "Version jouée",
-  compare: "Comparaison",
-  games: "Parties",
-  game: "Partie",
-  tournaments: "Tournois",
-  tournament: "Tournoi",
-  tournamentReport: "Compte-rendu",
-  bilan: "Bilan",
-  notebook: "Carnet",
-  sync: "Synchronisation",
-  account: "Compte",
-  help: "Aide",
-  releases: "Journal des versions",
-  search: "Chercher",
-  "not-found": "Page introuvable",
+  home: t("common.navHome"),
+  stock: t("common.navCollection"),
+  decks: t("common.navDecks"),
+  deck: t("common.screenDeck"),
+  deckChecklist: t("common.screenChecklist"),
+  deckVersion: t("common.screenDeckVersion"),
+  compare: t("common.screenCompare"),
+  games: t("common.navGames"),
+  game: t("common.screenGame"),
+  tournaments: t("common.screenTournaments"),
+  tournament: t("common.screenTournament"),
+  tournamentReport: t("common.screenReport"),
+  bilan: t("common.screenBilan"),
+  notebook: t("common.screenNotebook"),
+  sync: t("common.navSync"),
+  account: t("common.screenAccount"),
+  help: t("common.help"),
+  releases: t("common.screenReleases"),
+  search: t("common.navSearch"),
+  "not-found": t("common.notFoundTitle"),
 };
 
 /** Titre de la section « écran courant » de la légende. */

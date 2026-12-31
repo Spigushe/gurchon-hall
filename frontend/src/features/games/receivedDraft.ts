@@ -16,6 +16,7 @@ import { toLocalInput } from "./gameFormat";
 import { applyDraftChanges, type GameDraft } from "./gameFormModel";
 import type { GameLink } from "./gameLink";
 import type { DeckMatch } from "./gameLinkDeck";
+import { t } from "../../i18n/translate";
 
 export interface ReceivedInfo {
   link: GameLink;
@@ -32,9 +33,9 @@ export const MASTER_VENUE = "Master of the Night";
 export const PENDING_VENUE: ResourceKey = "ref:lieu-a-creer";
 
 export function venueLabel(venues: LocalVenue[], key: ResourceKey | null): string {
-  if (key === null) return "Aucun lieu";
-  if (key === PENDING_VENUE) return `${MASTER_VENUE} (à créer)`;
-  return findByKey(venues, key)?.name ?? "Lieu inconnu";
+  if (key === null) return t("games.noVenue");
+  if (key === PENDING_VENUE) return t("games.venueToCreate", { name: MASTER_VENUE });
+  return findByKey(venues, key)?.name ?? t("games.unknownVenue");
 }
 
 /** Un GW sous le minimum de VP est incohérent : il est tenu pour non reçu. */

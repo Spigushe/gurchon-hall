@@ -1,23 +1,22 @@
-"""Catalogue de cartes — l'identité, indépendante de la langue.
+"""Card catalogue: identity, independent of language.
 
-Niveau 1 du modèle (cf. rapport de Lot 1) :
+Level 1 of the model (see the Lot 1 report):
 
-* `Card` est **une carte logique** telle que publiée par le VEKN : un nom, un
-  type, un clan, un texte de règles. Importée du JSON krcg
-  (`static.krcg.org/data/v5/vtes.json`, licence MIT), jamais saisie à la main.
-  Elle ne porte pas de langue : c'est l'« identité de carte indépendante de la
-  langue » du §6.
-* `CardTranslation` porte les libellés localisés (le `nom_fr` du §6), nourris
-  par le champ `i18n` de krcg — aujourd'hui **fr et es sur 428 cartes**
-  seulement, celles des sets imprimés dans ces langues. L'absence de ligne
-  vaut « pas de traduction connue » et l'affichage retombe sur le nom anglais.
-* La possession, elle, se joue un cran plus bas, dans `app.models.collection`
-  (`CardCopy`), qui porte la langue des exemplaires
-  (`docs/lots/00-02-socle/decisions.md` (décision 4)).
+* `Card` is **one logical card** as published by the VEKN: a name, a type, a clan, a
+  rules text. Imported from the krcg JSON (`static.krcg.org/data/v5/vtes.json`, MIT
+  licence), never typed by hand. It carries no language: it is the
+  "language-independent card identity" of §6.
+* `CardTranslation` carries the localised labels (the `nom_fr` of §6), fed by krcg's
+  `i18n` field: today **fr and es on 428 cards** only, those of the sets printed in
+  these languages. No row means "no known translation" and the display falls back to
+  the English name.
+* Ownership is one notch lower, in `app.models.collection` (`CardCopy`), which
+  carries the language of the copies (`docs/lots/00-02-socle/decisions.md` (decision
+  4)).
 
-Clé naturelle : `vekn_id` (le champ `id` de krcg, identique à l'identifiant
-VEKN). Le nom ne suffit pas — plusieurs cartes le partagent (vampires de
-groupes différents, versions *advanced*, homonymes crypt/library).
+Natural key: `vekn_id` (krcg's `id` field, identical to the VEKN identifier). The
+name is not enough: several cards share it (vampires of different groups, *advanced*
+versions, crypt/library namesakes).
 """
 
 from datetime import date
@@ -54,16 +53,15 @@ from app.models.reference import (
 
 
 class Card(Base):
-    """Une carte du catalogue VEKN, hors dimension langue."""
+    """A card of the VEKN catalogue, outside the language dimension."""
 
     __tablename__ = "card"
     __table_args__ = (
         Index("ix_card_name", "name"),
-        # Un vampire ne se désigne pas par son seul nom : « Theo Bell » existe
-        # en G2, en G2 *advanced* et en G6. Le triplet est unique sur les 1785
-        # cartes de crypt du catalogue krcg, mais l'index reste **non unique** :
-        # un doublon apparu chez krcg doit faire un import bancal, pas un import
-        # en échec.
+        # A vampire is not designated by its name alone: "Theo Bell" exists in G2, in G2
+        # *advanced* and in G6. The triple is unique over the 1785 crypt cards of the
+        # krcg catalogue, but the index stays **non-unique**: a duplicate appearing at
+        # krcg must make a shaky import, not a failed one.
         Index("ix_card_name_group_code_advanced", "name", "group_code", "advanced"),
     )
 
@@ -83,33 +81,30 @@ class Card(Base):
     advanced: Mapped[bool] = mapped_column(default=False)
     title: Mapped[str | None] = mapped_column(String(30))
 
-    # Library. Une carte n'a qu'un seul coût, d'un seul type. La valeur reste
-    # textuelle : 25 cartes coûtent « X », qu'une colonne entière perdrait.
+    # Library. A card has only one cost, of one type. The value stays textual: 25 cards
+    # cost "X", which an integer column would lose.
     cost_type: Mapped[CostType | None] = mapped_column(
         enum_column(CostType, "cost_type")
     )
     cost_value: Mapped[str | None] = mapped_column(String(4))
     burn_option: Mapped[bool] = mapped_column(default=False)
     trifle: Mapped[bool] = mapped_column(default=False)
-    # Prérequis de clan et de voie, sous forme textuelle : krcg les donne comme
-    # listes de noms (au plus deux clans, une voie). Les normaliser coûterait
-    # une table de liaison dont rien, dans le suivi de pratique, n'a besoin
-    # aujourd'hui.
+    # Clan and path requirements, as text: krcg gives them as lists of names (at most
+    # two clans, one path). Normalising them would cost a link table that nothing in
+    # play tracking needs today.
     clan_requirement: Mapped[str | None] = mapped_column(String(120))
     path_requirement: Mapped[str | None] = mapped_column(String(60))
-    # Manière de combiner les disciplines listées dans `discipline_links`
-    # (mono / au choix / toutes). Nul pour une carte de crypt ou une carte
-    # sans prérequis de discipline.
+    # How to combine the disciplines listed in `discipline_links` (mono / choice / all).
+    # Null for a crypt card or a card with no discipline requirement.
     discipline_requirement: Mapped[DisciplineRequirement | None] = mapped_column(
         enum_column(DisciplineRequirement, "discipline_requirement")
     )
-    # Exigence envers le vampire qui joue la carte (secte, titre, capacité…),
-    # recopie brute de la colonne `Requirement` de `vteslibmeta.csv` (vtescsv,
-    # seconde source de l'import depuis le lot Chercher) : « prince,justicar ».
-    # Nulle quand le fichier n'a pas de ligne pour la carte. Le découpage en
-    # sectes et titres exigés est une lecture (`vtes_rules.library_requirement`),
-    # pas une colonne : la règle « un titre implique sa secte » ne s'écrit
-    # qu'une fois. Douzième révision.
+    # Requirement towards the vampire who plays the card (sect, title, capacity…), raw
+    # copy of the `Requirement` column of `vteslibmeta.csv` (vtescsv, second source of
+    # the import since the Chercher lot): "prince,justicar". Null when the file has no
+    # row for the card. Splitting it into required sects and titles is a reading
+    # (`vtes_rules.library_requirement`), not a column: the rule "a title implies its
+    # sect" is written only once. Twelfth revision.
     library_requirement: Mapped[str | None] = mapped_column(Text())
 
     # Commun.
@@ -118,13 +113,13 @@ class Card(Base):
     flavor_text: Mapped[str | None] = mapped_column(Text())
     artist: Mapped[str | None] = mapped_column(String(120))
     banned_on: Mapped[date | None] = mapped_column(Date())
-    # Date d'entrée en légalité (champ `legal` de krcg) : avant elle, la carte
-    # est imprimée mais pas encore jouable en tournoi. Nulle = aucune
-    # information, donc légale. La liste krcg paraissant après la sortie
-    # commerciale, une carte toute neuve peut rester nulle un temps.
+    # Date the card became legal (krcg's `legal` field): before it, the card is printed
+    # but not yet playable in a tournament. Null = no information, hence legal. As the
+    # krcg list appears after the commercial release, a brand new card may stay null for
+    # a while.
     legal_from: Mapped[date | None] = mapped_column(Date())
-    # Scan de la carte chez krcg : la seule illustration disponible pour les
-    # vues collection et deck, et rien d'autre ne permet de la reconstruire.
+    # Scan of the card at krcg: the only artwork available for the collection and deck
+    # views, and nothing else allows rebuilding it.
     image_url: Mapped[str | None] = mapped_column(String(200))
 
     clan: Mapped[Clan | None] = relationship()
@@ -156,8 +151,9 @@ class Card(Base):
 
 
 class CardTypeLink(Base):
-    """Lien carte ↔ type. Many-to-many : une carte de library peut cumuler
-    plusieurs types (« Action Modifier / Combat »)."""
+    """Card ↔ type link. Many-to-many: a library card may combine several types ("Action
+    Modifier / Combat").
+    """
 
     __tablename__ = "card_type_link"
 
@@ -175,13 +171,12 @@ class CardTypeLink(Base):
 
 
 class CardDisciplineLink(Base):
-    """Lien carte ↔ discipline, avec le niveau requis.
+    """Card ↔ discipline link, with the required level.
 
-    `superior` traduit la casse des codes krcg : « DOM » (supérieur) contre
-    « dom » (inférieur). La distinction n'existe que sur les cartes de crypt ;
-    les prérequis de library sont toujours en minuscules, donc `superior`
-    y vaut faux, et c'est `Card.discipline_requirement` qui dit comment les
-    combiner.
+    `superior` translates the case of krcg codes: "DOM" (superior) versus "dom"
+    (inferior). The distinction only exists on crypt cards; library requirements are
+    always lower-case, so `superior` is false there, and it is
+    `Card.discipline_requirement` that says how to combine them.
     """
 
     __tablename__ = "card_discipline_link"
@@ -201,17 +196,15 @@ class CardDisciplineLink(Base):
 
 
 class CardPrinting(Base):
-    """Présence d'une carte dans une extension.
+    """Presence of a card in a set.
 
-    Une ligne par couple carte × extension — le catalogue krcg n'en contient
-    jamais deux pour le même couple, d'où une unicité qui ne laisse passer
-    aucun doublon (l'ancienne clé incluait la rareté, nullable, que SQLite
-    considère toujours distincte d'elle-même).
+    One row per card × set pair: the krcg catalogue never contains two for the same
+    pair, hence a uniqueness that lets no duplicate through (the old key included
+    rarity, nullable, which SQLite always considers distinct from itself).
 
-    Le *comment* de cette présence vit dans `occurrences` : une carte peut être
-    à la fois « rare en booster » et « en deux exemplaires dans tel précon » de
-    la même extension. La collection, elle, ne descend pas à ce niveau : on
-    compte les exemplaires par langue, pas par édition.
+    The *how* of this presence lives in `occurrences`: a card may be both "rare in
+    boosters" and "two copies in such a precon" of the same set. The collection does
+    not go down to this level: copies are counted by language, not by edition.
     """
 
     __tablename__ = "card_printing"
@@ -220,8 +213,8 @@ class CardPrinting(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     card_id: Mapped[int] = mapped_column(ForeignKey("card.id", ondelete="CASCADE"))
     card_set_id: Mapped[int] = mapped_column(ForeignKey("card_set.id"))
-    # Scan de la carte telle qu'imprimée dans cette extension : l'illustration
-    # et la mise en page changent d'une édition à l'autre.
+    # Scan of the card as printed in this set: artwork and layout change from one
+    # edition to the next.
     image_url: Mapped[str | None] = mapped_column(String(200))
 
     card: Mapped[Card] = relationship(back_populates="printings")
@@ -233,23 +226,21 @@ class CardPrinting(Base):
 
 
 class CardPrintingOccurrence(Base):
-    """Comment une carte apparaît dans une extension : booster, précon, promo.
+    """How a card appears in a set: booster, precon, promo.
 
-    Les colonnes sont mutuellement exclusives selon `occurrence_type`, comme
-    dans la source :
+    The columns are mutually exclusive according to `occurrence_type`, as in the
+    source:
 
-    * `rarity` — `frequency` (C, U, R, V…) et `multiplier` (nombre moyen
-      d'exemplaires par booster, parfois 0,5) ;
-    * `precon` — `bundle` et `copies`, c'est-à-dire **le contenu d'un
-      produit** : la liste des lignes d'un bundle donne carte × exemplaires,
-      prête à alimenter la collection ;
-    * `single` — `released_on`, pour les promos et l'impression à la demande.
+    * `rarity`: `frequency` (C, U, R, V…) and `multiplier` (average number of copies
+      per booster, sometimes 0.5);
+    * `precon`: `bundle` and `copies`, that is **the content of a product**: the list
+      of rows of a bundle gives card × copies, ready to feed the collection;
+    * `single`: `released_on`, for promos and print on demand.
 
-    Aucune contrainte d'unicité : la clé naturelle
-    (impression, type, produit, fréquence, date) comporte des colonnes
-    nullables, que SQLite tient pour toujours distinctes — la contrainte
-    serait décorative. Le catalogue n'a de toute façon aucun doublon, et
-    l'import réécrit les occurrences d'une impression en bloc.
+    No uniqueness constraint: the natural key (printing, type, product, frequency,
+    date) includes nullable columns, which SQLite holds as always distinct, so the
+    constraint would be decorative. The catalogue has no duplicate anyway, and the
+    import rewrites the occurrences of a printing as a block.
     """
 
     __tablename__ = "card_printing_occurrence"
@@ -267,8 +258,8 @@ class CardPrintingOccurrence(Base):
     occurrence_type: Mapped[PrintOccurrence] = mapped_column(
         enum_column(PrintOccurrence, "print_occurrence")
     )
-    # Booster : code de rareté tel que publié. Texte et non énumération, la
-    # convention ayant changé au fil de trente ans de produits.
+    # Booster: rarity code as published. Text and not an enumeration, the convention
+    # having changed over thirty years of products.
     frequency: Mapped[str | None] = mapped_column(String(4))
     multiplier: Mapped[float | None] = mapped_column(Float())
     bundle_id: Mapped[int | None] = mapped_column(ForeignKey("bundle.id"))
@@ -280,13 +271,12 @@ class CardPrintingOccurrence(Base):
 
 
 class CardTranslation(Base):
-    """Libellés localisés d'une carte (le `nom_fr` du §6, normalisé).
+    """Localised labels of a card (the `nom_fr` of §6, normalised).
 
-    Alimentée par le champ `i18n` de krcg, qui couvre **fr et es sur 428
-    cartes** — celles des sets imprimés dans ces langues. La couverture
-    grandira au fil des rééditions : l'import du Lot 2 fait des *upserts*, et
-    l'absence de ligne signifie « pas de traduction connue », auquel cas le
-    nom anglais de `Card` fait foi.
+    Fed by krcg's `i18n` field, which covers **fr and es on 428 cards**, those of the
+    sets printed in these languages. Coverage will grow with reprints: the Lot 2
+    import does *upserts*, and no row means "no known translation", in which case the
+    English name of `Card` prevails.
     """
 
     __tablename__ = "card_translation"
@@ -302,9 +292,8 @@ class CardTranslation(Base):
     name: Mapped[str] = mapped_column(String(120))
     card_text: Mapped[str | None] = mapped_column(Text())
     flavor_text: Mapped[str | None] = mapped_column(Text())
-    # Scan de la version localisée, quand il existe (deux tiers des
-    # traductions chez krcg) : une carte française ne se reconnaît pas sur
-    # l'image anglaise.
+    # Scan of the localised version, when it exists (two thirds of krcg's translations):
+    # a French card is not recognised on the English image.
     image_url: Mapped[str | None] = mapped_column(String(200))
 
     card: Mapped[Card] = relationship(back_populates="translations")

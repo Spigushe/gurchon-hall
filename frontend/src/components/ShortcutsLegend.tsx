@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import type { Route } from "../app/routes";
+import { t } from "../i18n";
 import { Kbd } from "./Kbd";
 import { Sheet, SheetHeader } from "./Sheet";
 import { displayKeys, screenTitleOf, shortcutLegendRegistry, type LegendLine } from "./shortcutLegend";
@@ -7,8 +8,8 @@ import { suspendShortcuts, useKeyboardShortcuts } from "./useKeyboardShortcuts";
 
 /** Section fixe : les deux raccourcis communs à toutes les feuilles (`Sheet`). */
 const SHEET_LINES: LegendLine[] = [
-  { label: "Fermer", keys: [["escape"]] },
-  { label: "Valider", keys: [["mod+enter"]] },
+  { label: t("common.close"), keys: [["escape"]] },
+  { label: t("common.shortcutSubmit"), keys: [["mod+enter"]] },
 ];
 
 function LegendSection({
@@ -82,18 +83,18 @@ export function ShortcutsLegend({ route, onClose }: { route: Route; onClose: () 
       className="shortcuts-legend"
       data-testid="shortcuts-legend"
     >
-      <SheetHeader kicker="Clavier" title="Raccourcis" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader kicker={t("common.shortcutsKicker")} title={t("common.shortcutsTitle")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <LegendSection
         title={screenTitleOf(route)}
         lines={legend.screen}
-        empty="Cet écran n'a pas de raccourci propre."
+        empty={t("common.shortcutsNone")}
         testId="shortcuts-legend-screen"
       />
-      <LegendSection title="Partout" lines={legend.global} testId="shortcuts-legend-global" />
+      <LegendSection title={t("common.shortcutsEverywhere")} lines={legend.global} testId="shortcuts-legend-global" />
       <LegendSection
-        title="Dans une feuille"
+        title={t("common.shortcutsSheet")}
         lines={SHEET_LINES}
-        note="Sur Mac, ⌘ ; ailleurs, Ctrl."
+        note={t("common.shortcutsMacNote")}
         testId="shortcuts-legend-sheet"
       />
     </Sheet>

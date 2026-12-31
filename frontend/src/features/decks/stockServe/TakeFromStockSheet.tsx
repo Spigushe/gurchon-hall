@@ -18,6 +18,7 @@ import { needsFromDeck, scopeToCard } from "./stockServeNeeds";
 import { hasFreeCopies } from "./stockServeSources";
 import { StockServeForm } from "./StockServeForm";
 import { useStockServe } from "./useStockServe";
+import { t } from "../../../i18n/translate";
 
 function useTakeNeeds(lines: readonly LocalDeckCard[]) {
   const ids = useMemo(() => lines.map((line) => line.cardId), [lines]);
@@ -60,7 +61,7 @@ function TakeBody({
     if (done) onClose();
   };
 
-  if (!ready || !serve.snapshot) return <LoadingState caption="Lecture de la collection…" />;
+  if (!ready || !serve.snapshot) return <LoadingState caption={t("decks.readingCollection")} />;
   const anyFree = hasFreeCopies(needs, serve.snapshot);
   return (
     <div className="sheet-form deck-import" data-testid="deck-take-stock-body">
@@ -77,17 +78,17 @@ function TakeBody({
       )}
       {anyFree ? (
         <ImportFooter
-          label="Appliquer"
+          label={t("decks.apply")}
           disabled={action.pending || !serve.plan || servedCount(serve.plan.summary) === 0}
           onClick={() => void apply()}
           onCancel={onClose}
-          hint="Écrit sur cet appareil, envoyé au prochain réseau"
+          hint={t("decks.writtenLocally")}
           testId="deck-take-stock-apply"
         />
       ) : (
         <div className="sheet-form__footer">
           <button type="button" className="btn btn-secondary" data-testid="deck-take-stock-close" onClick={onClose}>
-            Fermer
+            {t("decks.close")}
           </button>
         </div>
       )}
@@ -110,9 +111,9 @@ export function TakeFromStockSheet({ deck, cardId, onClose }: { deck: LocalDeck;
   const lines = useLocalDeckCards(deck.key);
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="deck-take-stock-sheet">
-      <SheetHeader kicker={deck.name} title="Prendre au stock" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader kicker={deck.name} title={t("decks.takeFromStock")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       {lines === undefined ? (
-        <LoadingState caption="Lecture du deck…" />
+        <LoadingState caption={t("decks.readingDeck")} />
       ) : (
         <TakeBody deck={deck} lines={lines} cardId={cardId} onClose={onClose} />
       )}

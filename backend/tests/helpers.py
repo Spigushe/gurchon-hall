@@ -1,24 +1,22 @@
-"""Fabriques de données partagées par les tests de modèles et de schémas.
+"""Data factories shared by the model and schema tests.
 
-Ce ne sont pas des fixtures : des fonctions simples, appelables avec des
-valeurs explicites quand un test veut contrôler un champ précis.
+These are not fixtures: plain functions, callable with explicit values when a test
+wants to control a precise field.
 
-**Propriétaire par défaut (Lot 6).** `card_copy`, `deck`, `player`,
-`tournament` et `game` portent désormais un `user_id` obligatoire
-(`docs/lots/06-comptes/plan.md`). Les fabriques correspondantes (`make_copy`,
-`make_deck`, `make_player`, `make_tournament`, `make_game`) acceptent un
-paramètre `user_id: int | None = None` : omis, elles l'attribuent au **compte
-de test par défaut** (`default_user_id`), créé au besoin, une fois par base de
-test. C'est un choix délibéré, différent de celui des services (qui, eux,
-n'ont pas de valeur par défaut, cf. `app.services.stock`,
-`app.services.decks`) : ici, l'objectif est de ne **pas** casser les dizaines
-d'appels existants qui ignorent la notion de compte, tout en permettant à un
-test d'isolation d'en passer un second explicitement. Le compte par défaut est
-le même que celui que `tests.auth_helpers.authenticated_api` ouvre avec ses
-arguments par défaut (même adresse), afin que `world` (dont les lignes sont
-attribuées à ce compte) et un `api` authentifié par défaut désignent le même
-propriétaire — voir `login_default_account` ci-dessous, utilisé par les
-modules de test qui ont besoin d'un `api` déjà connecté.
+**Default owner (Lot 6).** `card_copy`, `deck`, `player`, `tournament` and `game` now
+carry a mandatory `user_id` (`docs/lots/06-comptes/plan.md`). The corresponding
+factories (`make_copy`, `make_deck`, `make_player`, `make_tournament`, `make_game`)
+accept a parameter `user_id: int | None = None`: omitted, they give it to the
+**default test account** (`default_user_id`), created if needed, once per test
+database. This is a deliberate choice, different from that of the services (which
+have no default value, see `app.services.stock`, `app.services.decks`): here, the
+goal is **not** to break the dozens of existing calls that ignore the notion of
+account, while letting an isolation test pass a second one explicitly. The default
+account is the same as the one `tests.auth_helpers.authenticated_api` opens with its
+default arguments (same address), so that `world` (whose rows are given to this
+account) and an `api` authenticated by default designate the same owner; see
+`login_default_account` below, used by the test modules that need an already
+signed-in `api`.
 """
 
 from datetime import date, datetime
@@ -61,26 +59,26 @@ from app.models import (
 from app.models.account import UserAccount
 
 _vekn_ids = count(100_000)
-# Le discriminant d'un deck est posé par le service (quatre chiffres tirés au
-# sort, uniques au sein d'un nom). Les tests, eux, n'ont pas de service : on les
-# distribue dans l'ordre, ce qui suffit à ne jamais retomber sur le même couple.
+# A deck's discriminator is set by the service (four digits drawn at random, unique
+# within a name). Tests have no service: they are handed out in order, which is enough
+# never to fall on the same pair.
 _discriminators = cycle(f"{number:04d}" for number in range(1, 10_000))
 
-# Mêmes valeurs par défaut que `tests.auth_helpers.make_account` /
-# `authenticated_api` : un seul et même compte de test, qu'on y accède par
-# cette fonction ou en ouvrant une session par l'API.
+# Same default values as `tests.auth_helpers.make_account` / `authenticated_api`: a
+# single test account, whether reached through this function or by opening a session
+# through the API.
 DEFAULT_ACCOUNT_EMAIL = "joueur@example.com"
 DEFAULT_ACCOUNT_USERNAME = "joueur"
 
 
 def default_user_id(session: Session) -> int:
-    """Identifiant du compte de test par défaut, créé au besoin.
+    """Identifier of the default test account, created if needed.
 
-    Cherché par adresse (unique) avant d'être créé, pour rester idempotent au
-    sein d'une même base de test : `populate_world` et des fabriques appelées
-    indépendamment dans le même test doivent désigner le même compte.
+    Looked up by address (unique) before being created, to stay idempotent within a
+    same test database: `populate_world` and factories called independently in the
+    same test must designate the same account.
     """
-    from tests.auth_helpers import make_account  # import tardif : évite un cycle
+    from tests.auth_helpers import make_account  # late import: avoids a cycle
 
     account = session.scalars(
         select(UserAccount).where(UserAccount.email == DEFAULT_ACCOUNT_EMAIL)
@@ -93,10 +91,11 @@ def default_user_id(session: Session) -> int:
 
 
 def unsorted_inventory_id(session: Session, user_id: int | None = None) -> int:
-    """Le « Non rangé » du compte (Lot 14), créé au besoin, comme le fait le
-    service : les comptes des tests sont créés en base, hors de
-    `auth.create_account`. Sans `user_id`, celui du compte de test par défaut."""
-    from app.services import inventories  # import tardif : comme ci-dessus
+    """The account's "Non rangé" (Lot 14), created if needed, as the service does: test
+    accounts are created in the database, outside `auth.create_account`. Without
+    `user_id`, that of the default test account.
+    """
+    from app.services import inventories  # late import: as above
 
     if user_id is None:
         user_id = default_user_id(session)
@@ -104,13 +103,12 @@ def unsorted_inventory_id(session: Session, user_id: int | None = None) -> int:
 
 
 def login_default_account(api, db: Session):
-    """Connecte `api` sous le compte de test par défaut (créé au besoin).
+    """Signs `api` in under the default test account (created if needed).
 
-    Pensé pour être appelé par une fixture `api` locale, qui *surcharge* celle
-    de `tests.conftest` dans les modules dont les routes exigent désormais une
-    session (`/stock`, `/decks`, `/sync`, Lot 6) mais qui ne testent pas
-    l'authentification elle-même : voir le patron pytest « override a fixture
-    on a test module level ».
+    Meant to be called by a local `api` fixture, which *overrides* that of
+    `tests.conftest` in the modules whose routes now require a session (`/stock`,
+    `/decks`, `/sync`, Lot 6) but which do not test authentication itself: see the
+    pytest pattern "override a fixture on a test module level".
     """
     from tests.auth_helpers import DEFAULT_PASSWORD, log_in
 
@@ -121,7 +119,7 @@ def login_default_account(api, db: Session):
 
 
 def add_languages(session: Session, *codes: str) -> None:
-    """Insère des langues (par défaut EN et FR), comme le ferait la migration."""
+    """Inserts languages (by default EN and FR), as the migration would."""
     labels = {"EN": "Anglais", "FR": "Français", "ES": "Espagnol", "XX": "Autre"}
     for order, code in enumerate(codes or ("EN", "FR"), start=1):
         session.add(Language(code=code, label=labels.get(code, code), sort_order=order))
@@ -134,7 +132,7 @@ def make_card(
     category: CardCategory = CardCategory.CRYPT,
     **fields,
 ) -> Card:
-    """Une carte du catalogue, `vekn_id` unique généré."""
+    """A catalogue card, unique `vekn_id` generated."""
     card = Card(vekn_id=next(_vekn_ids), name=name, category=category, **fields)
     session.add(card)
     session.flush()
@@ -145,7 +143,7 @@ _card_set_abbrevs = count(1)
 
 
 def make_card_set(session: Session, abbrev: str | None = None, **fields) -> CardSet:
-    """Une extension du catalogue, `abbrev` unique généré si omis."""
+    """A catalogue set, unique `abbrev` generated if omitted."""
     if abbrev is None:
         abbrev = f"TS{next(_card_set_abbrevs)}"
     card_set = CardSet(abbrev=abbrev, **fields)
@@ -157,10 +155,10 @@ def make_card_set(session: Session, abbrev: str | None = None, **fields) -> Card
 def make_printing(
     session: Session, card: Card, card_set: CardSet | None = None, **fields
 ) -> CardPrinting:
-    """Une impression (carte × extension) ; l'extension est créée si omise.
+    """A printing (card × set); the set is created if omitted.
 
-    C'est ce que la FK composite de `card_copy` vers `card_printing` (Lot 4,
-    D2) exige avant toute entrée de collection.
+    This is what the composite FK of `card_copy` to `card_printing` (Lot 4, D2)
+    requires before any collection entry.
     """
     if card_set is None:
         card_set = make_card_set(session)
@@ -179,11 +177,11 @@ def make_copy(
     user_id: int | None = None,
     inventory_id: int | None = None,
 ) -> CardCopy:
-    """Une entrée de collection. Sans `card_set_id`, une impression de test
-    est créée pour la carte (extension neuve), comme `make_card` génère son
-    propre `vekn_id`. Sans `user_id`, attribuée au compte de test par défaut
-    (`default_user_id`, Lot 6) ; sans `inventory_id`, rangée dans son « Non
-    rangé » (Lot 14), créé au besoin."""
+    """A collection entry. Without `card_set_id`, a test printing is created for the
+    card (new set), as `make_card` generates its own `vekn_id`. Without `user_id`,
+    given to the default test account (`default_user_id`, Lot 6); without
+    `inventory_id`, filed in its "Non rangé" (Lot 14), created if needed.
+    """
     if card_set_id is None:
         card_set_id = make_printing(session, card).card_set_id
     if user_id is None:
@@ -210,13 +208,14 @@ def make_deck(
     user_id: int | None = None,
     **fields,
 ) -> Deck:
-    """Sans `user_id`, attribué au compte de test par défaut (Lot 6). Un deck non
-    supprimé puise dans le « Non rangé » du compte (Lot 14), sauf
-    `inventory_id` explicite ; un deck supprimé dans aucun."""
+    """Without `user_id`, given to the default test account (Lot 6). A deck not deleted
+    draws from the account's "Non rangé" (Lot 14), unless `inventory_id` is explicit;
+    a deleted deck from none.
+    """
     fields.setdefault("discriminator", next(_discriminators))
     if "status" in fields:
-        # Lot 17, P11 : le statut est calculé ; l'ancienne colonne ne sert plus
-        # qu'à ces tests de modèle, sous le nom `legacy_status`.
+        # Lot 17, P11: the status is computed; the old column is now only used by these
+        # model tests, under the name `legacy_status`.
         fields["legacy_status"] = fields.pop("status")
     if user_id is None:
         user_id = default_user_id(session)
@@ -236,10 +235,11 @@ def make_legal_deck(
     user_id: int | None = None,
     **fields,
 ) -> Deck:
-    """Un deck légal (12 vampires du groupe 1, 60 cartes de bibliothèque), donc
-    « Complet » (`active`) tant que `proxy_quantity` reste à 0 : le statut est
-    calculé à la lecture (Lot 17, P11). Écrit par l'ORM, hors règles du stock.
-    `proxy_quantity` s'applique à la ligne de bibliothèque."""
+    """A legal deck (12 vampires of group 1, 60 library cards), hence "Complet"
+    (`active`) as long as `proxy_quantity` stays 0: the status is computed at read
+    time (Lot 17, P11). Written by the ORM, outside the stock rules. `proxy_quantity`
+    applies to the library line.
+    """
     if session.get(Language, "EN") is None:
         add_languages(session, "EN")
     if user_id is None:
@@ -276,7 +276,7 @@ def make_player(
     is_me: bool = False,
     user_id: int | None = None,
 ) -> Player:
-    """Sans `user_id`, attribué au compte de test par défaut (Lot 6)."""
+    """Without `user_id`, given to the default test account (Lot 6)."""
     if user_id is None:
         user_id = default_user_id(session)
     player = Player(user_id=user_id, name=name, is_me=is_me)
@@ -288,7 +288,7 @@ def make_player(
 def make_tournament(
     session: Session, name: str = "Tournoi", user_id: int | None = None, **fields
 ) -> Tournament:
-    """Sans `user_id`, attribué au compte de test par défaut (Lot 6)."""
+    """Without `user_id`, given to the default test account (Lot 6)."""
     fields.setdefault("start_date", date(2026, 2, 1))
     if user_id is None:
         user_id = default_user_id(session)
@@ -299,7 +299,7 @@ def make_tournament(
 
 
 def make_game(session: Session, user_id: int | None = None, **fields) -> Game:
-    """Sans `user_id`, attribué au compte de test par défaut (Lot 6)."""
+    """Without `user_id`, given to the default test account (Lot 6)."""
     fields.setdefault("played_at", datetime(2026, 2, 1, 14, 0))
     fields.setdefault("player_count", 5)
     if user_id is None:
@@ -313,7 +313,7 @@ def make_game(session: Session, user_id: int | None = None, **fields) -> Game:
 def make_venue(
     session: Session, name: str = "Club", user_id: int | None = None, **fields
 ) -> Venue:
-    """Sans `user_id`, attribué au compte de test par défaut (Lot 6)."""
+    """Without `user_id`, given to the default test account (Lot 6)."""
     if user_id is None:
         user_id = default_user_id(session)
     venue = Venue(user_id=user_id, name=name, **fields)
@@ -323,17 +323,16 @@ def make_venue(
 
 
 def populate_world(session: Session) -> SimpleNamespace:
-    """Une ligne dans chaque table, reliées entre elles, et committées.
+    """One row in each table, linked to one another, and committed.
 
-    Le deck contient la carte en EN (4 exemplaires possédés) ; la même carte
-    existe aussi en FR en collection, à 0 exemplaire (cas normal d'une carte
-    qui ne serait jouée qu'en proxy — l'autorisation vit sur le deck, Lot 4).
+    The deck contains the card in EN (4 copies owned); the same card also exists in
+    FR in the collection, with 0 copies (normal case of a card that would only be
+    played as proxy; the permission lives on the deck, Lot 4).
 
-    Toutes les lignes privées (Lot 6) appartiennent au **compte de test par
-    défaut** (`default_user_id`, créé ici en tout premier) : `world.account`
-    l'expose, pour les tests qui veulent s'y connecter explicitement
-    (`tests.auth_helpers.log_in`) plutôt que par la fixture `api` surchargée
-    (`login_default_account`).
+    All private rows (Lot 6) belong to the **default test account**
+    (`default_user_id`, created here first of all): `world.account` exposes it, for
+    tests that want to sign in to it explicitly (`tests.auth_helpers.log_in`) rather
+    than through the overridden `api` fixture (`login_default_account`).
     """
     user_id = default_user_id(session)
     session.commit()
@@ -381,8 +380,8 @@ def populate_world(session: Session) -> SimpleNamespace:
             CardDisciplineLink(
                 card_id=card.id, discipline_id=discipline.id, superior=True
             ),
-            # La carte s'obtient de deux façons dans cette extension : en
-            # booster, et à deux exemplaires dans le précon.
+            # The card is obtained in two ways in this set: in boosters, and in two
+            # copies in the precon.
             CardPrintingOccurrence(
                 card_printing_id=printing.id,
                 occurrence_type=PrintOccurrence.RARITY,
@@ -430,8 +429,8 @@ def populate_world(session: Session) -> SimpleNamespace:
         archetype=DeckArchetype.VOTE,
         user_id=user_id,
     )
-    # Statut calculé à la lecture (Lot 17, P11) : posé ici comme le fait
-    # `app.services.decks.attach_status`, pour les schémas lus sur l'ORM.
+    # Status computed at read time (Lot 17, P11): set here as
+    # `app.services.decks.attach_status` does, for the schemas read on the ORM.
     deck.status = DeckStatus.ACTIVE
     deck_card = DeckCard(
         deck_id=deck.id,

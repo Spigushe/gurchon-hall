@@ -1,7 +1,7 @@
 import { HandArrowDownIcon, HandArrowUpIcon } from "@phosphor-icons/react";
-import { plural } from "../../labels";
 import type { LocalDeck } from "../../offline/vtes";
 import { borrowedDeckNote, lentDeckNote } from "./loansModel";
+import { t } from "../../i18n";
 import "./loans.css";
 
 /**
@@ -14,7 +14,7 @@ import "./loans.css";
 /** L'icône « prêtée » et le nombre d'exemplaires prêtés ; rien quand aucun ne l'est. */
 export function LentMark({ count }: { count: number }) {
   if (count <= 0) return null;
-  const label = plural(count, "exemplaire prêté", "exemplaires prêtés");
+  const label = t("loans.lentCopies", { count });
   return (
     <span className="lent-mark" data-testid="deck-card-lent" data-count={count} title={label}>
       <HandArrowUpIcon size={14} aria-hidden="true" />
@@ -31,7 +31,7 @@ export function LentMark({ count }: { count: number }) {
  */
 export function BorrowedMark({ count }: { count: number }) {
   if (count <= 0) return null;
-  const label = plural(count, "exemplaire emprunté", "exemplaires empruntés");
+  const label = t("loans.borrowedCopies", { count });
   return (
     <span className="lent-mark lent-mark--borrowed" data-testid="deck-card-borrowed" data-count={count} title={label}>
       <HandArrowDownIcon size={14} aria-hidden="true" />

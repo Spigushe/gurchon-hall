@@ -1,22 +1,22 @@
-"""Écriture en ligne pendant un lot : la limite connue du verrou, figée par des tests.
+"""Online write during a batch: the known limit of the lock, frozen by tests.
 
-`docs/reference/sync.md` (« Limites connues du verrou ») la décrit : le verrou
-d'écriture ne ferme que la course **entre deux lots**. Les routes en ligne
-(`POST /decks/{id}/cartes`, `PATCH /stock/...`) écrivent sur une session
-ordinaire, sans `serialized_writes` : une écriture faite dans l'interface pendant
-qu'un lot se synchronise n'est pas sérialisée avec lui.
+`docs/reference/sync.md` (the section on known limits of the lock) describes it: the
+write lock only closes the race **between two batches**. Online routes (`POST
+/decks/{id}/cartes`, `PATCH /stock/...`) write on an ordinary session, without
+`serialized_writes`: a write made in the interface while a batch is synchronising is
+not serialised with it.
 
-Ces tests **documentent** cette limite, ils ne la corrigent pas (décision du Lot 3,
-« sans effet en usage mono-utilisateur séquentiel ») :
+These tests **document** this limit, they do not fix it (Lot 3 decision, "without
+effect in sequential single-user use"):
 
-* `test_the_stock_accounting_race_between_a_route_and_a_batch_is_open` est un
-  `xfail(strict=True)` qui exprime l'invariant voulu (jamais plus d'exemplaires
-  alloués que possédés). Il échoue aujourd'hui ; le jour où les routes en ligne
-  passent par le verrou, il passera, `strict` le signalera, et la limite sera à
-  retirer du document de contrat et de `docs/lots/03-sync/decisions.md` ;
-* `test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503` fige l'autre
-  face : une route en ligne qui tombe sur le verrou tenu par un lot n'a pas le
-  503 + `Retry-After` de `/sync` ; l'erreur du pilote sort telle quelle.
+* `test_the_stock_accounting_race_between_a_route_and_a_batch_is_open` is an
+  `xfail(strict=True)` that expresses the wanted invariant (never more copies
+  allocated than owned). It fails today; the day online routes go through the lock,
+  it will pass, `strict` will report it, and the limit will have to be removed from
+  the contract document and from `docs/lots/03-sync/decisions.md`;
+* `test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503` freezes the other
+  side: an online route that hits the lock held by a batch has neither the 503 +
+  `Retry-After` of `/sync`; the driver's error comes out as is.
 """
 
 import threading
@@ -49,8 +49,9 @@ from tests.test_sync_service import op, sync_batch
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ces tests portent sur la course
-    entre une route en ligne et un lot, pas sur l'authentification."""
+    """`api` authenticated by default (Lot 6): these tests bear on the race between an
+    online route and a batch, not on authentication.
+    """
     return login_default_account(api, db)
 
 
@@ -64,12 +65,12 @@ def api(api, db):
     ),
 )
 def test_the_stock_accounting_race_between_a_route_and_a_batch_is_open(api, db):
-    """3 exemplaires possédés ; une route en ligne et un lot en veulent 3 chacun.
+    """3 copies owned; an online route and a batch each want 3.
 
-    La route en ligne contrôle la disponibilité (3 libres), puis attend ; le lot
-    passe entièrement dans l'intervalle (3 libres aussi, la route n'a encore rien
-    écrit) ; la route écrit enfin : 6 alloués pour 3 possédés. Les deux temps de
-    la course sont forcés par des événements, pas par la chance.
+    The online route checks availability (3 free), then waits; the batch goes
+    entirely through in the interval (3 free too, the route has not written anything
+    yet); the route finally writes: 6 allocated for 3 owned. The two moments of the
+    race are forced by events, not by luck.
     """
     add_languages(db, "EN", "FR")
     card = make_card(db, "Rare Copy", CardCategory.LIBRARY)
@@ -88,7 +89,7 @@ def test_the_stock_accounting_race_between_a_route_and_a_batch_is_open(api, db):
     def pause_after_the_first_check(*args, **kwargs):
         check(*args, **kwargs)
         calls.append(1)
-        if len(calls) == 1:  # la route en ligne, partie la première
+        if len(calls) == 1:  # the online route, started first
             checked.set()
             batch_done.wait(timeout=10)
 
@@ -112,7 +113,7 @@ def test_the_stock_accounting_race_between_a_route_and_a_batch_is_open(api, db):
         thread = threading.Thread(target=online_write)
         thread.start()
         assert checked.wait(timeout=10)
-        # Le lot passe pendant la pause de la route en ligne.
+        # The batch goes through during the pause of the online route.
         result = sync_batch(
             api,
             op(
@@ -131,17 +132,19 @@ def test_the_stock_accounting_race_between_a_route_and_a_batch_is_open(api, db):
 
     assert result["outcome"] == "applied"
     db.expire_all()
-    # L'invariant voulu : jamais plus d'exemplaires alloués que possédés.
+    # The wanted invariant: never more copies allocated than owned.
     user_id = default_user_id(db)
     unsorted = unsorted_inventory_id(db, user_id)
     assert stock.allocated_real(db, user_id, unsorted, card_id, "EN", card_set_id) <= 3
 
 
 def test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503(db_engine, db):
-    """Un lot tient le verrou : la route en ligne n'a ni attente propre ni 503 propre.
+    """A batch holds the lock: the online route has neither its own wait nor its own
+    503.
 
-    Elle attend le délai du pilote (ici 0,2 s) puis l'erreur `database is locked`
-    sort du service sans être traduite : en production, un 500. Rien n'est écrit.
+    It waits for the driver's timeout (here 0.2 s) then the `database is locked`
+    error comes out of the service untranslated: in production, a 500. Nothing is
+    written.
     """
     add_languages(db, "EN", "FR")
     card = make_card(db, "Rare Copy", CardCategory.LIBRARY)
@@ -161,12 +164,13 @@ def test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503(db_engine, d
     try:
         with TestClient(app) as client:
             log_in(client, DEFAULT_ACCOUNT_EMAIL, DEFAULT_PASSWORD)
-            with serialized_writes(db_engine):  # un lot est en cours
+            with serialized_writes(db_engine):  # a batch is in progress
                 started = time.perf_counter()
                 with pytest.raises(OperationalError, match="database is locked"):
                     client.patch(url, json={"quantity_owned": 9})
                 waited = time.perf_counter() - started
-            # Le verrou est rendu : la même écriture passe, rien n'avait été écrit.
+            # The lock is released: the same write goes through, nothing had been
+            # written.
             db.expire_all()
             assert (
                 stock.get_copy(
@@ -180,7 +184,7 @@ def test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503(db_engine, d
                 == 3
             )
             assert client.patch(url, json={"quantity_owned": 9}).status_code == 200
-        assert waited >= 0.1  # il a attendu le délai du pilote avant d'échouer
+        assert waited >= 0.1  # it waited for the driver's timeout before failing
     finally:
         app.dependency_overrides.clear()
         impatient.dispose()

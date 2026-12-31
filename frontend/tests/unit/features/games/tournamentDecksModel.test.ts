@@ -24,6 +24,7 @@ function legality(fields: Partial<DeckVersionLegality> = {}): DeckVersionLegalit
     not_yet_legal_cards: [],
     is_legal: true,
     issues: [],
+    issue_details: [],
     ...fields,
   };
 }

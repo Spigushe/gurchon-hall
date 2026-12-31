@@ -1,21 +1,20 @@
-"""Lot 12, étape B2 : l'export du compte, `GET /moi/export` (P3, A4).
+"""Lot 12, step B2: the account export, `GET /moi/export` (P3, A4).
 
-Ce que ce fichier éprouve (`docs/lots/12-consolidation/plan.md`) :
+What this file exercises (`docs/lots/12-consolidation/plan.md`):
 
-* la réponse : pièce jointe nommée `gurchon-hall-<username>-<date>.json`,
-  `Cache-Control: private, no-store`, corps conforme à `AccountExport` ;
-* le contenu par domaine : collection, decks vivants, archivés et supprimés
-  (un deck supprimé avec sa liste figée), versions jouées sous leur deck,
-  joueurs, lieux, tournois avec la version de chaque deck joué, parties avec
-  leur table triée par siège, adversaire non nommé compris ;
-* une carte par `vekn_id` et nom, une extension par abréviation, un clan par
-  son nom : jamais un identifiant du catalogue ;
-* l'isolation : rien d'un second compte, ni hachage, ni session, ni
-  identifiant de compte ;
-* la couverture : toute table qui porte un `user_id` est exportée ou exclue
-  par décision écrite, pour qu'une table ajoutée au Lot 14 ne soit pas
-  oubliée en silence ;
-* la révision de la base, lue dans `alembic_version`.
+* the response: attachment named `gurchon-hall-<username>-<date>.json`,
+  `Cache-Control: private, no-store`, body conforming to `AccountExport`;
+* the content by domain: collection, live, archived and deleted decks (a deleted deck
+  with its frozen list), played versions under their deck, players, venues,
+  tournaments with the version of each deck played, games with their table sorted by
+  seat, unnamed opponent included;
+* a card by `vekn_id` and name, a set by abbreviation, a clan by its name: never a
+  catalogue identifier;
+* isolation: nothing from a second account, neither hash, nor session, nor account
+  identifier;
+* coverage: every table that carries a `user_id` is exported or excluded by written
+  decision, so that a table added at Lot 14 is not forgotten in silence;
+* the database revision, read from `alembic_version`.
 """
 
 import json
@@ -46,8 +45,8 @@ EMAIL = "export@example.com"
 OTHER_EMAIL = "autre@example.com"
 PLAYED = "2026-10-24T20:00:00+02:00"
 
-# Tables privées couvertes par l'export, et celles qui en sont exclues par
-# décision (P3, A4). Toute table à `user_id` doit figurer dans l'une des deux.
+# Private tables covered by the export, and those excluded from it by decision (P3, A4).
+# Every table with `user_id` must be in one of the two.
 EXPORTED_TABLES = {
     "card_copy",
     "deck",
@@ -59,27 +58,26 @@ EXPORTED_TABLES = {
     "game",
     "participation",
     "tournament_deck_version",
-    "deck_share",  # Lot 13, A5 : sans le jeton
-    "tournament_report",  # lot Compte-rendu, A7 : sans le jeton
-    "inventory",  # Lot 14, A9 : les rangements et le rangement de chaque entrée
-    "loan",  # Lot 14b, B1 (forme 5) : les prêts, en cours et rendus
-    "loan_line",  # Lot 14b, B1 : leurs lignes, sous le prêt
+    "deck_share",  # Lot 13, A5: without the token
+    "tournament_report",  # tournament report lot, A7: without the token
+    "inventory",  # Lot 14, A9: the storages and the storage of each entry
+    "loan",  # Lot 14b, B1 (shape 5): the loans, ongoing and returned
+    "loan_line",  # Lot 14b, B1: their lines, under the loan
 }
 EXCLUDED_TABLES = {
-    "auth_session",  # les sessions : un secret, pas une donnée de l'utilisateur
-    "sync_operation",  # le journal : technique, volumineux, sans valeur lisible
-    # Lot 19 : la progression des tutoriels, sans valeur de restauration ;
-    # exclue de l'export par décision de l'utilisateur, le 2026-12-19
-    # (`docs/lots/19-aide-utilisateur/decisions.md`, D6).
+    "auth_session",  # the sessions: a secret, not user data
+    "sync_operation",  # the journal: technical, bulky, without readable value
+    # Lot 19: tutorial progress, without restore value; excluded from the export by user
+    # decision, on 2026-12-19 (`docs/lots/19-aide-utilisateur/decisions.md`, D6).
     "tutorial_progress",
 }
-# Tables privées sans `user_id`, lues à travers leur deck (ou leur lien, Lot 13).
+# Private tables without `user_id`, read through their deck (or their link, Lot 13).
 EXPORTED_THROUGH_DECK = {
     "deleted_deck_card",
     "deck_version_card",
     "deck_share_card",
     "tournament_report_version",
-    "loan_return",  # Lot 14b : lu à travers sa ligne de prêt
+    "loan_return",  # Lot 14b: read through its loan line
 }
 
 
@@ -139,7 +137,7 @@ def _line(db, deck, card, card_set, language="EN", quantity=1, proxies=0):
 
 @pytest.fixture
 def filled(db, me_api, account, catalog):
-    """Un compte qui a un peu de tout, construit par la base et par l'API."""
+    """An account that has a bit of everything, built by the database and by the API."""
     c = catalog
     make_copy(db, c["theo"], "EN", 2, card_set_id=c["kot"].id, user_id=account.id)
     make_copy(db, c["bleed"], "FR", 3, card_set_id=c["v5"].id, user_id=account.id)
@@ -201,7 +199,7 @@ def filled(db, me_api, account, catalog):
     }
 
 
-# --- La réponse --------------------------------------------------------------
+# --- The response ------------------------------------------------------------
 
 
 def test_the_export_is_an_attachment_named_after_the_account_and_the_day(me_api):
@@ -218,8 +216,8 @@ def test_the_export_is_an_attachment_named_after_the_account_and_the_day(me_api)
 
 
 def test_a_cross_origin_client_can_read_the_file_name(me_api):
-    # Le front et l'API sont sur deux hôtes (Lot 11) : sans `expose_headers`, le
-    # navigateur cacherait l'en-tête au client, qui reprend ce nom (Lot 12, D1).
+    # The front end and the API are on two hosts (Lot 11): without `expose_headers`, the
+    # browser would hide from the client the header that carries this name (Lot 12, D1).
     response = me_api.get("/moi/export", headers={"Origin": "http://localhost:5173"})
 
     assert response.status_code == 200
@@ -246,13 +244,15 @@ def test_an_empty_account_exports_its_account_and_its_me(me_api, account):
         "role": "user",
         "created_at": body["account"]["created_at"],
         "display_name": None,
+        "locale": None,
+        "card_language": None,
     }
     assert body["players"] == [
         {"id": body["players"][0]["id"], "name": "exporteur", "is_me": True}
     ]
     for key in ("collection", "decks", "venues", "tournaments", "games"):
         assert body[key] == []
-    # Lot 14 : « Non rangé » existe dès le compte, sans pictogramme ni couleur.
+    # Lot 14: "Non rangé" exists from the account on, without icon or colour.
     assert body["inventories"] == [
         {
             "name": "Non rangé",
@@ -271,7 +271,7 @@ def test_the_export_requires_a_session(api):
     assert "Content-Disposition" not in response.headers
 
 
-# --- Le contenu par domaine --------------------------------------------------
+# --- Content by domain -------------------------------------------------------
 
 
 def test_the_collection_names_cards_by_vekn_id_and_sets_by_abbreviation(
@@ -444,7 +444,7 @@ def test_unseated_lines_come_last(me_api, account):
     assert [p["seat"] for p in game["participations"]] == [2, None]
 
 
-# --- Isolation et secrets ----------------------------------------------------
+# --- Isolation and secrets ---------------------------------------------------
 
 
 def _other_account_data(db, other, catalog):
@@ -497,7 +497,7 @@ def test_the_export_carries_no_secret_nor_account_identifier(
     assert "id" not in json.loads(raw)["account"]
 
 
-# --- Couverture des tables privées -------------------------------------------
+# --- Coverage of private tables ----------------------------------------------
 
 
 def test_every_private_table_is_exported_or_excluded_on_purpose():
@@ -512,7 +512,7 @@ def test_every_private_table_is_exported_or_excluded_on_purpose():
     assert EXPORTED_THROUGH_DECK <= set(Base.metadata.tables)
 
 
-# --- Révision de la base -----------------------------------------------------
+# --- Database revision -------------------------------------------------------
 
 
 def test_the_revision_is_unknown_without_an_alembic_table(me_api):

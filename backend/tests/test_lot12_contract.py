@@ -1,19 +1,17 @@
-"""Lot 12, étape A1 : le contrat du compte (`docs/lots/12-consolidation/plan.md`).
+"""Lot 12, step A1: the account contract (`docs/lots/12-consolidation/plan.md`).
 
-Ce que ce fichier fige (A1, A2, A4) :
+What this file freezes (A1, A2, A4):
 
-* les cinq routes sous `/moi`, toutes sous session, avec les réponses que le
-  client doit typer : 422 et 429 au changement de mot de passe (jamais 401
-  pour un actuel faux), 404 et 409 à la fermeture d'une session, l'en-tête
-  `Content-Disposition` de l'export ;
-* les schémas d'entrée (`PasswordChange`) et de sortie (`SessionRead`,
-  `AccountExport`), sans jeton, empreinte ni hachage nulle part ;
-* les deux colonnes de R15 au modèle (la migration est éprouvée dans la
-  section « Lot 12 » de `test_migrations.py`).
+* the five routes under `/moi`, all under session, with the responses the client must
+  type: 422 and 429 on password change (never 401 for a wrong current one), 404 and
+  409 on closing a session, the `Content-Disposition` header of the export;
+* the input schemas (`PasswordChange`) and output schemas (`SessionRead`,
+  `AccountExport`), without token, fingerprint or hash anywhere;
+* the two R15 columns in the model (the migration is exercised in the "Lot 12"
+  section of `test_migrations.py`).
 
-Le comportement des routes est éprouvé ailleurs : mot de passe et sessions
-dans `test_lot12_account_sessions.py` (B1), export dans
-`test_lot12_account_export.py` (B2).
+The behaviour of the routes is exercised elsewhere: password and sessions in
+`test_lot12_account_sessions.py` (B1), export in `test_lot12_account_export.py` (B2).
 """
 
 import pytest
@@ -61,7 +59,7 @@ def response_schema(schema, method: str, path: str, status: str) -> dict:
 
 
 def all_property_names(schema, name: str, seen: set[str] | None = None) -> set[str]:
-    """Noms de toutes les propriétés d'un schéma et des schémas qu'il cite."""
+    """Names of all properties of a schema and of the schemas it quotes."""
     seen = seen if seen is not None else set()
     if name in seen:
         return set()
@@ -112,7 +110,7 @@ def test_changing_the_password_declares_204_422_429_and_the_origin_check(schema)
 def test_a_wrong_current_password_is_documented_as_422_never_401(schema):
     description = operation(schema, "post", "/moi/mot-de-passe")["description"]
     assert "422" in description
-    assert "jamais 401" in description
+    assert "never 401" in description
 
 
 def test_listing_the_sessions_returns_a_list_of_session_read(schema):
@@ -147,7 +145,7 @@ def test_the_export_is_an_attachment_described_by_account_export(schema):
     assert "Content-Disposition" in responses["200"]["headers"]
 
 
-# --- Schémas -----------------------------------------------------------------
+# --- Schemas -----------------------------------------------------------------
 
 
 def test_a_password_change_needs_the_current_and_a_valid_new_password():
@@ -175,8 +173,9 @@ def test_the_new_password_follows_the_sign_up_rule(new_password):
 
 
 def test_the_current_password_has_no_complexity_rule_but_a_length_cap():
-    """Comme à la connexion : un secret posé sous une règle plus ancienne doit
-    pouvoir être remplacé. Seule la longueur est bornée, avant tout hachage."""
+    """As at sign-in: a secret set under an older rule must be replaceable. Only the
+    length is bounded, before any hashing.
+    """
     PasswordChange.model_validate(
         {"current_password": "x", "new_password": NEW_PASSWORD}
     )
@@ -277,21 +276,22 @@ def test_the_export_carries_no_secret_and_no_account_identifier(schema):
     assert not names & set(SECRET_WORDS)
     assert "user_id" not in names
     account = schema["components"]["schemas"]["ExportedAccount"]["properties"]
-    # `display_name` depuis la v1.2.2 (A10) : un nom choisi, pas un secret.
+    # `display_name` since v1.2.2 (A10): a chosen name, not a secret.
     assert set(account) == {
         "email",
         "username",
         "role",
         "created_at",
         "display_name",
+        "locale",
+        "card_language",
     }
 
 
 def test_the_export_format_version_is_five_and_still_describes_the_others(schema):
-    # Passée de 1 à 2 au Lot 13 (A5), à l'ajout des liens publics, puis à 3 au
-    # lot Compte-rendu (A7), à l'ajout des comptes-rendus, puis à 4 au Lot 14
-    # (A9), une entrée de collection par rangement, puis à 5 au Lot 14b (C14),
-    # à l'ajout des prêts.
+    # Went from 1 to 2 at Lot 13 (A5), when public links were added, then to 3 at the
+    # tournament report lot (A7), when reports were added, then to 4 at Lot 14 (A9), one
+    # collection entry per storage, then to 5 at Lot 14b (C14), when loans were added.
     assert ACCOUNT_EXPORT_FORMAT_VERSION == 5
     version = schema["components"]["schemas"]["AccountExport"]["properties"][
         "format_version"
@@ -313,7 +313,7 @@ def test_the_export_format_version_is_five_and_still_describes_the_others(schema
         )
 
 
-# --- Modèle ------------------------------------------------------------------
+# --- Model -------------------------------------------------------------------
 
 
 def test_the_session_model_gains_the_device_and_the_last_use():
@@ -325,7 +325,7 @@ def test_the_session_model_gains_the_device_and_the_last_use():
     assert list(columns.keys())[-2:] == ["user_agent", "last_used_at"]
 
 
-# --- Validation par le schéma ------------------------------------------------
+# --- Validation by the schema ------------------------------------------------
 
 
 def test_the_password_body_is_validated_by_the_schema(me_api):

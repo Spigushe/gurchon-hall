@@ -3,6 +3,7 @@ import { useConnectivity, useLiveQuery } from "../../offline/react";
 import { readCatalogState, useVtesOffline } from "../../offline/vtes";
 import { CatalogContext, type CatalogState } from "./catalogContext";
 import { isCatalogLoading } from "./catalogLoading";
+import { t } from "../../i18n";
 
 type Download = Pick<CatalogState, "status" | "error" | "authRequired">;
 
@@ -69,7 +70,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         publish({
           status: "error",
           authRequired: false,
-          error: report.errors.join(" ; ") || "Le catalogue n'a pas pu être téléchargé.",
+          error: report.errors.join(" ; ") || t("catalog.downloadError"),
         });
       }
     } catch (failure) {

@@ -2,6 +2,7 @@ import { useId } from "react";
 import { InventorySymbol } from "../../components/InventorySymbol";
 import type { InventoryKey } from "../../offline/vtes";
 import type { InventoryChoice } from "./useInventoryChoice";
+import { t } from "../../i18n";
 
 /**
  * Champ « Rangement » : une liste des rangements, « Non rangé » en tête. Le
@@ -21,7 +22,7 @@ export function InventoryField({
   const { chosen } = choice;
   return (
     <div className="field">
-      <label htmlFor={id}>Rangement</label>
+      <label htmlFor={id}>{t("stock.storage")}</label>
       <div className="inventory-field">
         {chosen?.icon && chosen.color && <InventorySymbol icon={chosen.icon} color={chosen.color} size={20} />}
         <select

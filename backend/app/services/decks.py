@@ -1,64 +1,58 @@
-"""Decks et decklists.
+"""Decks and decklists.
 
-Une carte n'entre dans un deck qu'à la condition d'être **en collection dans
-cette langue pour l'exemplaire réel qu'elle y consomme**
-(`docs/lots/04-inventaire/decisions.md`,
-décision 2, révisée par le Lot 4b piste A1 —
-`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). Une ligne qui
-consomme au moins un exemplaire réel (`quantity > proxy_quantity`) exige
-toujours l'entrée de collection correspondante ; une ligne **intégralement en
-proxy** (`quantity == proxy_quantity`) n'en exige, n'en crée et n'en réserve
-aucune — la FK de `deck_card` vers `card_copy` a cédé la place à une FK vers
-`card_printing` et `language` séparément, pour le permettre. Assouplissement du
-Lot 4b (`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`) : une écriture
-de ligne qui consomme du réel peut **faire entrer** la carte en collection
-(`acquired_quantity`), pour monter un deck déjà construit à la main ou
-remplacer un proxy par un exemplaire obtenu depuis. L'entrée de collection est
-alors créée ou incrémentée dans la même transaction que la ligne.
+A card only goes into a deck on condition that it is **in the collection in this
+language for the real copy it consumes there** (`docs/lots/04-inventaire/decisions.md`,
+decision 2, revised by Lot 4b track A1,
+`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). A line that
+consumes at least one real copy (`quantity > proxy_quantity`) still requires the
+matching collection entry; a line **entirely in proxy** (`quantity == proxy_quantity`)
+requires, creates and reserves none: the FK from `deck_card` to `card_copy` gave way to
+an FK to `card_printing` and `language` separately, to allow it. Relaxation of Lot 4b
+(`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`): a line write that consumes
+real copies can **bring the card into** the collection (`acquired_quantity`), to
+assemble a deck already built by hand or replace a proxy with a copy obtained since. The
+collection entry is then created or incremented in the same transaction as the line.
 
-Les ajouts respectent en plus la comptabilité du stock (`app.services.stock`) :
-un deck ne consomme que des exemplaires disponibles, et ne joue des proxies que
-si `deck.proxy_allowed` l'autorise (Lot 4 : propriété du deck, pas de l'entrée
-de collection).
+Additions also respect the stock accounting (`app.services.stock`): a deck only consumes
+available copies, and only plays proxies if `deck.proxy_allowed` permits it (Lot 4:
+property of the deck, not of the collection entry).
 
-Légalité (cf. `app.services.vtes_rules`) : calculée à la demande, jamais
-bloquante pendant la construction — un brouillon est incomplet par nature.
+Legality (see `app.services.vtes_rules`): computed on demand, never blocking during
+construction, since a draft is incomplete by nature.
 
-Statut (Lot 17, P11) : calculé à chaque lecture, jamais saisi ni stocké. Un deck
-est `active` (« Complet ») s'il est légal le jour UTC courant et ne joue aucun
-proxy, `draft` (« En préparation ») sinon (`vtes_rules.deck_status`). Le champ
-`status` des écritures est accepté et ignoré ; la colonne `deck.status` n'est plus
-lue ni écrite (attribut ORM `legacy_status`). Le statut calculé est posé sur
-l'objet `Deck` sous le nom transitoire `status` (`attach_status`), que lisent les
-schémas de réponse et l'export de compte.
+Status (Lot 17, P11): computed on every read, never entered or stored. A deck is
+`active` (“Complete”) if it is legal on the current UTC day and plays no proxy, `draft`
+(“In preparation”) otherwise (`vtes_rules.deck_status`). The `status` field of writes is
+accepted and ignored; the `deck.status` column is no longer read or written (ORM
+attribute `legacy_status`). The computed status is set on the `Deck` object under the
+transient name `status` (`attach_status`), which the response schemas and the account
+export read.
 
-Autorisation de proxy (Lot 17, P12) : une écriture de ligne qui fait passer un
-deck autorisant les proxies de « En préparation » à « Complet » retire
-`proxy_allowed` dans la même transaction (`_drop_proxy_on_completion` pour une
-route de cartes ; pour `/sync`, une décision par deck à la fin du lot,
-`settle_proxy_watch`). Un deck
-déjà complet, ou illégal, garde son autorisation.
+Proxy permission (Lot 17, P12): a line write that moves a deck allowing proxies from “In
+preparation” to “Complete” removes `proxy_allowed` in the same transaction
+(`_drop_proxy_on_completion` for a card route; for `/sync`, one decision per deck at the
+end of the batch, `settle_proxy_watch`). A deck already complete, or illegal, keeps its
+permission.
 
-Identité : deux decks peuvent porter le même nom, un **discriminant** de quatre
-chiffres tiré par le serveur les distingue (« Malkavien 2022#8561 »). Il est
-conservé au renommage, sauf si le nouveau couple (nom, discriminant) est déjà
-pris. Le tirage évite les valeurs prises et **réessaie** si la base refuse quand
-même (course entre deux requêtes) ; `pick_discriminator` est injectable pour
-tester ces deux chemins sans dépendre du hasard.
+Identity: two decks can bear the same name, a four-digit **discriminator** drawn by the
+server tells them apart (“Malkavien 2022#8561”). It is kept on rename, unless the new
+pair (name, discriminator) is already taken. The draw avoids the taken values and
+**retries** if the database refuses anyway (race between two requests);
+`pick_discriminator` is injectable to test these two paths without depending on chance.
 
-Cycle de vie : un deck s'archive (`PATCH archived: true` : il sort des listes par
-défaut, n'est plus modifiable sauf pour être désarchivé, garde ses exemplaires),
-puis se supprime *depuis l'archive*. La suppression est logique : la ligne reste,
-la decklist migre de `deck_card` vers `deleted_deck_card` (figée, sans plus rien
-réserver dans le stock) et `deleted_at` est posé. Un deck supprimé reste lisible
-par son identifiant, jamais en liste, et n'accepte plus aucune écriture.
+Life cycle: a deck is archived (`PATCH archived: true`: it leaves the default lists, can
+no longer be modified except to be unarchived, keeps its copies), then deleted *from the
+archive*. Deletion is logical: the row stays, the decklist moves from `deck_card` to
+`deleted_deck_card` (frozen, reserving nothing in the stock any more) and `deleted_at`
+is set. A deleted deck stays readable by its identifier, never in a list, and accepts no
+write any more.
 
-**Portée par compte (Lot 6).** Toute fonction de ce module prend `user_id` en
-paramètre obligatoire, sans valeur par défaut. Un deck d'un autre compte,
-vivant ou supprimé, n'existe pas pour ce module : il rend 404 avec le même
-message qu'un identifiant inconnu (`_get_deck`), jamais 403. Le discriminant
-est unique par (compte, nom) — D2 de `docs/lots/06-comptes/plan.md` — : le tirage
-et le 409 d'épuisement ne regardent que les decks du compte courant.
+**Scope by account (Lot 6).** Every function of this module takes `user_id` as a
+mandatory parameter, without a default value. A deck of another account, live or
+deleted, does not exist for this module: it returns 404 with the same message as an
+unknown identifier (`_get_deck`), never 403. The discriminator is unique per (account,
+name) (D2 of `docs/lots/06-comptes/plan.md`): the draw and the exhaustion 409 only look
+at the decks of the current account.
 """
 
 import random
@@ -110,13 +104,10 @@ from app.services.errors import ConflictError, InvalidRequestError, NotFoundErro
 from app.services.persistence import commit_or_conflict
 from app.services.text_search import contains_folded, folded_order
 
-_COMPOSITION_CONFLICT = "La composition du deck contredit la collection."
-_WRITE_CONFLICT = "Le deck n'a pas pu être enregistré (écriture concurrente)."
-
-# Espace des discriminants : « 0001 » à « 9999 » (« 0000 » est exclu par la base).
+# Discriminator space: “0001” to “9999” (“0000” is excluded by the database).
 DISCRIMINATOR_COUNT = 9999
-# Essais avant de renoncer, quand la base refuse un tirage que le service croyait
-# libre. En usage mono-utilisateur, un seul essai suffit ; vingt est un plafond.
+# Attempts before giving up, when the database refuses a draw the service believed free.
+# In single-user use, one attempt is enough; twenty is a ceiling.
 DISCRIMINATOR_ATTEMPTS = 20
 _ALL_DISCRIMINATORS = tuple(f"{number:04d}" for number in range(1, 10_000))
 
@@ -124,7 +115,7 @@ type Picker = Callable[[Collection[str]], str]
 
 
 def pick_discriminator(taken: Collection[str]) -> str:
-    """Un discriminant au hasard parmi ceux que `taken` ne contient pas."""
+    """A random discriminator among those `taken` does not contain."""
     taken = set(taken)
     return random.choice([d for d in _ALL_DISCRIMINATORS if d not in taken])
 
@@ -132,11 +123,12 @@ def pick_discriminator(taken: Collection[str]) -> str:
 def _taken_discriminators(
     db: Session, user_id: int, name: str, *, excluding_id: int | None = None
 ) -> set[str]:
-    """Discriminants déjà portés par ce nom, pour ce compte — decks supprimés compris.
+    """Discriminators already borne by this name, for this account, deleted decks
+    included.
 
-    L'unicité (compte, nom, discriminant) vaut sur tous les decks du compte
-    (Lot 6, D2) : un deck supprimé garde son identité d'affichage, rien ne la
-    réattribue ; les decks des autres comptes n'entrent jamais dans ce calcul.
+    The uniqueness (account, name, discriminator) holds over all the decks of the
+    account (Lot 6, D2): a deleted deck keeps its display identity, nothing reassigns
+    it; the decks of other accounts never enter this computation.
     """
     stmt = select(Deck.discriminator).where(Deck.user_id == user_id, Deck.name == name)
     if excluding_id is not None:
@@ -154,16 +146,16 @@ def _write_with_discriminator[T](
     preferred: str | None = None,
     pick: Picker | None = None,
 ) -> T:
-    """Appelle `write(discriminant)` jusqu'à ce que la base accepte le couple.
+    """Calls `write(discriminator)` until the database accepts the pair.
 
-    `preferred` est essayé en premier s'il est libre (renommage : on garde
-    l'identité) ; sinon, et après tout refus de la base, on en tire un autre.
-    `write` doit finir par un `flush` pour que le refus survienne ici : la
-    session est alors annulée (`rollback`) et `write` rejoué en entier, il doit
-    donc pouvoir se répéter sur un état rechargé.
+    `preferred` is tried first if it is free (rename: the identity is kept); otherwise,
+    and after any refusal from the database, another one is drawn. `write` must end with
+    a `flush` so that the refusal happens here: the session is then rolled back
+    (`rollback`) and `write` replayed in full, so it must be able to repeat itself on a
+    reloaded state.
 
-    409 si le nom a épuisé ses 9999 discriminants **pour ce compte**, ou après
-    `DISCRIMINATOR_ATTEMPTS` refus de la base.
+    409 if the name has exhausted its 9999 discriminators **for this account**, or after
+    `DISCRIMINATOR_ATTEMPTS` refusals from the database.
     """
     draw = pick or pick_discriminator
     candidate = preferred
@@ -171,53 +163,63 @@ def _write_with_discriminator[T](
         taken = _taken_discriminators(db, user_id, name, excluding_id=excluding_id)
         if len(taken) >= DISCRIMINATOR_COUNT:
             raise ConflictError(
-                f"Les {DISCRIMINATOR_COUNT} discriminants du nom {name!r} sont tous "
-                "pris : choisir un autre nom."
+                f"All {DISCRIMINATOR_COUNT} discriminators of the name {name!r} are "
+                "taken: choose another name.",
+                code="deck_discriminators_exhausted",
+                name=name,
+                discriminators_count=DISCRIMINATOR_COUNT,
             )
         if candidate is None or candidate in taken:
             candidate = draw(taken)
         try:
             return write(candidate)
         except IntegrityError:
-            db.rollback()  # course : un autre deck a pris le couple entre-temps
+            db.rollback()  # race: another deck took the pair in the meantime
             candidate = None
     raise ConflictError(
-        f"Aucun discriminant libre n'a pu être attribué au nom {name!r} après "
-        f"{DISCRIMINATOR_ATTEMPTS} essais : réessayer."
+        f"No free discriminator could be given to the name {name!r} after "
+        f"{DISCRIMINATOR_ATTEMPTS} attempts: try again.",
+        code="deck_discriminator_unavailable",
+        name=name,
+        attempts_count=DISCRIMINATOR_ATTEMPTS,
     )
 
 
 def _get_deck(db: Session, user_id: int, deck_id: int) -> Deck:
-    """Un deck lisible du compte : vivant, archivé ou supprimé (lecture seule).
+    """A readable deck of the account: live, archived or deleted (read only).
 
-    Un deck d'un autre compte n'existe pas pour ce service : même 404, même
-    message qu'un identifiant inconnu (`docs/lots/06-comptes/decisions.md`) — jamais
-    403.
+    A deck of another account does not exist for this service: same 404, same message as
+    an unknown identifier (`docs/lots/06-comptes/decisions.md`), never 403.
     """
     deck = db.get(Deck, deck_id)
     if deck is None or deck.user_id != user_id:
-        raise NotFoundError(f"Deck {deck_id} introuvable.")
+        raise NotFoundError(
+            f"Deck {deck_id} not found.", code="deck_not_found", deck_id=deck_id
+        )
     return deck
 
 
 def _get_live_deck(db: Session, user_id: int, deck_id: int) -> Deck:
-    """Un deck non supprimé (archivé ou non) : la base de toute écriture."""
+    """A deck not deleted (archived or not): the basis of every write."""
     deck = _get_deck(db, user_id, deck_id)
     if deck.deleted_at is not None:
         raise ConflictError(
-            f"Le deck {deck_id} est supprimé : il n'est plus consultable qu'en "
-            "lecture seule."
+            f"Deck {deck_id} is deleted: it can only be read now.",
+            code="deck_deleted_read_only",
+            deck_id=deck_id,
         )
     return deck
 
 
 def _get_editable_deck(db: Session, user_id: int, deck_id: int) -> Deck:
-    """Un deck vivant et non archivé : celui dont on peut changer la composition."""
+    """A live, not archived deck: the one whose composition can be changed."""
     deck = _get_live_deck(db, user_id, deck_id)
     if deck.archived_at is not None:
         raise ConflictError(
-            f"Le deck {deck_id} est archivé : le désarchiver (`archived: false`) "
-            "avant de le modifier."
+            f"Deck {deck_id} is archived: unarchive it (`archived: false`) "
+            "before changing it.",
+            code="deck_archived",
+            deck_id=deck_id,
         )
     return deck
 
@@ -227,11 +229,11 @@ def _today() -> date:
 
 
 def _legality_fields(entries: Collection[tuple[Card, int]], on: date) -> dict:
-    """Verdict des cinq règles du §5 sur des couples (carte, quantité), à la date `on`.
+    """Verdict of the five rules of §5 on (card, quantity) pairs, on the date `on`.
 
-    Commun à la composition vivante et à une version figée (Lot 8, P11) : une carte
-    peut figurer sur plusieurs couples (deux langues d'une ligne vivante), elle
-    n'est alors comptée qu'une fois pour les groupes et les dates.
+    Common to the live composition and to a frozen version (Lot 8, P11): a card can
+    appear on several pairs (two languages of a live line), it is then counted only once
+    for groups and dates.
     """
     crypt = sum(n for card, n in entries if card.category is CardCategory.CRYPT)
     library = sum(n for card, n in entries if card.category is CardCategory.LIBRARY)
@@ -246,9 +248,9 @@ def _legality_fields(entries: Collection[tuple[Card, int]], on: date) -> dict:
     def label(card: Card) -> str:
         return vtes_rules.card_label(card.name, card.group_code, card.advanced)
 
-    # Les règles de date sont évaluées **par carte** : on leur passe l'identifiant
-    # (en texte) à la place du libellé, qui n'identifie pas une carte (deux
-    # cartes homonymes ont le même). Les libellés ne servent qu'aux `issues`.
+    # The date rules are evaluated **per card**: they are passed the identifier (as
+    # text) in place of the label, which does not identify a card (two cards with the
+    # same name have the same one). The labels only serve the `issues`.
     banned_ids = set(
         vtes_rules.banned_cards(((str(c.id), c.banned_on) for c in cards), on)
     )
@@ -284,15 +286,19 @@ def _legality_fields(entries: Collection[tuple[Card, int]], on: date) -> dict:
         "not_yet_legal_cards": [CardSummary.model_validate(c) for c in early],
         "is_legal": not issues,
         "issues": issues,
+        "issue_details": [
+            {"code": issue.code, "params": issue.params, "message": str(issue)}
+            for issue in issues
+        ],
     }
 
 
 def get_legality(
     db: Session, user_id: int, deck_id: int, on: date | None = None
 ) -> DeckLegality:
-    """Verdict de légalité à la date `on` (aujourd'hui UTC par défaut).
+    """Legality verdict on the date `on` (today UTC by default).
 
-    Calculé sur la composition **vivante** : un deck supprimé est refusé (409).
+    Computed on the **live** composition: a deleted deck is refused (409).
     """
     _get_live_deck(db, user_id, deck_id)
     lines = db.scalars(
@@ -307,12 +313,11 @@ def get_legality(
 def get_version_legality(
     db: Session, user_id: int, deck_id: int, number: int, on: date | None = None
 ) -> DeckVersionLegality:
-    """Verdict de légalité d'une version jouée à la date `on` (Lot 8, P11).
+    """Legality verdict of a played version on the date `on` (Lot 8, P11).
 
-    La liste figée ne change jamais : la question est « était-elle légale ce
-    jour-là ? », d'où une date passée par l'appelant (celle du tournoi), le jour
-    UTC par défaut. Lisible pour un deck supprimé, comme ses versions ; 404 pour
-    un numéro que le deck n'a pas.
+    The frozen list never changes: the question is “was it legal that day?”, hence a
+    date passed by the caller (that of the tournament), the UTC day by default. Readable
+    for a deleted deck, like its versions; 404 for a number the deck does not have.
     """
     _get_deck(db, user_id, deck_id)
     version = db.scalars(
@@ -325,7 +330,12 @@ def get_version_legality(
         )
     ).first()
     if version is None:
-        raise NotFoundError(f"Version {number} du deck {deck_id} introuvable.")
+        raise NotFoundError(
+            f"Version {number} of deck {deck_id} not found.",
+            code="deck_version_not_found",
+            deck_id=deck_id,
+            version_number=number,
+        )
     entries = [(line.card, line.quantity) for line in version.cards]
     return DeckVersionLegality(
         deck_id=deck_id,
@@ -336,7 +346,7 @@ def get_version_legality(
 
 
 def _compute_status(lines: Collection[DeckCard | DeletedDeckCard], on: date):
-    """Statut d'un deck d'après ses lignes (vivantes ou figées), au jour `on`."""
+    """Status of a deck from its lines (live or frozen), on the day `on`."""
     entries = [(line.card, line.quantity) for line in lines]
     proxies = sum(line.proxy_quantity for line in lines)
     return vtes_rules.deck_status(
@@ -345,7 +355,7 @@ def _compute_status(lines: Collection[DeckCard | DeletedDeckCard], on: date):
 
 
 def _proxy_total(db: Session, deck_id: int) -> int:
-    """Somme des proxies des lignes vivantes du deck : une requête, sans carte."""
+    """Sum of the proxies of the deck's live lines: one query, without cards."""
     return db.scalar(
         select(func.coalesce(func.sum(DeckCard.proxy_quantity), 0)).where(
             DeckCard.deck_id == deck_id
@@ -354,7 +364,7 @@ def _proxy_total(db: Session, deck_id: int) -> int:
 
 
 def _current_status(db: Session, deck_id: int) -> DeckStatus:
-    """Statut calculé du deck sur ses lignes vivantes, au jour UTC courant."""
+    """Computed status of the deck on its live lines, on the current UTC day."""
     lines = db.scalars(
         select(DeckCard)
         .where(DeckCard.deck_id == deck_id)
@@ -367,23 +377,23 @@ _PROXY_WATCH = "proxy_watch"
 
 
 def begin_proxy_watch(db: Session) -> None:
-    """Passe la session en mode « fin de lot » (`/sync`, Lot 17, P12).
+    """Puts the session in “end of batch” mode (`/sync`, Lot 17, P12).
 
-    Tant que la veille est ouverte, les écritures de ligne ne décident plus du
-    retrait de l'autorisation de proxy : elles notent seulement le statut de
-    chaque deck qu'elles touchent, à la première écriture du lot. `settle_proxy_watch`
-    décide ensuite, une fois par deck, sur le résultat du lot entier.
+    While the watch is open, line writes no longer decide the removal of the proxy
+    permission: they only note the status of each deck they touch, at the first write of
+    the batch. `settle_proxy_watch` then decides, once per deck, on the result of the
+    whole batch.
     """
     db.info[_PROXY_WATCH] = {}
 
 
 def settle_proxy_watch(db: Session) -> None:
-    """Ferme la veille et retire l'autorisation des decks devenus complets.
+    """Closes the watch and removes the permission of the decks that became complete.
 
-    Un deck est retiré s'il était « En préparation » à sa première écriture du lot,
-    s'il est « Complet » maintenant et s'il autorise encore les proxies. Une
-    opération intermédiaire qui l'a rendu complet un instant (retrait d'un
-    proxy avant qu'un autre n'arrive) n'y change rien : seul le résultat compte.
+    A deck is stripped of it if it was “In preparation” at its first write of the batch,
+    if it is “Complete” now and if it still allows proxies. An intermediate operation
+    that made it complete for an instant (removal of a proxy before another arrives)
+    changes nothing: only the result counts.
     """
     watch: dict[int, DeckStatus] = db.info.pop(_PROXY_WATCH, {})
     for deck_id, before in watch.items():
@@ -394,15 +404,14 @@ def settle_proxy_watch(db: Session) -> None:
 
 
 def _status_before_write(db: Session, deck: Deck) -> DeckStatus | None:
-    """Statut du deck avant une écriture de cartes, si le retrait peut avoir lieu.
+    """Status of the deck before a card write, if the removal can happen.
 
-    Lot 17, P12, route de cartes en ligne : `None` quand le deck n'autorise pas
-    les proxies (rien à retirer, aucun calcul). Un deck qui joue au moins un proxy
-    est « En préparation » sans autre calcul ; seul un deck autorisé et sans
-    proxy demande la légalité. Dans un lot `/sync` (veille ouverte), le statut est
-    noté une fois par deck, quelle que soit l'autorisation du moment (une
-    `deck.update` du lot peut la poser), et rien n'est rendu : la décision est celle
-    de `settle_proxy_watch`.
+    Lot 17, P12, online card route: `None` when the deck does not allow proxies (nothing
+    to remove, no computation). A deck that plays at least one proxy is “In preparation”
+    without further computation; only an authorised deck without proxies requires
+    legality. In a `/sync` batch (watch open), the status is noted once per deck,
+    whatever the permission at that moment (a `deck.update` of the batch can set it),
+    and nothing is returned: the decision is that of `settle_proxy_watch`.
     """
     watch = db.info.get(_PROXY_WATCH)
     if watch is not None:
@@ -421,7 +430,7 @@ def _status_before_write(db: Session, deck: Deck) -> DeckStatus | None:
 
 
 def _drop_if_completed(db: Session, deck: Deck, before: DeckStatus | None) -> None:
-    """Retire `proxy_allowed` si le deck était en préparation et est complet."""
+    """Removes `proxy_allowed` if the deck was in preparation and is complete."""
     if before is not DeckStatus.DRAFT:
         return
     db.flush()
@@ -434,24 +443,24 @@ def _drop_if_completed(db: Session, deck: Deck, before: DeckStatus | None) -> No
 def _drop_proxy_on_completion(
     db: Session, deck: Deck, before: DeckStatus | None
 ) -> None:
-    """Retire `proxy_allowed` si l'écriture rend « Complet » un deck « En préparation ».
+    """Removes `proxy_allowed` if the write makes an “In preparation” deck “Complete”.
 
-    Lot 17, P12, appelée par chaque écriture de ligne en ligne, avant son commit,
-    dans la même transaction. Contrôle bon marché d'abord (aucun proxy après), la
-    légalité ensuite, au même jour UTC que la lecture (`deck_status`). Un deck
-    déjà complet avant l'écriture, ou illégal après, garde son autorisation. Dans
-    un lot `/sync`, `before` est toujours `None` : la décision est de fin de lot.
+    Lot 17, P12, called by every online line write, before its commit, in the same
+    transaction. Cheap check first (no proxy after), legality next, on the same UTC day
+    as the read (`deck_status`). A deck already complete before the write, or illegal
+    after it, keeps its permission. In a `/sync` batch, `before` is always `None`: the
+    decision belongs to the end of the batch.
     """
     _drop_if_completed(db, deck, before)
 
-_STATUS_CHUNK = 500  # decks par requête : sous la limite de variables de SQLite
+_STATUS_CHUNK = 500  # decks per query: below SQLite's variable limit
 
 
 def attach_status(db: Session, decks: Collection[Deck], on: date | None = None) -> None:
-    """Pose sur chaque deck son statut calculé, attribut transitoire `status`.
+    """Sets on each deck its computed status, transient attribute `status`.
 
-    Une requête de lignes (avec carte et clan) par groupe de decks, vivants d'un
-    côté (`deck_card`), supprimés de l'autre (`deleted_deck_card`) : pas de N+1.
+    One query for lines (with card and clan) per group of decks, live ones on one side
+    (`deck_card`), deleted ones on the other (`deleted_deck_card`): no N+1.
     """
     day = on or _today()
     by_deck: dict[int, list[DeckCard | DeletedDeckCard]] = {d.id: [] for d in decks}
@@ -478,9 +487,11 @@ def list_decks(
     q: str | None = None,
     state: DeckListState = DeckListState.ACTIVE,
 ) -> list[Deck]:
-    """Decks non supprimés du compte, selon `state` : non archivés, archivés ou tous.
+    """Non-deleted decks of the account, according to `state`: not archived, archived or
+    all.
 
-    Le statut est calculé (Lot 17, P11) : `status` filtre après le calcul."""
+    The status is computed (Lot 17, P11): `status` filters after the computation.
+    """
     stmt = select(Deck).where(Deck.user_id == user_id, Deck.deleted_at.is_(None))
     if state is DeckListState.ACTIVE:
         stmt = stmt.where(Deck.archived_at.is_(None))
@@ -499,14 +510,15 @@ def list_decks(
 def list_deck_versions(
     db: Session, user_id: int, deck_id: int
 ) -> list[DeckVersionRead]:
-    """Les versions jouées d'un deck (Lot 8, A4) ; lisible aussi pour un deck
-    supprimé, vide pour un deck jamais joué."""
+    """The played versions of a deck (Lot 8, A4); also readable for a deleted deck,
+    empty for a deck never played.
+    """
     _get_deck(db, user_id, deck_id)
     return deck_versions.read_versions(db, deck_id)
 
 
 def get_deck_detail(db: Session, user_id: int, deck_id: int) -> DeckDetailRead:
-    """Un deck et sa composition ; un deck supprimé se lit depuis sa decklist figée."""
+    """A deck and its composition; a deleted deck is read from its frozen decklist."""
     deck = _get_deck(db, user_id, deck_id)
     line_type = DeletedDeckCard if deck.deleted_at is not None else DeckCard
     lines = db.scalars(
@@ -529,11 +541,11 @@ def get_deck_detail(db: Session, user_id: int, deck_id: int) -> DeckDetailRead:
 def create_deck(
     db: Session, user_id: int, payload: DeckCreate, *, pick: Picker | None = None
 ) -> Deck:
-    data = payload.model_dump(exclude={"status"})  # le statut se calcule (P11)
+    data = payload.model_dump(exclude={"status"})  # the status is computed (P11)
 
     def write(discriminator: str) -> Deck:
-        # Lot 14 (A3) : tout deck puise dans « Non rangé » ; résolu ici, après
-        # un éventuel `rollback` de la tentative précédente.
+        # Lot 14 (A3): every deck draws from “Non rangé”; resolved here, after a
+        # possible `rollback` of the previous attempt.
         deck = Deck(
             user_id=user_id,
             **data,
@@ -541,11 +553,11 @@ def create_deck(
             inventory_id=inventories.unsorted_id(db, user_id),
         )
         db.add(deck)
-        db.flush()  # l'INSERT part ici : la base a le dernier mot sur l'unicité
+        db.flush()  # the INSERT goes out here: the database decides uniqueness
         return deck
 
     deck = _write_with_discriminator(db, user_id, payload.name, write, pick=pick)
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())
     attach_status(db, [deck])
     return deck
 
@@ -558,20 +570,20 @@ def update_deck(
     *,
     pick: Picker | None = None,
 ) -> Deck:
-    """Modifie un deck, et l'archive ou le désarchive (`archived`).
+    """Modifies a deck, and archives or unarchives it (`archived`).
 
-    Un deck archivé n'accepte qu'un désarchivage (`archived: false`, seul ou
-    accompagné d'autres champs, appliqués après). Sans lui, tout champ autre
-    qu'`archived` est refusé (409) ; `archived: true` seul sur un deck déjà
-    archivé reste un 200 sans effet, la date d'origine étant conservée.
+    An archived deck only accepts an unarchiving (`archived: false`, alone or along with
+    other fields, applied afterwards). Without it, any field other than `archived` is
+    refused (409); `archived: true` alone on an already archived deck remains a 200 with
+    no effect, the original date being kept.
     """
     deck = _get_live_deck(db, user_id, deck_id)
-    # `status` est accepté et ignoré (P11) : retiré avant tout contrôle.
+    # `status` is accepted and ignored (P11): removed before any check.
     changes = payload.model_dump(exclude_unset=True, exclude={"status"})
     archived: bool | None = changes.pop("archived", None)
 
     if deck.archived_at is not None and archived is not False and changes:
-        _get_editable_deck(db, user_id, deck_id)  # lève le 409 « archivé »
+        _get_editable_deck(db, user_id, deck_id)  # raises the 409 “archived”
 
     if changes.get("proxy_allowed") is False and deck.proxy_allowed:
         proxies = db.scalar(
@@ -581,8 +593,11 @@ def update_deck(
         )
         if proxies:
             raise ConflictError(
-                f"{proxies} ligne(s) du deck {deck_id} jouent un proxy : les "
-                "retirer avant d'interdire les proxies."
+                f"{proxies} line(s) of deck {deck_id} play a proxy: remove them "
+                "before forbidding proxies.",
+                code="deck_proxies_still_played",
+                deck_id=deck_id,
+                lines_count=proxies,
             )
 
     def apply() -> None:
@@ -612,27 +627,30 @@ def update_deck(
         )
     else:
         apply()
-    commit_or_conflict(db, _WRITE_CONFLICT)
-    # Relu depuis la base, comme le fera un GET : sans cela `updated_at` (posé
-    # côté Python, avec fuseau) et `archived_at` sortiraient autrement que lus.
+    commit_or_conflict(db, _write_conflict())
+    # Reread from the database, as a GET will: without that `updated_at` (set on the
+    # Python side, with a time zone) and `archived_at` would come out differently from
+    # how they are read.
     db.refresh(deck)
     attach_status(db, [deck])
     return deck
 
 
 def delete_deck(db: Session, user_id: int, deck_id: int) -> None:
-    """Suppression **logique**, possible seulement depuis l'archive.
+    """**Logical** deletion, only possible from the archive.
 
-    En une transaction : la decklist est recopiée dans `deleted_deck_card`, les
-    lignes vivantes sont supprimées (le stock est libéré, proxies compris) et
-    `deleted_at` est posé. Le deck et ses participations restent en base : un
-    deck joué garde son historique. Ses liens publics vivants sont retirés dans la
-    même transaction, ses liens figés restent (Lot 13, P5).
+    In one transaction: the decklist is copied into `deleted_deck_card`, the live lines
+    are deleted (the stock is released, proxies included) and `deleted_at` is set. The
+    deck and its participations stay in the database: a played deck keeps its history.
+    Its live public links are removed in the same transaction, its frozen links stay
+    (Lot 13, P5).
     """
     deck = _get_live_deck(db, user_id, deck_id)
     if deck.archived_at is None:
         raise ConflictError(
-            f"Le deck {deck_id} n'est pas archivé : l'archiver avant de le supprimer."
+            f"Deck {deck_id} is not archived: archive it before deleting it.",
+            code="deck_not_archived",
+            deck_id=deck_id,
         )
     lines = db.scalars(select(DeckCard).where(DeckCard.deck_id == deck_id)).all()
     for line in lines:
@@ -647,14 +665,14 @@ def delete_deck(db: Session, user_id: int, deck_id: int) -> None:
             )
         )
         db.delete(line)
-        # D14 : les exemplaires prêtés depuis ce deck passent sur son rangement.
+        # D14: the copies lent from this deck move to its storage location.
         loans.release_beyond_deck_line(
             db, user_id, deck, line.card_id, line.language_code, line.card_set_id
         )
     deck.deleted_at = utcnow()
-    # Un deck supprimé ne puise plus dans aucun rangement (Lot 14, A3).
+    # A deleted deck no longer draws from any storage location (Lot 14, A3).
     deck.inventory_id = None
-    # Lot 13, P5 : les liens vivants tombent avec le deck, ses figés restent.
+    # Lot 13, P5: the live links fall with the deck, its frozen ones stay.
     shares.revoke_live_shares(db, deck_id)
     db.commit()
 
@@ -680,29 +698,36 @@ def _load_line(
     ).one_or_none()
     if line is None:
         raise NotFoundError(
-            f"La carte {card_id} en {language_code} (extension {card_set_id}) "
-            f"n'est pas dans le deck {deck_id}."
+            f"Card {card_id} in {language_code} (set {card_set_id}) is not in "
+            f"deck {deck_id}.",
+            code="deck_card_not_found",
+            deck_id=deck_id,
+            card_id=card_id,
+            language_code=language_code,
+            card_set_id=card_set_id,
         )
     return line
 
 
 def _check_acquisition(acquired: int, real_before: int, real_after: int) -> None:
-    """Un exemplaire acquis depuis un deck doit être consommé par sa ligne.
+    """A copy acquired from a deck must be consumed by its line.
 
-    `acquired_quantity` ne peut dépasser ce que l'écriture ajoute d'exemplaires
-    réels à la ligne (`real_after - real_before`, une ligne neuve partant de
-    0). Au-delà, ce serait une écriture de stock déguisée, qui relève de
-    `/stock`. Corollaire voulu : rejouer à l'identique un `PATCH` qui acquiert
-    rend un 422 au lieu de compter deux fois les mêmes cartes.
+    `acquired_quantity` cannot exceed the real copies the write adds to the line
+    (`real_after - real_before`, a new line starting from 0). Beyond that, it would be a
+    stock write in disguise, which belongs to `/stock`. Intended corollary: replaying
+    identically a `PATCH` that acquires returns a 422 instead of counting the same cards
+    twice.
     """
     added = max(real_after - real_before, 0)
     if acquired > added:
         raise InvalidRequestError(
-            f"acquired_quantity ({acquired}) dépasse les exemplaires réels que "
-            f"l'écriture ajoute à la ligne ({added}) : un exemplaire acquis "
-            "depuis un deck est consommé par sa ligne ; pour enrichir la "
-            "collection seule, passer par le stock.",
+            f"acquired_quantity ({acquired}) exceeds the real copies the write "
+            f"adds to the line ({added}): a copy acquired from a deck is used by "
+            "its line; to add to the collection only, go through the stock.",
+            code="acquired_quantity_exceeds_added",
             loc=("body", "acquired_quantity"),
+            acquired_quantity=acquired,
+            added_quantity=added,
         )
 
 
@@ -719,35 +744,38 @@ def _check_allocation(
     proxy_quantity: int,
     acquired: int = 0,
 ) -> None:
-    """La ligne demandée tient-elle dans le stock, et le deck joue-t-il les proxies ?
+    """Does the requested line fit in the stock, and does the deck play proxies?
 
-    `copy` est nul quand l'entrée de collection n'existe pas encore : soit
-    l'écriture la crée (`acquired > 0`), soit la ligne est intégralement en
-    proxy et n'en a besoin d'aucune (Lot 4b, piste A1). Les exemplaires acquis
-    comptent dans le possédé avant le contrôle de disponibilité, et le total ne
-    doit pas dépasser `MAX_DB_INT` (409, comme un versement de produit).
+    `copy` is null when the collection entry does not exist yet: either the write
+    creates it (`acquired > 0`), or the line is entirely in proxy and needs none (Lot
+    4b, track A1). The acquired copies count in what is owned before the availability
+    check, and the total must not exceed `MAX_DB_INT` (409, like a product deposit).
 
-    `allocated_real` est calculé **inconditionnellement**, sur la clé (carte,
-    langue, extension) plutôt que sur `copy` : depuis A1, une ligne peut
-    exister sans entrée de collection, et sauter ce calcul quand `copy` est nul
-    sur-allouerait silencieusement (bug latent que A1 rend actif, cf. le
-    rapport d'incident). `allocated_real` traite une clé sans aucune ligne
-    comme une somme vide (`coalesce(..., 0)`), donc l'appel reste sûr même
-    avant toute écriture.
+    `allocated_real` is computed **unconditionally**, on the key (card, language, set)
+    rather than on `copy`: since A1, a line can exist without a collection entry, and
+    skipping this computation when `copy` is null would silently over-allocate (latent
+    bug that A1 makes active, see the incident report). `allocated_real` treats a key
+    without any line as an empty sum (`coalesce(..., 0)`), so the call stays safe even
+    before any write.
     """
     if proxy_quantity and not deck.proxy_allowed:
         raise ConflictError(
-            f"Le deck {deck_id} n'autorise pas les proxies : l'autoriser "
-            "(`proxy_allowed`) avant d'en jouer."
+            f"Deck {deck_id} does not allow proxies: allow them "
+            "(`proxy_allowed`) before playing any.",
+            code="deck_proxy_not_allowed",
+            deck_id=deck_id,
         )
     owned = (copy.quantity_owned if copy is not None else 0) + acquired
     if owned > MAX_DB_INT:
         raise ConflictError(
-            f"L'acquisition porterait l'entrée de collection à {owned} "
-            f"exemplaire(s), au-delà du plafond de {MAX_DB_INT}."
+            f"The acquisition would bring the collection entry to {owned} "
+            f"copy(ies), beyond the limit of {MAX_DB_INT}.",
+            code="card_copy_acquisition_overflow",
+            total=owned,
+            maximum=MAX_DB_INT,
         )
-    # D19, C20 : une carte empruntée qui sert la ligne compte parmi ses réels
-    # sans les prendre à la collection ; seuls les réels possédés se contrôlent.
+    # D19, C20: a borrowed card serving the line counts among its real ones without
+    # taking them from the collection; only the owned real ones are checked.
     real = max(
         quantity
         - proxy_quantity
@@ -768,9 +796,13 @@ def _check_allocation(
     available = owned - allocated
     if real > available:
         raise ConflictError(
-            f"Exemplaires insuffisants : {real} réel(s) demandé(s), "
-            f"{max(available, 0)} disponible(s) sur {owned} possédé(s) "
-            "(le reste est alloué à d'autres decks)."
+            f"Not enough copies: {real} real requested, {max(available, 0)} "
+            f"available out of {owned} owned (the rest is allocated to other "
+            "decks).",
+            code="deck_copies_insufficient",
+            requested_count=real,
+            available_count=max(available, 0),
+            owned_count=owned,
         )
 
 
@@ -784,12 +816,11 @@ def _acquire(
     card_set_id: int,
     acquired: int,
 ) -> None:
-    """Ajoute `acquired` exemplaires à la collection du compte, créant l'entrée
-    au besoin.
+    """Adds `acquired` copies to the account's collection, creating the entry if needed.
 
-    Appelé après tous les contrôles, dans la transaction de la ligne : le
-    commit de la ligne valide les deux, un refus de la base annule les deux.
-    L'entrée créée l'est dans le rangement du deck (Lot 14, A4).
+    Called after all the checks, in the line's transaction: the line's commit validates
+    both, a refusal from the database cancels both. An entry that gets created is
+    created in the deck's storage location (Lot 14, A4).
     """
     if not acquired:
         return
@@ -812,63 +843,83 @@ def _acquire(
 def _deck_copy(
     db: Session, deck: Deck, card_id: int, language_code: str, card_set_id: int
 ) -> CardCopy | None:
-    """L'entrée de collection que la ligne consomme : celle du rangement d'où
-    le deck puise (Lot 14, A2 et A3), ou `None`."""
+    """The collection entry the line consumes: that of the storage location the deck
+    draws from (Lot 14, A2 and A3), or `None`.
+    """
     return db.get(
         CardCopy,
         (deck.user_id, deck.inventory_id, card_id, language_code, card_set_id),
     )
 
 
-def _commit(db: Session, message: str = _COMPOSITION_CONFLICT) -> None:
-    """Commit dont le refus d'intégrité devient un 409.
+def _write_conflict() -> ConflictError:
+    return ConflictError(
+        "The deck could not be saved (concurrent write).", code="deck_write_conflict"
+    )
 
-    Filet : la base refuse ce que le service aurait laissé passer (course).
+
+def _commit(db: Session) -> None:
+    """Commit whose integrity refusal becomes a 409.
+
+    Safety net: the database refuses what the service would have let through (race).
     """
-    commit_or_conflict(db, message)
+    commit_or_conflict(
+        db,
+        ConflictError(
+            "The composition of the deck contradicts the collection.",
+            code="deck_composition_conflict",
+        ),
+    )
 
 
 def add_card(
     db: Session, user_id: int, deck_id: int, payload: DeckCardCreate
 ) -> DeckCard:
-    """Ajoute une ligne au deck, et au besoin les exemplaires acquis au stock.
+    """Adds a line to the deck, and if needed the acquired copies to the stock.
 
-    Une ligne qui consomme au moins un exemplaire réel
-    (`quantity > proxy_quantity`) exige l'entrée de collection correspondante :
-    sans `acquired_quantity`, elle doit déjà exister (409 sinon) ; avec, elle
-    est créée à ce nombre d'exemplaires si elle manque, incrémentée sinon (la
-    langue doit alors exister, 404). Une ligne **intégralement en proxy**
-    (`quantity == proxy_quantity`) ne consomme aucun exemplaire réel : elle est
-    acceptée même sans entrée de collection, et n'en crée aucune (Lot 4b,
-    piste A1,
-    `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`) —
-    `docs/lots/00-02-socle/decisions.md` (décision 2) se lit désormais « une carte doit
-    être en
-    collection pour qu'un deck en consomme un exemplaire réel ».
+    A line that consumes at least one real copy (`quantity > proxy_quantity`) requires
+    the matching collection entry: without `acquired_quantity`, it must already exist
+    (409 otherwise); with it, it is created with that number of copies if missing,
+    incremented otherwise (the language must then exist, 404). A line **entirely in
+    proxy** (`quantity == proxy_quantity`) consumes no real copy: it is accepted even
+    without a collection entry, and creates none (Lot 4b, track A1,
+    `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    `docs/lots/00-02-socle/decisions.md` (decision 2) now reads “a card must be in the
+    collection for a deck to consume a real copy of it”.
     """
     deck = _get_editable_deck(db, user_id, deck_id)
     code = catalog.normalize_language_code(payload.language_code)
     acquired = payload.acquired_quantity
     if db.get(Card, payload.card_id) is None:
-        raise NotFoundError(f"Carte {payload.card_id} introuvable.")
+        raise NotFoundError(
+            f"Card {payload.card_id} not found.",
+            code="card_not_found",
+            card_id=payload.card_id,
+        )
     catalog.get_printing(db, payload.card_id, payload.card_set_id)
     copy = _deck_copy(db, deck, payload.card_id, code, payload.card_set_id)
     if db.get(DeckCard, (deck_id, payload.card_id, code, payload.card_set_id)):
         raise ConflictError(
-            f"La carte {payload.card_id} en {code} est déjà dans le deck : "
-            "modifier sa ligne."
+            f"Card {payload.card_id} in {code} is already in the deck: change its "
+            "line.",
+            code="deck_card_exists",
+            card_id=payload.card_id,
+            language_code=code,
         )
     if copy is None:
         if payload.quantity > payload.proxy_quantity and not acquired:
             raise ConflictError(
-                f"La carte {payload.card_id} n'est pas en collection en {code} : "
-                "l'ajouter au stock avant de l'utiliser dans un deck, ou déclarer "
-                "les exemplaires acquis avec la ligne (`acquired_quantity`)."
+                f"Card {payload.card_id} is not in the collection in {code}: add "
+                "it to the stock before using it in a deck, or declare the "
+                "acquired copies with the line (`acquired_quantity`).",
+                code="card_not_in_collection",
+                card_id=payload.card_id,
+                language_code=code,
             )
-        # La langue doit exister même pour une ligne tout-proxy sans entrée :
-        # `language_code` reste une clé de la ligne (FK simple vers `language`
-        # depuis le Lot 4b, piste A1), donnée sinon en 404 lisible plutôt qu'en
-        # 409 générique de contrainte.
+        # The language must exist even for an all-proxy line without an entry:
+        # `language_code` remains a key of the line (simple FK to `language` since Lot
+        # 4b, track A1), given otherwise as a readable 404 rather than a generic
+        # constraint 409.
         catalog.get_language(db, code)
     _check_acquisition(acquired, 0, payload.quantity - payload.proxy_quantity)
     _check_allocation(
@@ -922,32 +973,32 @@ def update_card(
     card_set_id: int,
     payload: DeckCardUpdate,
 ) -> DeckCard:
-    """Modifie une ligne ; `acquired_quantity` ajoute des exemplaires au stock.
+    """Modifies a line; `acquired_quantity` adds copies to the stock.
 
-    Convertir `n` proxies en vraies cartes : `proxy_quantity` baisse de `n` et
-    `acquired_quantity` vaut `n`. Avant le Lot 4b, l'entrée de collection
-    existait forcément puisque la ligne la référençait par une clé étrangère
-    composite ; depuis la piste A1, une ligne intégralement en proxy peut
-    exister sans entrée
-    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
-    Elle est incrémentée si elle existe, créée au besoin sinon — `_acquire` et
-    `_check_allocation` traitent déjà ce cas sans condition sur `copy`.
+    Converting `n` proxies into real cards: `proxy_quantity` goes down by `n` and
+    `acquired_quantity` is `n`. Before Lot 4b, the collection entry necessarily existed
+    since the line referenced it by a composite foreign key; since track A1, a line
+    entirely in proxy can exist without an entry
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). It is
+    incremented if it exists, created if needed otherwise: `_acquire` and
+    `_check_allocation` already handle this case without any condition on `copy`.
     """
     deck = _get_editable_deck(db, user_id, deck_id)
     code = catalog.normalize_language_code(language_code)
     line = _load_line(db, user_id, deck_id, card_id, code, card_set_id)
-    # `status` est accepté et ignoré (P11) : retiré avant tout contrôle.
+    # `status` is accepted and ignored (P11): removed before any check.
     changes = payload.model_dump(exclude_unset=True, exclude={"status"})
     acquired = changes.pop("acquired_quantity", 0)
     quantity = changes.get("quantity", line.quantity)
     proxy_quantity = changes.get("proxy_quantity", line.proxy_quantity)
 
-    # Le schéma ne compare que deux valeurs reçues ensemble (cf. DeckCardUpdate) ;
-    # ici on dispose de la valeur fusionnée avec la ligne existante.
+    # The schema only compares two values received together (see DeckCardUpdate); here
+    # we have the value merged with the existing line.
     if proxy_quantity > quantity:
         raise InvalidRequestError(
-            "proxy_quantity ne peut pas dépasser quantity : on ne joue pas plus "
-            "de proxies que d'exemplaires dans le deck.",
+            "proxy_quantity cannot exceed quantity: a deck does not play more "
+            "proxies than it has copies.",
+            code="proxy_quantity_above_quantity",
             loc=("body", "proxy_quantity"),
         )
     borrowed = loans.borrowed_in_deck(db, user_id, deck_id, card_id, code, card_set_id)
@@ -1018,32 +1069,31 @@ def reprint_card(
     card_set_id: int,
     payload: DeckCardReprint,
 ) -> tuple[DeckCard | None, DeckCard]:
-    """Change l'impression d'une part d'une ligne, d'un bloc (Lot 18, v2.4).
+    """Changes the printing of a part of a line, in one block (Lot 18, v2.4).
 
-    Signature fixée à l'étape A1 ; l'implémentation est celle de l'étape B1
-    (backend-fastapi), sur la table de cas de `docs/lots/18-impression-proxy/plan.md`
-    et les tests de `tests/test_lot18_reprint.py`.
+    Signature fixed at step A1; the implementation is that of step B1 (backend-fastapi),
+    on the case table of `docs/lots/18-impression-proxy/plan.md` and the tests of
+    `tests/test_lot18_reprint.py`.
 
-    Rend (ligne d'origine après le changement, nulle si elle a été retirée ;
-    ligne de la nouvelle impression). Contrôles, dans cet ordre, avant toute
-    écriture :
+    Returns (original line after the change, null if it was removed; line of the new
+    printing). Checks, in this order, before any write:
 
-    1. deck éditable du compte (`_get_editable_deck` : 404 autre compte ou
-       inconnu, 409 archivé ou supprimé) ;
-    2. langues normalisées ; nouvelle impression identique à l'origine : 422
-       (`InvalidRequestError`, `invalid` par `/sync`) ;
-    3. ligne d'origine (`_load_line`, 404) ;
-    4. nouvelle impression (`catalog.get_printing`, 404) et sa langue
-       (`catalog.get_language`, 404) ;
-    5. parts de la ligne d'origine : `proxy_quantity <= line.proxy_quantity` et
-       `real_quantity <= line.quantity - line.proxy_quantity`, sinon 409 ;
-    6. ligne cible fusionnée : quantité au plus `MAX_DB_INT` (422), puis
-       `_check_allocation` sur son état final (proxy autorisé, exemplaires
-       réels libres dans `deck.inventory_id`), 409 sinon.
+    1. editable deck of the account (`_get_editable_deck`: 404 other account or unknown,
+       409 archived or deleted);
+    2. normalised languages; new printing identical to the original: 422
+       (`InvalidRequestError`, `invalid` through `/sync`);
+    3. original line (`_load_line`, 404);
+    4. new printing (`catalog.get_printing`, 404) and its language
+       (`catalog.get_language`, 404);
+    5. parts of the original line: `proxy_quantity <= line.proxy_quantity` and
+       `real_quantity <= line.quantity - line.proxy_quantity`, otherwise 409;
+    6. merged target line: quantity at most `MAX_DB_INT` (422), then `_check_allocation`
+       on its final state (proxy allowed, real copies free in `deck.inventory_id`), 409
+       otherwise.
 
-    Puis, sous la même transaction : `_status_before_write`, baisse ou retrait
-    de la ligne d'origine, création ou fusion de la ligne cible,
-    `deck.updated_at`, `_drop_proxy_on_completion`, `_commit`.
+    Then, under the same transaction: `_status_before_write`, lowering or removal of the
+    original line, creation or merge of the target line, `deck.updated_at`,
+    `_drop_proxy_on_completion`, `_commit`.
     """
     deck = _get_editable_deck(db, user_id, deck_id)
     code = catalog.normalize_language_code(language_code)
@@ -1051,7 +1101,8 @@ def reprint_card(
     target_set = payload.card_set_id
     if (target_code, target_set) == (code, card_set_id):
         raise InvalidRequestError(
-            "La nouvelle impression est celle de la ligne d'origine : rien à changer.",
+            "The new printing is the one the line already has: nothing to change.",
+            code="deck_reprint_same_printing",
             loc=("body", "card_set_id"),
         )
     line = _load_line(db, user_id, deck_id, card_id, code, card_set_id)
@@ -1068,9 +1119,12 @@ def reprint_card(
     )
     if quantity > MAX_DB_INT:
         raise InvalidRequestError(
-            f"La ligne de la nouvelle impression compterait {quantity} "
-            f"exemplaire(s), au-delà du plafond de {MAX_DB_INT}.",
+            f"The line of the new printing would count {quantity} copy(ies), "
+            f"beyond the limit of {MAX_DB_INT}.",
+            code="deck_reprint_overflow",
             loc=("body", "proxy_quantity"),
+            total=quantity,
+            maximum=MAX_DB_INT,
         )
     _check_allocation(
         db,
@@ -1100,17 +1154,23 @@ def reprint_card(
 
 
 def _check_reprint_parts(line: DeckCard, payload: DeckCardReprint) -> None:
-    """La ligne d'origine tient-elle les parts demandées ? Sinon 409 (C6)."""
+    """Does the original line hold the requested parts? Otherwise 409 (C6)."""
     if payload.proxy_quantity > line.proxy_quantity:
         raise ConflictError(
-            f"La ligne compte {line.proxy_quantity} proxy(s) : "
-            f"{payload.proxy_quantity} demandé(s)."
+            f"The line counts {line.proxy_quantity} proxy(ies): "
+            f"{payload.proxy_quantity} requested.",
+            code="deck_line_proxies_insufficient",
+            held_count=line.proxy_quantity,
+            requested_count=payload.proxy_quantity,
         )
     real = line.quantity - line.proxy_quantity
     if payload.real_quantity > real:
         raise ConflictError(
-            f"La ligne compte {real} exemplaire(s) réel(s) : "
-            f"{payload.real_quantity} demandé(s)."
+            f"The line counts {real} real copy(ies): "
+            f"{payload.real_quantity} requested.",
+            code="deck_line_real_copies_insufficient",
+            held_count=real,
+            requested_count=payload.real_quantity,
         )
 
 
@@ -1123,7 +1183,7 @@ def _write_reprint(
     target_code: str,
     payload: DeckCardReprint,
 ) -> None:
-    """Baisse ou retire la ligne d'origine, crée ou fusionne la cible."""
+    """Lowers or removes the original line, creates or merges the target."""
     moved = payload.proxy_quantity + payload.real_quantity
     if line.quantity - moved == 0:
         db.delete(line)

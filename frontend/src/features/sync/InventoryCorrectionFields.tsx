@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { LocalInventory, VtesOperation } from "../../offline/vtes";
 import { inventoryOptions, type InventoryPick } from "./inventoryCorrection";
+import { t } from "../../i18n";
 
 function PickField({
   label,
@@ -62,9 +63,9 @@ export function InventoryCorrectionFields({
   if (operation.type === "stock.transfer") {
     return (
       <>
-        <PickField label="Rangement d'origine" value={origin} options={options} onChange={onOrigin} testId="correction-inventory" />
+        <PickField label={t("sync.inventorySource")} value={origin} options={options} onChange={onOrigin} testId="correction-inventory" />
         <PickField
-          label="Rangement de destination"
+          label={t("sync.inventoryDestination")}
           value={destination}
           options={options}
           onChange={onDestination}
@@ -75,8 +76,8 @@ export function InventoryCorrectionFields({
   }
   return (
     <PickField
-      label="Rangement"
-      help="Un rangement supprimé depuis, ou dont la création a été refusée, se remplace ici par un rangement qui existe."
+      label={t("sync.inventory")}
+      help={t("sync.inventoryHelp")}
       value={origin}
       options={options}
       onChange={onOrigin}

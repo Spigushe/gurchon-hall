@@ -15,6 +15,8 @@ import { inventoryFields, isInventoryTargeted, KEEP, type InventoryPick } from "
 import { applyDraft, initialDraft, isPlayCorrectable, type PlayDraft } from "./playCorrection";
 import { PlayCorrectionFields } from "./PlayCorrectionFields";
 import { useOperationDescriber } from "./useOperationLabels";
+import { t } from "../../i18n";
+import { translateRejection } from "../../i18n/refusal";
 
 type Entry = OutboxEntry<VtesOperation>;
 
@@ -35,10 +37,17 @@ function NameField({
   if (!inventory && !deck) return null;
   return (
     <div className="field">
-      <label htmlFor={id}>{inventory ? "Nom du rangement" : "Nom du deck"}</label>
+      <label htmlFor={id}>{inventory ? t("sync.storageName") : t("sync.deckName")}</label>
       <input id={id} className="underline-field" value={value} onChange={(event) => onChange(event.target.value)} />
     </div>
   );
+}
+
+/** Reason of the rejection, followed by the server's message when it gives one. */
+function rejectionText({ rejection }: Entry): string {
+  const reason = rejection ? REJECTION_LABELS[rejection.code] : t("sync.rejectedOperation");
+  const message = rejection ? translateRejection(rejection) : "";
+  return message ? t("sync.reasonWithMessage", { reason, message }) : reason;
 }
 
 function playCorrection(operation: VtesOperation, draft: PlayDraft): CorrectionResult {
@@ -134,24 +143,23 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
     <div className="accent-block">
       <p className="accent-block__detail">{describe(operation)}</p>
       <p className="accent-block__detail">
-        {entry.rejection ? REJECTION_LABELS[entry.rejection.code] : "Opération refusée"}
-        {entry.rejection?.message ? ` : ${entry.rejection.message}` : ""}
+        {rejectionText(entry)}
       </p>
     </div>
   );
 
   const form = (
-    <form onSubmit={submit} onChange={touch} onClick={touch} noValidate data-testid="correction-form" aria-label="Corriger l'opération refusée">
+    <form onSubmit={submit} onChange={touch} onClick={touch} noValidate data-testid="correction-form" aria-label={t("sync.correctionForm")}>
       {(operation.type === "stock.upsert" ||
           operation.type === "deck_card.upsert" ||
           operation.type === "bundle.deposit") && (
           <Stepper
             label={
               operation.type === "stock.upsert"
-                ? "Exemplaires possédés"
+                ? t("sync.ownedCopies")
                 : operation.type === "bundle.deposit"
-                  ? "Nombre de produits"
-                  : "Quantité"
+                  ? t("sync.productCount")
+                  : t("sync.quantity")
             }
             value={quantity}
             onChange={setQuantity}
@@ -159,7 +167,7 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
           />
         )}
         {operation.type === "deck_card.upsert" && (
-          <Stepper label="Dont proxies" value={proxyQuantity} onChange={setProxyQuantity} min={0} max={quantity} />
+          <Stepper label={t("sync.ofWhichProxies")} value={proxyQuantity} onChange={setProxyQuantity} min={0} max={quantity} />
         )}
         {(operation.type === "deck.create" ||
           (operation.type === "deck.update" && operation.data.proxy_allowed !== undefined)) && (
@@ -167,7 +175,7 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
             id={`${formId}-proxy-allowed`}
             checked={proxyAllowed}
             onChange={setProxyAllowed}
-            label="Proxies autorisés"
+            label={t("sync.proxiesAllowed")}
           />
         )}
         <NameField operation={operation} id={`${formId}-name`} value={name} onChange={setName} />
@@ -210,7 +218,7 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
             data-testid="correction-submit"
             aria-keyshortcuts="Meta+Enter Control+Enter"
           >
-            Renvoyer la correction
+            {t("sync.resend")}
             <span className="sheet__primary-kbd">
               <Kbd>⌘↵</Kbd>
             </span>
@@ -218,10 +226,10 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
         ) : (
           <>
             <button type="submit" className="pill pill--floating" disabled={action.pending} data-testid="correction-submit">
-              Renvoyer la correction
+              {t("sync.resend")}
             </button>
             <button type="button" className="btn-text" onClick={onDone} disabled={action.pending}>
-              Annuler
+              {t("sync.cancel")}
             </button>
           </>
         )}
@@ -241,8 +249,8 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onDone} data-testid="correction-form-sheet">
       <SheetHeader
-        kicker="Opération refusée"
-        title="Corriger"
+        kicker={t("sync.rejectedKicker")}
+        title={t("sync.correct")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onDone}

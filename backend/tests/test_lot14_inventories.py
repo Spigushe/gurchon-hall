@@ -1,20 +1,20 @@
-"""Lot 14, étape B1 : les rangements servis (`docs/lots/14-inventaires/plan.md`).
+"""Lot 14, step B1: storages served (`docs/lots/14-inventaires/plan.md`).
 
-Ce que ce fichier éprouve, par l'API et par les services :
+What this file exercises, through the API and through the services:
 
-* `/inventaires` : création (pictogramme et couleur par défaut, unicité du nom
-  sans casse ni accents, refus du nom de « Non rangé »), liste et compteurs,
-  modification, règles de « Non rangé », isolation entre comptes (404) ;
-* le rangement des routes de collection : paramètre de requête et `InventoryRef`,
-  « Non rangé » par défaut, une même clé indépendante dans chaque rangement ;
-* la comptabilité par rangement (A4) : une entrée d'un classeur ne sert pas un
-  deck qui puise dans « Non rangé », et inversement ;
-* le transfert (A5) et la suppression par versement (P5, P6), y compris le rejet
-  complet d'un versement qui dépasserait le plafond ;
-* le versement d'un produit dans un rangement, l'export et `check-me`.
+* `/inventaires`: creation (default icon and colour, name uniqueness without case or
+  accents, refusal of the "Non rangé" name), list and counters, update, rules of "Non
+  rangé", isolation between accounts (404);
+* the storage of the collection routes: query parameter and `InventoryRef`, "Non
+  rangé" by default, a same key independent in each storage;
+* accounting per storage (A4): an entry of a binder does not serve a deck that draws
+  from "Non rangé", and vice versa;
+* the transfer (A5) and deletion by transfer (P5, P6), including the complete
+  rejection of a transfer that would exceed the ceiling;
+* the deposit of a product in a storage, the export and `check-me`.
 
-La matrice d'autorisation couvre déjà l'accès sans session ; ici, l'isolation
-entre deux comptes de bout en bout.
+The authorisation matrix already covers access without a session; here, the
+end-to-end isolation between two accounts.
 """
 
 import sys
@@ -43,8 +43,9 @@ from tests.helpers import (
 
 
 def committed_unsorted(db) -> int:
-    """Le « Non rangé » du compte de test, créé et validé : une transaction
-    laissée ouverte par le test bloquerait les écritures de l'API (SQLite)."""
+    """The "Non rangé" of the test account, created and committed: a transaction left
+    open by the test would block the API's writes (SQLite).
+    """
     inventory_id = unsorted_inventory_id(db)
     db.commit()
     return inventory_id
@@ -102,8 +103,9 @@ def transfer_body(printing, source, destination, quantity, language="EN") -> dic
 
 
 def deck_plays(db, printing, quantity, *, inventory_id=None, proxy=0, user_id=None):
-    """Un deck vivant qui joue `quantity` exemplaires de la carte, puisant dans
-    `inventory_id` (« Non rangé » par défaut)."""
+    """A live deck that plays `quantity` copies of the card, drawing from `inventory_id`
+    ("Non rangé" by default).
+    """
     fields = {} if inventory_id is None else {"inventory_id": inventory_id}
     deck = make_deck(db, proxy_allowed=bool(proxy), user_id=user_id, **fields)
     db.add(
@@ -157,14 +159,14 @@ def test_a_name_is_unique_per_account_without_case_nor_accents(api, other):
     create_inventory(api, name="Échanges")
     response = api.post("/inventaires", json={"name": other, "kind": "box"})
     assert response.status_code == 409, response.text
-    assert "existe déjà" in response.json()["detail"]
+    assert "already exists" in response.json()["detail"]
 
 
 @pytest.mark.parametrize("name", ["Non rangé", "non range", "NON RANGÉ"])
 def test_the_reserved_name_cannot_be_taken(api, name):
     response = api.post("/inventaires", json={"name": name, "kind": "binder"})
     assert response.status_code == 409, response.text
-    assert "réservé" in response.json()["detail"]
+    assert "reserved" in response.json()["detail"]
 
 
 def test_the_reserved_name_is_refused_even_if_unsorted_is_missing(api, db):
@@ -204,7 +206,8 @@ def test_the_counters_follow_entries_copies_and_decks(api, db, card_in):
     deck_plays(db, other_printing, 1, inventory_id=binder["id"])
     deck_plays(db, other_printing, 1)
     now = datetime.now(UTC)
-    make_deck(db, name="Parti", archived_at=now, deleted_at=now)  # n'y puise plus
+    # no longer draws from it
+    make_deck(db, name="Parti", archived_at=now, deleted_at=now)
     db.commit()
 
     by_id = {i["id"]: i for i in api.get("/inventaires").json()}
@@ -229,7 +232,7 @@ def test_an_inventory_is_modified_partially_and_notes_can_be_cleared(api):
         "box",
         "À trier",
     )
-    # Le genre change, pas le pictogramme choisi à la création.
+    # The kind changes, not the icon chosen at creation.
     assert changed["icon"] == created["icon"]
     cleared = api.patch(path, json={"notes": None}).json()
     assert cleared["notes"] is None
@@ -260,7 +263,7 @@ def test_unsorted_only_changes_its_notes(api, db):
     ):
         response = api.patch(path, json=body)
         assert response.status_code == 409, body
-        assert "réservé" in response.json()["detail"]
+        assert "reserved" in response.json()["detail"]
     after = api.get(path).json()
     assert (after["name"], after["notes"]) == ("Non rangé", "En vrac")
 
@@ -274,7 +277,7 @@ def test_unsorted_cannot_be_deleted(api, db):
 
 def test_an_unknown_inventory_is_a_404_everywhere(api, card_in):
     gone = 9999
-    message = f"Rangement {gone} introuvable."
+    message = f"Storage {gone} not found."
     for method, path, body in (
         ("GET", f"/inventaires/{gone}", None),
         ("PATCH", f"/inventaires/{gone}", {"notes": "x"}),
@@ -292,7 +295,7 @@ def test_an_unknown_inventory_is_a_404_everywhere(api, card_in):
     assert moved.status_code == 404
 
 
-# --- Isolation entre comptes ---------------------------------------------------
+# --- Isolation between accounts ---------------------------------------------------
 
 
 @pytest.fixture
@@ -349,11 +352,11 @@ def test_a_decks_allocation_never_counts_another_accounts_inventory(db, card_in)
     key = (card_in.card_id, "EN", card_in.card_set_id)
     assert stock.allocated_real(db, user_b, unsorted_b, *key) == 3
     assert stock.allocated_real(db, user_a, unsorted_a, *key) == 0
-    # Un rangement d'un autre compte ne se somme pas, même désigné par erreur.
+    # A storage of another account is not summed, even designated by mistake.
     assert stock.allocated_real(db, user_a, unsorted_b, *key) == 0
 
 
-# --- Le rangement des routes de collection --------------------------------------
+# --- The storage of the collection routes ------------------------------------
 
 
 def test_an_entry_without_inventory_goes_to_unsorted_and_can_be_read_back(
@@ -379,13 +382,13 @@ def test_the_same_key_lives_independently_in_each_inventory(api, db, card_in):
     unsorted = committed_unsorted(db)
     assert put_in(api, card_in, unsorted, 4).status_code == 201
     assert put_in(api, card_in, binder, 2, notes="Rare").status_code == 201
-    # Deux fois dans le même rangement : 409, dans l'autre : permis.
+    # Twice in the same storage: 409, in the other: allowed.
     assert put_in(api, card_in, binder, 1).status_code == 409
 
     in_binder = api.get(f"{stock_path(card_in)}?inventory_id={binder}").json()
     assert (in_binder["quantity_owned"], in_binder["notes"]) == (2, "Rare")
     assert in_binder["inventory_id"] == binder
-    # Sans paramètre : « Non rangé », pas le classeur.
+    # Without parameter: "Non rangé", not the binder.
     assert api.get(stock_path(card_in)).json()["quantity_owned"] == 4
 
     patched = api.patch(
@@ -428,10 +431,10 @@ def test_a_bundle_is_deposited_in_the_chosen_inventory(api, db, world):
         CardCopy,
         (world.account.id, unsorted, world.card.id, "EN", world.printing.card_set_id),
     )
-    assert kept.quantity_owned == 4  # le stock de « Non rangé » n'a pas bougé
+    assert kept.quantity_owned == 4  # the "Non rangé" stock has not moved
 
 
-# --- Comptabilité par rangement (A4) ----------------------------------------------
+# --- Accounting per storage (A4) ---------------------------------------------
 
 
 def test_only_the_decks_drawing_from_an_inventory_count_against_it(api, db, card_in):
@@ -440,7 +443,7 @@ def test_only_the_decks_drawing_from_an_inventory_count_against_it(api, db, card
     user = db.scalar(select(Inventory.user_id).where(Inventory.id == unsorted))
     put_in(api, card_in, unsorted, 5)
     put_in(api, card_in, binder, 5)
-    deck_plays(db, card_in, 4, proxy=1)  # 3 réels dans « Non rangé »
+    deck_plays(db, card_in, 4, proxy=1)  # 3 real ones in "Non rangé"
     deck_plays(db, card_in, 2, inventory_id=binder)
 
     key = (card_in.card_id, "EN", card_in.card_set_id)
@@ -458,12 +461,12 @@ def test_lowering_below_the_allocation_is_refused_in_the_drawn_inventory_only(
     unsorted = committed_unsorted(db)
     put_in(api, card_in, unsorted, 5)
     put_in(api, card_in, binder, 5)
-    deck_plays(db, card_in, 4)  # puise dans « Non rangé »
+    deck_plays(db, card_in, 4)  # draws from "Non rangé"
 
     in_unsorted = api.patch(stock_path(card_in), json={"quantity_owned": 3})
     assert in_unsorted.status_code == 409, in_unsorted.text
     assert api.patch(stock_path(card_in), json={"quantity_owned": 4}).status_code == 200
-    # Le classeur n'alimente aucun deck : on peut le vider et le supprimer.
+    # The binder feeds no deck: it can be emptied and deleted.
     in_binder = f"{stock_path(card_in)}?inventory_id={binder}"
     assert api.patch(in_binder, json={"quantity_owned": 0}).status_code == 200
     assert api.delete(in_binder).status_code == 204
@@ -483,7 +486,7 @@ def test_an_entry_still_drawn_by_a_deck_cannot_be_deleted_but_the_other_can(
 
 def test_a_deck_is_not_served_by_an_entry_of_another_inventory(api, db, card_in):
     binder = create_inventory(api)["id"]
-    put_in(api, card_in, binder, 5)  # rien dans « Non rangé »
+    put_in(api, card_in, binder, 5)  # nothing in "Non rangé"
     deck = make_deck(db)
     db.commit()
     response = api.post(
@@ -496,7 +499,7 @@ def test_a_deck_is_not_served_by_an_entry_of_another_inventory(api, db, card_in)
         },
     )
     assert response.status_code == 409, response.text
-    assert "pas en collection" in response.json()["detail"]
+    assert "not in the collection" in response.json()["detail"]
 
 
 def test_acquiring_for_a_deck_fills_the_decks_inventory(api, db, card_in):
@@ -541,7 +544,7 @@ def test_a_transfer_moves_a_delta_and_creates_the_destination(api, db, card_in):
         body["destination"]["quantity_owned"],
     ) == (binder, 2)
     assert body["destination"]["card"]["name"] == "Nefertiti"
-    # Un second transfert s'ajoute à la destination existante.
+    # A second transfer adds to the existing destination.
     again = api.post(
         "/stock/transferts", json=transfer_body(card_in, unsorted, binder, 1)
     ).json()
@@ -597,7 +600,7 @@ def test_a_transfer_is_bounded_by_what_the_decks_leave_available(api, db, card_i
         "/stock/transferts", json=transfer_body(card_in, unsorted, binder, 3)
     )
     assert refused.status_code == 409, refused.text
-    assert "insuffisants" in refused.json()["detail"]
+    assert "Not enough" in refused.json()["detail"]
     assert api.get(stock_path(card_in)).json()["quantity_owned"] == 5
     assert api.get(f"/stock?inventory_id={binder}").json() == []
     ok = api.post("/stock/transferts", json=transfer_body(card_in, unsorted, binder, 2))
@@ -611,7 +614,7 @@ def test_a_transfer_from_an_inventory_no_deck_draws_from_is_unbounded_by_decks(
     binder = create_inventory(api)["id"]
     unsorted = committed_unsorted(db)
     put_in(api, card_in, binder, 2)
-    deck_plays(db, card_in, 2)  # puise dans « Non rangé »
+    deck_plays(db, card_in, 2)  # draws from "Non rangé"
     put_in(api, card_in, unsorted, 2)
     body = transfer_body(card_in, binder, unsorted, 2)
     done = api.post("/stock/transferts", json=body)
@@ -623,26 +626,26 @@ def test_a_transfer_errors(api, db, card_in):
     binder = create_inventory(api)["id"]
     unsorted = committed_unsorted(db)
     put_in(api, card_in, unsorted, 2)
-    # Aucune entrée source.
+    # No source entry.
     assert (
         api.post(
             "/stock/transferts", json=transfer_body(card_in, binder, unsorted, 1)
         ).status_code
         == 404
     )
-    # Plus que possédé.
+    # More than owned.
     assert (
         api.post(
             "/stock/transferts", json=transfer_body(card_in, unsorted, binder, 3)
         ).status_code
         == 409
     )
-    # Même rangement : refusé par le schéma.
+    # Same storage: refused by the schema.
     same = api.post(
         "/stock/transferts", json=transfer_body(card_in, unsorted, unsorted, 1)
     )
     assert same.status_code == 422
-    # Langue inconnue du stock.
+    # Language unknown to the stock.
     assert (
         api.post(
             "/stock/transferts",
@@ -673,7 +676,7 @@ def test_a_transfer_over_the_ceiling_is_refused_and_writes_nothing(api, db, card
         "/stock/transferts", json=transfer_body(card_in, unsorted, binder, 2)
     )
     assert refused.status_code == 409
-    assert "plafond" in refused.json()["detail"]
+    assert "limit" in refused.json()["detail"]
     assert api.get(stock_path(card_in)).json()["quantity_owned"] == 5
 
 
@@ -690,7 +693,7 @@ def test_a_transfer_leaves_the_decks_allocation_untouched(api, db, card_in):
     assert api.get(stock_path(card_in)).json()["quantity_owned"] == 3
 
 
-# --- Suppression par versement (P5, P6) ------------------------------------------
+# --- Deletion by transfer (P5, P6) -------------------------------------------
 
 
 def test_deleting_an_inventory_pours_it_into_unsorted_adding_quantities(
@@ -756,8 +759,9 @@ def test_a_pour_over_the_ceiling_is_refused_and_nothing_moves(api, db, card_in):
 
 
 def test_decks_drawing_from_a_deleted_inventory_fall_back_to_unsorted(db, card_in):
-    """Au Lot 14 aucun deck n'en puise ailleurs ; le service est prêt pour le
-    Lot 15 sans contredire la clé étrangère."""
+    """At Lot 14 no deck draws from elsewhere; the service is ready for Lot 15 without
+    contradicting the foreign key.
+    """
     unsorted = committed_unsorted(db)
     user = db.get(Inventory, unsorted).user_id
     binder = Inventory(
@@ -789,8 +793,9 @@ def test_decks_drawing_from_a_deleted_inventory_fall_back_to_unsorted(db, card_i
 
 
 def test_a_large_inventory_is_poured_in_one_go(db, card_in):
-    """Plusieurs centaines de lignes versées en une transaction (risque du
-    plan) : la moitié ont un homologue dans « Non rangé »."""
+    """Several hundred lines transferred in one transaction (plan risk): half have a
+    counterpart in "Non rangé".
+    """
     unsorted = committed_unsorted(db)
     user = db.get(Inventory, unsorted).user_id
     binder = Inventory(
@@ -842,7 +847,7 @@ def test_merge_notes_rules():
     assert merge("A", " A ") == "A"
 
 
-# --- Comptes, export, check-me -------------------------------------------------------
+# --- Accounts, export, check-me -------------------------------------------------------
 
 
 def test_the_export_lists_inventories_and_names_the_inventory_of_each_entry(
@@ -853,7 +858,7 @@ def test_the_export_lists_inventories_and_names_the_inventory_of_each_entry(
     put_in(api, card_in, unsorted, 4)
     put_in(api, card_in, binder["id"], 2, notes="Rare")
     body = api.get("/moi/export").json()
-    assert body["format_version"] == 5  # 5 depuis le Lot 14b (C14)
+    assert body["format_version"] == 5  # 5 since Lot 14b (C14)
     listed = [
         (i["name"], i["kind"], i["icon"], i["color"]) for i in body["inventories"]
     ]
@@ -896,7 +901,7 @@ def test_check_me_reports_and_creates_a_missing_unsorted(
         setup.query(Inventory).filter(Inventory.user_id == user_id).delete()
         setup.commit()
     assert manage_accounts.cmd_check_me(ns(fix=False)) == 1
-    assert "pas de rangement Non rangé" in capsys.readouterr().out
+    assert "no Non rangé storage" in capsys.readouterr().out
     assert manage_accounts.cmd_check_me(ns(fix=True)) == 0
     assert manage_accounts.cmd_check_me(ns(fix=False)) == 0
     with Session(db_engine) as check:

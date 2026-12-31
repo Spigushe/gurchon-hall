@@ -1,13 +1,14 @@
+import { compareText, currentLocale, type Locale } from "../../i18n";
 import { foldText } from "../../offline/core";
 import { plainText, splitFrontmatter } from "./markdownParser";
 
 /**
- * Les articles du centre d'aide (Lot 19, D1, I2) : des fichiers Markdown de
- * `articles/`, versionnés dans le dépôt et embarqués dans le chunk de la page
- * d'aide (`import.meta.glob` avec `?raw`, à la construction). Le service worker
- * précache ce chunk comme les autres : l'aide se lit hors ligne, sans source
- * éditoriale en double. Le nom du fichier est l'identifiant de l'article, donc la
- * fin de son adresse (`#/aide/<article>`).
+ * Help centre articles (Lot 19, D1, I2): Markdown files in `articles/<locale>/`,
+ * versioned in the repository and bundled at build time, one lazy chunk per
+ * language (`articles/<locale>/index.ts`). Only the active language is loaded,
+ * before this module finishes evaluating; the service worker precaches every
+ * chunk, so help works offline. The file name is the article identifier, hence
+ * the end of its address (`#/aide/<article>`), identical in every language.
  */
 
 export interface HelpArticle {
@@ -24,14 +25,10 @@ export interface HelpArticle {
   body: string;
 }
 
-/** Les catégories, dans l'ordre de l'accueil de l'aide. */
-export const HELP_CATEGORIES = [
-  "Démarrer",
-  "Collection",
-  "Decks",
-  "Parties et tournois",
-  "Compte et appareil",
-] as const;
+/** Category identifiers (front matter `category:`), in the order of the help home. */
+export const HELP_CATEGORIES = ["start", "collection", "decks", "play", "account"] as const;
+
+export type HelpCategory = (typeof HELP_CATEGORIES)[number];
 
 /** Un article lu depuis son fichier ; un champ absent reste vide (le test de contenu le signale). */
 export function parseArticle(slug: string, raw: string): HelpArticle {
@@ -48,15 +45,20 @@ export function parseArticle(slug: string, raw: string): HelpArticle {
   };
 }
 
-const FILES = import.meta.glob("./articles/*.md", { query: "?raw", import: "default", eager: true }) as Record<
-  string,
-  string
->;
+const SOURCES: Record<Locale, () => Promise<{ default: Record<string, string> }>> = {
+  en: () => import("./articles/en"),
+  fr: () => import("./articles/fr"),
+  es: () => import("./articles/es"),
+  de: () => import("./articles/de"), // i18n-ignore: module path
+  "pt-BR": () => import("./articles/pt-BR"),
+};
+
+const FILES = (await SOURCES[currentLocale()]()).default;
 
 /** Tous les articles, dans l'ordre de l'aide. */
 export const HELP_ARTICLES: readonly HelpArticle[] = Object.entries(FILES)
   .map(([path, raw]) => parseArticle(/([^/]+)\.md$/.exec(path)?.[1] ?? path, raw))
-  .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
+  .sort((a, b) => a.order - b.order || compareText(a.slug, b.slug));
 
 export function findArticle(slug: string | undefined): HelpArticle | undefined {
   return slug === undefined ? undefined : HELP_ARTICLES.find((article) => article.slug === slug);

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { DeckSymbol, InventorySymbol, LoansSymbol } from "../../components/InventorySymbol";
 import type { InventoryKey } from "../../offline/vtes";
 import type { ZoneDetail } from "./stockLinesModel";
+import { t } from "../../i18n";
 
 /**
  * Zone des symboles d'une ligne de la Collection (Lot 14, D1, P3 et P4) : un
@@ -69,7 +70,7 @@ export function ZoneSymbols({
   }, [open]);
   const symbols = details.filter((detail) => detail.symbol !== null);
   if (symbols.length === 0) return null;
-  const summary = details.map((detail) => detail.text).join(" ; ");
+  const summary = details.map((detail) => detail.text).join(t("stock.zoneSeparator"));
   return (
     <span
       ref={rootRef}
@@ -87,7 +88,7 @@ export function ZoneSymbols({
         className="zone-symbols__button"
         aria-expanded={open}
         aria-controls={detailId}
-        aria-label={`Où sont les exemplaires de ${who} : ${summary}`}
+        aria-label={t("stock.zonesLabel", { who, summary })}
         data-testid="stock-entry-zones-toggle"
         onClick={() => {
           if (open) close();

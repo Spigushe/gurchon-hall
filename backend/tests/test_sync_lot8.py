@@ -1,17 +1,16 @@
-"""Lot 8, étape B2 : `POST /sync` et les versions jouées, le deck adverse et
-l'archétype fermé.
+"""Lot 8, step B2: `POST /sync` and played versions, the opponent deck and the closed
+archetype.
 
-Aucun type d'opération nouveau (A5) : `game.create`, `game.update` et
-`deck.*` traversent les services de B1. On vérifie ici ce que seule la file
-apporte : l'ordre de la file qui fait l'ordre du gel, le drapeau
-`refreeze_decklists` par `game.update`, combiné au remplacement de la table
-dans la même opération (`PUT /parties/{id}/participations` n'a pas le drapeau),
-le rejeu qui ne refige rien, une opération écrite avant le lot, et les refus du
-deck adverse rendus en verdict d'une seule opération.
+No new operation type (A5): `game.create`, `game.update` and `deck.*` go through the
+B1 services. Checked here is what only the queue brings: the order of the queue which
+makes the order of the freeze, the `refreeze_decklists` flag by `game.update`,
+combined with the replacement of the table in the same operation (`PUT
+/parties/{id}/participations` does not have the flag), the replay which refreezes
+nothing, an operation written before the lot, and the refusals of the opponent deck
+returned as the verdict of a single operation.
 
-Les decks autorisent les proxies et leurs lignes sont entièrement en proxy :
-le gel ne regarde que la composition, et les tests n'ont pas à monter une
-collection.
+The decks allow proxies and their lines are entirely proxy: the freeze only looks at
+the composition, and the tests need not build a collection.
 """
 
 from types import SimpleNamespace
@@ -95,7 +94,7 @@ def deck_create(ref, name="Banu Princes", **data):
 
 
 def card(w, deck_ref, card, quantity=1):
-    """Ligne entièrement en proxy, écrite par la file."""
+    """Line entirely proxy, written by the queue."""
     return op(
         "deck_card.upsert",
         deck={"client_ref": deck_ref},
@@ -149,7 +148,7 @@ def my_version(w, game_id) -> int | None:
 
 
 def played_once(w) -> tuple[dict, dict, dict]:
-    """Un deck d'une carte, puis une partie qui le joue : deck en 0, partie en 2."""
+    """A deck of one card, then a game that plays it: deck in 0, game in 2."""
     return deck_create("d"), card(w, "d", w.crypt), game_create("g", [mine("d")])
 
 
@@ -171,13 +170,14 @@ def version_cards(w, deck_id, number) -> dict[int, int]:
 
 
 # --------------------------------------------------------------------------
-# L'ordre de la file fait l'ordre du gel
+# The order of the queue makes the order of the freeze
 # --------------------------------------------------------------------------
 
 
 def test_a_game_takes_the_list_of_its_place_in_the_queue(w):
-    """Au club, la partie ; dans le train, le deck retouché : la partie garde
-    la liste d'avant la retouche, même envoyée dans le même lot."""
+    """At the club, the game; on the train, the edited deck: the game keeps the list
+    from before the edit, even sent in the same batch.
+    """
     results = send(
         w.api,
         deck_create("d"),
@@ -205,13 +205,14 @@ def test_the_same_order_holds_across_batches(w):
 
 
 # --------------------------------------------------------------------------
-# Rejeu et opération d'avant le lot
+# Replay and operation from before the lot
 # --------------------------------------------------------------------------
 
 
 def test_a_replayed_game_creation_refreezes_nothing(w):
-    """Le rejeu rend le verdict mémorisé : le deck a changé depuis, la partie
-    garde sa version et aucune n'est créée."""
+    """The replay returns the memorised verdict: the deck has changed since, the game
+    keeps its version and none is created.
+    """
     creation = game_create("g", [mine("d")])
     first = send(w.api, deck_create("d"), card(w, "d", w.crypt), creation)
     deck_id = applied(first[0])["deck_id"]
@@ -242,8 +243,9 @@ def test_a_replayed_refreeze_refreezes_nothing(w):
 
 
 def test_an_operation_written_before_the_lot_applies_and_replays(w):
-    """Une opération de partie sans aucun champ du Lot 8 : la création fige,
-    la modification de notes garde la version, et le rejeu reste un rejeu."""
+    """A game operation without any Lot 8 field: creation freezes, a notes update keeps
+    the version, and the replay stays a replay.
+    """
     creation = game_create("g", [mine("d", seat=1), {"player": {"client_ref": "p"}}])
     notes = game_update("g", {"notes": "table finale"})
     results = send(
@@ -319,9 +321,10 @@ def test_refreeze_in_a_tournament_by_sync_realigns_every_round(w):
 
 
 def test_a_table_replacement_and_the_flag_in_one_update(w):
-    """La combinaison que seule la file permet : la table change de deck et le
-    drapeau s'applique ensuite, sur l'état final. Le deck gardé de la table
-    d'avant est refigé ; le deck nouveau se fige à sa liste courante."""
+    """The combination only the queue allows: the table changes deck and the flag
+    applies afterwards, on the final state. The deck kept from the earlier table is
+    refrozen; the new deck freezes at its current list.
+    """
     results = send(
         w.api,
         deck_create("a", "Alpha"),
@@ -364,8 +367,9 @@ def test_a_table_replacement_without_the_flag_keeps_the_version(w):
 
 
 def test_a_refused_refreeze_writes_no_version(w):
-    """Le refus revient au point de sauvegarde : la table fautive n'est pas
-    écrite, et le gel qui l'accompagnait non plus."""
+    """The refusal goes back to the savepoint: the faulty table is not written, nor the
+    freeze that came with it.
+    """
     first = send(w.api, *played_once(w))
     deck_id = applied(first[0])["deck_id"]
     game_id = applied(first[2])["game_id"]
@@ -381,7 +385,7 @@ def test_a_refused_refreeze_writes_no_version(w):
 
 
 # --------------------------------------------------------------------------
-# Deck adverse et ligne sans joueur
+# Opponent deck and line without player
 # --------------------------------------------------------------------------
 
 
@@ -453,8 +457,9 @@ def test_opponent_refusals_are_one_operation_and_the_batch_goes_on(w, table, cod
 
 
 def test_a_queued_line_carrying_a_version_fails_the_whole_batch(w):
-    """Le client n'écrit jamais de version : le schéma la refuse, comme toute
-    borne, et le lot entier part en 422."""
+    """The client never writes a version: the schema refuses it, like any bound, and the
+    whole batch leaves as 422.
+    """
     response = w.api.post(
         "/sync",
         json={
@@ -469,7 +474,7 @@ def test_a_queued_line_carrying_a_version_fails_the_whole_batch(w):
 
 
 # --------------------------------------------------------------------------
-# Archétype fermé dans `deck.*`
+# Closed archetype in `deck.*`
 # --------------------------------------------------------------------------
 
 

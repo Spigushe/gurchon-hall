@@ -38,6 +38,7 @@ import {
 } from "./reprintLabels";
 import { groupByExtension, heldParts, samePrinting, toTransfers } from "./reprintModel";
 import { useReprintDraft, type ReprintView } from "./useReprintDraft";
+import { t } from "../../../i18n/translate";
 
 type SetLabel = (cardSetId: number) => string;
 
@@ -209,11 +210,11 @@ function CountStepper({ who, view, onChange }: { who: string; view: ReprintView;
   return (
     <div className="deck-card-reprint__count">
       <span className="deck-card-detail__kicker">{REPRINT_COUNT_LABEL}</span>
-      <div className="stepper stepper--row" role="group" aria-label={`${REPRINT_COUNT_LABEL} pour ${who}`}>
+      <div className="stepper stepper--row" role="group" aria-label={t("decks.howManyFor", { card: who })}>
         <button
           type="button"
           className="stepper__btn"
-          aria-label={`Retirer un exemplaire à changer pour ${who}`}
+          aria-label={t("decks.removeOneToChange", { card: who })}
           data-testid="deck-card-reprint-minus"
           disabled={view.count <= 1}
           onClick={() => onChange(view.count - 1)}
@@ -226,7 +227,7 @@ function CountStepper({ who, view, onChange }: { who: string; view: ReprintView;
         <button
           type="button"
           className="stepper__btn stepper__btn--accent"
-          aria-label={`Ajouter un exemplaire à changer pour ${who}`}
+          aria-label={t("decks.addOneToChange", { card: who })}
           data-testid="deck-card-reprint-plus"
           disabled={view.count >= view.bound}
           onClick={() => onChange(view.count + 1)}
@@ -258,13 +259,13 @@ function SourcePicker({
           return (
             <li key={source.inventoryKey} className="deck-card-reprint__source" data-testid="deck-card-reprint-source" data-inventory-key={source.inventoryKey}>
               <span className="deck-card-detail__label">
-                {source.inventoryName} · {source.available} {source.available > 1 ? "libres" : "libre"}
+                {source.inventoryName} · {t("decks.freeCount", { count: source.available })}
               </span>
-              <span className="stepper stepper--row" role="group" aria-label={`Exemplaires pris dans ${source.inventoryName}`}>
+              <span className="stepper stepper--row" role="group" aria-label={t("decks.copiesTakenFrom", { name: source.inventoryName })}>
                 <button
                   type="button"
                   className="stepper__btn"
-                  aria-label={`Prendre un exemplaire de moins dans ${source.inventoryName}`}
+                  aria-label={t("decks.takeOneLessFrom", { name: source.inventoryName })}
                   data-testid="deck-card-reprint-source-minus"
                   disabled={picked <= 0}
                   onClick={() => onAdjust(source.inventoryKey, -1, source.available)}
@@ -277,7 +278,7 @@ function SourcePicker({
                 <button
                   type="button"
                   className="stepper__btn stepper__btn--accent"
-                  aria-label={`Prendre un exemplaire de plus dans ${source.inventoryName}`}
+                  aria-label={t("decks.takeOneMoreFrom", { name: source.inventoryName })}
                   data-testid="deck-card-reprint-source-plus"
                   disabled={picked >= source.available || view.picked >= view.need}
                   onClick={() => onAdjust(source.inventoryKey, 1, source.available)}
@@ -299,7 +300,7 @@ function statusText(view: ReprintView, setLabel: SetLabel, owned: ReprintOwned |
   if (!view.target) return { text: REPRINT_CHOOSE_PRINTING, ready: false };
   if (view.picked < view.need) return { text: missingSourcesLabel(view.need - view.picked), ready: false };
   const names = new Map((owned?.elsewhere ?? []).map((source) => [source.inventoryKey as string, source.inventoryName]));
-  const taken = toTransfers(view.picks).map(({ source, quantity }) => ({ name: names.get(source as string) ?? "un rangement", quantity }));
+  const taken = toTransfers(view.picks).map(({ source, quantity }) => ({ name: names.get(source as string) ?? t("decks.aStorage"), quantity }));
   const printing = `${view.target.languageCode} · ${setLabel(view.target.cardSetId)}`;
   return { text: recapLabel(view.part, view.count, printing, taken), ready: true };
 }

@@ -1,9 +1,9 @@
 # Pill
 
-Action principale flottante, pleine largeur, au-dessus de la barre d'onglets au mobile.
+Floating main action, full width, above the tab bar on mobile.
 
-`.pill--floating` (50px, s'étire), `.pill--round` (50px, icône seule, `aria-label` obligatoire), `.pill--compact` (40px, sans ombre, hors zone flottante). Contour accent sur `color-bg`, ombre `shadow-md`, survol `hover-accent`, pressé `pressed-accent`.
+`.pill--floating` (50px, stretches), `.pill--round` (50px, icon only, `aria-label` mandatory), `.pill--compact` (40px, no shadow, outside the floating zone). Accent outline on `color-bg`, `shadow-md` shadow, hover `hover-accent`, pressed `pressed-accent`.
 
-Le consommateur la place dans `.floating-actions` et ajoute `.page--with-floating` à la page. Le Lot 12 n'en a pas besoin : ses écrans n'ont pas d'action principale permanente.
+The consumer places it in `.floating-actions` and adds `.page--with-floating` to the page. Lot 12 does not need it: its screens have no permanent main action.
 
-Source : `frontend/src/components/Pill.tsx`, `index.css` (`.pill`, `.floating-actions`).
+Source: `frontend/src/components/Pill.tsx`, `index.css` (`.pill`, `.floating-actions`).

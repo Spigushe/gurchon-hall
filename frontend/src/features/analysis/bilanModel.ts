@@ -8,6 +8,8 @@ import {
   type RoundType,
 } from "../../offline/vtes";
 import { seatPositions, type SeatPosition } from "./analysisModel";
+import { compareText, formatDate, formatNumber } from "../../i18n/format";
+import { intlTag, t } from "../../i18n/translate";
 
 /**
  * Bilan du Lot 8 (D2, A7), en fonctions pures et en tables de petites
@@ -146,18 +148,18 @@ export const DEFAULT_BILAN_FILTERS: BilanFilters = {
 export const PERIOD_PRESETS: readonly Exclude<PeriodPreset, "custom">[] = ["year", "12m", "all"];
 
 export const PERIOD_LABELS: Readonly<Record<PeriodPreset, string>> = {
-  year: "Cette année",
-  "12m": "12 derniers mois",
-  all: "Tout",
-  custom: "Période choisie",
+  year: t("analysis.periodYear"),
+  "12m": t("analysis.period12m"),
+  all: t("analysis.periodAll"),
+  custom: t("analysis.periodCustom"),
 };
 
 export const ROUND_TYPES: readonly RoundType[] = ["casual", "preliminary", "final"];
 
 export const ROUND_TYPE_LABELS: Readonly<Record<RoundType, string>> = {
-  casual: "Amicale",
-  preliminary: "Préliminaire",
-  final: "Finale",
+  casual: t("analysis.typeCasual"),
+  preliminary: t("analysis.typePreliminary"),
+  final: t("analysis.typeFinal"),
 };
 
 type Range = { from: string | null; to: string | null };
@@ -241,9 +243,9 @@ export interface Group {
 }
 
 export const UNKNOWN_GROUP = "__unknown";
-export const UNKNOWN_LABEL = "inconnu";
+export const UNKNOWN_LABEL = t("analysis.unknownGroup");
 
-const compareLabels = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" });
+const compareLabels = (a: string, b: string) => compareText(a, b, { sensitivity: "base" });
 
 /** Groupe « inconnu » en dernier, le reste par libellé (ordre des lignes du handoff). */
 function compareGroups(a: Group, b: Group): number {
@@ -337,25 +339,13 @@ export function venueAxis(facts: readonly GameFact[], venueName: (key: ResourceK
   return groupFacts(facts, (fact) => [fact.venueKey], (key) => venueName(key as ResourceKey)).sort(compareGroups);
 }
 
-const MONTH_NAMES = [
-  "Janvier",
-  "Février",
-  "Mars",
-  "Avril",
-  "Mai",
-  "Juin",
-  "Juillet",
-  "Août",
-  "Septembre",
-  "Octobre",
-  "Novembre",
-  "Décembre",
-];
-
 /** « Octobre 2026 » pour `2026-10`. */
 export function monthLabel(month: string): string {
-  const name = MONTH_NAMES[Number(month.slice(5, 7)) - 1];
-  return name ? `${name} ${month.slice(0, 4)}` : month;
+  const number = Number(month.slice(5, 7));
+  if (!(number >= 1 && number <= 12)) return month;
+  const date = new Date(Number(month.slice(0, 4)), number - 1, 1);
+  const label = formatDate(date, { month: "long", year: "numeric" });
+  return label.charAt(0).toLocaleUpperCase(intlTag()) + label.slice(1);
 }
 
 /** Axe Mois, le plus récent en haut (seule exception à l'ordre alphabétique). */
@@ -490,22 +480,24 @@ export function mainClan(
 
 /** « 2,3 », une décimale à la virgule ; « — » sans partie. */
 export function formatAverage(value: number | null): string {
-  return value === null ? "—" : value.toFixed(1).replace(".", ",");
+  if (value === null) return "—";
+  // Rounded with `toFixed` first: `Intl` alone rounds some halves the other way.
+  return formatNumber(Number(value.toFixed(1)), { minimumFractionDigits: 1, useGrouping: false });
 }
 
 /** « 26,5 » : les VP vont par demi-points. */
 export function formatPoints(value: number): string {
-  return String(value).replace(".", ",");
+  return formatNumber(value, { useGrouping: false });
 }
 
 /** « 1 partie », « 14 parties ». */
 export function gamesCount(n: number): string {
-  return `${n} ${n > 1 ? "parties" : "partie"}`;
+  return t("analysis.gameCount", { count: n });
 }
 
 /** « 6 GW sur 14 parties ». */
 export function gameWinsLine(stats: Stats): string {
-  return `${stats.gameWins} GW sur ${gamesCount(stats.games)}`;
+  return t("analysis.gameWinsOfGames", { count: stats.games, wins: stats.gameWins });
 }
 
 /** « 5 GW sur 9 parties · 20,5 VP ». */
@@ -515,13 +507,16 @@ export function groupMeta(stats: Stats): string {
 
 /** « 26,5 VP, 1,9 VP par partie ». */
 export function pointsLine(stats: Stats): string {
-  return `${formatPoints(stats.victoryPoints)} VP, ${formatAverage(averageVp(stats))} VP par partie`;
+  return t("analysis.pointsLine", {
+    points: formatPoints(stats.victoryPoints),
+    average: formatAverage(averageVp(stats)),
+  });
 }
 
 /** « 2 tournois joués · 1 finale atteinte ». */
 export function tournamentsLine(summary: BilanSummary): string {
-  const tournaments = `${summary.tournaments} ${summary.tournaments > 1 ? "tournois joués" : "tournoi joué"}`;
-  const finals = `${summary.finals} ${summary.finals > 1 ? "finales atteintes" : "finale atteinte"}`;
+  const tournaments = t("analysis.tournamentsPlayed", { count: summary.tournaments });
+  const finals = t("analysis.finalsReached", { count: summary.finals });
   return `${tournaments} · ${finals}`;
 }
 
@@ -534,11 +529,11 @@ export function dayLabel(day: string, now: Date): string {
     date.getFullYear() === now.getFullYear()
       ? { day: "numeric", month: "long" }
       : { day: "numeric", month: "long", year: "numeric" };
-  return date.toLocaleDateString("fr-FR", options);
+  return formatDate(date, options);
 }
 
 /** Ligne d'une version : « v2 », « liste figée à la synchronisation », « liste non figée ». */
 export function versionLabel(version: Pick<VersionGroup, "number" | "pending">): string {
   if (version.number !== null) return `v${version.number}`;
-  return version.pending ? "liste figée à la synchronisation" : "liste non figée";
+  return t(version.pending ? "analysis.listFrozenAtSync" : "analysis.listNotFrozen");
 }

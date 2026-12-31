@@ -182,10 +182,10 @@ test("n°7 : le picker mobile annonce « Dans le deck : N » pour la carte et la
   await form.getByTestId("card-picker-option").filter({ hasText: CARDS.awe }).first().click();
   await expect(form.getByTestId("deck-card-form-chosen")).toBeVisible();
 
-  // Langue par défaut FR : la ligne du deck est en EN, rien n'y est compté.
-  await expect(form.getByTestId("deck-card-form-in-deck")).toHaveText("Dans le deck : 0");
-  await chooseLanguage(form, "EN");
+  // Langue par défaut EN, celle de la ligne du deck ; en FR, rien n'y est compté.
   await expect(form.getByTestId("deck-card-form-in-deck")).toHaveText("Dans le deck : 2");
+  await chooseLanguage(form, "FR");
+  await expect(form.getByTestId("deck-card-form-in-deck")).toHaveText("Dans le deck : 0");
 });
 
 test("n°17b : « Derniers modifiés » de l'accueil mobile liste les decks modifiés, un deck jamais joué n'est pas dans « Derniers joués » (D9)", async ({

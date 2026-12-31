@@ -16,6 +16,7 @@ import {
   type GameFactContext,
   type VersionGroup,
 } from "../analysis/bilanModel";
+import { t } from "../../i18n/translate";
 
 /** Le bilan d'un deck n'a besoin ni des positions ni des clans adverses. */
 const NO_CONTEXT: GameFactContext = {
@@ -31,7 +32,7 @@ function VersionLink({ deckKey, version }: { deckKey: DeckKey; version: VersionG
       className="bilan-version__link"
       data-testid="deck-results-version-link"
     >
-      Voir la liste
+      {t("decks.seeList")}
     </Link>
   );
 }
@@ -52,11 +53,11 @@ function MobileVersions({ deckKey, versions, now }: { deckKey: DeckKey; versions
         <li key={version.key} className="bilan-version" data-testid="deck-results-version" data-version={version.key}>
           <span className="bilan-version__head">
             <VersionLabel version={version} />
-            {version.number !== null && <span className="bilan-version__since"> · depuis le {dayLabel(version.since, now)}</span>}
+            {version.number !== null && <span className="bilan-version__since"> · {t("decks.sinceDate", { date: dayLabel(version.since, now) })}</span>}
             <VersionLink deckKey={deckKey} version={version} />
           </span>
           <span className="bilan-version__meta">
-            {groupMeta(version.stats)} · {formatAverage(averageVp(version.stats))} VP / partie
+            {groupMeta(version.stats)} · {t("decks.vpPerGameShort", { average: formatAverage(averageVp(version.stats)) })}
           </span>
         </li>
       ))}
@@ -66,9 +67,17 @@ function MobileVersions({ deckKey, versions, now }: { deckKey: DeckKey; versions
 
 function DesktopVersions({ deckKey, versions, now }: { deckKey: DeckKey; versions: readonly VersionGroup[]; now: Date }) {
   return (
-    <div role="table" aria-label="Résultats par version" className="deck-results__table">
+    <div role="table" aria-label={t("decks.resultsByVersion")} className="deck-results__table">
       <div role="row" className="deck-results__row deck-results__row--head">
-        {["Version", "Depuis", "Parties", "GW", "VP", "VP moyen", ""].map((label, index) => (
+        {[
+          t("decks.columnVersion"),
+          t("decks.columnSince"),
+          t("decks.columnGames"),
+          "GW",
+          "VP",
+          t("decks.columnAverageVp"),
+          "",
+        ].map((label, index) => (
           <span key={index} role="columnheader">
             {label}
           </span>
@@ -120,24 +129,24 @@ export function DeckResults({ deckKey, dense }: { deckKey: DeckKey; dense: boole
   return (
     <section className={dense ? "deck-results deck-results--dense" : "deck-results"} data-testid="deck-results">
       <header className="deck-results__head">
-        <h3 className={dense ? "deck-results__title" : "kicker"}>Résultats</h3>
+        <h3 className={dense ? "deck-results__title" : "kicker"}>{t("decks.results")}</h3>
         {facts.length > 0 && (
           <Link to={{ name: "bilan", deck: deckKey }} className="bilan-version__link" data-testid="deck-results-bilan">
-            Voir dans le bilan{dense ? " →" : ""}
+            {dense ? t("decks.seeInStatsArrow") : t("decks.seeInStats")}
           </Link>
         )}
       </header>
       {facts.length === 0 ? (
         <p className="bilan-note" data-testid="deck-results-none">
-          Pas encore joué
+          {t("decks.neverPlayed")}
         </p>
       ) : (
         <>
           <p className="deck-results__headline" data-testid="deck-results-summary">
             {gameWinsLine(stats)}
-            {dense && <span className="deck-results__avg"> · {formatAverage(averageVp(stats))} VP par partie</span>}
+            {dense && <span className="deck-results__avg"> · {t("decks.vpPerGame", { average: formatAverage(averageVp(stats)) })}</span>}
           </p>
-          {!dense && <p className="bilan-summary__line">{formatAverage(averageVp(stats))} VP par partie</p>}
+          {!dense && <p className="bilan-summary__line">{t("decks.vpPerGame", { average: formatAverage(averageVp(stats)) })}</p>}
           {dense ? (
             <DesktopVersions deckKey={deckKey} versions={versions} now={now} />
           ) : (

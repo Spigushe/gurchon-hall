@@ -82,6 +82,7 @@ export function parseGameLink(query: string): GameLinkRead {
     kind: "link",
     link: {
       id: parseId(params.get("id")),
+      // i18n-ignore: parameter of the game link protocol
       playedAt: parseInstant(params.get("le")),
       playerCount,
       seat: intIn(params.get("siege"), 1, tableSize),
@@ -107,5 +108,6 @@ export function gameLinkQueryOf(text: string): string | null {
 /** Query d'un lien de partie porté par un hash (`#/parties?action=nouvelle&v=…`), sinon `null`. */
 export function gameLinkQueryOfHash(hash: string): string | null {
   const [path, query] = hash.slice(1).split("?");
+  // i18n-ignore: route
   return path === "/parties" && query && parseGameLink(query).kind !== "none" ? query : null;
 }

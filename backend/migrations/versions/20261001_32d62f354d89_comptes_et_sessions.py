@@ -1,43 +1,39 @@
-"""Comptes et sessions
+"""Accounts and sessions
 
-Huitième révision, première du Lot 6 (`docs/lot6-plan-comptes.md`, « R8 »).
-Elle crée les deux tables de l'authentification et le compte historique, sans
-toucher à aucune table existante : le rattachement des données à ce compte est
-l'affaire de la révision suivante (`89695b77ef45`, « R9 »).
+Eighth revision, first of Lot 6 (`docs/lot6-plan-comptes.md`, "R8"). It creates the
+two authentication tables and the legacy account, without touching any existing
+table: attaching the data to this account is the job of the next revision
+(`89695b77ef45`, "R9").
 
-* `user_account` — un compte : adresse e-mail (identifiant de connexion,
-  unique), nom d'utilisateur (handle public, unique), empreinte du mot de passe
-  (chaîne PHC Argon2id), rôle (`user` ou `admin`, enum fermé porté par un CHECK
-  nommé, `user` par défaut jusque dans la base), horodatages.
-* `auth_session` — une session : compte (clé étrangère en cascade, indexée),
-  empreinte SHA-256 du jeton (unique, c'est la clé de recherche), instant de
-  création et échéance fixe.
+* `user_account`: an account: email address (sign-in identifier, unique), username
+  (public handle, unique), password hash (Argon2id PHC string), role (`user` or
+  `admin`, closed enum carried by a named CHECK, `user` by default down to the
+  database), timestamps.
+* `auth_session`: a session: account (cascading foreign key, indexed), SHA-256 hash
+  of the token (unique, it is the lookup key), creation instant and fixed expiry.
 
-**Le compte historique (D6).** La révision insère le compte d'identifiant `1`,
-nom `compte-historique`, adresse `compte-historique@gurchon-hall.invalid`
-(domaine réservé par la RFC 2606, qui ne peut appartenir à personne), rôle
-`admin` (P4), mot de passe `!` : ce n'est pas une empreinte Argon2, donc la
-vérification échoue toujours et personne ne peut s'y connecter tant que
-`scripts/manage_accounts.py claim-legacy` n'a pas posé la vraie adresse, le
-vrai nom et un vrai secret. Les horodatages viennent des défauts de la base
-(`CURRENT_TIMESTAMP`), c'est-à-dire de l'instant de la migration.
+**The legacy account (D6).** The revision inserts the account with identifier `1`,
+name `compte-historique`, address `compte-historique@gurchon-hall.invalid` (domain
+reserved by RFC 2606, which cannot belong to anyone), role `admin` (P4), password
+`!`: it is not an Argon2 hash, so verification always fails and nobody can sign in to
+it until `scripts/manage_accounts.py claim-legacy` has set the real address, the real
+name and a real secret. The timestamps come from the database defaults
+(`CURRENT_TIMESTAMP`), that is from the instant of the migration.
 
-Valeurs littérales, aucune lecture de la base, aucune variable d'environnement :
-la **montée se rend hors ligne** (`upgrade f3a91c47b2de:32d62f354d89 --sql`) et
-se rejoue à l'identique partout.
+Literal values, no read of the database, no environment variable: the **upgrade
+renders offline** (`upgrade f3a91c47b2de:32d62f354d89 --sql`) and replays identically
+everywhere.
 
-**Descente** : refusée (`RuntimeError`, avant toute modification) s'il existe un
-compte autre que le compte historique. Supprimer `user_account` perdrait des
-comptes que des personnes ont créés, avec leurs identifiants ; un arrêt
-explicite qui les nomme vaut mieux. Avec le seul compte historique, la descente
-supprime les deux tables, sessions comprises. En pratique, la révision suivante
-doit être redescendue d'abord, et elle a sa propre garde. La descente ne se rend
-pas hors ligne : sa garde doit lire la table.
+**Downgrade**: refused (`RuntimeError`, before any change) if there is an account
+other than the legacy account. Dropping `user_account` would lose accounts that
+people created, with their identifiers; an explicit stop that names them is better.
+With the legacy account only, the downgrade drops both tables, sessions included. In
+practice, the next revision must be downgraded first, and it has its own guard. The
+downgrade does not render offline: its guard must read the table.
 
 Revision ID: 32d62f354d89
 Revises: f3a91c47b2de
 Create Date: 2026-10-01 19:10:43.000000
-
 """
 
 from collections.abc import Sequence
@@ -45,14 +41,14 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = '32d62f354d89'
 down_revision: str | Sequence[str] | None = 'f3a91c47b2de'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# Valeurs figées ici plutôt qu'importées de `app.models.account` : une révision
-# décrit l'état à une date donnée et ne doit pas suivre le code applicatif.
+# Values frozen here rather than imported from `app.models.account`: a revision
+# describes the state at a given date and must not follow the application code.
 LEGACY_ACCOUNT_ID = 1
 LEGACY_USERNAME = 'compte-historique'
 LEGACY_EMAIL = 'compte-historique@gurchon-hall.invalid'
@@ -61,14 +57,14 @@ UNUSABLE_PASSWORD_HASH = '!'
 
 
 def _require_only_the_legacy_account() -> None:
-    """Refuse la descente s'il existe un autre compte que le compte historique."""
+    """Refuses the downgrade if there is an account other than the legacy account."""
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration 32d62f354d89 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il supprime les comptes, et doit d'abord vérifier "
-            "qu'aucun autre compte que le compte historique n'existe. "
-            'Redescendez sur une connexion réelle. La montée, elle, se rend '
-            'hors ligne.'
+            'Migration 32d62f354d89 (downgrade): this direction does not render '
+            "offline (`--sql`). It drops the accounts, and must first check "
+            "that no account other than the legacy account exists. "
+            'Downgrade on a real connection. The upgrade does render '
+            'offline.'
         )
     others = (
         op.get_bind()
@@ -84,11 +80,11 @@ def _require_only_the_legacy_account() -> None:
         return
     sample = ', '.join(f'{username} (id {user_id})' for user_id, username in others[:5])
     raise RuntimeError(
-        'Migration 32d62f354d89 (downgrade) interrompue : elle supprime la table '
-        f'des comptes, or {len(others)} compte(s) autre(s) que le compte '
-        f'historique existe(nt) : {sample}. Revenir sous le Lot 6 les ferait '
-        'disparaître avec leurs identifiants. On ne redescend pas sous le Lot 6 '
-        "tant qu'il existe un autre compte que le compte historique."
+        'Migration 32d62f354d89 (downgrade) aborted: it drops the accounts '
+        f'table, but {len(others)} account(s) other than the legacy '
+        f'account exist(s): {sample}. Going back below Lot 6 would make them '
+        'disappear along with their identifiers. One does not go back below Lot 6 '
+        "as long as there is an account other than the legacy one."
     )
 
 
@@ -154,8 +150,8 @@ def upgrade() -> None:
         unique=False,
     )
 
-    # Le compte historique : valeurs littérales, horodatages par défaut de la
-    # base. Rendu tel quel par `--sql`.
+    # The legacy account: literal values, default timestamps of the database. Rendered
+    # as is by `--sql`.
     op.execute(
         'INSERT INTO user_account (id, email, username, password_hash, role)'
         f" VALUES ({LEGACY_ACCOUNT_ID}, '{LEGACY_EMAIL}', '{LEGACY_USERNAME}',"

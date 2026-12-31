@@ -10,14 +10,15 @@ import {
   type DeckShareRead,
   type PurgeRequest,
 } from "./shareApi";
+import { t } from "../../i18n/translate";
 
 export type SharesState =
   | { kind: "loading" }
   | { kind: "ready"; shares: DeckShareRead[] }
   | { kind: "error"; message: string };
 
-const NETWORK_MESSAGE = "Le serveur est injoignable. Vérifiez la connexion puis réessayez.";
-const EXPIRED_MESSAGE = "Votre session a expiré : reconnectez-vous, puis recommencez.";
+const NETWORK_MESSAGE = t("share.serverUnreachable");
+const EXPIRED_MESSAGE = t("share.sessionExpired");
 
 /** Message d'un appel qui n'a pas abouti. */
 export function failureMessage(outcome: Exclude<ApiOutcome<unknown>, { kind: "ok" }>): string {
@@ -58,7 +59,7 @@ export function useShares({ deckId, enabled }: { deckId?: number | null; enabled
   /** Crée un lien et le met en tête de la liste affichée. */
   const create = useCallback(
     async (body: DeckShareCreate): Promise<ApiOutcome<DeckShareRead>> => {
-      if (target === null) return { kind: "error", status: 409, message: "Ce deck n'est pas encore synchronisé." };
+      if (target === null) return { kind: "error", status: 409, message: t("share.deckNotSynced") };
       const outcome = await createDeckShare(client, target, body);
       if (outcome.kind === "ok") {
         setState((current) =>

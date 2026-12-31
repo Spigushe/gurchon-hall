@@ -1,10 +1,9 @@
-"""Règle D12 du Lot 14b : un deck à carte prêtée ne se joue pas à trois niveaux.
+"""Rule D12 of Lot 14b: a deck with a lent card is not played at three levels.
 
-Fonctions pures de `app.services.vtes_rules`, sur la table de cas commune
-`tests/fixtures/lent_deck_cases.json`, que lit aussi la jumelle TypeScript
-(`docs/lots/14b-prets/plan.md`, C9). La v2.5.1 y ajoute le compte des cartes
-dehors et le texte du refus (D25, C47 et C48 de
-`docs/lots/14d-suites-prets/plan.md`).
+Pure functions of `app.services.vtes_rules`, on the common case table
+`tests/fixtures/lent_deck_cases.json`, which the TypeScript twin also reads
+(`docs/lots/14b-prets/plan.md`, C9). v2.5.1 adds to it the count of cards out and the
+text of the refusal (D25, C47 and C48 of `docs/lots/14d-suites-prets/plan.md`).
 """
 
 import json
@@ -35,7 +34,7 @@ CASES = json.loads(
 )
 
 
-BOLD = r"\d+ cartes? (?:prêtées?|proxy)(?= pendant le tournoi)"
+BOLD = r"\d+ (?:lent|proxy) cards?(?= during the tournament)"
 
 
 def _day(value: str | None) -> date | None:
@@ -51,8 +50,9 @@ def _copies(raw: dict) -> LentCopies:
 
 
 def _copies_of_span(raw: dict) -> LentCopies:
-    """Une durée de la section « blocked » : une ligne d'un exemplaire, rendue
-    le jour de `closed_on`."""
+    """A duration of the "blocked" section: a line of one copy, returned on the day of
+    `closed_on`.
+    """
     closed_on = _day(raw["closed_on"])
     returns = () if closed_on is None else ((closed_on, 1),)
     return LentCopies(_day(raw["lent_on"]), 1, returns)
@@ -91,13 +91,14 @@ def test_the_lent_messages_follow_the_case_table(case):
         [_copies(line) for line in case["lines"]],
         label=case["label"],
     )
-    assert message == case["expected"]
-    # C50 : l'expression de l'écran ne trouve que la quantité.
+    assert {"code": message.code, "params": message.params} == case["expected"]
+    assert message == case["message"]
+    # C50: the screen's expression only finds the quantity.
     assert re.findall(BOLD, message) == [case["strong"]]
 
 
 def test_a_count_is_positive_exactly_when_a_line_runs():
-    """C47 : D12 refuse exactement quand une ligne court pendant le tournoi."""
+    """C47: D12 refuses exactly when a line runs during the tournament."""
     days = [date(2026, 12, 8) + timedelta(days=offset) for offset in range(5)]
     returns = [(), *(((day, count),) for day in days for count in (1, 2))]
     returns += [((a, 1), (b, 1)) for a, b in product(days, days) if a < b]
@@ -105,7 +106,7 @@ def test_a_count_is_positive_exactly_when_a_line_runs():
         days, (1, 2), returns, days, [None, *days]
     ):
         if any(day < lent_on for day, _ in back):
-            continue  # un retour ne précède jamais le prêt
+            continue  # a return never precedes the loan
         copies = LentCopies(lent_on, quantity, back)
         span = LoanSpan(lent_on, loan_line_closed_on(quantity, back))
         running = loan_runs_during(span, start, end)
@@ -122,7 +123,7 @@ def test_the_forbidden_tiers_are_the_three_championships():
         EventTier.GRAND_PRIX,
         EventTier.CONTINENTAL_CHAMPIONSHIP,
     }
-    # Les mêmes niveaux que la règle multi-deck aujourd'hui, mais deux règles.
+    # The same levels as the multi-deck rule today, but two rules.
     assert LENT_DECK_FORBIDDEN_TIERS == MULTI_DECK_FORBIDDEN_TIERS
     assert LENT_DECK_FORBIDDEN_TIERS is not MULTI_DECK_FORBIDDEN_TIERS
 
@@ -135,8 +136,8 @@ def test_the_message_names_the_deck_and_the_three_tiers():
         [LentCopies(date(2026, 12, 1), 1)],
         label="Grinder#0002",
     )
-    assert message.startswith("Grinder#0002 a 1 carte prêtée pendant le tournoi")
-    for tier in ("championnat national", "Grand Prix", "championnat continental"):
+    assert message.startswith("Grinder#0002 has 1 lent card during the tournament")
+    for tier in ("national championship", "Grand Prix", "continental championship"):
         assert tier in message
 
 

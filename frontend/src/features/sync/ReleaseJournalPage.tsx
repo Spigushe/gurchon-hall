@@ -4,9 +4,12 @@ import { BackRow } from "../../components/Sheet";
 import { compareVersions, loadReleaseJournal, type ReleaseJournal } from "../../offline/releaseNotes";
 import { useBrowserOnline } from "../auth/useBrowserOnline";
 import { ReleaseBlock } from "./ReleaseNotesView";
+import { t } from "../../i18n";
 
-export const JOURNAL_OFFLINE = "Le journal des versions se lit avec le réseau.";
-export const JOURNAL_EMPTY = "Aucune note de version disponible.";
+// eslint-disable-next-line react-refresh/only-export-components -- read by the tests
+export const JOURNAL_OFFLINE = t("sync.journalOffline");
+// eslint-disable-next-line react-refresh/only-export-components -- read by the tests
+export const JOURNAL_EMPTY = t("sync.journalEmpty");
 
 /**
  * « Journal des versions » (`#/compte/versions`, D29) : toutes les releases de
@@ -18,10 +21,10 @@ export function ReleaseJournalPage() {
   return (
     <div className="page release-journal" data-testid="release-journal-page">
       <div>
-        <BackRow label="Compte" onClick={() => navigate({ name: "account" })} data-testid="release-journal-back" />
-        <p className="kicker">Application</p>
+        <BackRow label={t("sync.account")} onClick={() => navigate({ name: "account" })} data-testid="release-journal-back" />
+        <p className="kicker">{t("sync.application")}</p>
       </div>
-      <h2 className="page-title">Journal des versions</h2>
+      <h2 className="page-title">{t("sync.journalTitle")}</h2>
       <JournalContent journal={journal} />
     </div>
   );
@@ -44,7 +47,7 @@ function useReleaseJournal(): ReleaseJournal | null {
 }
 
 function JournalContent({ journal }: { journal: ReleaseJournal | null }) {
-  if (!journal) return <p className="hint">Lecture du journal…</p>;
+  if (!journal) return <p className="hint">{t("sync.journalLoading")}</p>;
   if (journal.releases.length === 0) {
     return (
       <p className="account-text" data-testid="release-journal-message">
@@ -58,7 +61,7 @@ function JournalContent({ journal }: { journal: ReleaseJournal | null }) {
         <ReleaseBlock
           key={release.tag}
           release={release}
-          badge={compareVersions(release.tag, __APP_VERSION__) === 0 ? "Version de cet appareil" : undefined}
+          badge={compareVersions(release.tag, __APP_VERSION__) === 0 ? t("sync.journalCurrent") : undefined}
           data-testid="release-journal-entry"
         />
       ))}

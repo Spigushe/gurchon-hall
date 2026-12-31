@@ -1,6 +1,7 @@
 import { computeAddedLine, MAX_INT, splitCopies } from "../decks/useAddDeckCard";
 import { allocateBorrows, availableBorrowed, borrowedSentence, type BorrowedOption } from "../loans/borrowedPick";
 import type { DeckCardSaveInput, DeckKey, InventoryKey, StockInput } from "../../offline/vtes";
+import { t } from "../../i18n/translate";
 
 /**
  * Feuille d'ajout de Chercher (lot Chercher, D2, P10) : ce que l'ajout écrira,
@@ -72,17 +73,17 @@ export type AddPlan =
     }
   | { ok: false; error: string };
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count > 1 ? many : one}`;
-const proxies = (count: number) => (count === 0 ? "aucun proxy" : plural(count, "proxy", "proxies"));
-const deckDetail = (before: number, after: number, proxyAfter: number) => `deck : ${before} → ${after}, ${proxies(proxyAfter)}`;
+const proxies = (count: number) => (count === 0 ? t("search.noProxy") : t("search.proxyCount", { count }));
+const deckDetail = (before: number, after: number, proxyAfter: number) =>
+  t("search.deckDetail", { before, after, proxies: proxies(proxyAfter) });
 
 /** Ce qui rend l'ajout impossible avant tout calcul : quantité, extension, deck. */
 function preconditionError(choice: AddChoice, state: AddState): string | null {
   if (!Number.isInteger(state.quantity) || state.quantity < 1 || state.quantity > MAX_INT) {
-    return "La quantité est un entier, 1 ou plus.";
+    return t("search.errorQuantity");
   }
-  if (state.cardSetId === null) return "Choisissez une extension.";
-  if (choice !== "collection" && state.deck === null) return "Choisissez un deck.";
+  if (state.cardSetId === null) return t("search.errorPickSet");
+  if (choice !== "collection" && state.deck === null) return t("search.errorPickDeck");
   return null;
 }
 
@@ -90,16 +91,15 @@ function preconditionError(choice: AddChoice, state: AddState): string | null {
 function shortfallError(possessed: number, borrowed: number, stockFree: number): string {
   const missing = possessed - stockFree;
   const most = stockFree + borrowed;
-  const lower = most > 0 ? `Baissez les copies à ${most} ou ajoutez` : "Ajoutez";
-  return `Ce deck n'autorise pas les proxies : il manque ${plural(missing, "exemplaire")} au stock. ${lower}-les aussi à la collection (Les deux).`;
+  return t(most > 0 ? "search.errorShortLower" : "search.errorShortAdd", { count: missing, most });
 }
 
 /** « 1 pris au stock · 1 empruntée · 1 en proxy ». */
 const deckEffect = (possessed: number, borrowed: number, inProxy: number) =>
   [
-    possessed > 0 ? `${possessed} pris au stock` : "",
-    borrowed > 0 ? plural(borrowed, "empruntée", "empruntées") : "",
-    inProxy > 0 ? `${inProxy} en proxy` : "",
+    possessed > 0 ? t("search.effectFromStock", { count: possessed }) : "",
+    borrowed > 0 ? t("search.effectBorrowed", { count: borrowed }) : "",
+    inProxy > 0 ? t("search.effectAsProxy", { count: inProxy }) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -127,7 +127,7 @@ function planDeck(state: AddState, deck: AddDeckContext, cardSetId: number): Add
   if (possessed > stockFree) return { ok: false, error: shortfallError(possessed, borrowed, stockFree) };
   // La ligne compte les empruntées en proxy : l'emprunt les remplace dans la même transaction.
   const line = computeAddedLine({ copies, possessed, available: state.available, existing: state.existing });
-  if (line.quantity > MAX_INT) return { ok: false, error: "Le deck ne peut pas contenir autant d'exemplaires de cette carte." };
+  if (line.quantity > MAX_INT) return { ok: false, error: t("search.errorDeckMax") };
   const lentPart = borrowedPart(lendable, borrowed);
   return {
     ok: true,
@@ -153,7 +153,7 @@ function planDeck(state: AddState, deck: AddDeckContext, cardSetId: number): Add
 
 function planCollection(state: AddState, cardSetId: number, where: string): AddPlan {
   const after = state.owned + state.quantity;
-  if (after > MAX_INT) return { ok: false, error: "La collection ne peut pas contenir autant d'exemplaires de cette carte." };
+  if (after > MAX_INT) return { ok: false, error: t("search.errorCollectionMax") };
   return {
     ok: true,
     operation: {
@@ -166,8 +166,8 @@ function planCollection(state: AddState, cardSetId: number, where: string): AddP
         ...(state.inventory === undefined ? {} : { inventory: state.inventory }),
       },
     },
-    effect: `Vous en aurez ${after} ${where}`,
-    detail: `Collection : ${state.owned} → ${after}`,
+    effect: t("search.effectCollection", { total: after, where }),
+    detail: t("search.detailCollection", { before: state.owned, after }),
     added: state.quantity,
   };
 }
@@ -180,14 +180,14 @@ function planBoth(state: AddState, deck: AddDeckContext, cardSetId: number): Add
   const quantity = before.quantity + extra;
   const proxyQuantity = before.proxyQuantity - replaced;
   if (quantity > MAX_INT || state.owned + bought > MAX_INT) {
-    return { ok: false, error: "Le deck ou la collection ne peut pas contenir autant d'exemplaires de cette carte." };
+    return { ok: false, error: t("search.errorBothMax") };
   }
   const effect =
     replaced > 0
-      ? [`${plural(replaced, "exemplaire")} ${replaced > 1 ? "remplacent" : "remplace"} ${plural(replaced, "proxy", "proxies")}`, extra > 0 ? `${extra} ${extra > 1 ? "s'ajoutent" : "s'ajoute"} au deck` : ""]
+      ? [t("search.effectReplaces", { count: replaced, proxies: proxies(replaced) }), extra > 0 ? t("search.effectExtra", { count: extra }) : ""]
           .filter(Boolean)
           .join(" · ")
-      : `${plural(bought, "exemplaire")} ${bought > 1 ? "s'ajoutent" : "s'ajoute"} au deck et à la collection`;
+      : t("search.effectBoth", { count: bought });
   return {
     ok: true,
     operation: {
@@ -196,7 +196,11 @@ function planBoth(state: AddState, deck: AddDeckContext, cardSetId: number): Add
       input: { cardId: state.cardId, languageCode: state.languageCode, cardSetId, quantity, proxyQuantity, acquiredQuantity: bought },
     },
     effect,
-    detail: `Collection : ${state.owned} → ${state.owned + bought} · ${deckDetail(before.quantity, quantity, proxyQuantity)}`,
+    detail: t("search.detailBoth", {
+      before: state.owned,
+      after: state.owned + bought,
+      deck: deckDetail(before.quantity, quantity, proxyQuantity),
+    }),
     added: bought,
   };
 }

@@ -9,7 +9,7 @@ import { draftOf, draftProblems, knownPlayer, sameLines, toLineInputs, type Loan
  * L'enregistrement d'un prêt : les problèmes du brouillon d'abord (sans rien
  * écrire), puis l'écriture par la file hors ligne (`createLoan` ou `updateLoan`).
  * Les refus de la couche hors ligne (`LoanRefusedError`, `LentDeckError`) se lisent
- * dans `error`, déjà en français.
+ * dans `error`, déjà dans la langue affichée.
  */
 
 /**

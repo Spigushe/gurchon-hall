@@ -1,49 +1,50 @@
 ---
 name: react-feature
-description: Pattern d'une feature React/TypeScript : composant, état, formulaire, consommation du client API typé et compatibilité offline. À utiliser pour construire des écrans (collection, decks, parties, tournois) et les composants de saisie.
+description: Pattern of a React/TypeScript feature: component, state, form, consumption of the typed API client and offline compatibility. Use to build screens (collection, decks, games, tournaments) and entry components.
 ---
 
-# Feature React
+# React feature
 
 ## Organisation
-Un dossier par feature (`src/features/<feature>/` : `auth`, `catalog`, `decks`,
-`home`, `stock`, `sync`) : composants, hooks, types locaux. Composants partagés
-dans `src/components/`. Libellés d'interface en **français**.
+One directory per feature (`src/features/<feature>/`: `auth`, `catalog`, `decks`,
+`home`, `stock`, `sync`): components, hooks, local types. Shared components
+in `src/components/`. Interface text in five languages through `frontend/src/i18n`
+(English is the reference and default).
 
 ## Routes
-Routeur à hash écrit à la main (`src/app/routes.ts`, `/#/...`), pages chargées à
-la demande. Une route cliente ne porte **jamais** le nom d'une ressource de l'API
-(`/decks`, `/stock`…) : elle ne s'ouvrirait plus hors ligne au rechargement. Une
-intention ponctuelle passe par la query de la route (`#/decks?action=nouveau`).
+Hand-written hash router (`src/app/routes.ts`, `/#/...`), pages loaded on
+demand. A client route **never** takes the name of an API resource
+(`/decks`, `/stock`…): it would no longer open offline on reload. A one-off
+intent goes through the route's query (`#/decks?action=nouveau`).
 
-## Données
-- Types d'API : **uniquement ceux du client TS généré** (skill
-  `contrat-openapi`). Ne pas les réécrire.
-- **Lectures** : depuis les miroirs locaux par les hooks de la couche offline,
-  qui se rafraîchissent en ligne. Seules les lectures calculées à la demande
-  (légalité d'un deck) restent des appels en ligne, avec un état « indisponible
-  hors ligne ».
-- **Écritures compatibles offline** : `useVtesOffline().actions` (couche de la
-  skill `pwa-offline`), jamais un appel API bloquant dans le chemin de saisie.
+## Data
+- API types: **only those of the generated TS client** (`contrat-openapi`
+  skill). Do not rewrite them.
+- **Reads**: from the local mirrors through the hooks of the offline layer,
+  which refresh when online. Only reads computed on demand
+  (deck legality) remain online calls, with an "unavailable
+  offline" state.
+- **Offline-compatible writes**: `useVtesOffline().actions` (layer of the
+  `pwa-offline` skill), never a blocking API call in the entry path.
 
-## Disposition
-Design system Nocturne (`docs/design/`), app sombre uniquement, icônes
-`@phosphor-icons/react`. Deux dispositions : mobile (< 1024 px, `MOBILE.md` fait
-foi) et bureau (≥ 1024 px, `DESKTOP.md` ne décrit que ce qui change). Un écran
-neuf livre les deux.
+## Layout
+Nocturne design system (`docs/design/`), dark app only,
+`@phosphor-icons/react` icons. Two layouts: mobile (< 1024 px, `MOBILE.md` is
+authoritative) and desktop (≥ 1024 px, `DESKTOP.md` only describes what changes). A new
+screen ships both.
 
-## Formulaire
-- Composants contrôlés, validation côté UI pour le confort, la validation
-  **faisant foi** reste côté back (règles VtES).
-- États explicites : chargement, succès, erreur, hors-ligne (mis en file).
+## Form
+- Controlled components, validation on the UI side for comfort, the
+  **authoritative** validation stays on the back end side (VtES rules).
+- Explicit states: loading, success, error, offline (queued).
 
 ## Test
-Un test par composant/feature (skill `tests-frontend`) : rendu, interaction,
-comportement hors-ligne si pertinent. Les `data-testid` existants servent de
-repère de non-régression aux e2e : ne pas en retirer sans raison.
-`Loading` signale le chargement par `aria-busy`, jamais par `role="status"`
-(la coquille n'en garde qu'un, sur lequel les e2e s'appuient).
+One test per component/feature (`tests-frontend` skill): rendering, interaction,
+offline behaviour if relevant. The existing `data-testid` serve as a
+non-regression marker for the e2e tests: do not remove any without reason.
+`Loading` signals loading through `aria-busy`, never through `role="status"`
+(the shell keeps only one, on which the e2e tests rely).
 
-## Ne pas faire
-Écrire le service worker / la logique IndexedDB / la sync (→ pwa-offline) ;
-dupliquer les règles métier.
+## Do not
+Write the service worker / the IndexedDB logic / the sync (→ pwa-offline);
+duplicate the business rules.

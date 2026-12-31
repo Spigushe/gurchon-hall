@@ -4,6 +4,12 @@ import "@testing-library/jest-dom/vitest";
 import "fake-indexeddb/auto";
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
+import fr from "../src/i18n/messages/fr";
+import { installMessages } from "../src/i18n/translate";
+
+// The suite asserts the French interface, which guards it against regressions while
+// the other languages are covered by `tests/unit/i18n`.
+installMessages("fr", fr);
 
 // Testing Library ne nettoie pas automatiquement le DOM entre les tests avec
 // vitest sauf en mode `globals: true` (non utilisé ici, imports explicites

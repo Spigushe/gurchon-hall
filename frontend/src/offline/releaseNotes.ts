@@ -65,7 +65,7 @@ async function readDocument(options: ReadReleaseNotesOptions): Promise<ReadResul
     saveCopy(value);
     return { value, failure: null };
   } catch (error) {
-    console.info("[pwa] notes de version indisponibles", error);
+    console.info("[pwa] release notes unavailable", error);
     return { value: null, failure: response ? "missing" : "network" };
   } finally {
     clearTimeout(timer);
@@ -89,7 +89,7 @@ function saveCopy(value: unknown): void {
     window.localStorage.setItem(RELEASE_NOTES_COPY_KEY, JSON.stringify(value));
   } catch (error) {
     // Stockage refusé ou plein : le journal se lira avec le réseau.
-    console.info("[pwa] copie des notes de version non gardée", error);
+    console.info("[pwa] copy of the release notes not kept", error);
   }
 }
 

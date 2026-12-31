@@ -6,11 +6,18 @@
  */
 import type { DeckKey, DeckLegalityResult, LocalDeck, LocalGame } from "../../offline/vtes";
 import { isoInstant } from "../../offline/vtes";
-import { formatTime, plural } from "../../labels";
+import { formatTime } from "../../labels";
+import { formatDate, formatNumber, t } from "../../i18n";
 
 /** « Bonjour » jusqu'à 18 h, « Bonsoir » ensuite (heure locale de l'appareil). */
 export function greetingFor(now: Date): string {
-  return now.getHours() >= 18 ? "Bonsoir" : "Bonjour";
+  return now.getHours() >= 18 ? t("home.greetingEvening") : t("home.greetingDay");
+}
+
+/** The greeting as a whole sentence, with the account name when it is known. */
+export function greetingLine(now: Date, name: string | null): string {
+  if (!name) return greetingFor(now);
+  return t(now.getHours() >= 18 ? "home.greetingEveningNamed" : "home.greetingDayNamed", { name });
 }
 
 export interface OnboardingStep {
@@ -87,7 +94,7 @@ export function recentGames<T extends Pick<LocalGame, "playedAt">>(games: readon
 /** « 2 VP · 1 GW », « 1,5 VP », « — » si rien n'est saisi. */
 export function gameResult(game: Pick<LocalGame, "me">): string {
   const parts: string[] = [];
-  if (game.me.victoryPoints !== null) parts.push(`${game.me.victoryPoints.toLocaleString("fr-FR")} VP`);
+  if (game.me.victoryPoints !== null) parts.push(`${formatNumber(game.me.victoryPoints)} VP`);
   if (game.me.gameWin) parts.push("1 GW");
   return parts.length > 0 ? parts.join(" · ") : "—";
 }
@@ -97,18 +104,13 @@ export function gameResult(game: Pick<LocalGame, "me">): string {
  * d'abord, puis les decks en préparation. `null` quand rien n'attend.
  */
 export function summaryLine(input: { nextRound: string | null; draftCount: number }): string | null {
-  const parts: string[] = [];
-  if (input.nextRound) parts.push(`${input.nextRound} du tournoi est à saisir`);
-  if (input.draftCount > 0) {
-    parts.push(
-      input.draftCount === 1
-        ? "un deck attend encore des cartes"
-        : `${plural(input.draftCount, "deck")} attendent encore des cartes`,
-    );
-  }
-  if (parts.length === 0) return null;
-  const sentence = parts.join(", et ");
-  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.`;
+  const clauses: string[] = [];
+  if (input.nextRound) clauses.push(t("home.summaryNextRound", { round: input.nextRound }));
+  if (input.draftCount > 0) clauses.push(t("home.summaryDrafts", { count: input.draftCount }));
+  if (clauses.length === 0) return null;
+  const [first, second] = clauses;
+  const sentence = second === undefined ? t("home.summaryOne", { clause: first }) : t("home.summaryTwo", { first, second });
+  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}`;
 }
 
 export interface RoundStep {
@@ -143,10 +145,10 @@ export function roundTrack(input: {
     const done = input.played.includes(number);
     const state = done ? "done" : currentTaken ? "todo" : "current";
     if (state === "current") currentTaken = true;
-    steps.push({ label: `Ronde ${number}`, state });
+    steps.push({ label: t("home.roundStep", { number }), state });
   }
   if (input.roundCount !== null || input.finalPlayed) {
-    steps.push({ label: "Finale", state: input.finalPlayed ? "done" : currentTaken ? "todo" : "current" });
+    steps.push({ label: t("home.finalStep"), state: input.finalPlayed ? "done" : currentTaken ? "todo" : "current" });
   }
   return steps;
 }
@@ -160,8 +162,8 @@ export function onboardingState(step: OnboardingStep): OnboardingState {
 
 /** Le mot de l'état, lu dans le tableau du bureau. */
 export const ONBOARDING_STATE_LABELS: Record<OnboardingState, string> = {
-  done: "Faite",
-  todo: "À faire",
+  done: t("home.onboardingDone"),
+  todo: t("home.onboardingTodo"),
 };
 
 /** Verdicts de la jumelle de légalité, par deck (`useDeckLegalities`). */
@@ -195,16 +197,18 @@ export function syncTodo(status: {
 }): SyncTodo | null {
   const show = status.rejected > 0 || (!status.online && status.pending > 0) || Boolean(status.lastError);
   if (!show) return null;
+  const count = status.pending;
   const title =
     status.rejected > 0
-      ? plural(status.rejected, "opération refusée", "opérations refusées")
-      : !status.online && status.pending > 0
-        ? `Hors ligne : ${plural(status.pending, "opération")} en attente`
-        : `${plural(status.pending, "opération")} en attente : serveur injoignable` +
-          (status.nextRetryAt ? `, nouvel essai à ${formatTime(status.nextRetryAt)}` : "…");
+      ? t("common.rejectedOperations", { count: status.rejected })
+      : !status.online && count > 0
+        ? t("home.syncOfflinePending", { count })
+        : status.nextRetryAt
+          ? t("home.syncRetry", { count, time: formatTime(status.nextRetryAt) })
+          : t("home.syncUnreachable", { count });
   return {
     title,
-    hint: status.rejected > 0 ? "À corriger depuis Compte › Synchronisation" : null,
+    hint: status.rejected > 0 ? t("home.syncRefusedHint") : null,
     canFlush: status.online && status.pending > 0,
   };
 }
@@ -223,26 +227,23 @@ export function lastPlayedByDeck(games: readonly Pick<LocalGame, "me" | "playedA
 
 const dayNumber = (date: Date): number => Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
 
-const DAY_MONTH = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
-const DAY_MONTH_YEAR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-
 /**
  * « Joué aujourd'hui », « Joué hier », « Il y a 3 jours » (jusqu'à six jours),
  * puis « Le 28 novembre » (avec l'année si ce n'est pas l'année en cours). Jours
  * calendaires de l'appareil. Une date future vaut aujourd'hui. `verb` dit ce qui
- * s'est passé : « Joué » pour une partie, « Modifié » pour un deck (D9).
+ * s'est passé : « played » pour une partie, « modified » pour un deck (D9).
  */
-export function dayLabel(iso: string, now: Date, verb: "Joué" | "Modifié"): string {
+export function dayLabel(iso: string, now: Date, verb: "played" | "modified"): string {
   const date = new Date(isoInstant(iso));
   const days = dayNumber(now) - dayNumber(date);
-  if (days <= 0) return `${verb} aujourd'hui`;
-  if (days === 1) return `${verb} hier`;
-  if (days < 7) return `Il y a ${days} jours`;
-  const format = date.getFullYear() === now.getFullYear() ? DAY_MONTH : DAY_MONTH_YEAR;
-  return `Le ${format.format(date)}`;
+  if (days <= 0) return t(verb === "played" ? "home.playedToday" : "home.modifiedToday");
+  if (days === 1) return t(verb === "played" ? "home.playedYesterday" : "home.modifiedYesterday");
+  if (days < 7) return t("home.daysAgo", { count: days });
+  const year = date.getFullYear() === now.getFullYear() ? undefined : "numeric";
+  return t("home.onDate", { date: formatDate(date, { day: "numeric", month: "long", year }) });
 }
 
-export const playedLabel = (playedAt: string, now: Date): string => dayLabel(playedAt, now, "Joué");
+export const playedLabel = (playedAt: string, now: Date): string => dayLabel(playedAt, now, "played");
 
 /** Nombre de decks de chaque liste de « Reprendre » (D9). */
 export const RECENT_DECK_LIMIT = 5;

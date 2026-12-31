@@ -256,7 +256,6 @@ describe("écran Compte : mot de passe", () => {
   });
 
   it("trop d'essais (429) : compte à rebours, bouton retenu jusqu'à la fin", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       await openSheet({
         configure: (ui) => {
@@ -268,6 +267,8 @@ describe("écran Compte : mot de passe", () => {
           });
         },
       });
+      // After the opening: a Dexie transaction does not survive fake timers.
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       fill("ancien-Mot-2passe", "Nuit-de-Lyon7");
       fireEvent.click(screen.getByTestId("change-password-submit"));
       const alert = await screen.findByTestId("change-password-rate-limit");

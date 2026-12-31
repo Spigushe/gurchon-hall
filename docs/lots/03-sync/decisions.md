@@ -1,78 +1,78 @@
-# Décisions : Lot 3, Offline-first
+# Decisions: Lot 3, Offline-first
 
-> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Lot 3, Offline-first
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed, text copied on 2026-11-28 from the “Décisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation retouched on 2026-11-29
+> Lot: Lot 3, Offline-first
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+This text is frozen in substance: only its punctuation (em dashes, bold in
+bullets) was retouched on 2026-11-29. A decision replaced since then stays here, with its “*Amended*” or
+“*Settled*” note of the time. What applies today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it
+was at commit `5376a8c`.
 
-Tranchées pendant le Lot 3 :
+Settled during Lot 3:
 
-- **Contrat de `/sync`** : une saisie hors ligne part dans une file IndexedDB ; au retour
-  du réseau, le client envoie cette file en un lot ordonné et reçoit un verdict par
-  opération. Rien d'autre ne redescend : après une synchronisation, le client est en
-  ligne par construction et rafraîchit ce qui l'intéresse par les `GET` existants. Chaque
-  opération porte un `operation_id` tiré par le client **à la saisie**, jamais régénéré ;
-  le serveur le journalise (`sync_operation`, §6) avec une empreinte du corps reçu. Une
-  clé déjà tranchée n'est pas réappliquée : verdict mémorisé, issue `replayed`. Une clé
-  déjà vue avec un corps différent est une collision, pas un rejeu (`mismatched_replay`).
-  Brief complet, tenu à jour par l'architecte-contrat : `docs/reference/sync.md` (le brief du Lot 3 reste `docs/lots/03-sync/brief.md`).
-- Politique de conflit : la file fait foi, les invariants font loi. Dernière écriture
-  gagnante (les upserts portent l'état complet voulu, pas un delta), aucun arbitrage sur
-  l'horloge ; les seuls refus sont ceux que le serveur aurait déjà opposés en ligne
-  (proxy non autorisé, exemplaires insuffisants, deck archivé, discriminant en collision…).
-  Un refus n'interrompt jamais le lot : les opérations suivantes s'appliquent. Trois
-  issues (`applied` / `replayed` / `rejected`) ; un conflit est un **code d'erreur**, pas
-  une quatrième issue : l'issue dit si l'écriture a eu lieu, le code dit pourquoi elle ne
-  l'a pas eue. Pas de garde optimiste (comparaison d'une version connue par le client à
-  la version serveur) : extension possible, non implémentée.
-- **Désigner un deck créé hors ligne** : le client lui attribue une `client_ref` (UUID),
-  que les opérations suivantes du même deck réemploient. La correspondance
-  `client_ref` → `deck_id` est mémorisée au journal, pas seulement le temps d'une requête,
-  et résolue en ignorant l'état courant du deck (renommé, archivé ou supprimé depuis) :
-  le rejeu d'une création rend toujours la même identité qu'à l'origine. Une `client_ref`
-  déjà prise par une création appliquée est refusée en conflit, sans écriture.
-- **Verrou d'écriture par lot** (`backend/app/db/locking.py`, `serialized_writes`) :
-  `BEGIN IMMEDIATE` tenu pour tout le lot, un point de sauvegarde par opération, un seul
-  `COMMIT` final qui valide effets métier et journal ensemble : un versement de bundle
-  n'est donc jamais appliqué sans être journalisé. Ferme la course entre deux lots
-  concurrents (limite n°1 ci-dessus, *pour les lots*) ; mesuré à 4-5 ms par opération sur
-  un lot de 200. Propre à SQLite : `NotImplementedError` sur un autre moteur (l'équivalent
-  Postgres serait un verrou consultatif ou `SELECT … FOR UPDATE`). Si le verrou n'est pas
-  obtenu sous 5 s, la route rend un 503 + `Retry-After` : rien n'a été appliqué, le lot se
-  renvoie à l'identique sans risque (§7).
-- **Limite non fermée, assumée** : la course entre un lot `/sync` et une écriture en
-  ligne (`POST /decks/{id}/cartes`, `PATCH /stock/...`, qui n'utilisent pas le verrou)
-  reste ouverte : la fermer sérialiserait toutes les écritures de l'application, jugé
-  disproportionné pour ce lot. Documentée par un test `xfail(strict=True)`
-  (`backend/tests/test_sync_online_race.py`), le second des deux `xfail` mentionnés au
-  point 3 ci-dessus.
-- **Couche offline** (`frontend/src/offline/`, packagée pour Barrin : cœur générique
-  `core/`/`react/` sans dépendance au domaine VtES, adaptateur `vtes/`) : base Dexie,
-  file d'attente (`Outbox`), moteur de rejeu par lots de 200 déclenché par le retour
-  réseau, le premier plan, le démarrage ou une action manuelle, avec backoff (1 s à 60 s,
-  jamais moins que le `Retry-After` reçu) et bissection sur un 422 pour n'isoler que
-  l'opération fautive. Une table `settled` retient les opérations tranchées jusqu'à ce
-  que le miroir local les reflète, pour éviter qu'un deck ou une quantité de stock ne
-  disparaisse un instant après sa synchronisation. La recherche locale reproduit
-  `fold_text` (`docs/lots/00-02-socle/decisions.md`) à l'identique, y compris ses deux écarts JS/Python
-  (`casefold()` vs `toLowerCase()`, `\p{M}` vs `unicodedata.combining()`), comblés par des
-  tables générées depuis le code Python (`frontend/src/offline/tools/`). Détail de l'API
-  du paquet : `frontend/src/offline/README.md`.
-- **Première UI métier** : collection et decks, sur un routeur à hash écrit à la main
-  (`frontend/src/app/routes.ts`), aucune route cliente ne porte le nom d'une ressource
-  de l'API (`/decks`, `/stock`…), sans quoi elle ne s'ouvrirait plus hors ligne au
-  rechargement (denylist du service worker, `docs/lots/00-02-socle/decisions.md`). Toute écriture passe par
-  `useVtesOffline().actions`, jamais par un appel bloquant. La légalité d'un deck reste
-  une lecture en ligne (calculée à la demande, `docs/lots/00-02-socle/decisions.md`) : indisponible hors ligne,
-  affichée avec un avertissement quand le deck a des modifications non synchronisées.
-- **Repli sur `XX` pour une langue inconnue** : décidé côté client uniquement, dans la
-  file offline. Le serveur, lui, continue de répondre `not_found` pour une langue absente
-  de la table `language` (comme en ligne, `docs/lots/00-02-socle/decisions.md`) : aucune règle nouvelle côté API.
-- **`bundle.deposit` non idempotent en appel direct, sûr par `/sync`** : le rejeu d'un
-  versement à travers la file ne double-compte plus (verdict mémorisé au journal), mais
-  `POST /bundles/{id}/stock` appelé hors file reste tel quel (additionne à chaque appel).
+- **`/sync` contract**: an offline entry goes into an IndexedDB queue; when the
+  network returns, the client sends this queue as one ordered batch and receives a verdict per
+  operation. Nothing else comes back down: after a synchronisation, the client is
+  online by construction and refreshes what interests it through the existing `GET`s. Each
+  operation carries an `operation_id` drawn by the client **at entry**, never regenerated;
+  the server logs it (`sync_operation`, §6) with a fingerprint of the received body. A
+  key already decided is not reapplied: stored verdict, outcome `replayed`. A key
+  already seen with a different body is a collision, not a replay (`mismatched_replay`).
+  Full brief, kept up to date by the contract architect: `docs/reference/sync.md` (the Lot 3 brief remains `docs/lots/03-sync/brief.md`).
+- Conflict policy: the queue is authoritative, the invariants are law. Last write
+  wins (the upserts carry the complete desired state, not a delta), no arbitration on
+  the clock; the only refusals are those the server would already have raised online
+  (proxy not allowed, insufficient copies, archived deck, colliding discriminator…).
+  A refusal never interrupts the batch: the following operations are applied. Three
+  outcomes (`applied` / `replayed` / `rejected`); a conflict is an **error code**, not
+  a fourth outcome: the outcome says whether the write took place, the code says why it
+  did not. No optimistic guard (comparison of a version known by the client with
+  the server version): a possible extension, not implemented.
+- **Designating a deck created offline**: the client assigns it a `client_ref` (UUID),
+  which the following operations of the same deck reuse. The
+  `client_ref` → `deck_id` mapping is stored in the journal, not only for the duration of a request,
+  and resolved ignoring the current state of the deck (renamed, archived or deleted since):
+  replaying a creation always returns the same identity as originally. A `client_ref`
+  already taken by an applied creation is refused as a conflict, with no write.
+- **Per-batch write lock** (`backend/app/db/locking.py`, `serialized_writes`):
+  `BEGIN IMMEDIATE` held for the whole batch, a savepoint per operation, a single
+  final `COMMIT` that validates business effects and journal together: a bundle
+  addition is therefore never applied without being logged. Closes the race between two concurrent
+  batches (limit no. 1 above, *for batches*); measured at 4-5 ms per operation on
+  a batch of 200. Specific to SQLite: `NotImplementedError` on another engine (the Postgres
+  equivalent would be an advisory lock or `SELECT … FOR UPDATE`). If the lock is not
+  obtained within 5 s, the route returns a 503 + `Retry-After`: nothing was applied, the batch can be
+  resent identically without risk (§7).
+- **Limit not closed, accepted**: the race between a `/sync` batch and an online
+  write (`POST /decks/{id}/cartes`, `PATCH /stock/...`, which do not use the lock)
+  remains open: closing it would serialise all the application's writes, judged
+  disproportionate for this lot. Documented by an `xfail(strict=True)` test
+  (`backend/tests/test_sync_online_race.py`), the second of the two `xfail` mentioned in
+  point 3 above.
+- **Offline layer** (`frontend/src/offline/`, packaged for Barrin: generic core
+  `core/`/`react/` without dependency on the VtES domain, `vtes/` adapter): Dexie database,
+  queue (`Outbox`), replay engine in batches of 200 triggered by the network
+  returning, the foreground, start-up or a manual action, with backoff (1 s to 60 s,
+  never less than the received `Retry-After`) and bisection on a 422 to isolate only
+  the faulty operation. A `settled` table retains the decided operations until
+  the local mirror reflects them, to prevent a deck or a stock quantity from
+  disappearing a moment after its synchronisation. Local search reproduces
+  `fold_text` (`docs/lots/00-02-socle/decisions.md`) identically, including its two JS/Python gaps
+  (`casefold()` vs `toLowerCase()`, `\p{M}` vs `unicodedata.combining()`), filled by
+  tables generated from the Python code (`frontend/src/offline/tools/`). Detail of the package
+  API: `frontend/src/offline/README.md`.
+- **First business UI**: collection and decks, on a hand-written hash router
+  (`frontend/src/app/routes.ts`), no client route bears the name of an API
+  resource (`/decks`, `/stock`…), otherwise it would no longer open offline on
+  reload (service worker denylist, `docs/lots/00-02-socle/decisions.md`). Every write goes through
+  `useVtesOffline().actions`, never through a blocking call. The legality of a deck remains
+  an online read (computed on demand, `docs/lots/00-02-socle/decisions.md`): unavailable offline,
+  displayed with a warning when the deck has unsynchronised changes.
+- **Fallback to `XX` for an unknown language**: decided on the client side only, in the
+  offline queue. The server keeps answering `not_found` for a language missing
+  from the `language` table (as online, `docs/lots/00-02-socle/decisions.md`): no new rule on the API side.
+- **`bundle.deposit` not idempotent on direct call, safe through `/sync`**: replaying an
+  addition through the queue no longer double counts (verdict stored in the journal), but
+  `POST /bundles/{id}/stock` called outside the queue remains as it is (adds on each call).

@@ -1,4 +1,4 @@
-"""Valeurs par défaut, horodatage et conventions de nommage du modèle."""
+"""Default values, timestamping and naming conventions of the model."""
 
 import time
 from datetime import UTC, date, datetime, timedelta, timezone
@@ -43,7 +43,7 @@ from tests.helpers import (
 )
 
 # --------------------------------------------------------------------------
-# Valeurs par défaut posées par le modèle
+# Default values set by the model
 # --------------------------------------------------------------------------
 
 
@@ -98,8 +98,8 @@ def test_card_copy_defaults_to_nothing_owned(db):
 
 
 def test_deck_defaults_to_proxy_not_allowed(db):
-    # Lot 4 : l'autorisation de proxy est portée par le deck, pas par
-    # l'entrée de collection (`CardCopy` n'a plus ce champ).
+    # Lot 4: the proxy permission is carried by the deck, not by the collection entry
+    # (`CardCopy` no longer has this field).
     user_id = default_user_id(db)
     deck = Deck(
         user_id=user_id,
@@ -130,7 +130,7 @@ def test_deck_card_defaults_to_one_copy_without_proxy(db):
 
 
 def test_deleted_deck_card_has_the_same_defaults(db):
-    """La decklist figée est une copie : mêmes valeurs par défaut."""
+    """The frozen decklist is a copy: same default values."""
     add_languages(db)
     card = make_card(db)
     card_set = CardSet(abbrev="TS")
@@ -174,7 +174,7 @@ def test_participation_results_default_to_unknown(db):
 
 
 # --------------------------------------------------------------------------
-# Horodatage (TimestampMixin : deck, tournoi, partie)
+# Timestamping (TimestampMixin: deck, tournament, game)
 # --------------------------------------------------------------------------
 
 
@@ -218,7 +218,7 @@ def test_updated_at_moves_on_update_but_created_at_does_not(db, factory, field, 
 
 
 def test_catalogue_and_collection_tables_are_not_timestamped(db_engine):
-    """Le catalogue est un import reproductible : pas d'audit ligne à ligne."""
+    """The catalogue is a reproducible import: no row-by-row audit."""
     inspector = inspect(db_engine)
     for table in (
         "card",
@@ -233,9 +233,10 @@ def test_catalogue_and_collection_tables_are_not_timestamped(db_engine):
 
 
 def test_game_played_at_preserves_the_instant_across_timezones(db):
-    """Contrat tranché au Lot 1 : les colonnes date-heure contiennent de l'UTC
-    naïf, et un instant *aware* est converti à l'écriture (`UtcDateTime`).
-    14:00+02:00 est donc stocké 12:00 et relu comme le même instant."""
+    """Contract decided at Lot 1: date-time columns hold naive UTC, and an *aware*
+    instant is converted on write (`UtcDateTime`). 14:00+02:00 is therefore stored
+    12:00 and read back as the same instant.
+    """
     paris = timezone(timedelta(hours=2))
     sent = datetime(2026, 2, 1, 14, 0, tzinfo=paris)
     game = make_game(db, played_at=sent)
@@ -248,7 +249,7 @@ def test_game_played_at_preserves_the_instant_across_timezones(db):
 
 
 def test_game_played_at_roundtrips_a_naive_datetime(db):
-    """Une valeur naïve est déjà de l'UTC par convention : aucun décalage."""
+    """A naive value is already UTC by convention: no shift."""
     sent = datetime(2026, 2, 1, 14, 30, 15)
     game = make_game(db, played_at=sent)
     db.commit()
@@ -281,11 +282,10 @@ def test_victory_points_keep_half_points(db):
 
 
 def test_library_cost_keeps_variable_cost_x(db):
-    """Le montant du coût est textuel pour ne pas perdre les « X » du catalogue.
+    """The cost amount is textual so as not to lose the catalogue's "X".
 
-    krcg ne donne qu'un coût par carte (`{"type": ..., "value": ...}`) : le
-    type et la valeur vivent donc dans deux colonnes, pas trois colonnes par
-    type de coût.
+    krcg only gives one cost per card (`{"type": ..., "value": ...}`): the type and
+    the value therefore live in two columns, not three columns per cost type.
     """
     card = make_card(
         db,
@@ -300,7 +300,7 @@ def test_library_cost_keeps_variable_cost_x(db):
 
 
 def test_library_flags_default_to_false(db):
-    """`burn_option` et `trifle` sont des marqueurs, jamais nuls."""
+    """`burn_option` and `trifle` are markers, never null."""
     card = make_card(db, "Villein", category=CardCategory.LIBRARY)
     db.commit()
     db.expire_all()
@@ -309,7 +309,7 @@ def test_library_flags_default_to_false(db):
 
 
 # --------------------------------------------------------------------------
-# Convention de nommage des contraintes (nécessaire au mode batch d'Alembic)
+# Constraint naming convention (needed for Alembic's batch mode)
 # --------------------------------------------------------------------------
 
 PREFIXES = {
@@ -342,9 +342,9 @@ def test_every_index_has_a_name():
 
 
 def test_model_registry_covers_thirty_seven_tables():
-    """Filet : le modèle décrit 37 tables, ni plus ni moins (Lot 6 : +2, Lot 8 : +3,
-    Lot 13 : +2, lot Compte-rendu : +2, Lot 14 : +1, Lot 14b : +3,
-    Lot 19 : +1)."""
+    """Net: the model describes 37 tables, no more no less (Lot 6: +2, Lot 8: +3, Lot
+    13: +2, tournament report lot: +2, Lot 14: +1, Lot 14b: +3, Lot 19: +1).
+    """
     assert len(Base.metadata.tables) == 37
     assert set(Base.metadata.tables) == {
         "language",

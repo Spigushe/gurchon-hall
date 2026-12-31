@@ -1,26 +1,23 @@
-"""Schémas des comptes et de l'authentification (Lot 6).
+"""Schemas of accounts and authentication (Lot 6).
 
-Quatre routes les consomment (`docs/lots/06-comptes/plan.md`, « Contrat d'API ») :
-`POST /inscription` (`UserSignUp` → `UserRead`), `POST /connexion`
-(`UserLogIn` → `UserRead`), `POST /deconnexion` (sans corps) et `GET /moi`
-(→ `UserRead`). Aucun jeton ni aucune empreinte ne figure dans un corps : le
-jeton de session ne circule que dans l'en-tête `Set-Cookie`. Depuis la
-v1.2.2, `PATCH /moi` (`UserUpdate` → `UserRead`) règle le nom à afficher.
+Four routes consume them (`docs/lots/06-comptes/plan.md`, "Contrat d'API"): `POST
+/inscription` (`UserSignUp` → `UserRead`), `POST /connexion` (`UserLogIn` →
+`UserRead`), `POST /deconnexion` (no body) and `GET /moi` (→ `UserRead`). No token
+and no hash appears in a body: the session token only travels in the `Set-Cookie`
+header. Since v1.2.2, `PATCH /moi` (`UserUpdate` → `UserRead`) sets the display name.
 
-Les règles de saisie sont celles de barrins-project
-(`apps/barrins_identity/app/schemas/auth.py`), à deux écarts près, tous deux
-voulus :
+The input rules are those of barrins-project
+(`apps/barrins_identity/app/schemas/auth.py`), with two differences, both deliberate:
 
-* une **longueur maximale** du mot de passe (`PASSWORD_MAX_LENGTH`), que Barrin
-  n'a pas : sans elle, un mot de passe de plusieurs mégaoctets ferait tourner
-  Argon2 sur une entrée démesurée avant tout refus ;
-* l'adresse e-mail est **normalisée en minuscules** (`normalize_email`), là où
-  Barrin la garde telle que `email-validator` la rend (domaine en minuscules,
-  partie locale intacte).
+* a **maximum length** of the password (`PASSWORD_MAX_LENGTH`), which Barrin does not
+  have: without it, a password of several megabytes would run Argon2 on an outsized
+  input before any refusal;
+* the email address is **normalised to lower case** (`normalize_email`), where Barrin
+  keeps it as `email-validator` returns it (domain lower-cased, local part intact).
 
-Ces fonctions et types servent aussi au script `scripts/manage_accounts.py` :
-un mot de passe posé par la ligne de commande obéit à la même règle que
-l'API, et une adresse y est normalisée de la même façon.
+These functions and types also serve the script `scripts/manage_accounts.py`: a
+password set from the command line obeys the same rule as the API, and an address is
+normalised there the same way.
 """
 
 import re
@@ -41,50 +38,49 @@ from app.models.account import (
     EMAIL_MAX_LENGTH,
     USERNAME_MAX_LENGTH,
 )
-from app.models.enums import UserRole
-from app.schemas.base import ReadModel, WriteModel
+from app.models.enums import Locale, UserRole
+from app.schemas.base import ReadModel, RequiredText, WriteModel
 
 # ---------------------------------------------------------------------------
-# Mot de passe
+# Password
 # ---------------------------------------------------------------------------
 
 PASSWORD_PATTERN = re.compile(
-    r"^(?=.*[a-z])"  # au moins une minuscule
-    r"(?=.*[A-Z])"  # au moins une majuscule
-    r"(?=.*\d)"  # au moins un chiffre
-    r"(?=.*[^\w\s])"  # au moins un symbole (`_` n'en est pas un : il est dans \w)
+    r"^(?=.*[a-z])"  # at least one lower-case letter
+    r"(?=.*[A-Z])"  # at least one upper-case letter
+    r"(?=.*\d)"  # at least one digit
+    r"(?=.*[^\w\s])"  # at least one symbol (`_` is not one: it is in \w)
     r".{12,}$"
 )
-"""Règle de complexité de Barrin, à l'identique (P1).
+"""Barrin's complexity rule, identical (P1).
 
-Le moteur Rust de Pydantic v2 ne connaît pas les lookaheads : le motif est
-**exposé** dans le schéma OpenAPI (`json_schema_extra`) pour que le client
-puisse le reprendre, mais il est **appliqué** par `AfterValidator`, côté
-Python."""
+Pydantic v2's Rust engine does not know lookaheads: the pattern is **exposed** in the
+OpenAPI schema (`json_schema_extra`) so that the client can reuse it, but it is
+**applied** by `AfterValidator`, on the Python side.
+"""
 
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128
-"""Plafond d'un mot de passe, en caractères (Lot 6, « Bornes »).
+"""Cap of a password, in characters (Lot 6, "Bornes").
 
-128 laisse toute la place à une phrase de passe ou à la sortie d'un
-gestionnaire de mots de passe (les plus longs génèrent 64 à 100 caractères),
-et borne le travail d'Argon2 à quelques centaines d'octets. Vérifié par
-Pydantic **avant** la règle de complexité et avant tout hachage : une entrée
-démesurée est refusée en 422 sans avoir coûté autre chose qu'une mesure de
-longueur."""
+128 leaves plenty of room for a passphrase or the output of a password manager (the
+longest generate 64 to 100 characters), and bounds Argon2's work to a few hundred
+bytes. Checked by Pydantic **before** the complexity rule and before any hashing: an
+outsized input is refused with 422 without having cost more than a length measure.
+"""
 
 PASSWORD_RULE = (
-    "Au moins 12 caractères, dont une minuscule, une majuscule, un chiffre et "
-    "un symbole ; 128 au plus."
+    "At least 12 characters, including a lower-case letter, an upper-case letter, a "
+    "digit and "
+    "a symbol; 128 at most."
 )
 
 
 def check_password_complexity(value: str) -> str:
-    """Applique la règle de complexité ; lève `ValueError` sinon.
+    """Applies the complexity rule; raises `ValueError` otherwise.
 
-    Publique pour le script de gestion des comptes, qui la réutilise telle
-    quelle. Le mot de passe n'est ni rogné ni normalisé : ce qui est tapé est
-    ce qui est haché.
+    Public for the account management script, which reuses it as is. The password is
+    neither trimmed nor normalised: what is typed is what is hashed.
     """
     if not PASSWORD_PATTERN.fullmatch(value):
         raise ValueError(PASSWORD_RULE)
@@ -101,7 +97,7 @@ NewPassword = Annotated[
     ),
     AfterValidator(check_password_complexity),
 ]
-"""Mot de passe choisi (inscription, et demain changement de mot de passe)."""
+"""Chosen password (sign-up, and later password change)."""
 
 SubmittedPassword = Annotated[
     str,
@@ -109,28 +105,29 @@ SubmittedPassword = Annotated[
         min_length=1,
         max_length=PASSWORD_MAX_LENGTH,
         description=(
-            "Mot de passe du compte, tel quel. Seule la longueur est bornée : "
-            "la règle de complexité ne s'applique qu'au choix d'un mot de passe."
+            "Account password, as is. Only the length is bounded: "
+            "the complexity rule only applies when choosing a password."
         ),
     ),
 ]
-"""Mot de passe soumis à la connexion.
+"""Password submitted at sign-in.
 
-Volontairement sans règle de complexité : un secret posé sous une règle plus
-ancienne (ou par la ligne de commande) doit rester utilisable, et refuser en
-422 ce qui n'est qu'un mauvais mot de passe distinguerait deux échecs que la
-connexion doit confondre en un seul 401."""
+Deliberately without a complexity rule: a secret set under an older rule (or from the
+command line) must stay usable, and refusing with 422 what is only a wrong password
+would distinguish two failures that sign-in must merge into a single 401.
+"""
 
 # ---------------------------------------------------------------------------
-# Nom d'utilisateur
+# Username
 # ---------------------------------------------------------------------------
 
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_-]{3,32}$")
-"""Motif de Barrin (`USERNAME_PATTERN`) : sans lookaround, donc appliqué
-directement par `Field(pattern=...)`."""
+"""Barrin's pattern (`USERNAME_PATTERN`): without lookaround, hence applied directly by
+`Field(pattern=...)`.
+"""
 
 USERNAME_RULE = (
-    "De 3 à 32 caractères : lettres non accentuées, chiffres, tiret ou tiret bas."
+    "3 to 32 characters: unaccented letters, digits, hyphen or underscore."
 )
 
 Username = Annotated[
@@ -142,9 +139,10 @@ Username = Annotated[
         description=USERNAME_RULE,
     ),
 ]
-"""Nom d'utilisateur. Sa casse est conservée et son unicité y est sensible,
-comme chez Barrin : c'est un nom affiché. Il sert aussi à se connecter, à la
-place de l'adresse, depuis le correctif qui a suivi la v1.1.0 (`UserLogIn`)."""
+"""Username. Its case is kept and uniqueness is case-sensitive, as in Barrin: it is a
+displayed name. It also serves to sign in, in place of the address, since the fix
+that followed v1.1.0 (`UserLogIn`).
+"""
 
 # ---------------------------------------------------------------------------
 # Adresse e-mail
@@ -152,27 +150,24 @@ place de l'adresse, depuis le correctif qui a suivi la v1.1.0 (`UserLogIn`)."""
 
 
 def normalize_email(value: str) -> str:
-    """Forme canonique d'une adresse, à l'écriture comme à la recherche.
+    """Canonical form of an address, on write as on lookup.
 
-    Règle retenue (point d'interprétation 4 du brief) : **toute l'adresse en
-    minuscules**, partie locale comprise, après la normalisation
-    d'`email-validator` (espaces de bord retirés, domaine en minuscules et
-    converti, partie locale en NFC). `A@x.fr` et `a@x.fr` désignent donc le
-    même compte.
+    Rule adopted (interpretation point 4 of the brief): **the whole address in lower
+    case**, local part included, after `email-validator`'s normalisation (surrounding
+    spaces removed, domain lower-cased and converted, local part in NFC). `A@x.fr`
+    and `a@x.fr` therefore designate the same account.
 
-    La RFC 5321 permet à un serveur de distinguer la casse de la partie
-    locale, mais aucun fournisseur courant ne le fait, et l'adresse ne sert ici
-    qu'à se connecter : elle n'est jamais utilisée pour écrire (aucun envoi
-    d'e-mail, P2). Le risque inverse est concret — deux comptes pour la même
-    personne, ou une connexion refusée pour une majuscule — d'où ce choix.
-    `str.lower()` et non `casefold()` : `casefold` réécrit certaines lettres
-    (« ß » devient « ss »), ce qui changerait l'adresse au lieu de seulement sa
-    casse.
+    RFC 5321 lets a server distinguish the case of the local part, but no common
+    provider does, and the address only serves here to sign in: it is never used to
+    write (no email is sent, P2). The opposite risk is concrete (two accounts for the
+    same person, or a refused sign-in over a capital letter), hence this choice.
+    `str.lower()` and not `casefold()`: `casefold` rewrites some letters ("ß" becomes
+    "ss"), which would change the address instead of only its case.
 
-    Sans contrainte en base : `lower()` de SQLite ne connaît que l'ASCII et
-    refuserait à tort une adresse accentuée déjà normalisée par Python. La
-    normalisation est donc l'affaire de ce module, que l'API (schémas
-    ci-dessous) et le script de gestion des comptes appliquent l'une et l'autre.
+    Without a database constraint: SQLite's `lower()` only knows ASCII and would
+    wrongly refuse an accented address already normalised by Python. Normalisation is
+    therefore the business of this module, which the API (schemas below) and the
+    account management script both apply.
     """
     return value.strip().lower()
 
@@ -182,35 +177,43 @@ EmailAddress = Annotated[
     Field(
         max_length=EMAIL_MAX_LENGTH,
         description=(
-            "Adresse e-mail, identifiant de connexion. Comparée sans tenir "
-            "compte de la casse : le serveur la ramène en minuscules."
+            "Email address, sign-in identifier. Compared ignoring "
+            "case: the server converts it to lower case."
         ),
     ),
     AfterValidator(normalize_email),
 ]
-"""Adresse saisie : validée par `email-validator` (sans résolution DNS),
-bornée à 320 caractères, puis normalisée. Les domaines réservés (`.invalid`,
-`.test`, `localhost`…) sont refusés : c'est ce qui rend l'adresse du compte
-historique impossible à prendre par l'inscription."""
+"""Address as typed: validated by `email-validator` (without DNS resolution), bounded to
+320 characters, then normalised. Reserved domains (`.invalid`, `.test`, `localhost`…)
+are refused: this is what makes the address of the legacy account impossible to take
+through sign-up.
+"""
 
 
 # ---------------------------------------------------------------------------
-# Schémas
+# Schemas
 # ---------------------------------------------------------------------------
 
 
 class UserSignUp(WriteModel):
-    """Corps de `POST /inscription`.
+    """Body of `POST /inscription`.
 
-    Pas de champ `role` : le serveur pose `user` lui-même (P2), et
-    `extra="forbid"` (hérité de `WriteModel`) fait d'un `role` envoyé — comme
-    de tout champ inconnu — un 422 explicite plutôt qu'une valeur ignorée en
-    silence. Même défense que le `UserSignup` de Barrin.
+    No `role` field: the server sets `user` itself (P2), and `extra="forbid"`
+    (inherited from `WriteModel`) turns a sent `role`, like any unknown field, into
+    an explicit 422 rather than a silently ignored value. Same defence as Barrin's
+    `UserSignup`.
     """
 
     email: EmailAddress
     username: Username
     password: NewPassword
+    locale: Locale | None = Field(
+        default=None,
+        description=(
+            "Interface language chosen before signing up; omitted or null, the "
+            "account has none until `PUT /moi/langue`."
+        ),
+    )
 
 
 LoginIdentifier = Annotated[
@@ -219,31 +222,31 @@ LoginIdentifier = Annotated[
         min_length=1,
         max_length=EMAIL_MAX_LENGTH,
         description=(
-            "Adresse e-mail ou nom d'utilisateur, dans un même champ. Une "
-            "saisie qui contient « @ » est une adresse (comparée sans la "
-            "casse) ; sinon c'est un nom d'utilisateur, qui n'en contient "
-            "jamais (comparé à la casse près, puis sans elle s'il ne désigne "
-            "alors qu'un compte)."
+            "Email address or username, in the same field. An "
+            "entry containing \"@\" is an address (compared ignoring "
+            "case); otherwise it is a username, which never contains "
+            "one (compared case-sensitively, then ignoring case if it then "
+            "designates only one account)."
         ),
     ),
     AfterValidator(str.strip),
 ]
-"""Identifiant de connexion, rogné de ses espaces de bord. Aucune autre règle :
-une forme invalide (adresse mal écrite, nom hors motif) n'est pas un 422 mais
-un compte introuvable, donc le même 401 qu'un mauvais mot de passe."""
+"""Sign-in identifier, trimmed of surrounding spaces. No other rule: an invalid shape
+(badly written address, name outside the pattern) is not a 422 but an account not
+found, hence the same 401 as a wrong password.
+"""
 
 
 class UserLogIn(WriteModel):
-    """Corps de `POST /connexion`.
+    """Body of `POST /connexion`.
 
-    Une adresse inconnue et un mauvais mot de passe rendent le même 401, au
-    même coût (P1) : rien dans ce schéma ne doit permettre de les distinguer,
-    d'où l'absence de règle de complexité sur le mot de passe.
+    An unknown address and a wrong password return the same 401, at the same cost
+    (P1): nothing in this schema must allow telling them apart, hence the absence of
+    a complexity rule on the password.
 
-    `identifier` (correctif après la v1.1.0) accepte l'adresse ou le nom
-    d'utilisateur. `email`, seul champ jusque-là, reste accepté pour qu'une
-    coquille v1.1.0 encore en cache se connecte jusqu'à sa mise à jour ; il
-    faut exactement l'un des deux.
+    `identifier` (fix after v1.1.0) accepts the address or the username. `email`, the
+    only field until then, stays accepted so that a v1.1.0 shell still cached can
+    sign in until it updates; exactly one of the two is needed.
     """
 
     identifier: LoginIdentifier | None = None
@@ -251,84 +254,99 @@ class UserLogIn(WriteModel):
         default=None,
         deprecated=True,
         description=(
-            "Ancienne forme : adresse e-mail seule. Préférer `identifier`, qui "
-            "accepte aussi le nom d'utilisateur."
+            "Old form: email address only. Prefer `identifier`, which "
+            "also accepts the username."
         ),
     )
     password: SubmittedPassword
 
-    # `email` est lu par `__dict__` : l'attribut, déclaré obsolète, lèverait un
-    # `DeprecationWarning` à chaque connexion par une coquille v1.1.0.
+    # `email` is read through `__dict__`: the attribute, declared deprecated, would
+    # raise a `DeprecationWarning` at every sign-in by a v1.1.0 shell.
 
     @model_validator(mode="after")
     def _one_identifier(self) -> Self:
         if (self.identifier is None) == (self.__dict__["email"] is None):
             raise ValueError(
-                "Fournir exactement un champ parmi `identifier` et `email`."
+                "Provide exactly one of `identifier` and `email`."
             )
         if self.identifier == "":
-            raise ValueError("`identifier` ne peut pas être vide.")
+            raise ValueError("`identifier` cannot be empty.")
         return self
 
     @property
     def login(self) -> str:
-        """L'identifiant saisi, quel que soit le champ qui l'a porté."""
+        """The identifier typed, whatever field carried it."""
         if self.identifier is not None:
             return self.identifier
         return str(self.__dict__["email"])
 
 
 class UserRead(ReadModel):
-    """Le compte de la session : `GET /moi`, et la réponse d'une inscription ou
-    d'une connexion réussie.
+    """The account of the session: `GET /moi`, and the answer to a successful sign-up or
+    sign-in.
 
-    Jamais d'empreinte de mot de passe ni de jeton. `email` est une chaîne et
-    non un `EmailStr` en sortie : l'adresse provisoire du compte historique
-    (domaine `.invalid`) doit pouvoir être relue telle quelle avant que
-    `claim-legacy` ne la remplace.
+    Never a password hash or a token. `email` is a string and not an `EmailStr` on
+    output: the temporary address of the legacy account (`.invalid` domain) must be
+    readable as is before `claim-legacy` replaces it.
     """
 
     id: int
-    email: str = Field(description="Adresse e-mail, en minuscules.")
+    email: str = Field(description="Email address, lower case.")
     username: str
     role: UserRole = Field(
         description=(
-            "Rôle du compte. `admin` ouvre `POST /langues` ; aucune route ne le "
-            "modifie."
+            "Account role. `admin` opens `POST /langues`; no route "
+            "changes it."
         )
     )
-    created_at: datetime = Field(description="Création du compte, en UTC.")
+    created_at: datetime = Field(description="Account creation, in UTC.")
     display_name: str | None = Field(
         default=None,
         description=(
-            "Nom à afficher dans les comptes-rendus de tournoi (v1.2.2), rogné, "
-            "1 à 64 caractères ; nul s'il n'a pas été choisi. Se règle par "
+            "Display name in tournament reports (v1.2.2), trimmed, "
+            "1 to 64 characters; null if it has not been chosen. Set by "
             "`PATCH /moi`."
+        ),
+    )
+    locale: Locale | None = Field(
+        default=None,
+        description=(
+            "Interface language chosen by the account; null if it never chose "
+            "one. Set by `PUT /moi/langue` or, offline, `account.set_locale`."
+        ),
+    )
+    card_language: str | None = Field(
+        default=None,
+        description=(
+            "Card language proposed first when a card is entered, a code of "
+            "`GET /langues`; null if never chosen, which clients read as `EN`. Set "
+            "by `PUT /moi/langue-cartes` or, offline, `account.set_card_language`."
         ),
     )
 
 
 # ---------------------------------------------------------------------------
-# v1.2.2 : nom à afficher (`docs/lots/13c-retours-usage/plan.md`, A9, A10)
+# v1.2.2: display name (`docs/lots/13c-retours-usage/plan.md`, A9, A10)
 # ---------------------------------------------------------------------------
 
 
 def blank_to_none(value: str | None) -> str | None:
-    """Une saisie vide (déjà rognée) devient nulle : « rien » n'a qu'une forme
-    en base."""
+    """An empty input (already trimmed) becomes null: "nothing" has only one form in the
+    database.
+    """
     return value or None
 
 
 DISPLAY_NAME_RULE = (
-    "Une seule ligne : aucun caractère de contrôle (saut de ligne, tabulation…)."
+    "A single line: no control character (line break, tab…)."
 )
 
 
 def single_line(value: str | None) -> str | None:
-    """Refuse tout caractère de contrôle (catégorie Unicode `Cc`) d'un nom
-    déjà rogné : le nom tient sur une ligne de table (v1.2.2, A9). Les sauts de
-    ligne et tabulations de bord sont partis avec le rognage ; ceux du milieu
-    restent et font refuser la saisie."""
+    """Refuses any control character (Unicode category `Cc`) in an already trimmed name:
+    the name fits on one table line (v1.2.2, A9). Surrounding line breaks and tabs
+    went with the trimming; those in the middle remain and make the input refused.
+    """
     if value is not None and any(unicodedata.category(c) == "Cc" for c in value):
         raise ValueError(DISPLAY_NAME_RULE)
     return value
@@ -343,47 +361,66 @@ DisplayName = Annotated[
     AfterValidator(single_line),
     AfterValidator(blank_to_none),
 ]
-"""Nom à afficher saisi : rogné de ses espaces de bord, puis 64 caractères au
-plus et sur une seule ligne, sans caractère de contrôle. Le rognage précède
-les contrôles, comme pour `RequiredText` ; une chaîne vide ou blanche devient
-`None`, comme `null`, qui efface le nom."""
+"""Display name as typed: trimmed of surrounding spaces, then at most 64 characters and
+on a single line, without control characters. Trimming comes before the checks, as
+for `RequiredText`; an empty or blank string becomes `None`, like `null`, which
+clears the name.
+"""
 
 
 class UserUpdate(WriteModel):
-    """Corps de `PATCH /moi` (A10) : modification partielle du compte.
+    """Body of `PATCH /moi` (A10): partial change of the account.
 
-    Un seul champ aujourd'hui, `display_name`. Omis, il ne change pas ; `null`,
-    vide ou blanc, il efface le nom. Tout autre champ (`username`, `email`,
-    `role`…) rend 422 (`extra="forbid"`) : aucune route ne modifie l'identité
-    de connexion ni le rôle.
+    A single field today, `display_name`. Omitted, it does not change; `null`, empty
+    or blank, it clears the name. Any other field (`username`, `email`, `role`…)
+    returns 422 (`extra="forbid"`): no route changes the sign-in identity or the
+    role.
     """
 
     display_name: DisplayName = Field(
         default=None,
         description=(
-            "Nom à afficher dans les comptes-rendus, rogné, 64 caractères au "
-            "plus, sur une seule ligne : un caractère de contrôle (catégorie "
-            "Unicode `Cc`, saut de ligne et tabulation compris) restant après "
-            "le rognage rend 422. `null`, une chaîne vide ou blanche l'efface ; "
-            "omis, il ne change pas."
+            "Display name in reports, trimmed, 64 characters at "
+            "most, on a single line: a control character (Unicode "
+            "category `Cc`, line break and tab included) remaining after "
+            "trimming returns 422. `null`, an empty or blank string clears it; "
+            "omitted, it does not change."
+        ),
+    )
+
+
+class LocaleWrite(WriteModel):
+    """Body of `PUT /moi/langue`, and `data` of the `account.set_locale` sync
+    operation. Not nullable: a choice is replaced, never withdrawn."""
+
+    locale: Locale = Field(description="Interface language to store.")
+
+
+class CardLanguageWrite(WriteModel):
+    """Body of `PUT /moi/langue-cartes`, and `data` of the
+    `account.set_card_language` sync operation. Not nullable, like `LocaleWrite`."""
+
+    language_code: RequiredText = Field(
+        max_length=8,
+        description=(
+            "Default card language, a code of `GET /langues` (case ignored)."
         ),
     )
 
 
 # ---------------------------------------------------------------------------
-# Lot 12 : mot de passe et sessions (`docs/lots/12-consolidation/plan.md`, A1)
+# Lot 12: password and sessions (`docs/lots/12-consolidation/plan.md`, A1)
 # ---------------------------------------------------------------------------
 
 
 class PasswordChange(WriteModel):
-    """Corps de `POST /moi/mot-de-passe`.
+    """Body of `POST /moi/mot-de-passe`.
 
-    L'actuel est un `SubmittedPassword`, sans règle de complexité, comme à la
-    connexion : un secret posé sous une règle plus ancienne doit pouvoir être
-    remplacé. Le nouveau suit la règle de l'inscription. Un actuel faux rend
-    **422**, jamais 401 : le client lit un 401 comme une session perdue (pause
-    du moteur de sync, bandeau de reconnexion), alors que la session est
-    intacte.
+    The current one is a `SubmittedPassword`, without a complexity rule, as at
+    sign-in: a secret set under an older rule must be replaceable. The new one
+    follows the sign-up rule. A wrong current one returns **422**, never 401: the
+    client reads a 401 as a lost session (sync engine paused, reconnection banner),
+    while the session is intact.
     """
 
     current_password: SubmittedPassword
@@ -391,39 +428,39 @@ class PasswordChange(WriteModel):
 
 
 class SessionRead(ReadModel):
-    """Une session ouverte du compte : `GET /moi/sessions` (P1).
+    """An open session of the account: `GET /moi/sessions` (P1).
 
-    Ni jeton ni empreinte. `user_agent` est l'en-tête brut noté à la
-    connexion : le client en tire le libellé lisible (« Chrome sur Android »),
-    qui aide à reconnaître un appareil sans rien prouver.
+    Neither token nor hash. `user_agent` is the raw header noted at sign-in: the
+    client derives the readable label from it ("Chrome on Android"), which helps
+    recognise a device without proving anything.
     """
 
     id: int
-    created_at: datetime = Field(description="Ouverture de la session, en UTC.")
+    created_at: datetime = Field(description="Session opening, in UTC.")
     last_used_at: datetime = Field(
         description=(
-            "Dernière utilisation notée, au jour près (le renouvellement l'écrit "
-            "au plus une fois par jour) ; égale à `created_at` pour une session "
-            "jamais renouvelée."
+            "Last use recorded, to the day (renewal writes it at "
+            "most once a day); equal to `created_at` for a session "
+            "never renewed."
         )
     )
     expires_at: datetime = Field(
         description=(
-            "Échéance du moment, en UTC : repoussée à l'usage (14 jours sans "
-            "usage), jamais au-delà de 90 jours après l'ouverture."
+            "Current expiry, in UTC: pushed back on use (14 days without "
+            "use), never beyond 90 days after opening."
         )
     )
     user_agent: str | None = Field(
         default=None,
         description=(
-            "En-tête `User-Agent` de la connexion qui a ouvert la session, coupé "
-            "à 256 caractères ; nul pour une session ouverte avant le Lot 12 ou "
-            "sans en-tête (« appareil inconnu »)."
+            "`User-Agent` header of the sign-in that opened the session, cut "
+            "to 256 characters; null for a session opened before Lot 12 or "
+            "without the header (\"unknown device\")."
         ),
     )
     current: bool = Field(
         description=(
-            "Vrai pour la session de la requête, et pour elle seule. Elle se "
-            "ferme par `POST /deconnexion`, jamais par `DELETE /moi/sessions/{id}`."
+            "True for the session of the request, and only it. It is "
+            "closed with `POST /deconnexion`, never with `DELETE /moi/sessions/{id}`."
         )
     )

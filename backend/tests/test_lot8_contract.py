@@ -1,15 +1,15 @@
-"""Lot 8, étape A2 : le contrat des versions jouées et du deck adverse.
+"""Lot 8, step A2: the contract of played versions and of the opponent deck.
 
-Ce que ce fichier fige, en attendant le service de B1 :
+What this file freezes, pending the B1 service:
 
-* l'archétype fermé des decks (P5), en ligne comme par `/sync` (A5 : une
-  opération en file avec un archétype libre fait refuser le lot en 422) ;
-* la forme des champs nouveaux d'une ligne de table (P5, P6) et du drapeau de
-  regel (P3), et l'empreinte inchangée d'une opération écrite avant le lot ;
-* les lectures : version jouée et deck adverse d'une ligne, version d'un deck
-  dans un tournoi (A9) ;
-* ce que le service de B1 enregistre : ligne sans joueur, deck adverse, regel
-  (les gardes provisoires de A2 ont été retirées).
+* the closed archetype of decks (P5), online as through `/sync` (A5: a queued
+  operation with a free archetype makes the batch be refused as 422);
+* the shape of the new fields of a table line (P5, P6) and of the refreeze flag (P3),
+  and the unchanged fingerprint of an operation written before the lot;
+* the reads: played version and opponent deck of a line, version of a deck in a
+  tournament (A9);
+* what the B1 service records: line without player, opponent deck, refreeze (the
+  temporary guards of A2 were removed).
 """
 
 from uuid import uuid4
@@ -78,7 +78,7 @@ def _op(type_: str, **fields) -> dict:
 
 
 # --------------------------------------------------------------------------
-# Archétype fermé (P5)
+# Closed archetype (P5)
 # --------------------------------------------------------------------------
 
 
@@ -98,8 +98,9 @@ def test_a_deck_accepts_each_archetype_or_none(schema, value):
 @pytest.mark.parametrize("schema", [DeckCreate, DeckUpdate])
 @pytest.mark.parametrize("value", ["Vote", " vote", "stealth bleed", "", "aggro"])
 def test_a_deck_refuses_any_other_archetype(schema, value):
-    """Pas de repli de casse ni de rognage côté contrat : le client envoie le
-    code. Seule R13 a replié les anciennes valeurs, une fois."""
+    """No case folding nor trimming on the contract side: the client sends the code.
+    Only R13 folded the old values, once.
+    """
     payload = {"archetype": value} | ({"name": "D"} if schema is DeckCreate else {})
     with pytest.raises(ValidationError):
         schema.model_validate(payload)
@@ -115,8 +116,9 @@ def test_a_free_text_archetype_is_refused_online(me_api):
 
 
 def test_a_queued_free_text_archetype_fails_the_whole_batch(me_api):
-    """A5 : une opération écrite avant le lot avec un archétype libre fait
-    refuser le lot en 422, sans verdict ; la bissection du client l'isole."""
+    """A5: an operation written before the lot with a free archetype makes the batch be
+    refused as 422, without verdict; the client's bisection isolates it.
+    """
     response = me_api.post(
         "/sync",
         json={
@@ -135,13 +137,14 @@ def test_a_queued_free_text_archetype_fails_the_whole_batch(me_api):
 
 
 # --------------------------------------------------------------------------
-# Ligne de table : forme des champs nouveaux (P5, P6)
+# Table line: shape of the new fields (P5, P6)
 # --------------------------------------------------------------------------
 
 
 def test_a_table_line_has_no_required_field_any_more():
-    """Une ligne peut ne désigner aucun joueur (P6) ; « un siège ou un deck »
-    se contrôle au service, pour que `/sync` rende un verdict et non un 422."""
+    """A line may designate no player (P6); "a seat or a deck" is checked at the
+    service, so that `/sync` returns a verdict and not a 422.
+    """
     line = ParticipationCreate.model_validate({})
     assert line.player is None
     assert line.opponent_deck_name is None
@@ -172,14 +175,15 @@ def test_opponent_fields_are_bounded(field, value, valid):
 
 
 def test_a_client_never_writes_a_deck_version():
-    """La version est figée par le serveur (P3) : le champ n'existe pas en
-    écriture, et `extra="forbid"` le refuse."""
+    """The version is frozen by the server (P3): the field does not exist on write, and
+    `extra="forbid"` refuses it.
+    """
     with pytest.raises(ValidationError):
         ParticipationCreate.model_validate({"player": ME, "deck_version_id": 1})
 
 
 # --------------------------------------------------------------------------
-# Regel (P3) et file d'avant le lot (A5)
+# Refreeze (P3) and queue from before the lot (A5)
 # --------------------------------------------------------------------------
 
 
@@ -190,8 +194,9 @@ def test_refreeze_is_off_unless_asked():
 
 
 def test_an_operation_written_before_the_lot_keeps_its_fingerprint():
-    """L'empreinte suit `exclude_unset` : le champ nouveau, absent de
-    l'opération en file, n'y entre pas, et le rejeu reste un rejeu."""
+    """The fingerprint follows `exclude_unset`: the new field, absent from the queued
+    operation, does not enter it, and the replay stays a replay.
+    """
     body = {
         "type": "game.update",
         "operation_id": "6f1d2a4e-0e9e-4a1a-9a0f-2f7b3c4d5e6f",
@@ -223,9 +228,10 @@ def _my_line(db, game_id: int) -> Participation:
 
 
 def test_a_table_line_reads_its_version_and_the_opponent_deck(me_api, db):
-    """Version et deck adverse posés en base (le service les écrira à B1) :
-    la lecture les rend, en détail comme en résumé, et une ligne sans joueur
-    se lit avec `player_id` nul."""
+    """Version and opponent deck set in the database (the service will write them at
+    B1): the read returns them, in detail as in summary, and a line without player
+    reads with a null `player_id`.
+    """
     deck = _deck(me_api)
     mine_line = {"player": ME, "deck": {"deck_id": deck["id"]}, "seat": 1}
     created = _game(me_api, [mine_line])
@@ -296,7 +302,7 @@ def test_a_tournament_deck_version_reads_its_number_and_the_freezing_game(
 
 
 # --------------------------------------------------------------------------
-# Ce que B1 enregistre (les gardes provisoires de A2 sont retirées)
+# What B1 records (the temporary guards of A2 are removed)
 # --------------------------------------------------------------------------
 
 
@@ -340,8 +346,9 @@ def test_refreeze_is_accepted(me_api):
 def test_through_sync_an_unnamed_line_without_content_is_one_refused_operation(
     me_api,
 ):
-    """Le schéma accepte la ligne : le refus est le verdict d'une seule
-    opération, et le reste du lot s'applique."""
+    """The schema accepts the line: the refusal is the verdict of a single operation,
+    and the rest of the batch applies.
+    """
     response = me_api.post(
         "/sync",
         json={

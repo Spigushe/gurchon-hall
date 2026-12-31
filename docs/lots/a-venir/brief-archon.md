@@ -1,179 +1,179 @@
-# Brief : synchronisation d'un tournoi depuis Archon
+# Brief: syncing a tournament from Archon
 
-> Statut : proposition, non commencé, faisabilité à évaluer à l'ouverture
-> Lot : Synchronisation Archon (v3, conditionnelle ; en v2.x jusqu'au 2026-12-15, passée en v3 avec le futur support des comptes, V20 de la feuille de route)
-> Voir aussi : [roadmap.md](../../roadmap.md), [roadmap-v3.md](../../roadmap-v3.md)
+> Status: proposal, not started, feasibility to be assessed at opening
+> Lot: Archon sync (v3, conditional; in v2.x until 2026-12-15, moved to v3 with the future account support, V20 of the roadmap)
+> See also: [roadmap.md](../../roadmap.md), [roadmap-v3.md](../../roadmap-v3.md)
 
-Souhait de l'utilisateur du 2026-11-02, exprimé pendant l'étape F du Lot 7 :
-récupérer depuis Archon (archon.vekn.net) les informations des tournois auxquels
-il participe. Ce brief garde la forme voulue et ce que l'exploration de l'API a
-montré ce jour-là. D'abord rangé au Lot 9, à côté de l'import des decks VDB, le
-chantier a été **renvoyé le 2026-11-12 après la mise en production de la v1**,
-qui suit le Lot 11 (`docs/roadmap.md`). La faisabilité s'évalue à son ouverture.
+The user's wish of 2 November 2026, expressed during step F of Lot 7: retrieve
+from Archon (archon.vekn.net) the information on the tournaments they take part
+in. This brief keeps the intended form and what exploring the API showed that
+day. First filed under Lot 9, next to the import of VDB decks, the work was
+**pushed back on 12 November 2026 to after v1 goes into production**, which
+follows Lot 11 (`docs/roadmap.md`). Feasibility is assessed when it opens.
 
-> **État au 2026-11-12 : non commencé, faisabilité à évaluer.** Rien n'a été
-> codé. Le préalable (rôle DEV sur Archon, ci-dessous) dépend de l'utilisateur
-> et non du code.
+> **State as of 12 November 2026: not started, feasibility to be assessed.**
+> Nothing has been coded. The prerequisite (DEV role on Archon, below) depends on
+> the user and not on the code.
 
-## Forme voulue (décidée par l'utilisateur)
+## Intended form (decided by the user)
 
-- **Le numéro VEKN du compte** se saisit dans l'Atelier ou à un autre endroit à
-  choisir. Il sert à retrouver le joueur dans les données d'Archon.
-- **La fiche de création et de modification d'un tournoi** reçoit un champ pour
-  le lien Archon du tournoi.
-- Un bouton lance la synchronisation. Il est grisé hors connexion et
-  disponible une fois connecté. L'import est donc une action en ligne, à part
-  de la saisie au club qui, elle, reste hors ligne.
+- **The account's VEKN number** is entered in the Workshop or in another place to
+  be chosen. It is used to find the player in Archon's data.
+- **The creation and editing sheet of a tournament** gets a field for the Archon
+  link of the tournament.
+- A button starts the sync. It is greyed out when offline and available once
+  connected. The import is therefore an online action, separate from entry at the
+  club, which stays offline.
 
-## Ce que l'API offre (relevé du 2026-11-02)
+## What the API offers (as observed on 2 November 2026)
 
-Archon a été réécrit (dépôt `vtes-biased/archon-vibe`, l'ancien `vtes-biased/archon`
-n'est plus celui qui tourne). Il expose une **API publique en lecture seule**, en
-production sur `https://api.archon.vekn.net`, documentée sans jeton
-(`/docs`, `/openapi.json`) ; la politique d'accès est décrite dans
-`wiki/public-api.md` et `wiki/access.md` du dépôt.
+Archon has been rewritten (repository `vtes-biased/archon-vibe`, the old
+`vtes-biased/archon` is no longer the one running). It exposes a **read-only
+public API**, in production at `https://api.archon.vekn.net`, documented without
+a token (`/docs`, `/openapi.json`); the access policy is described in
+`wiki/public-api.md` and `wiki/access.md` of the repository.
 
-Toutes les routes sont des `GET` sous `/v1`. Un objet seul revient en JSON, une
-collection en JSON Lines (`application/x-ndjson`) encadrée d'un `header` et d'un
-`eof`, sans pagination : on lit autant de lignes qu'on veut puis on coupe. Les
-routes utiles ici :
+All routes are `GET`s under `/v1`. A single object comes back as JSON, a
+collection as JSON Lines (`application/x-ndjson`) framed by a `header` and an
+`eof`, without pagination: one reads as many lines as wanted then cuts off. The
+useful routes here:
 
-- `/v1/tournaments/{code_or_uid}` : un tournoi par son code public ou son uid
-  (UUID v7). C'est ce que désignera le lien saisi dans la fiche.
-- `/v1/tournaments?country=FR&start_after=…&start_before=…` : la liste, du plus
-  récent créé au plus ancien.
-- `/v1/users/{uid_or_vekn_id}` : un membre, par son uid ou son numéro VEKN.
-- `/v1/decks?tournament=…` : les decks publiés d'un tournoi.
+- `/v1/tournaments/{code_or_uid}`: a tournament by its public code or its uid
+  (UUID v7). This is what the link entered in the sheet will designate.
+- `/v1/tournaments?country=FR&start_after=…&start_before=…`: the list, from the
+  most recently created to the oldest.
+- `/v1/users/{uid_or_vekn_id}`: a member, by uid or VEKN number.
+- `/v1/decks?tournament=…`: the published decks of a tournament.
 
-Un tournoi porte son nom, `start`/`finish` en heure locale avec `timezone`, le
-pays et la ville, le lieu (`venue`), le format (`Standard`, `V5`, `Storyline`,
-`Limited`), le niveau (`rank` : vide pour un tournoi ordinaire,
+A tournament carries its name, `start`/`finish` in local time with `timezone`,
+the country and city, the venue (`venue`), the format (`Standard`, `V5`,
+`Storyline`, `Limited`), the level (`rank`: empty for an ordinary tournament,
 `National Championship`, `Continental Championship`), `multideck`, `proxies`,
-`max_rounds`, les joueurs, les rondes, la finale, le classement (`standings`) et
-le vainqueur. Une ronde est une liste de tables ; une table, une liste de sièges
-(`seating`) ; un siège, l'uid du joueur et son score (`gw`, `vp`, `tp`).
+`max_rounds`, the players, the rounds, the final, the standings (`standings`) and
+the winner. A round is a list of tables; a table, a list of seats (`seating`); a
+seat, the player's uid and score (`gw`, `vp`, `tp`).
 
-## Limites relevées
+## Limits observed
 
-1. Pas de noms, seulement des identifiants. L'API ne publie volontairement
-   aucun nom de membre, seulement des uid et des numéros VEKN. Mettre « Marc »
-   en face d'un siège demandera une correspondance tenue chez nous
-   (`player.vekn_id` facultatif, par exemple), saisie une fois par adversaire.
-2. Pas de route « les tournois d'un membre ». La doc le dit : ce sens de la
-   relation n'est pas indexé. Le lien saisi dans la fiche contourne le problème
-   pour un tournoi donné ; une découverte automatique devrait lire la liste
-   filtrée par pays et dates, puis garder les tournois où figure mon uid.
-3. Les decks des autres sont rarement publiés. `/v1/decks` ne sert un deck
-   qu'une fois le tournoi `Finished`, dans la limite de `decklists_mode`
-   (vainqueur seul, finalistes, ou tous), et jamais un deck rendu privé. Il porte
-   un nom et ses cartes (identifiants krcg, donc VEKN), **pas d'archétype**. Le
-   nom et l'archétype des decks adversaires prévus au Lot 8 resteront donc saisis
-   à la main, Archon pouvant au mieux pré-remplir un nom.
-4. **Le classement peut être masqué** (`standings_mode` : `Private`, `Top 10`,
-   `Cutoff`), ce qui priverait l'import de mon classement final.
-5. **Pas de Grand Prix ni de règle de deck en finale** dans le niveau d'Archon :
-   ces deux champs du Lot 7 (`event_tier`, `final_deck_rule`) restent à la main.
+1. No names, only identifiers. The API deliberately publishes no member name,
+   only uids and VEKN numbers. Putting “Marc” against a seat will require a
+   mapping kept on our side (an optional `player.vekn_id`, for example), entered
+   once per opponent.
+2. No “a member's tournaments” route. The documentation says so: that direction
+   of the relationship is not indexed. The link entered in the sheet gets around
+   the problem for a given tournament; automatic discovery would have to read the
+   list filtered by country and dates, then keep the tournaments in which my uid
+   appears.
+3. Other people's decks are rarely published. `/v1/decks` only serves a deck once
+   the tournament is `Finished`, within the limit of `decklists_mode` (winner
+   only, finalists, or all), and never a deck made private. It carries a name and
+   its cards (krcg identifiers, hence VEKN), **no archetype**. The name and
+   archetype of the opposing decks planned in Lot 8 will therefore still be
+   entered by hand, Archon being able at best to pre-fill a name.
+4. **The standings can be hidden** (`standings_mode`: `Private`, `Top 10`,
+   `Cutoff`), which would deprive the import of my final ranking.
+5. **No Grand Prix or final deck rule** in Archon's level: these two Lot 7 fields
+   (`event_tier`, `final_deck_rule`) remain manual.
 
-## Accès : le préalable
+## Access: the prerequisite
 
-Aucune lecture anonyme. Il faut un jeton porteur, obtenu par un **client OAuth2**
-enregistré dans le profil Archon (section Developer). Ouvrir un client exige
-**un compte Archon rattaché à une adhésion VEKN et le rôle DEV, qu'un IC
-accorde**. Deux voies ensuite :
+No anonymous reading. A bearer token is needed, obtained through an **OAuth2
+client** registered in the Archon profile (Developer section). Opening a client
+requires **an Archon account attached to a VEKN membership and the DEV role,
+which an IC grants**. Two paths then:
 
-- le jeton d'application (`client_credentials`, portée `api:read`), valable une
-  heure, sans jeton de rafraîchissement, à demander de nouveau ;
-- le jeton d'un membre (code d'autorisation avec PKCE, portée `profile:read`),
-  qui donne aussi `/oauth/userinfo` (uid et numéro VEKN du membre). Il pourrait
-  remplacer la saisie du numéro VEKN par un « Se connecter avec Archon », au
-  prix d'une URL de rappel et d'un parcours de consentement.
+- the application token (`client_credentials`, `api:read` scope), valid for one
+  hour, with no refresh token, to be requested again;
+- a member's token (authorization code with PKCE, `profile:read` scope), which
+  also gives `/oauth/userinfo` (the member's uid and VEKN number). It could
+  replace entering the VEKN number with a “Sign in with Archon”, at the cost of a
+  callback URL and a consent flow.
 
-Le secret du client ne peut pas vivre dans la PWA : l'appel part du back
-FastAPI. Limites de débit annoncées : 600 requêtes par minute par client sur
-`/v1`, 20 par minute sur les routes en flux, 429 avec `Retry-After` au-delà.
+The client secret cannot live in the PWA: the call comes from the FastAPI back
+end. Announced rate limits: 600 requests per minute per client on `/v1`, 20 per
+minute on streaming routes, 429 with `Retry-After` beyond.
 
-## Points à trancher à l'ouverture du chantier
+## Points to settle when the work opens
 
-- **Obtenir le rôle DEV** et enregistrer un client. Sans lui, aucun essai réel.
-- **Un script d'essai** côté back qui lit un tournoi réel de l'utilisateur, pour
-  vérifier l'ordre des sièges dans `seating` (sert le calcul proie / prédateur du
-  Lot 8), ce que `standings_mode` laisse voir, et la présence des tournois
-  français dans Archon.
-- **Où vit le numéro VEKN** : sur `user_account` ou sur le joueur « Moi ». Le
-  second permet la même colonne pour les adversaires.
-- **Correspondance des champs** vers le modèle du Lot 7 : format (`Limited` vers
-  draft, le reste vers construit), niveau, `multideck` vers `deck_policy`,
-  `max_rounds` vers `round_count`, taille du tableau des joueurs vers
-  `player_count`, rang dans `standings` vers `my_ranking`, une partie par ronde
-  où je suis assis (`player_count`, siège, mes VP, mon GW), la finale. Archon ne
-  donne pas d'heure par ronde : `played_at` reprendra le début du tournoi.
-- Arbitrage avec la saisie manuelle. Le cas courant est un tournoi saisi au
-  club, hors ligne, puis publié sur Archon. Garder l'uid Archon sur `tournament`
-  (unique par compte) évite les doublons au réimport. Il reste à choisir qui
-  l'emporte quand les deux sources divergent ; proposition : Archon remplit les
-  champs vides et signale les écarts, sans rien écraser.
-- **Les scores des adversaires** arrivent avec chaque siège. P7 du Lot 7 exclut
-  de les suivre : ils sont lus puis ignorés, sauf décision contraire.
-- Passage par `/sync` ou écriture directe. L'import est en ligne par
-  construction. Soit le back écrit lui-même puis le client recharge ses miroirs,
-  soit il renvoie un aperçu que le client rejoue en opérations ordinaires de la
-  file. Le second garde une seule voie d'écriture, le premier est plus simple.
-- Données personnelles. Archon s'interdit de publier un nom à côté d'un
-  numéro VEKN. La correspondance tenue ici le fait, dans une base privée au
-  compte et jamais partagée ; à garder en tête si le partage entre comptes
-  arrive un jour.
+- **Obtain the DEV role** and register a client. Without it, no real trial.
+- **A trial script** on the back-end side that reads a real tournament of the
+  user's, to check the order of seats in `seating` (used for the prey / predator
+  calculation of Lot 8), what `standings_mode` lets through, and the presence of
+  French tournaments in Archon.
+- **Where the VEKN number lives**: on `user_account` or on the player “Me”. The
+  latter allows the same column for opponents.
+- **Mapping of fields** to the Lot 7 model: format (`Limited` to draft, the rest
+  to constructed), level, `multideck` to `deck_policy`, `max_rounds` to
+  `round_count`, size of the player array to `player_count`, rank in `standings`
+  to `my_ranking`, one game per round where I am seated (`player_count`, seat, my
+  VP, my GW), the final. Archon gives no time per round: `played_at` will reuse
+  the start of the tournament.
+- Arbitration with manual entry. The common case is a tournament entered at the
+  club, offline, then published on Archon. Keeping the Archon uid on `tournament`
+  (unique per account) avoids duplicates on reimport. It remains to choose which
+  wins when the two sources diverge; proposal: Archon fills the empty fields and
+  reports the differences, without overwriting anything.
+- **Opponents' scores** arrive with each seat. P7 of Lot 7 rules out tracking
+  them: they are read then ignored, unless decided otherwise.
+- Going through `/sync` or writing directly. The import is online by
+  construction. Either the back end writes itself and the client then reloads its
+  mirrors, or it returns a preview that the client replays as ordinary operations
+  of the queue. The latter keeps a single write path, the former is simpler.
+- Personal data. Archon refrains from publishing a name next to a VEKN number.
+  The mapping held here does, in a database private to the account and never
+  shared; to bear in mind if sharing between accounts arrives one day.
 
-## Piste : les decklists des finalistes (Lot 15b)
+## Lead: finalists' decklists (Lot 15b)
 
-*Consignée le 2026-12-17 à la demande de l'utilisateur, non décidée
-([roadmap-v3.md](../../roadmap-v3.md), §7.1). Raisonnement fait sur le relevé du
-2026-11-02 ci-dessus, sans nouvel accès à Archon : archon.vekn.net n'était pas
-joignable depuis l'environnement de relecture.*
+*Recorded on 17 December 2026 at the user's request, not decided
+([roadmap-v3.md](../../roadmap-v3.md), §7.1). Reasoning based on the observation
+of 2 November 2026 above, with no new access to Archon: archon.vekn.net was not
+reachable from the review environment.*
 
-Un autre usage que la synchronisation d'un tournoi : élargir le corpus des
-suggestions de decklists du Lot 15b (v3, après PostgreSQL, V23). La TWDA de
-krcg (`static.krcg.org/data/v5/twda.json`) ne contient que des decks gagnants ;
-Archon pourrait y ajouter les finalistes.
+A use other than syncing a tournament: widening the corpus of decklist
+suggestions of Lot 15b (v3, after PostgreSQL, V23). krcg's TWDA
+(`static.krcg.org/data/v5/twda.json`) only contains winning decks; Archon could
+add the finalists to it.
 
-**Ce que l'API permet.** `/v1/decks?tournament=…` sert les decks d'un tournoi
-`Finished`, dans la limite de son `decklists_mode` : les finalistes ne viennent
-que si l'organisateur a choisi « finalistes » ou « tous ». Un deck rendu privé
-n'est jamais servi. Les cartes arrivent en identifiants krcg, ceux du
-catalogue ; il n'y a ni archétype ni nom de joueur, seulement des uid.
+**What the API allows.** `/v1/decks?tournament=…` serves the decks of a
+`Finished` tournament, within the limit of its `decklists_mode`: finalists only
+come if the organiser chose “finalists” or “all”. A deck made private is never
+served. The cards arrive as krcg identifiers, those of the catalogue; there is
+neither archetype nor player name, only uids.
 
-**Accès.** Le jeton d'application (`client_credentials`, `api:read`) suffit
-pour des decks publics ; le jeton d'un membre n'est pas nécessaire. Le client
-vit dans le back actuel, sans le service Identity, retardé (V23). Le rôle DEV
-reste le préalable.
+**Access.** The application token (`client_credentials`, `api:read`) is enough
+for public decks; a member's token is not needed. The client lives in the current
+back end, without the Identity service, which is delayed (V23). The DEV role
+remains the prerequisite.
 
-**Constituer le corpus.** Le relevé ne montre pas de route qui liste les decks
-sans filtre par tournoi : il faudrait lister les tournois par pays et par dates,
-puis lire les decks de chaque tournoi terminé. Les routes en flux étant limitées
-à 20 requêtes par minute, l'import se fait côté serveur, de façon périodique.
-Les decks gagnants figurent sans doute aussi dans la TWDA : le dédoublonnage
-dépend d'un lien entre les deux sources, à vérifier.
+**Building the corpus.** The observation shows no route that lists decks without
+filtering by tournament: one would have to list tournaments by country and dates,
+then read the decks of each finished tournament. Streaming routes being limited
+to 20 requests per minute, the import is done server side, periodically. Winning
+decks are no doubt also in the TWDA: deduplication depends on a link between the
+two sources, to be checked.
 
-**Données.** Une decklist rattachée à un uid ou à un numéro VEKN est une donnée
-personnelle d'un tiers. Pour des suggestions, l'identité n'est pas utile : on
-garde le deck, le tournoi, la date et la place (vainqueur ou finaliste), dans
-une table commune comme le catalogue, sans uid ni numéro VEKN.
+**Data.** A decklist attached to a uid or a VEKN number is a third party's
+personal data. For suggestions, identity is not useful: keep the deck, the
+tournament, the date and the place (winner or finalist), in a shared table like
+the catalogue, with no uid or VEKN number.
 
-**À vérifier avant de décider :**
+**To check before deciding:**
 
-- les conditions de réutilisation et de stockage des données d'Archon
-  (`wiki/public-api.md`, `wiki/access.md` du dépôt Archon) ;
-- avec le rôle DEV, par un script d'essai : la part des tournois en mode
-  « finalistes » ou « tous », la profondeur historique d'Archon, l'existence
-  d'une route qui liste les decks sans tournoi, le recouvrement avec la TWDA.
+- the conditions for reusing and storing Archon data (`wiki/public-api.md`,
+  `wiki/access.md` of the Archon repository);
+- with the DEV role, through a trial script: the share of tournaments in
+  “finalists” or “all” mode, the historical depth of Archon, the existence of a
+  route that lists decks without a tournament, the overlap with the TWDA.
 
-**Ordre proposé.** Le Lot 15b sur la TWDA d'abord, qui ne demande aucun accès ;
-Archon ensuite, comme seconde source du même corpus, en distinguant vainqueur
-et finaliste dans le classement des suggestions.
+**Proposed order.** Lot 15b on the TWDA first, which requires no access; Archon
+afterwards, as a second source of the same corpus, distinguishing winner and
+finalist in the ranking of suggestions.
 
-## Lien avec le Lot 9
+## Link with Lot 9
 
-Les decks publiés sur Archon donnent leurs cartes en identifiants krcg, les mêmes
-que notre catalogue. Importer le deck que j'ai joué à un tournoi rejoint donc
-l'import VDB du Lot 9, livré d'ici là : il réutilisera son appariement des
-cartes et la réponse qu'il aura donnée à la même question, que faire d'une carte
-absente de la collection (`docs/lots/00-02-socle/decisions.md` (décision 2)).
+Decks published on Archon give their cards as krcg identifiers, the same as our
+catalogue. Importing the deck I played at a tournament therefore joins the VDB
+import of Lot 9, delivered by then: it will reuse its card matching and the
+answer it will have given to the same question, what to do with a card missing
+from the collection (`docs/lots/00-02-socle/decisions.md` (decision 2)).

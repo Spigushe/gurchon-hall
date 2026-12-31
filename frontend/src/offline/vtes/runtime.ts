@@ -1,10 +1,13 @@
+import { t } from "../../i18n";
 import { apiClient } from "../../api-client/client";
+import type { Locale } from "../../i18n/locales";
 import { foldText } from "../core/foldText";
 import { newUuid } from "../core/ids";
 import { Outbox, type EnqueueItem, type EnqueueOptions } from "../core/outbox";
 import { SyncEngine, type SyncEngineOptions } from "../core/syncEngine";
 import type { OutboxEntry } from "../core/types";
 import type { OfflineRuntime } from "../react/context";
+import { readLocalAccount, saveLocalAccount } from "./account";
 import { CatalogMemory } from "./catalogMemory";
 import { DEFAULT_DB_NAME, VtesOfflineDb } from "./db";
 import {
@@ -32,6 +35,8 @@ import { readProjection, readTutorialProgress } from "./reads";
 import { canonicalInventory, checkReprint, type DeckReprintInput } from "./reprint";
 import { knownLanguageCodes, resolveLanguageCode } from "./languages";
 import {
+  accountSetCardLanguage,
+  accountSetLocale,
   bundleDeposit,
   deckCardDelete,
   deckCardReprint,
@@ -386,6 +391,18 @@ export interface VtesActions {
    * l'écran Synchronisation, sans aucun renvoi automatique.
    */
   recordTutorial(tutorialKey: string, status: TutorialStatus): Promise<Entry | null>;
+  // --- Account --------------------------------------------------------------
+
+  /**
+   * Queues the interface language of the account (`account.set_locale`). Resolves
+   * once the operation is stored in IndexedDB: only then may the page reload.
+   */
+  setAccountLocale(locale: Locale): Promise<Entry>;
+  /**
+   * Queues the default card language (`account.set_card_language`) and writes it in
+   * the local account copy, in one transaction: forms follow at once, offline too.
+   */
+  setAccountCardLanguage(languageCode: string): Promise<Entry>;
 }
 
 /** Entrée de `createLoan` : `LoanInput`, avec la personne désignée par sa clé ou créée à la volée par son nom. */
@@ -484,7 +501,7 @@ const DEFAULT_CATALOG_TIMEOUT_MS = 180_000;
  */
 export class GameTableUnknownError extends Error {
   constructor(
-    message = "La table de cette partie n'est pas connue sur cet appareil : elle ne peut pas être modifiée.",
+    message = t("offline.gameTableUnknown"),
   ) {
     super(message);
     this.name = "GameTableUnknownError";
@@ -512,7 +529,7 @@ const describe = (error: unknown) => (error instanceof Error ? error.message : S
 /** `acquiredQuantity`, s'il est donné, est un entier positif ou nul. */
 function checkAcquiredFormat(acquired: number | undefined): void {
   if (acquired !== undefined && (!Number.isInteger(acquired) || acquired < 0)) {
-    throw new AcquisitionBoundError("Le nombre d'exemplaires acquis est un entier positif ou nul.");
+    throw new AcquisitionBoundError(t("offline.acquiredNotInteger"));
   }
 }
 
@@ -526,9 +543,7 @@ function checkAcquiredBound(before: DeckLineState | undefined, line: DeckCardInp
   const realBefore = before ? before.quantity - before.proxyQuantity : 0;
   const added = line.quantity - (line.proxyQuantity ?? 0) - realBefore;
   if (acquired > added) {
-    throw new AcquisitionBoundError(
-      `Acquisition de ${acquired} exemplaire(s) au-delà des ${Math.max(added, 0)} ajouté(s) réellement à la ligne.`,
-    );
+    throw new AcquisitionBoundError(t("offline.acquiredTooMany", { count: acquired, added: Math.max(added, 0) }));
   }
 }
 
@@ -557,7 +572,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
 
   /** Les miroirs qui suivent la file (tout sauf le catalogue), relus jusqu'à trois fois. */
   const runMirrors = async (): Promise<RefreshReport> => {
-    if (!isOnline()) return { complete: false, refreshed: [], errors: ["hors ligne"], authRequired: false };
+    if (!isOnline()) return { complete: false, refreshed: [], errors: [t("offline.noNetwork")], authRequired: false };
 
     // Les decks et les prêts se lisent et se remplacent d'un seul tenant (voir plus bas) : le second
     // pas du rapport relit le résultat du premier.
@@ -634,12 +649,12 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
           // reconnexion. Le miroir `name` n'a pas bougé (unwrap lève avant
           // toute écriture) : rien à annoncer comme une perte de données.
           if (error instanceof RefreshAuthError) report.authRequired = true;
-          else report.errors.push(`${name} : ${describe(error)}`);
+          else report.errors.push(t("offline.refreshStepError", { step: name, error: describe(error) }));
         }
       }
       if (outbox.settleEpoch === epoch) return report;
       report.complete = false;
-      report.errors.push("un rejeu a tranché des opérations pendant la lecture");
+      report.errors.push(t("offline.settledDuringRead"));
     }
     return report;
   };
@@ -654,14 +669,14 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
   const guarded = (
     run: Promise<RefreshReport>,
     timeoutMs: number = refreshTimeoutMs,
-    what = "rafraîchissement",
+    timeoutKey: "offline.refreshTimeout" | "offline.catalogTimeout" = "offline.refreshTimeout",
   ): Promise<RefreshReport> =>
     new Promise((resolve) => {
       const timer = setTimeout(() => {
         resolve({
           complete: false,
           refreshed: [],
-          errors: [`${what} sans réponse après ${timeoutMs} ms`],
+          errors: [t(timeoutKey, { ms: timeoutMs })],
           authRequired: false,
         });
       }, timeoutMs);
@@ -691,7 +706,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       return {
         complete: false,
         refreshed: [],
-        errors: authRequired ? [] : [`catalog : ${describe(error)}`],
+        errors: authRequired ? [] : [t("offline.refreshStepError", { step: "catalog", error: describe(error) })],
         authRequired,
       };
     }
@@ -707,7 +722,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
   const runRefresh = async (opts: RefreshOptions): Promise<RefreshReport> => {
     const mirrors = await guarded(runMirrors());
     if (!opts.catalog || !isOnline()) return mirrors;
-    return merge(mirrors, await guarded(runCatalog(), catalogTimeoutMs, "catalogue"));
+    return merge(mirrors, await guarded(runCatalog(), catalogTimeoutMs, "offline.catalogTimeout"));
   };
 
   // Coalescence : un rafraîchissement en cours, et au plus un derrière lui.
@@ -785,9 +800,9 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     const key = typeof deck === "string" ? deck : deckKeyOf(deck);
     const { decks, deckCards } = await readProjection(db);
     const known = decks.find((item) => item.key === key);
-    if (!known) throw new DeckNotRefreshableError("Ce deck n'est pas sur cet appareil.");
+    if (!known) throw new DeckNotRefreshableError(t("offline.deckMissing"));
     if (known.archivedAt !== null) {
-      throw new DeckNotRefreshableError("Désarchivez le deck pour le mettre à jour.");
+      throw new DeckNotRefreshableError(t("offline.unarchiveToUpdate"));
     }
     return { lines: deckCards.get(key) ?? [], allowed: known.proxyAllowed };
   };
@@ -836,11 +851,9 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       (item) =>
         item.cardId === line.cardId && item.languageCode === languageCode && item.cardSetId === line.cardSetId,
     );
-    if (!current) throw new AcquisitionBoundError("Cette carte n'est pas dans le deck.");
+    if (!current) throw new AcquisitionBoundError(t("offline.cardNotInDeck"));
     if (!Number.isInteger(count) || count < 1 || count > current.proxyQuantity) {
-      throw new AcquisitionBoundError(
-        `Impossible de convertir ${count} proxy(s) : la ligne en compte ${current.proxyQuantity}.`,
-      );
+      throw new AcquisitionBoundError(t("offline.convertTooMany", { count, held: current.proxyQuantity }));
     }
     return {
       cardId: line.cardId,
@@ -861,14 +874,14 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
   const knownLoan = async (loan: ResourceTarget) => {
     const projection = await readProjection(db);
     const found = findByKey(projection.loans, targetKey(loan));
-    if (!found) throw new LoanRefusedError(["Ce prêt n'est pas sur cet appareil."]);
+    if (!found) throw new LoanRefusedError([t("offline.loanMissing")]);
     return { projection, found };
   };
 
   /** « carte (langue · extension), source » : une ligne en conflit, comme le serveur la nomme (D37). */
   const staleLabel = async (line: StaleLine) => {
-    const name = line.cardName ?? (await db.cards.get(line.cardId))?.name ?? `carte ${line.cardId}`;
-    const set = (await db.cardSets.get(line.cardSetId))?.abbrev ?? `extension ${line.cardSetId}`;
+    const name = line.cardName ?? (await db.cards.get(line.cardId))?.name ?? t("offline.unknownCard", { id: line.cardId });
+    const set = (await db.cardSets.get(line.cardSetId))?.abbrev ?? t("offline.unknownSet", { id: line.cardSetId });
     return `${name} (${line.languageCode} · ${set}), ${line.source}`;
   };
 
@@ -1255,6 +1268,17 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
           updatedAt: operation.recorded_at,
         });
         return enqueue(operation);
+      });
+    },
+    setAccountLocale(locale) {
+      return enqueue(accountSetLocale(clock, locale));
+    },
+    setAccountCardLanguage(languageCode) {
+      return db.transaction("rw", [db.meta, db.outbox, db.refs, db.settled], async () => {
+        const account = await readLocalAccount(db);
+        const entry = await enqueue(accountSetCardLanguage(clock, languageCode));
+        if (account) await saveLocalAccount(db, account);
+        return entry;
       });
     },
   };

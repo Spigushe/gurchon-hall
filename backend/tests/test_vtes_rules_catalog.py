@@ -1,15 +1,15 @@
-"""Règles du catalogue du lot Chercher : légalité d'une carte, secte, exigence.
+"""Catalogue rules of the Chercher lot: legality of a card, sect, requirement.
 
-Trois fonctions pures de `app.services.vtes_rules`, chacune sur sa table de
-cas (`tests/fixtures/`) :
+Three pure functions of `app.services.vtes_rules`, each on its own case table
+(`tests/fixtures/`):
 
-* `card_legality` sur `card_legality_cases.json`, table commune avec la
-  jumelle TypeScript de l'étape C1b (A5) ;
-* `crypt_sect` sur `crypt_sect_cases.json` (P13) ;
-* `library_requirement` sur `library_requirement_cases.json` (P15).
+* `card_legality` on `card_legality_cases.json`, table common with the TypeScript
+  twin of step C1b (A5);
+* `crypt_sect` on `crypt_sect_cases.json` (P13);
+* `library_requirement` on `library_requirement_cases.json` (P15).
 
-Les deux dernières n'ont pas de jumelle : le client reçoit la secte et les
-listes déjà lues par le serveur (A3, option 3).
+The last two have no twin: the client receives the sect and the lists already read by
+the server (A3, option 3).
 """
 
 import json
@@ -47,7 +47,7 @@ def iso(value: str | None) -> date | None:
 
 
 # --------------------------------------------------------------------------
-# Légalité d'une carte à une date (A5)
+# Legality of a card on a date (A5)
 # --------------------------------------------------------------------------
 
 
@@ -71,8 +71,9 @@ def test_the_case_table_covers_every_combination_of_results():
 
 
 def test_the_case_table_is_plain_json_for_the_typescript_twin():
-    """Dates en chaînes ISO ou `null`, attendus booléens : rien qu'un test
-    TypeScript ne lise tel quel."""
+    """Dates as ISO strings or `null`, expected values as booleans: nothing a TypeScript
+    test cannot read as is.
+    """
     for case in LEGALITY_CASES:
         assert set(case) == {
             "description",
@@ -92,8 +93,9 @@ def test_the_case_table_is_plain_json_for_the_typescript_twin():
     "case", LEGALITY_CASES, ids=[c["description"] for c in LEGALITY_CASES]
 )
 def test_deck_legality_lists_agree_with_card_legality(case):
-    """`banned_cards` et `not_yet_legal_cards` (et donc `/legalite`) rendent
-    les mêmes verdicts que `card_legality`, carte par carte."""
+    """`banned_cards` and `not_yet_legal_cards` (and therefore `/legalite`) give the
+    same verdicts as `card_legality`, card by card.
+    """
     on = iso(case["on"])
     label = "Carte"
     banned = banned_cards([(label, iso(case["banned_on"]))], on)
@@ -112,7 +114,7 @@ def test_card_legality_unpacks_as_a_pair():
 
 
 # --------------------------------------------------------------------------
-# Secte d'une carte de crypte (P13)
+# Sect of a crypt card (P13)
 # --------------------------------------------------------------------------
 
 
@@ -134,7 +136,7 @@ def test_every_sect_of_the_vocabulary_is_reached_by_the_table():
 
 
 # --------------------------------------------------------------------------
-# Exigence d'une carte de bibliothèque (P15)
+# Requirement of a library card (P15)
 # --------------------------------------------------------------------------
 
 
@@ -159,8 +161,9 @@ def test_a_title_always_implies_a_sect_of_the_vocabulary():
 
 
 def test_titles_cover_the_vdb_vote_scale():
-    """Le barème des votes de VDB (P1) nomme quinze titres : chacun a sa
-    secte ici, sous le nom que krcg donne au titre d'un vampire."""
+    """VDB's vote scale (P1) names fifteen titles: each has its sect here, under the
+    name krcg gives to a vampire's title.
+    """
     vdb_scale = {
         "primogen", "prince", "justicar", "imperator", "inner circle",
         "bishop", "archbishop", "priscus", "cardinal", "regent",
@@ -174,10 +177,10 @@ VAMPIRE_SECTS = tuple(sect for sect in SECTS if sect != "Imbued")
 
 @pytest.mark.parametrize("sect", VAMPIRE_SECTS)
 def test_an_exclusion_requires_every_other_vampire_sect(sect):
-    """« non-anarch » : toute secte de vampire sauf Anarch (décision de
-    l'utilisateur du 2026-11-03). Une secte est donc exigée (pas de réponse à
-    « non requise »), jamais l'exclue ni Imbued, et la valeur ne reste pas dans
-    les autres."""
+    """"non-anarch": any vampire sect except Anarch (user decision of 2026-11-03). A
+    sect is therefore required (no answering "not required"), never the excluded one
+    nor Imbued, and the value does not stay among the others.
+    """
     requirement = library_requirement(f"non-{sect.lower()}")
     assert requirement.sects == tuple(s for s in VAMPIRE_SECTS if s != sect)
     assert requirement.other == ()
@@ -185,8 +188,9 @@ def test_an_exclusion_requires_every_other_vampire_sect(sect):
 
 @pytest.mark.parametrize("title", sorted(TITLE_SECTS))
 def test_an_exclusion_only_narrows_the_sect_a_title_implies(title):
-    """`required_sects` reste « l'une de » : une exclusion ne l'élargit jamais
-    au-delà de la secte qu'un titre implique."""
+    """`required_sects` stays "one of": an exclusion never widens it beyond the sect a
+    title implies.
+    """
     implied = TITLE_SECTS[title][1]
     for sect in VAMPIRE_SECTS:
         sects = library_requirement(f"non-{sect.lower()},{title}").sects
@@ -194,7 +198,7 @@ def test_an_exclusion_only_narrows_the_sect_a_title_implies(title):
 
 
 def test_the_sample_file_values_are_all_read_without_error():
-    """Toutes les valeurs de l'échantillon de `vteslibmeta.csv` se lisent."""
+    """All the values of the `vteslibmeta.csv` sample can be read."""
     lines = (FIXTURES / "vteslibmeta_sample.csv").read_text(encoding="utf-8")
     for line in lines.splitlines()[1:]:
         raw = line.rsplit('","', 1)[1].rstrip('"')

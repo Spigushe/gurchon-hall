@@ -16,6 +16,8 @@ import {
   type SetMode,
   type TextLine,
 } from "../../offline/vtes";
+import { t } from "../../i18n/translate";
+import { CATEGORY_LABELS } from "../../labels";
 
 /**
  * État de la page Chercher (lot Chercher, D1c) et sa traduction en critères de
@@ -104,26 +106,26 @@ export const CRYPT_FILTERS: CryptFilterKey[] = ["cryptDisciplines", "virtues", "
 export const LIBRARY_FILTERS: LibraryFilterKey[] = ["types", "libraryDisciplines", "libraryClans", "librarySects", "libraryTitles", "bloodCost", "poolCost"];
 
 export const FILTER_LABELS: Record<FilterKey, string> = {
-  text: "Texte",
-  cardSets: "Extension",
-  legality: "Légalité",
-  owned: "Possédée",
-  deck: "Deck",
-  cryptDisciplines: "Disciplines",
-  virtues: "Vertus",
-  cryptClans: "Clan",
-  cryptSects: "Secte",
-  groups: "Groupe",
-  capacity: "Capacité",
-  cryptTitles: "Titre",
-  votes: "Votes",
-  types: "Type",
-  libraryDisciplines: "Disciplines",
-  libraryClans: "Clan requis",
-  librarySects: "Secte requise",
-  libraryTitles: "Titre requis",
-  bloodCost: "Coût en sang",
-  poolCost: "Coût en pool",
+  text: t("search.filterText"),
+  cardSets: t("search.filterCardSet"),
+  legality: t("search.filterLegality"),
+  owned: t("search.filterOwned"),
+  deck: t("search.filterDeck"),
+  cryptDisciplines: t("search.filterDisciplines"),
+  virtues: t("search.filterVirtues"),
+  cryptClans: t("search.filterClan"),
+  cryptSects: t("search.filterSect"),
+  groups: t("search.filterGroup"),
+  capacity: t("search.filterCapacity"),
+  cryptTitles: t("search.filterTitle"),
+  votes: t("search.filterVotes"),
+  types: t("search.filterType"),
+  libraryDisciplines: t("search.filterDisciplines"),
+  libraryClans: t("search.filterRequiredClan"),
+  librarySects: t("search.filterRequiredSect"),
+  libraryTitles: t("search.filterRequiredTitle"),
+  bloodCost: t("search.filterBloodCost"),
+  poolCost: t("search.filterPoolCost"),
 };
 
 /** Les filtres visibles sous une catégorie, par section. */
@@ -134,7 +136,7 @@ export function visibleSections(category: CategoryTab): Array<{ id: "common" | "
   return sections;
 }
 
-export const SECTION_LABELS = { common: "Communs", crypt: "Crypte", library: "Bibliothèque" } as const;
+export const SECTION_LABELS = { common: t("search.sectionCommon"), crypt: CATEGORY_LABELS.crypt, library: CATEGORY_LABELS.library } as const;
 
 const nonEmpty = (values: readonly unknown[] | undefined) => (values?.length ?? 0) > 0;
 const filled = (filter: { values: readonly unknown[] } | undefined) => nonEmpty(filter?.values);
@@ -218,7 +220,7 @@ export function resetFilters(state: SearchState, virtues: ReadonlySet<string>): 
 
 export type AnyMode = SetMode | LibraryDisciplineMode;
 
-export const MODE_LABELS: Record<AnyMode, string> = { or: "OU", and: "ET", not: "NON", only: "SEULEMENT" };
+export const MODE_LABELS: Record<AnyMode, string> = { or: t("search.modeOr"), and: t("search.modeAnd"), not: t("search.modeNot"), only: t("search.modeOnly") };
 
 /** Mode suivant, en boucle (la pastille qui cycle au toucher). */
 export function nextMode<M extends AnyMode>(modes: readonly M[], current: M): M {
@@ -226,17 +228,17 @@ export function nextMode<M extends AnyMode>(modes: readonly M[], current: M): M 
 }
 
 export const GENERIC_MODE_HELP: Record<SetMode, string> = {
-  or: "Au moins une des valeurs cochées.",
-  and: "Toutes les valeurs cochées, sur la même carte.",
-  not: "Aucune des valeurs cochées.",
+  or: t("search.helpOr"),
+  and: t("search.helpAnd"),
+  not: t("search.helpNot"),
 };
 
 /** Phrases d'aide du handoff (écran 30), pour les disciplines de bibliothèque. */
 export const LIBRARY_DISCIPLINE_HELP: Record<LibraryDisciplineMode, string> = {
-  or: "Au moins une des disciplines cochées.",
-  and: "Toutes les disciplines cochées, sur la même carte.",
-  not: "Aucune des disciplines cochées.",
-  only: "Jouable avec les seules disciplines cochées : les cartes sans discipline restent, celles qui en demandent une autre sortent.",
+  or: t("search.helpDisciplineOr"),
+  and: t("search.helpDisciplineAnd"),
+  not: t("search.helpDisciplineNot"),
+  only: t("search.helpDisciplineOnly"),
 };
 
 // --- Grilles de disciplines --------------------------------------------------
@@ -282,28 +284,34 @@ const listOf = (values: readonly string[], max = 2) =>
   values.length <= max ? values.join(", ") : `${values.slice(0, max).join(", ")} +${values.length - max}`;
 
 export const LEGALITY_LABELS: Record<LegalityFilter, string> = {
-  legal: "légale aujourd'hui",
-  banned: "bannie",
-  not_yet_legal: "pas encore légale",
+  legal: t("search.legalityLegal"),
+  banned: t("search.legalityBanned"),
+  not_yet_legal: t("search.legalityNotYet"),
 };
 
-export const OWNED_LABELS = { owned: "possédée", not_owned: "non possédée" } as const;
-export const DECK_FILTER_LABELS = { in: "dans ce deck", not_in: "pas dans ce deck" } as const;
+export const OWNED_LABELS = { owned: t("search.ownedYes"), not_owned: t("search.ownedNo") } as const;
+export const DECK_FILTER_LABELS = { in: t("search.deckIn"), not_in: t("search.deckNotIn") } as const;
 
 export const SPECIAL_VALUE_LABELS: Record<string, string> = {
-  [NOT_REQUIRED]: "non requis",
-  [NON_TITLED]: "non titré",
-  [REQUIRES_TITLED]: "n'importe quel titre",
-  [REQUIRES_TITLED_SPECIFIC]: "un titre précis",
-  [REQUIRES_NON_TITLED]: "non titré",
+  [NOT_REQUIRED]: t("search.valueNotRequired"),
+  [NON_TITLED]: t("search.valueNonTitled"),
+  [REQUIRES_TITLED]: t("search.valueAnyTitle"),
+  [REQUIRES_TITLED_SPECIFIC]: t("search.valueSpecificTitle"),
+  [REQUIRES_NON_TITLED]: t("search.valueNonTitled"),
 };
 
 export const valueLabel = (value: string) => SPECIAL_VALUE_LABELS[value] ?? value;
 
-const VOTE_LABELS = { none: "aucun vote", 1: "1 et plus", 2: "2 et plus", 3: "3 et plus", 4: "4 et plus" } as const;
+const VOTE_LABELS = {
+  none: t("search.votesNoneSummary"),
+  1: t("search.votesAtLeast", { n: 1 }),
+  2: t("search.votesAtLeast", { n: 2 }),
+  3: t("search.votesAtLeast", { n: 3 }),
+  4: t("search.votesAtLeast", { n: 4 }),
+} as const;
 
 const choiceLabel = (choice: DisciplineChoice, ctx: SummaryContext) =>
-  `${ctx.disciplineName(choice.code)}${choice.level === "superior" ? " sup." : ""}`;
+  choice.level === "superior" ? t("search.superiorSummary", { name: ctx.disciplineName(choice.code) }) : ctx.disciplineName(choice.code);
 
 /** La valeur affichée d'un filtre ; `null` quand il est inactif (« indifférent »). */
 export function filterSummary(state: SearchState, key: FilterKey, ctx: SummaryContext): string | null {
@@ -312,24 +320,24 @@ export function filterSummary(state: SearchState, key: FilterKey, ctx: SummaryCo
   const disciplines = (virtue: boolean) =>
     (crypt.disciplines ?? []).filter((choice) => isVirtue(choice, ctx.virtues) === virtue).map((choice) => choiceLabel(choice, ctx));
   const summaries: Record<FilterKey, () => string> = {
-    text: () => listOf(common.textLines.filter(textLineActive).map((line) => `${line.mode === "not" ? "sans " : ""}« ${line.value.trim()} »`), 1),
+    text: () => listOf(common.textLines.filter(textLineActive).map((line) => t(line.mode === "not" ? "search.summaryWithout" : "search.summaryQuoted", { value: line.value.trim() })), 1),
     cardSets: () => listOf(common.cardSetIds.map(ctx.cardSetName), 1),
     legality: () => LEGALITY_LABELS[common.legality as LegalityFilter],
     owned: () => OWNED_LABELS[common.owned as "owned" | "not_owned"],
-    deck: () => `${ctx.deckName(state.deckKey as DeckKey) ?? "deck"} · ${DECK_FILTER_LABELS[common.inDeck as "in" | "not_in"]}`,
+    deck: () => `${ctx.deckName(state.deckKey as DeckKey) ?? t("search.summaryDeckFallback")} · ${DECK_FILTER_LABELS[common.inDeck as "in" | "not_in"]}`,
     cryptDisciplines: () =>
-      listOf([...disciplines(false), ...(crypt.disciplinePairs ?? []).map((pair) => pair.map((c) => choiceLabel(c, ctx)).join(" ou "))]),
+      listOf([...disciplines(false), ...(crypt.disciplinePairs ?? []).map((pair) => pair.map((c) => choiceLabel(c, ctx)).join(t("search.summaryOrJoin")))]),
     virtues: () => listOf(disciplines(true)),
     cryptClans: () => listOf(crypt.clans?.values ?? []),
     cryptSects: () => listOf(crypt.sects?.values ?? []),
     groups: () => (crypt.groups ?? []).map((group) => group.replace(/^G/, "")).sort().join(", "),
-    capacity: () => (crypt.capacity?.lines ?? []).map(numberLineLabel).join(" ou "),
+    capacity: () => (crypt.capacity?.lines ?? []).map(numberLineLabel).join(t("search.summaryOrJoin")),
     cryptTitles: () => listOf((crypt.titles ?? []).map(valueLabel)),
     votes: () => VOTE_LABELS[crypt.votes as keyof typeof VOTE_LABELS],
     types: () => listOf(library.types?.values ?? []),
     libraryDisciplines: () =>
       library.disciplines?.mode === "not_required"
-        ? "non requise"
+        ? t("search.summaryNotRequired")
         : listOf(((library.disciplines as { values: string[] }).values).map(ctx.disciplineName)),
     libraryClans: () => listOf((library.clans?.values ?? []).map(valueLabel)),
     librarySects: () => listOf((library.sects?.values ?? []).map(valueLabel)),
@@ -366,14 +374,14 @@ export interface SortOption {
 }
 
 const SORTS: Record<string, SortOption> = {
-  name: { id: "name", label: "Nom", sort: null },
-  nameDesc: { id: "nameDesc", label: "Nom (Z → A)", sort: { key: "name", direction: "desc" } },
-  capacity: { id: "capacity", label: "Capacité croissante", sort: { key: "capacity" } },
-  capacityDesc: { id: "capacityDesc", label: "Capacité décroissante", sort: { key: "capacity", direction: "desc" } },
-  group: { id: "group", label: "Groupe croissant", sort: { key: "group" } },
-  groupDesc: { id: "groupDesc", label: "Groupe décroissant", sort: { key: "group", direction: "desc" } },
-  cost: { id: "cost", label: "Coût croissant", sort: { key: "cost" } },
-  costDesc: { id: "costDesc", label: "Coût décroissant", sort: { key: "cost", direction: "desc" } },
+  name: { id: "name", label: t("search.sortName"), sort: null },
+  nameDesc: { id: "nameDesc", label: t("search.sortNameDesc"), sort: { key: "name", direction: "desc" } },
+  capacity: { id: "capacity", label: t("search.sortCapacity"), sort: { key: "capacity" } },
+  capacityDesc: { id: "capacityDesc", label: t("search.sortCapacityDesc"), sort: { key: "capacity", direction: "desc" } },
+  group: { id: "group", label: t("search.sortGroup"), sort: { key: "group" } },
+  groupDesc: { id: "groupDesc", label: t("search.sortGroupDesc"), sort: { key: "group", direction: "desc" } },
+  cost: { id: "cost", label: t("search.sortCost"), sort: { key: "cost" } },
+  costDesc: { id: "costDesc", label: t("search.sortCostDesc"), sort: { key: "cost", direction: "desc" } },
 };
 
 const SORTS_BY_CATEGORY: Record<CategoryTab, string[]> = {
@@ -411,9 +419,9 @@ export function toggleSort(sort: CardSort | null, key: CardSort["key"]): CardSor
 /** Compteur de résultats (« 4 par le nom · 17 par le texte », sinon « 86 résultats »). */
 export function countLabel(total: number, byName: number | undefined, query: string): string {
   if (byName !== undefined && query.trim() !== "" && byName < total) {
-    return `${byName} par le nom · ${total - byName} par le texte`;
+    return t("search.countSplit", { byName, byText: total - byName });
   }
-  return `${total} résultat${total > 1 ? "s" : ""}`;
+  return t("search.resultCount", { count: total });
 }
 
 // --- Ligne confirmée maintenue (D2, handoff 38) -------------------------------

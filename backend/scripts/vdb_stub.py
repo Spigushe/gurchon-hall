@@ -1,43 +1,41 @@
-"""Prépare le dossier de la lecture simulée de VDB (`VDB_STUB_DIR`, Lot 9).
+"""Prepares the folder of the simulated VDB read (`VDB_STUB_DIR`, Lot 9).
 
-Sous `VDB_STUB_DIR`, la route `GET /vdb/decks/{id}` ne joint pas vdb.im : elle
-lit `<dossier>/<id>.json` (`app.services.vdb_client`). Ce script remplit ce
-dossier à partir des réponses réelles de l'API de VDB relevées le 2026-11-13
-(`frontend/tests/fixtures/vdb/*-api.json`), chacune rangée sous l'identifiant
-qu'elle porte (`deckid`). Il sert à faire tourner le back **sans réseau** :
-développement hors connexion, recette à la main, e2e contre le vrai back.
+Under `VDB_STUB_DIR`, the route `GET /vdb/decks/{id}` does not reach vdb.im: it reads
+`<folder>/<id>.json` (`app.services.vdb_client`). This script fills this folder from
+the real responses of the VDB API recorded on 2026-11-13
+(`frontend/tests/fixtures/vdb/*-api.json`), each filed under the identifier it
+carries (`deckid`). It serves to run the back end **without network**: development
+offline, manual testing, e2e against the real back end.
 
-Usage, depuis `backend/` :
+Usage, from `backend/`:
 
-    uv run python scripts/vdb_stub.py DOSSIER [--etat avant|apres]
+    uv run python scripts/vdb_stub.py FOLDER [--etat avant|apres]
 
-Le dossier est créé au besoin. Il contient alors quatre decks :
+The folder is created as needed. It then contains four decks:
 
-- `4fc0ee5e9` : le deck de référence (`ref-api.json`) ;
-- `31203cb9e` : le deck des cas difficiles, dans l'état choisi : `avant`
-  (`maj-avant-api.json`, mêmes cartes que `difficile-api.json`, par défaut)
-  ou `apres` (`maj-apres-api.json`, après sa modification dans VDB) ;
-- `12761` : un deck de la TWDA (`twda-api.json`) ;
-- `SV5:PCaine` : un précon (`precon-api.json`, fichier `SV5_PCaine.json`).
+- `4fc0ee5e9`: the reference deck (`ref-api.json`);
+- `31203cb9e`: the deck of difficult cases, in the chosen state: `avant` (before,
+  `maj-avant-api.json`, same cards as `difficile-api.json`, default) or `apres`
+  (after, `maj-apres-api.json`, after its change in VDB);
+- `12761`: a TWDA deck (`twda-api.json`);
+- `SV5:PCaine`: a precon (`precon-api.json`, file `SV5_PCaine.json`).
 
-Tout autre identifiant rend « Deck VDB introuvable. » (404), comme chez VDB.
+Any other identifier returns "VDB deck not found." (404), as at VDB.
 
-Pour éprouver la **mise à jour depuis VDB** (P7) : importer `31203cb9e` dans
-l'état `avant`, relancer le script avec `--etat apres`, puis « Mettre à jour
-depuis VDB ». Le back n'a pas à redémarrer : la route relit le fichier à
-chaque appel, et le script écrit chaque fichier d'un bloc (fichier
-temporaire puis renommage), si bien qu'une lecture ne tombe jamais sur un
-fichier à moitié écrit.
+To try **updating from VDB** (P7): import `31203cb9e` in the `avant` state, rerun the
+script with `--etat apres`, then "Update from VDB". The back end does not need to
+restart: the route rereads the file on each call, and the script writes each file in
+one go (temporary file then rename), so that a read never hits a half-written file.
 
-Chaque réponse est relue par `parse_vdb_deck` avant d'être écrite : une
-fixture qui ne passerait pas la route fait échouer le script.
+Each response is reread by `parse_vdb_deck` before being written: a fixture that
+would not pass the route makes the script fail.
 
-Puis lancer le back avec la variable posée, par exemple sous PowerShell :
+Then launch the back end with the variable set, for example under PowerShell:
 
     $env:VDB_STUB_DIR = "$PWD\\.vdb-stub"; ..\\scripts\\run.ps1 dev
 
-`backend/.vdb-stub/` est ignoré par git et sert de dossier par défaut
-conseillé. Réglage de test, jamais posé en production.
+`backend/.vdb-stub/` is ignored by git and serves as the advised default folder. A
+test setting, never set in production.
 """
 
 import argparse
@@ -66,10 +64,11 @@ def _write_atomically(path: Path, body: bytes) -> None:
 def prepare_stub(
     directory: Path, state: str = "avant", fixtures_dir: Path = FIXTURES_DIR
 ) -> list[tuple[str, Path]]:
-    """Écrit les réponses simulées dans `directory` ; rend, dans l'ordre
-    d'écriture, l'identifiant de chaque deck et le fichier qui le sert."""
+    """Writes the simulated responses into `directory`; returns, in writing order, the
+    identifier of each deck and the file that serves it.
+    """
     if state not in STATE_FIXTURES:
-        raise ValueError(f"État inconnu : {state!r} (avant ou apres).")
+        raise ValueError(f"Unknown state: {state!r} (avant or apres).")
     directory.mkdir(parents=True, exist_ok=True)
     written = []
     for name in (*COMMON_FIXTURES, STATE_FIXTURES[state]):
@@ -83,12 +82,12 @@ def prepare_stub(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("directory", type=Path, help="dossier de VDB_STUB_DIR")
+    parser.add_argument("directory", type=Path, help="VDB_STUB_DIR folder")
     parser.add_argument(
         "--etat",
         choices=sorted(STATE_FIXTURES),
         default="avant",
-        help="état du deck 31203cb9e (avant ou après sa modification chez VDB)",
+        help="state of deck 31203cb9e (before or after its change at VDB)",
     )
     args = parser.parse_args(argv)
     for vdb_deck_id, target in prepare_stub(args.directory, args.etat):

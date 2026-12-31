@@ -1,738 +1,738 @@
-# Règles VtES du produit
+# VtES rules of the product
 
-> Statut : référence, état en v2.6.0, en production depuis le 2026-12-30 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2, puis D23 à l'étape A3), en production depuis la v2.5.0 ; D24 et D25, v2.5.1, en production depuis le 2026-12-29, conçues le 2026-12-28) ; jumelle TypeScript de la légalité d'un deck ajoutée au Lot 15 (v2.6.0) ; à tenir à jour quand une règle change
-> Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
-> Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
+> Status: reference, state as of v2.6.0, in production since 2026-12-30 (conventions of Lot 17 laid down on 2026-12-10, that of Lot 18, changing the printing of a line, on 2026-12-12; those of Lot 14b, card loans, laid down at step A1 on 2026-12-17 and completed at step A2 on 2026-12-21 (D19, D20) then on 2026-12-23 (D21, D22, interface of step D2, then D23 at step A3), in production since v2.5.0; D24 and D25, v2.5.1, in production since 2026-12-29, designed on 2026-12-28); TypeScript twin of deck legality added at Lot 15 (v2.6.0); to be updated when a rule changes
+> Lot: VEKN rules reread at Lot 7, conventions decided from Lot 2 to Lot 17
+> See also: [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
-Ce fichier dit ce que l'outil applique aujourd'hui. Il sépare deux sources :
+This file says what the tool applies today. It separates two sources:
 
-- partie 1, règles VEKN : tirées des règles de tournoi de la VEKN
-  (vekn.net/tournament-rules, sections citées entre parenthèses), relues le
-  2026-10-28 et adoptées par l'utilisateur pour le Lot 7 ;
-- partie 2, conventions de l'outil : décisions de l'utilisateur, que le
-  règlement ne dit pas. Elles peuvent changer sans que le règlement change.
+- part 1, VEKN rules: taken from the VEKN tournament rules
+  (vekn.net/tournament-rules, sections cited in brackets), reread on
+  2026-10-28 and adopted by the user for Lot 7;
+- part 2, the tool's conventions: the user's decisions, which the
+  rulebook does not state. They can change without the rulebook changing.
 
-Toutes les règles ci-dessous sont tranchées. Une règle nouvelle encore incertaine
-se marque **[à confirmer]** et se vérifie dans le règlement officiel avant d'être
-codée. Le serveur MCP Primogen (`.mcp.json`) aide à chercher cartes et rulings ;
-le règlement VEKN fait foi, et ce fichier prime sur une réponse externe. Aucun
-appel à Primogen ne fait partie de l'application.
+All the rules below are settled. A new rule that is still uncertain
+is marked **[to be confirmed]** and is checked in the official rulebook before being
+coded. The Primogen MCP server (`.mcp.json`) helps search cards and rulings;
+the VEKN rulebook is authoritative, and this file prevails over an external answer. No
+call to Primogen is part of the application.
 
-Les règles sont codées en fonctions pures dans `backend/app/services/vtes_rules.py`.
-Quand une règle est aussi appliquée hors ligne, sa jumelle TypeScript est dans
-`frontend/src/offline/vtes/`, sur une table de cas commune dans
-`backend/tests/fixtures/` : toute évolution touche les deux.
+The rules are coded as pure functions in `backend/app/services/vtes_rules.py`.
+When a rule is also applied offline, its TypeScript twin is in
+`frontend/src/offline/vtes/`, on a shared case table in
+`backend/tests/fixtures/`: any change touches both.
 
-## Partie 1 : règles VEKN
+## Part 1: VEKN rules
 
-### Cartes
+### Cards
 
-- Deux catégories : **Crypt** (vampires et *imbued* : capacité, groupe, clan,
-  disciplines, secte) et **Library** (un ou plusieurs types : Master, Action,
+- Two categories: **Crypt** (vampires and *imbued*: capacity, group, clan,
+  disciplines, sect) and **Library** (one or more types: Master, Action,
   Action Modifier, Ally, Combat, Equipment, Event, Political Action, Power,
-  Reaction, Retainer ; liste lue dans krcg à l'import).
+  Reaction, Retainer; list read from krcg at import).
 
-### Légalité d'un deck
+### Deck legality
 
-Cinq règles (`deck_issues`, `deck_is_legal`), évaluées à une date passée en
-paramètre :
+Five rules (`deck_issues`, `deck_is_legal`), evaluated on a date passed as a
+parameter:
 
-| Règle | Seuil | Code |
+| Rule | Threshold | Code |
 | --- | --- | --- |
-| Crypte | au moins 12 cartes | `CRYPT_MINIMUM` |
-| Groupes de crypte | au plus deux groupes, adjacents (1+2 … 6+7, jamais 2+4) ; un seul groupe toujours permis ; « Any » neutre | `group_issues` |
-| Bibliothèque | de 60 à 90 cartes | `LIBRARY_MINIMUM`, `LIBRARY_MAXIMUM` |
-| Cartes bannies | aucune carte bannie à partir de sa `banned_on`, jour inclus | `_is_banned` |
-| Cartes pas encore légales | aucune carte avant sa `legal_from`, jour inclus | `_is_not_yet_legal` |
+| Crypt | at least 12 cards | `CRYPT_MINIMUM` |
+| Crypt groups | at most two groups, adjacent (1+2 … 6+7, never 2+4); a single group always allowed; “Any” neutral | `group_issues` |
+| Library | 60 to 90 cards | `LIBRARY_MINIMUM`, `LIBRARY_MAXIMUM` |
+| Banned cards | no banned card from its `banned_on`, that day included | `_is_banned` |
+| Not yet legal cards | no card before its `legal_from`, that day included | `_is_not_yet_legal` |
 
-Une carte sans date est tenue pour jouable. Les proxies comptent dans les
-effectifs. La légalité d'une version jouée (partie 2) se lit par les mêmes cinq
-règles, à la date du tournoi.
+A card without a date is held to be playable. Proxies count in the
+totals. The legality of a played version (part 2) is read by the same five
+rules, on the date of the tournament.
 
-Le serveur juge un deck par `_legality_fields` (`backend/app/services/decks.py`),
-qui réunit les lignes par carte puis appelle `deck_issues`. La page d'un deck lit
-ce verdict (`GET /decks/{id}/legalite`), et le statut qui s'en déduit reste
-calculé par le serveur (partie 2, « Statut d'un deck », décision du 2026-12-10).
+The server judges a deck through `_legality_fields` (`backend/app/services/decks.py`),
+which gathers the lines by card then calls `deck_issues`. A deck's page reads
+this verdict (`GET /decks/{id}/legalite`), and the status deduced from it is still
+computed by the server (part 2, “Deck status”, decision of 2026-12-10).
 
-Depuis le Lot 15 (D2, D6), la règle a une jumelle TypeScript pour l'accueil,
-`deckLegality` (`frontend/src/offline/vtes/deckLegality.ts`), lue dans le miroir
-local par `useDeckLegalities` (`useDeckLegality.ts`) : l'accueil ne fait plus
-aucun appel serveur pour la légalité et dit la même chose en ligne et hors
-ligne. Elle rend les comptes, les groupes, les cartes en faute et les raisons
-dans les termes de `deck_issues`, libellés compris (« Theo Bell (G2, Adv) »).
-Une carte sur deux lignes (deux langues) additionne ses quantités mais ne compte
-qu'une fois pour les groupes et les dates, comme au serveur. Elle n'a pas de
-verdict par défaut : si une carte du deck manque au catalogue local ou à ses
-détails (`cardDetails`, qui portent `bannedOn` et `legalFrom`), le verdict est
-« indisponible », jamais « légal ». Les deux écritures lisent la même table de
-cas, `backend/tests/fixtures/deck_legality_cases.json`
+Since Lot 15 (D2, D6), the rule has a TypeScript twin for the home page,
+`deckLegality` (`frontend/src/offline/vtes/deckLegality.ts`), read in the local
+mirror by `useDeckLegalities` (`useDeckLegality.ts`): the home page no longer makes
+any server call for legality and says the same thing online and
+offline. It returns the counts, the groups, the offending cards and the reasons
+in the terms of `deck_issues`, labels included (“Theo Bell (G2, Adv)”).
+A card on two lines (two languages) adds up its quantities but counts only
+once for groups and dates, as on the server. It has no
+default verdict: if a card of the deck is missing from the local catalogue or from its
+details (`cardDetails`, which carry `bannedOn` and `legalFrom`), the verdict is
+“unavailable”, never “legal”. Both implementations read the same case
+table, `backend/tests/fixtures/deck_legality_cases.json`
 (`backend/tests/test_vtes_rules_deck_legality.py`,
-`frontend/tests/unit/offline/vtesDeckLegality.test.ts`) ; les cas
-d'indisponibilité n'y concernent que le client. Le statut « Complet » ou « En
-préparation » ne vient jamais de la jumelle.
+`frontend/tests/unit/offline/vtesDeckLegality.test.ts`); the cases of
+unavailability there only concern the client. The status “Complete” or “In
+preparation” never comes from the twin.
 
-### Partie
+### Game
 
-- En tournoi, **4 ou 5 joueurs** par table, 5 étant la table idéale. Table
-  directionnelle : chaque joueur a une proie et un prédateur.
+- In a tournament, **4 or 5 players** per table, 5 being the ideal table. Directional
+  table: each player has a prey and a predator.
 
 ### Victory Points (3.7.2)
 
-- 1 VP au prédateur chaque fois que sa proie est évincée ;
-- 1 VP au dernier survivant ;
-- 0,5 VP à chaque joueur encore en lice à la fin du temps ;
-- 0,5 VP à un joueur qui se retire.
+- 1 VP to the predator each time their prey is ousted;
+- 1 VP to the last survivor;
+- 0.5 VP to each player still in the running when time runs out;
+- 0.5 VP to a player who withdraws.
 
-Tous les VP sont des multiples de 0,5 (`VP_STEP`). Une table de *n* joueurs
-distribue au plus *n* VP ; un joueur seul n'en dépasse jamais *n* (`vp_issues`).
+All VP are multiples of 0.5 (`VP_STEP`). A table of *n* players
+distributes at most *n* VP; a single player never exceeds *n* (`vp_issues`).
 
 ### Game Win (3.7.1)
 
-Au joueur qui a **au moins 2 VP** (`GAME_WIN_MINIMUM_VP`) et **strictement plus**
-que chacun des autres ; pas de GW en cas d'égalité en tête. Le seuil vaut 2 VP à
-toute table, hors finale (partie 2, « GW en finale »).
+To the player who has **at least 2 VP** (`GAME_WIN_MINIMUM_VP`) and **strictly more**
+than each of the others; no GW in case of a tie for the lead. The threshold is 2 VP at
+every table, except in a final (part 2, “GW in a final”).
 
-### Points de tournoi (3.7.3)
+### Tournament points (3.7.3)
 
-60 / 48 / 36 / 24 / 12 selon le rang à la table (à 4 joueurs : 60 / 48 / 24 / 12),
-ex aequo moyennés. **Non suivis par l'outil** (partie 2, « Point de vue du
-joueur »).
+60 / 48 / 36 / 24 / 12 according to the rank at the table (with 4 players: 60 / 48 / 24 / 12),
+ties averaged. **Not tracked by the tool** (part 2, “The player's point of
+view”).
 
-### Tournoi (3.1)
+### Tournament (3.1)
 
-- Au moins trois rondes préliminaires, puis une table finale des **cinq** mieux
-  classés (`FINAL_TABLE_SIZE`), facultative sous 8 joueurs (3.1.6).
-- Classement des préliminaires par GW, puis VP, puis TP.
-- Le vainqueur a le plus de VP **en finale seulement** ; une égalité se départage
-  par le classement des préliminaires ; les autres finalistes sont deuxièmes ex
-  aequo (3.7.5).
-- Format **construit** ou **draft**, au choix de l'organisateur.
+- At least three preliminary rounds, then a final table of the **five** best
+  ranked (`FINAL_TABLE_SIZE`), optional under 8 players (3.1.6).
+- Preliminary standings by GW, then VP, then TP.
+- The winner has the most VP **in the final only**; a tie is broken
+  by the preliminary standings; the other finalists are tied second
+  (3.7.5).
+- **Constructed** or **draft** format, at the organiser's choice.
 
-### Mono-deck et multi-deck (3.1.5)
+### Single-deck and multi-deck (3.1.5)
 
-- Mono : le même deck sur toutes mes parties du tournoi, finale comprise.
-- Multi : deck variable d'une ronde à l'autre, annoncé à l'avance,
-  **interdit en championnat national, en Grand Prix et en championnat
-  continental** (`MULTI_DECK_FORBIDDEN_TIERS`). Le règlement ne connaît pas de
-  limite par nombre de joueurs.
-- En multi, l'organisateur annonce avant la ronde 1 la règle du deck de finale
-  (3.1.5a) : **meilleur deck** (celui de la meilleure ronde préliminaire, par GW,
-  puis VP, puis TP ; égalité parfaite : tirage au sort) ou **choix libre**
-  (n'importe quel deck joué en préliminaires).
+- Single: the same deck in all my games of the tournament, final included.
+- Multi: deck may vary from one round to another, announced in advance,
+  **forbidden at a national championship, a Grand Prix and a continental
+  championship** (`MULTI_DECK_FORBIDDEN_TIERS`). The rulebook knows no
+  limit by number of players.
+- In multi, the organiser announces before round 1 the rule for the final deck
+  (3.1.5a): **best-performing deck** (that of the best preliminary round, by GW,
+  then VP, then TP; perfect tie: drawn at random) or **free choice**
+  (any deck played in the preliminaries).
 
 ### Proxies (4.5)
 
-« The organiser of an event that is not National Championship, Grand Prix or a
-Continental Championship can choose to allow proxy cards in their event »
-(relu par l'utilisateur le 2026-12-21,
-<https://archon.vekn.net/help/tournament-rules#45-proxy-cards>) : en
-championnat national, en Grand Prix et en championnat continental, aucun proxy
-(`PROXY_FORBIDDEN_TIERS`, constante à part de `MULTI_DECK_FORBIDDEN_TIERS`).
-Ailleurs, l'organisateur décide ; l'outil ne suit pas sa décision. Appliqué à
-la saisie d'une partie depuis le Lot 14b (D20, partie 2, « Prêts de cartes »),
-sauf pour un tournoi déjà terminé : pas de contrôle rétroactif (D22, même
+“The organiser of an event that is not National Championship, Grand Prix or a
+Continental Championship can choose to allow proxy cards in their event”
+(reread by the user on 2026-12-21,
+<https://archon.vekn.net/help/tournament-rules#45-proxy-cards>): at a
+national championship, a Grand Prix and a continental championship, no proxy
+(`PROXY_FORBIDDEN_TIERS`, a constant separate from `MULTI_DECK_FORBIDDEN_TIERS`).
+Elsewhere, the organiser decides; the tool does not track their decision. Applied to
+game entry since Lot 14b (D20, part 2, “Card loans”),
+except for a tournament already over: no retroactive check (D22, same
 section).
 
-## Partie 2 : conventions de l'outil
+## Part 2: the tool's conventions
 
-### Point de vue du joueur (Lot 7, P7)
+### The player's point of view (Lot 7, P7)
 
-- L'outil ne suit que **mes** résultats : mes VP, mon GW, mon siège, mon
-  classement final. Ni TP, ni place à la table, ni score des adversaires.
-- Un adversaire est un nom, ou une ligne sans joueur (« Joueur non nommé »),
-  avec un siège facultatif et, le cas échéant, un de mes decks prêté. Depuis le
-  Lot 8, sa ligne porte aussi le deck qu'il joue : clan principal, archétype, nom.
-- Une partie accepte **de 2 à 6 joueurs** (`MAX_TABLE_SIZE`), borne de saisie et
-  non règle VEKN.
+- The tool only tracks **my** results: my VP, my GW, my seat, my
+  final standing. No TP, no place at the table, no opponents' score.
+- An opponent is a name, or a row without a player (“Unnamed player”),
+  with an optional seat and, where relevant, one of my decks lent. Since
+  Lot 8, their row also carries the deck they play: main clan, archetype, name.
+- A game accepts **2 to 6 players** (`MAX_TABLE_SIZE`), an input bound and
+  not a VEKN rule.
 
-### GW certain (règle déduite, 2026-11-02)
+### Certain GW (deduced rule, 2026-11-02)
 
-Sans les VP des autres, le seul contrôle possible : un joueur qui a plus de la
-moitié des VP que la table peut distribuer est seul en tête, donc a le GW dès
-qu'il a aussi 2 VP (`certain_game_win`). La borne vaut *n*, et *n* − 0,5 quand
-ses VP ne sont pas entières (une demi-VP suppose une fin au temps ou un retrait,
-qui ôtent chacun au moins 0,5 VP au total).
+Without the others' VP, the only possible check: a player who has more than
+half of the VP the table can distribute is alone in the lead, hence has the GW as soon
+as they also have 2 VP (`certain_game_win`). The bound is *n*, and *n* − 0.5 when
+their VP are not whole (a half VP implies an end on time or a withdrawal,
+each of which removes at least 0.5 VP from the total).
 
-| Joueurs | 2 | 3 | 4 | 5 | 6 |
+| Players | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- |
-| GW certain à partir de | 2 VP | 2 VP | 2,5 VP | 2,5 VP | 3,5 VP |
+| Certain GW from | 2 VP | 2 VP | 2.5 VP | 2.5 VP | 3.5 VP |
 
-Règle déduite du barème, qui ne l'écrit pas, vérifiée par énumération de toutes
-les fins de partie (`backend/tests/test_vtes_rules_play.py`) ; jumelle
-TypeScript dans `frontend/src/offline/vtes/playRules.ts`, table de cas commune
-`backend/tests/fixtures/certain_game_win_cases.json`. Le serveur pose le GW
-quand il est certain et refuse alors un `false` ; ailleurs, la déclaration fait
-foi. Le GW est refusé sous 2 VP ou sans VP (`game_win_issues`), sauf en finale.
+A rule deduced from the scoring, which does not write it, checked by enumerating all
+game endings (`backend/tests/test_vtes_rules_play.py`); TypeScript
+twin in `frontend/src/offline/vtes/playRules.ts`, shared case table
+`backend/tests/fixtures/certain_game_win_cases.json`. The server sets the GW
+when it is certain and then refuses a `false`; elsewhere, the declaration is
+authoritative. The GW is refused under 2 VP or without VP (`game_win_issues`), except in a final.
 
-### GW en finale (Lot 20, 2026-12-30)
+### GW in a final (Lot 20, 2026-12-30)
 
-Le GW d'une finale note la victoire du tournoi. Elle va à qui a le plus de VP de la
-finale et, à égalité, au mieux classé des préliminaires (3.7.5), donc parfois avec
-moins de 2 VP. Le calcul des points de classement compte de même un « GW or final
-round victory » (annexe A.2). L'outil ne connaît ni les VP des autres ni le rang
-d'entrée en finale : il accepte la déclaration dès 0,5 VP (`FINAL_WIN_MINIMUM_VP`),
-le vainqueur ne pouvant pas en avoir 0. Une finale changée en ronde retrouve le
-seuil de 2 VP.
+The GW of a final records the tournament victory. It goes to whoever has the most VP of the
+final and, in case of a tie, to the best ranked of the preliminaries (3.7.5), hence sometimes with
+fewer than 2 VP. The computation of ranking points likewise counts a “GW or final
+round victory” (appendix A.2). The tool knows neither the others' VP nor the rank
+on entering the final: it accepts the declaration from 0.5 VP (`FINAL_WIN_MINIMUM_VP`),
+since the winner cannot have 0. A final changed into a round gets back the
+2 VP threshold.
 
-### Contrôles de tournoi
+### Tournament checks
 
-- Mono-deck : toutes mes participations pointent le même deck ; les lignes
-  sans deck sont ignorées, un deck prêté à un adversaire ne compte pas
-  (`mono_deck_issues`). Le contrôle regarde le deck, pas sa version.
-- Deck de finale : en choix libre, un deck des préliminaires ; en meilleur
-  deck, faute de TP, tous les decks à égalité de GW et de VP sont admis
-  (`admissible_final_decks`). Une saisie incomplète (ronde sans deck ou sans VP)
-  ne fait jamais refuser : le contrôle est plus permissif que le règlement,
-  jamais plus strict.
-- Classement final saisi (`ranking_issues`) : au plus le nombre de joueurs ;
-  de 1 à 5 si j'ai joué la finale ; 1 si j'y ai le GW.
-- Deck à carte prêtée (Lot 14b, D12, depuis l'étape B1) : refusé en
-  championnat national, en Grand Prix et en championnat continental tant qu'un
-  de ses prêts court pendant le tournoi (section « Prêts de cartes »).
-- Deck qui joue un proxy (Lot 14b, D20, VEKN 4.5, depuis l'étape B2) : refusé
-  aux mêmes trois niveaux, tant que le tournoi n'est pas terminé (D22) ; une
-  carte empruntée qui tient la place d'un proxy pendant tout le tournoi compte
-  comme réelle (section « Prêts de cartes »).
-- Ces contrôles se rejouent à toute écriture qui peut les rompre.
+- Single-deck: all my participations point to the same deck; rows
+  without a deck are ignored, a deck lent to an opponent does not count
+  (`mono_deck_issues`). The check looks at the deck, not its version.
+- Final deck: in free choice, a deck of the preliminaries; in best-performing
+  deck, for want of TP, all the decks tied on GW and VP are admitted
+  (`admissible_final_decks`). An incomplete entry (round without a deck or without VP)
+  never causes a refusal: the check is more permissive than the rulebook,
+  never stricter.
+- Entered final standing (`ranking_issues`): at most the number of players;
+  from 1 to 5 if I played the final; 1 if I have the GW there.
+- Deck with a lent card (Lot 14b, D12, since step B1): refused at a
+  national championship, a Grand Prix and a continental championship as long as one
+  of its loans is running during the tournament (section “Card loans”).
+- Deck that plays a proxy (Lot 14b, D20, VEKN 4.5, since step B2): refused
+  at the same three levels, as long as the tournament is not over (D22); a
+  borrowed card that takes the place of a proxy for the whole tournament counts
+  as real (section “Card loans”).
+- These checks are replayed on every write that can break them.
 
 ### Proxies (Lot 4)
 
-- L'autorisation de jouer des proxies est une propriété du **deck**
-  (`proxy_allowed`), qui dépend du tournoi visé.
-- Le nombre de proxies est porté par chaque ligne (`proxy_quantity`) ; une ligne
-  consomme `quantity - proxy_quantity` exemplaires réels de la collection.
-- Une ligne entièrement en proxy ne demande rien à la collection. Un deck
-  intégralement joué en proxy peut donc être légal sans posséder une carte ;
-  depuis le Lot 17, il reste en préparation tant qu'il joue un proxy (section
-  suivante).
-- Depuis le Lot 14b (D19), une carte empruntée peut tenir dans un deck la place
-  d'un proxy : `proxy_quantity` baisse tant qu'elle y est, et la ligne ne prend
-  à la collection que ses réels possédés, `quantity - proxy_quantity` moins les
-  empruntés (section « Prêts de cartes »).
+- Permission to play proxies is a property of the **deck**
+  (`proxy_allowed`), which depends on the targeted tournament.
+- The number of proxies is carried by each line (`proxy_quantity`); a line
+  consumes `quantity - proxy_quantity` real copies from the collection.
+- A line entirely in proxies asks nothing of the collection. A deck
+  played wholly in proxies can therefore be legal without owning a card;
+  since Lot 17, it stays in preparation as long as it plays a proxy (next
+  section).
+- Since Lot 14b (D19), a borrowed card can take the place of a proxy in a
+  deck: `proxy_quantity` drops while it is there, and the line only takes
+  from the collection its owned real copies, `quantity - proxy_quantity` minus the
+  borrowed ones (section “Card loans”).
 
-### Statut d'un deck (Lot 2, automatique depuis le Lot 17)
+### Deck status (Lot 2, automatic since Lot 17)
 
-Deux codes, inchangés depuis le Lot 2 : `active` s'affiche « Complet »
-(« Complets » pour l'onglet), `draft` « En préparation » (même mot pour
-l'onglet). Les codes, les `data-testid` et la valeur `filtre=actifs|brouillons`
-de l'adresse ne changent pas.
+Two codes, unchanged since Lot 2: `active` is shown as “Complete”
+(“Complete” for the tab too; in French «Complet», «Complets» for the tab), `draft` as
+“In preparation” (same word for the tab). The codes, the `data-testid` and the value
+`filtre=actifs|brouillons` of the address do not change.
 
-Depuis le Lot 17 (P11, décidé le 2026-12-10), le statut ne se saisit plus, il se
-déduit du deck :
+Since Lot 17 (P11, decided on 2026-12-10), the status is no longer entered, it is
+deduced from the deck:
 
-- **Complet** (`active`) : le deck est légal (les cinq règles de la partie 1, au
-  jour UTC du serveur, proxies comptés dans les effectifs) et aucune de ses
-  lignes ne porte de proxy ;
-- **En préparation** (`draft`) : tout autre deck. Un deck vide est illégal, donc
-  en préparation.
+- **Complete** (`active`): the deck is legal (the five rules of part 1, on the
+  server's UTC day, proxies counted in the totals) and none of its
+  lines carries a proxy;
+- **In preparation** (`draft`): every other deck. An empty deck is illegal, hence
+  in preparation.
 
-L'autorisation de proxy du deck (`proxy_allowed`) n'entre pas dans la règle :
-seules les lignes comptent (elle a sa propre règle de retrait, plus bas). Une
-carte empruntée qui tient la place d'un proxy (Lot 14b, D19) compte comme
-réelle : un deck légal dont elle remplace le dernier proxy est « Complet »
-tant qu'elle y est. La
-fonction est `deck_status`
-(`backend/app/services/vtes_rules.py`), sans jumelle TypeScript.
+The deck's proxy permission (`proxy_allowed`) does not enter into the rule:
+only the lines count (it has its own removal rule, below). A
+borrowed card that takes the place of a proxy (Lot 14b, D19) counts as
+real: a legal deck whose last proxy it replaces is “Complete”
+while it is there. The
+function is `deck_status`
+(`backend/app/services/vtes_rules.py`), without a TypeScript twin.
 
-Le serveur calcule le statut à chaque lecture d'un deck (liste, détail, réponse
-d'une écriture, export du compte), jamais à l'écriture. Un bannissement ou une
-entrée en légalité (`banned_on`, `legal_from`) change donc le statut le jour
-dit, sans que rien ne soit écrit. Un deck archivé suit la même règle ; un deck
-supprimé aussi, sur sa liste figée.
+The server computes the status on every read of a deck (list, detail, response
+to a write, account export), never on write. A ban or a
+card becoming legal (`banned_on`, `legal_from`) therefore changes the status on the
+day itself, without anything being written. An archived deck follows the same rule; a
+deleted deck too, on its frozen list.
 
-La légalité ne bloque aucune écriture : construire, modifier, archiver un deck
-illégal est toujours permis, et rien n'est plus refusé pour illégalité, ni en
-ligne ni par `/sync`. Le champ `status` des écritures de deck est accepté et sans
-effet, pour que les opérations écrites avant la v2.3 se rejouent sans refus
-([sync.md](sync.md), journal v2.3.0). Le bouton qui changeait le statut à la
-main est retiré, et le message de refus « Un deck illégal ne devrait pas être
-monté » avec lui.
+Legality blocks no write: building, changing, archiving an illegal
+deck is always allowed, and nothing is refused for illegality any more, neither
+online nor through `/sync`. The `status` field of deck writes is accepted and has
+no effect, so that operations written before v2.3 replay without refusal
+([sync.md](sync.md), v2.3.0 log). The button that changed the status by
+hand is removed, and the refusal message “An illegal deck should not be
+built” with it.
 
-« Mettre à jour depuis VDB » ne touche plus au statut : elle rapproche les
-changements de la collection (lot Import VDB), et le statut découle de la liste
-qui en sort. Une prise refusée au rejeu laisse un proxy : le deck est alors en
-préparation, jusqu'à ce que « Prendre au stock » reprenne l'exemplaire.
+“Update from VDB” no longer touches the status: it brings the changes closer to
+the collection (VDB import lot), and the status follows from the list that
+comes out. A take refused at replay leaves a proxy: the deck is then in
+preparation, until “Take from collection” takes the copy again.
 
-### Autorisation de proxy et statut (Lot 17, P12)
+### Proxy permission and status (Lot 17, P12)
 
-Décidée par l'utilisateur le 2026-12-12. L'autorisation de proxy tombe quand une
-écriture de cartes fait passer un deck de « En préparation » à « Complet ».
-Précisément, après une écriture qui change la composition (ligne créée,
-modifiée ou retirée), le serveur met `proxy_allowed` à faux, dans la même
-transaction, si les trois conditions tiennent. Par une route de cartes, la
-décision se prend à chaque appel ; par `/sync`, une fois par deck, sur le
-résultat du lot (un deck rendu complet un instant par un retrait de proxy que
-suit l'ajout d'un autre proxy garde son autorisation, [sync.md](sync.md)) :
+Decided by the user on 2026-12-12. The proxy permission drops when a
+card write moves a deck from “In preparation” to “Complete”.
+Precisely, after a write that changes the composition (line created,
+changed or removed), the server sets `proxy_allowed` to false, in the same
+transaction, if the three conditions hold. Through a card route, the
+decision is taken at each call; through `/sync`, once per deck, on the
+result of the batch (a deck made complete for an instant by removing a proxy that is
+followed by adding another proxy keeps its permission, [sync.md](sync.md)):
 
-- le deck autorisait les proxies ;
-- il était « En préparation » avant l'écriture ;
-- il est « Complet » après, c'est-à-dire légal le jour même et sans aucun proxy
-  (`deck_status`, même date que la lecture).
+- the deck allowed proxies;
+- it was “In preparation” before the write;
+- it is “Complete” after, that is, legal on that very day and without any proxy
+  (`deck_status`, same date as the read).
 
-Ce qui en découle :
+What follows from this:
 
-- un deck illégal qui perd son dernier proxy garde son autorisation : on le
-  construit encore ;
-- un deck neuf monté avec des cartes réelles seulement la perd aussi, à
-  l'écriture qui le rend complet, qu'il ait déjà joué des proxies ou non. Pour
-  l'import d'une liste complète créé avec `proxy_allowed: true`, le deck est vide
-  donc en préparation, et c'est la dernière ligne écrite qui la retire ;
-- un deck déjà complet dont l'utilisateur a recoché la case la garde, même sur
-  une écriture de cartes qui le laisse complet : seul le passage de « En
-  préparation » à « Complet » la retire ;
-- une `deck.update` qui retire `proxy_allowed` reste acceptée, comme avant
-  (refusée seulement tant qu'une ligne joue un proxy). La file d'un appareil en
-  v2.2 en envoie une en dernière opération : la règle serveur ayant déjà
-  retiré l'autorisation, elle passe sans effet.
+- an illegal deck that loses its last proxy keeps its permission: it is
+  still being built;
+- a new deck assembled with real cards only loses it too, at the
+  write that makes it complete, whether or not it has ever played proxies. For
+  the import of a complete list created with `proxy_allowed: true`, the deck is empty
+  hence in preparation, and it is the last line written that removes it;
+- an already complete deck whose user ticked the box again keeps it, even on
+  a card write that leaves it complete: only the move from “In
+  preparation” to “Complete” removes it;
+- a `deck.update` that removes `proxy_allowed` remains accepted, as before
+  (refused only while a line plays a proxy). The queue of a device on
+  v2.2 sends one as its last operation: since the server rule has already
+  removed the permission, it goes through with no effect.
 
-Lot 14b (D21, décidé par l'utilisateur le 2026-12-23, qui remplace la
-proposition C22 du plan du lot) : une carte empruntée qui tient la place d'un
-proxy compte comme **réelle** pour cette règle. Un deck rendu « Complet » par un
-emprunt perd donc `proxy_allowed` comme n'importe quel deck complété : l'entrée
-de l'emprunt dans le deck passe par la même décision qu'une écriture de ligne
-(route de cartes ou `/sync`), et `proxy_allowed: false` reste refusé seulement
-tant qu'une ligne joue un proxy, une carte empruntée n'y comptant pas. Le retour
-de la carte, qui remet un proxy (retour, suppression de l'emprunt ou
-modification qui la fait sortir du deck), **rend `proxy_allowed` d'office**,
-sans jamais être refusé : un deck ne joue pas de proxy sans l'autoriser. Par
-`/sync`, la veille juge le résultat du lot : l'entrée puis le retour d'un même
-lot laissent le deck comme il était (« En préparation », autorisation gardée) ;
-le retour puis l'entrée, sur un deck « Complet » grâce à l'emprunt, le laissent
-« Complet » avec l'autorisation rendue par le retour, rien n'étant passé de « En
-préparation » à « Complet » sur le lot.
+Lot 14b (D21, decided by the user on 2026-12-23, which replaces
+proposal C22 of the lot's plan): a borrowed card that takes the place of a
+proxy counts as **real** for this rule. A deck made “Complete” by a
+borrowing therefore loses `proxy_allowed` like any completed deck: the entry
+of the borrowing into the deck goes through the same decision as a line write
+(card route or `/sync`), and `proxy_allowed: false` remains refused only
+while a line plays a proxy, a borrowed card not counting there. The return
+of the card, which puts back a proxy (return, deletion of the borrowing or
+change that takes it out of the deck), **gives back `proxy_allowed` automatically**,
+without ever being refused: a deck does not play a proxy without allowing it. Through
+`/sync`, the watch judges the result of the batch: the entry then the return in the same
+batch leave the deck as it was (“In preparation”, permission kept);
+the return then the entry, on a deck that was “Complete” thanks to the borrowing, leave it
+“Complete” with the permission given back by the return, nothing having moved from “In
+preparation” to “Complete” over the batch.
 
-Lot 14b (D23, décidé par l'utilisateur le 2026-12-23, après la clôture) : quand
-une écriture de la composition fait sortir une carte empruntée d'une ligne qui
-reste dans le deck, un proxy prend sa place, et l'autorisation revient avec
-lui. Ce n'est pas une règle du serveur : le client écrit le proxy dans la ligne
-et fait passer `proxy_allowed: true` juste devant, comme pour toute écriture de
-ligne qui ajoute des proxies (section « Prêts de cartes »). Le deck repasse « En
-préparation ». Une ligne retirée qui tenait des cartes empruntées ne rend pas
-l'autorisation, aucun proxy n'entrant (réponse de l'utilisateur à Q7, le
+Lot 14b (D23, decided by the user on 2026-12-23, after closure): when
+a composition write takes a borrowed card out of a line that
+stays in the deck, a proxy takes its place, and the permission comes back with
+it. It is not a server rule: the client writes the proxy into the line
+and passes `proxy_allowed: true` just before, as for any line
+write that adds proxies (section “Card loans”). The deck goes back to “In
+preparation”. A removed line that held borrowed cards does not give back
+the permission, no proxy coming in (the user's answer to Q7, on
 2026-12-23).
 
-Le client n'envoie plus de retrait de lui-même, la légalité n'étant calculée que
-par le serveur. Hors ligne, la case reste cochée jusqu'à la synchronisation,
-comme le statut (limite de P11). Le code est `_drop_proxy_on_completion`
-(`backend/app/services/decks.py`) pour les routes de cartes, `settle_proxy_watch`
-pour `/sync`, tous deux sur les écritures de `add_card`, `update_card` et
-`remove_card`. Tests :
+The client no longer sends a removal of its own, legality being computed only
+by the server. Offline, the box stays ticked until sync,
+like the status (limit of P11). The code is `_drop_proxy_on_completion`
+(`backend/app/services/decks.py`) for the card routes, `settle_proxy_watch`
+for `/sync`, both on the writes of `add_card`, `update_card` and
+`remove_card`. Tests:
 `backend/tests/test_lot17_proxy_drop.py`.
 
-Hors ligne, l'appareil affiche le dernier statut rendu par le serveur, jusqu'au
-rafraîchissement qui suit la synchronisation ; la marque « en attente » du deck
-signale qu'il peut changer. Limite connue, acceptée le 2026-12-10 : après une
-saisie hors ligne, le statut affiché peut être faux dans les deux sens jusqu'à
-la synchronisation. Le statut n'a pas de jumelle côté client ; la jumelle de la
-légalité (Lot 15, partie 1) ne sert qu'à l'accueil et n'écrit ni ne déduit
-aucun statut.
+Offline, the device shows the last status returned by the server, until the
+refresh that follows sync; the deck's “pending” mark
+signals that it may change. Known limit, accepted on 2026-12-10: after an
+offline entry, the status shown can be wrong in both directions until
+sync. The status has no client-side twin; the legality twin
+(Lot 15, part 1) serves only the home page and neither writes nor deduces
+any status.
 
-Un deck en préparation réserve ses exemplaires réels comme un deck complet (P10
-du Lot 17) : c'est en préparation qu'on rassemble les cartes, et deux decks ne
-comptent jamais sur le même exemplaire.
+A deck in preparation reserves its real copies like a complete deck (P10
+of Lot 17): it is during preparation that the cards are gathered, and two decks
+never count on the same copy.
 
-Tests : `backend/tests/test_vtes_rules_deck_status.py` (la fonction),
-`backend/tests/test_deck_legality_audit.py` (en ligne, jours de bannissement et
-de légalité), `backend/tests/test_lot17_refresh_status_sync.py` et
-`backend/tests/test_sync_vtes_rules.py` (par la file, formes anciennes
-comprises).
+Tests: `backend/tests/test_vtes_rules_deck_status.py` (the function),
+`backend/tests/test_deck_legality_audit.py` (online, ban and
+legality days), `backend/tests/test_lot17_refresh_status_sync.py` and
+`backend/tests/test_sync_vtes_rules.py` (through the queue, old shapes
+included).
 
-### Légalité d'une carte seule (lot Chercher, A5)
+### Legality of a single card (Search lot, A5)
 
-Deux booléens qui ne s'excluent pas, bannie et pas encore légale
-(`card_legality`) : *Playing for Keeps*, bannie le 1995-11-01 et légale à partir
-du 1996-01-14, est les deux entre ces dates. Jumelle TypeScript sur
+Two booleans that are not mutually exclusive, banned and not yet legal
+(`card_legality`): *Playing for Keeps*, banned on 1995-11-01 and legal from
+1996-01-14, is both between those dates. TypeScript twin on
 `card_legality_cases.json`.
 
-### Secte d'une carte de crypte (lot Chercher, P13)
+### Sect of a crypt card (Search lot, P13)
 
-krcg ne la publie pas ; elle est dérivée du texte à l'import (`crypt_sect`) :
-premier mot du texte, ou second après « Advanced, », s'il nomme Camarilla,
-Sabbat, Laibon, Independent ou Anarch ; un *imbued* est « Imbued ». Un premier
-mot inconnu est signalé, jamais deviné. Un *advanced* fusionné qui change de
-secte garde celle de sa face.
+krcg does not publish it; it is derived from the text at import (`crypt_sect`):
+first word of the text, or second after “Advanced, ”, if it names Camarilla,
+Sabbat, Laibon, Independent or Anarch; an *imbued* is “Imbued”. An unknown
+first word is reported, never guessed. A merged *advanced* that changes
+sect keeps that of its face.
 
-### Exigence d'une carte de bibliothèque (lot Chercher, P15)
+### Requirement of a library card (Search lot, P15)
 
-Secte et titre demandés au vampire qui joue la carte, lus dans la colonne
-`Requirement` de `vteslibmeta.csv` (vtescsv) (`library_requirement`) :
+Sect and title asked of the vampire who plays the card, read in the
+`Requirement` column of `vteslibmeta.csv` (vtescsv) (`library_requirement`):
 
-- un titre implique sa secte (un Prince est Camarilla) ; « bishop » est un titre
-  du Sabbat, contre VDB qui le range dans la Camarilla ;
-- une exclusion (« non-anarch ») exige toute autre secte de vampire ;
-- Black Hand et Seraph restent des valeurs brutes, sans impliquer le Sabbat, comme
-  les valeurs non filtrables (`non-sterile`, `capacity 7 or …`).
+- a title implies its sect (a Prince is Camarilla); “bishop” is a
+  Sabbat title, against VDB which files it under the Camarilla;
+- an exclusion (“non-anarch”) requires any other vampire sect;
+- Black Hand and Seraph remain raw values, without implying the Sabbat, like
+  the non-filterable values (`non-sterile`, `capacity 7 or …`).
 
-Écart volontaire à VDB : dans Chercher, les modes ET et SEULEMENT des disciplines
-de bibliothèque suivent le sens de krcg (P1 de `docs/lots/07b-chercher/plan.md`).
+Deliberate departure from VDB: in Search, the AND and ONLY modes of the library
+disciplines follow the meaning of krcg (P1 of `docs/lots/07b-chercher/plan.md`).
 
-### Version jouée d'un deck (Lot 8, P1 à P3)
+### Played version of a deck (Lot 8, P1 to P3)
 
-- Une partie pointe la liste jouée, figée par le serveur quand il applique
-  l'écriture de la partie.
-- Deux listes ne diffèrent que par carte × quantité totale : langue, extension et
-  proxies ne coupent pas de version. Liste identique à la dernière version : elle
-  est reprise ; différente : la version suivante est numérotée (v1, v2…).
-- La liste d'une version ne change jamais. Son numéro peut avancer d'un, au cas D
-  ci-dessous.
-- Une partie créée avec la liste jouée (`played_decklist`, Lot 20, P11) prend sa
-  version d'après cette liste, `N` étant la dernière version :
+- A game points to the list played, frozen by the server when it applies
+  the game's write.
+- Two lists differ only by card × total quantity: language, set and
+  proxies do not split a version. A list identical to the latest version: it
+  is reused; different: the next version is numbered (v1, v2…).
+- A version's list never changes. Its number can move up by one, in case D
+  below.
+- A game created with the list played (`played_decklist`, Lot 20, P11) takes its
+  version according to that list, `N` being the latest version:
 
-  | Cas | Effet |
+  | Case | Effect |
   | --- | --- |
-  | A. liste jouée identique à la liste actuelle du deck | gel ordinaire, comme ci-dessus |
-  | B. identique à une version existante | la plus récente de ces versions |
-  | C. nouvelle, liste actuelle pas encore figée | version `N + 1` (v1 sans aucune version) ; la liste actuelle prendra la suivante quand elle sera jouée |
-  | D. nouvelle, liste actuelle déjà figée par `N` | elle prend le numéro `N`, la version actuelle passe à `N + 1` et ses parties la gardent |
-- Dans un tournoi, une version par deck : celle de la première partie figée
-  qui le joue vaut pour toutes les autres, finale comprise, même si une partie
-  suivante apporte une autre liste jouée (Lot 20, P12). « Figer sur la liste
-  actuelle » sur une partie de tournoi refige toutes celles qui jouent ce deck.
-  Une amicale se fige partie par partie.
+  | A. list played identical to the deck's current list | ordinary freeze, as above |
+  | B. identical to an existing version | the most recent of those versions |
+  | C. new, current list not yet frozen | version `N + 1` (v1 without any version); the current list will take the next one when it is played |
+  | D. new, current list already frozen by `N` | it takes number `N`, the current version moves to `N + 1` and its games keep it |
+- In a tournament, one version per deck: that of the first frozen game
+  that plays it holds for all the others, final included, even if a later
+  game brings another played list (Lot 20, P12). “Freeze to the current
+  list” on a tournament game refreezes all those that play this deck.
+  A casual game freezes game by game.
 
-### Archétype (Lot 8, P5)
+### Archetype (Lot 8, P5)
 
-Liste fermée de six, pour mes decks comme pour ceux des adversaires, un seul
-choix, facultatif : Bleed, Vote, Wall, Toolbox, Rush, Combo (codes `bleed`,
-`vote`, `wall`, `toolbox`, `rush`, `combo`). Aucun référentiel VEKN n'en publie.
-Le clan principal d'un deck adverse se saisit dans les clans du catalogue ; celui
-de mes decks se déduit de la crypte de la version jouée (le clan qui y compte le
-plus d'exemplaires).
+A closed list of six, for my decks as for the opponents', a single
+choice, optional: Bleed, Vote, Wall, Toolbox, Rush, Combo (codes `bleed`,
+`vote`, `wall`, `toolbox`, `rush`, `combo`). No VEKN reference publishes any.
+The main clan of an opposing deck is entered from the catalogue's clans; that
+of my decks is deduced from the crypt of the version played (the clan that has the
+most copies there).
 
-### Positions à la table (Lot 8, P7, P8)
+### Positions at the table (Lot 8, P7, P8)
 
-Le jeu tourne dans l'ordre des sièges. Pour le siège *n* : proie *n* + 1 (le
-dernier a le premier pour proie), prédateur *n* − 1, grande proie *n* + 2, grand
-prédateur *n* − 2. Ce sont les positions **de départ**, les évictions ne sont pas
-saisies.
+Play goes round in seat order. For seat *n*: prey *n* + 1 (the
+last has the first as prey), predator *n* − 1, grand-prey *n* + 2,
+grand-predator *n* − 2. These are the **starting** positions, ousts are not
+entered.
 
-- À deux joueurs, l'adversaire est proie et prédateur.
-- À quatre, le siège d'en face est grande proie et grand prédateur.
-- À six, le siège d'en face n'a aucune position.
-- À trois ou moins, pas de grande position.
+- With two players, the opponent is prey and predator.
+- With four, the seat opposite is grand-prey and grand-predator.
+- With six, the seat opposite has no position.
+- With three or fewer, no grand position.
 
-Une partie sans mon siège sort de l'axe et se compte ; un siège sans ligne saisie
-est « inconnu ». Calcul côté client seulement
-(`frontend/src/features/analysis/analysisModel.ts`, `seatPositions`). Le bilan
-n'affiche jamais de pourcentage.
+A game without my seat leaves the axis and is counted; a seat without an entered row
+is “unknown”. Computed client-side only
+(`frontend/src/features/analysis/analysisModel.ts`, `seatPositions`). The statistics
+page never shows a percentage.
 
-### Langues (décision du 2026-11-28)
+### Languages (decision of 2026-11-28)
 
-- Stock compté séparément par langue ; toute entrée de collection porte un code
-  de langue, jamais vide. L'identité d'une carte est indépendante de la langue.
-- Langues en usage : français, anglais, espagnol, allemand, portugais brésilien,
-  latin, plus « autre » (`XX`). La base n'en sème que quatre (`EN`, `FR`, `ES`,
-  `XX`, révision initiale) ; les trois autres restent à ajouter.
-- Liste ouverte : `language` est une table, pas un enum. Une langue s'ajoute par
-  `POST /langues` (rôle `admin`, la table étant partagée entre comptes), sans
-  migration ; l'UI la propose dès que le miroir a relu `GET /langues`
-  (`frontend/src/features/stock/useLanguageOptions.ts`). Un code fait au plus
-  8 caractères.
-- Une langue inconnue saisie hors ligne retombe sur `XX` côté client ; le serveur
-  répond `not_found` pour une langue absente de la table.
+- Stock counted separately per language; every collection entry carries a
+  language code, never empty. A card's identity is independent of language.
+- Languages in use: French, English, Spanish, German, Brazilian Portuguese,
+  Latin, plus “other” (`XX`). The database only seeds four (`EN`, `FR`, `ES`,
+  `XX`, initial revision); the other three remain to be added.
+- Open list: `language` is a table, not an enum. A language is added through
+  `POST /langues` (`admin` role, the table being shared between accounts), without
+  a migration; the UI offers it as soon as the mirror has reread `GET /langues`
+  (`frontend/src/features/stock/useLanguageOptions.ts`). A code is at most
+  8 characters.
+- An unknown language entered offline falls back to `XX` on the client side; the server
+  answers `not_found` for a language absent from the table.
 
-### Import d'un deck VDB (Lot 9, lot Import VDB)
+### Importing a VDB deck (Lot 9, VDB import lot)
 
-Un vampire réimprimé écrit sans groupe prend la version que le reste de la
-crypte rend légale, à défaut la version d'origine, comme VDB ; le rapport
-d'import le dit. Jumelle TypeScript de la règle des groupes adjacents
+A reprinted vampire written without a group takes the version that the rest of the
+crypt makes legal, failing that the original version, like VDB; the import
+report says so. TypeScript twin of the adjacent groups rule
 (`cryptGroupsLegal`).
 
-Le deck importé naît avec l'autorisation de proxy ; son statut suit la règle de
-la section « Statut d'un deck » (en préparation tant qu'il joue un proxy ou que
-sa liste est illégale). Jusqu'à la v2.0.1, toutes ses lignes étaient en proxy, dans la langue choisie (anglais par
-défaut) et sous la dernière extension de la carte.
+The imported deck is born with the proxy permission; its status follows the rule of
+the section “Deck status” (in preparation as long as it plays a proxy or
+its list is illegal). Up to v2.0.1, all its lines were in proxies, in the chosen language (English by
+default) and under the card's latest set.
 
-Depuis le lot Import VDB (v2.2), l'import ne met plus tout en proxy. Un
-formulaire montre, carte par carte, les exemplaires libres de la collection,
-rangement par rangement, et l'import prend ceux qu'on y choisit. Rien n'est
-choisi par défaut : chaque impression a un compteur à zéro, et un raccourci
-prend tout ce qui est libre dans « Non rangé ». Un exemplaire choisi dans un
-autre rangement est d'abord transféré vers « Non rangé », où tout deck puise
-(le choix de l'inventaire d'un deck viendra au Lot 15b, V18). Les proxies restants gardent la langue choisie et la dernière
-extension : une carte servie sous deux impressions donne deux lignes, plus celle
-des proxies s'il en reste. Si tout est servi par la collection, l'import retire
-l'autorisation de proxy. La mise à jour depuis VDB sert de la même façon ce qui
-entre dans le deck ; les baisses et les retraits ne changent pas. L'ordre des
-écritures, qui garantit qu'un refus au rejeu ne fait perdre aucune carte au
-deck, est décrit dans [sync.md](sync.md), section « Lot Import VDB ». Ni
-l'import ni la mise à jour n'écrivent le statut : il découle de la liste qui en
-sort (section « Statut d'un deck »).
+Since the VDB import lot (v2.2), the import no longer puts everything in proxies. A
+form shows, card by card, the available copies of the collection,
+storage place by storage place, and the import takes those chosen there. Nothing is
+chosen by default: each printing has a counter at zero, and a shortcut
+takes everything available in “Unsorted”. A copy chosen in
+another storage place is first transferred to “Unsorted”, from which every deck draws
+(the choice of a deck's inventory will come in Lot 15b, V18). The remaining proxies keep the chosen language and the latest
+set: a card served under two printings gives two lines, plus that
+of the proxies if any remain. If everything is served by the collection, the import removes
+the proxy permission. Updating from VDB serves what enters the deck in the same
+way; decreases and removals do not change. The order of the
+writes, which guarantees that a refusal at replay loses no card from the
+deck, is described in [sync.md](sync.md), section “VDB import lot”. Neither
+the import nor the update writes the status: it follows from the list that
+comes out (section “Deck status”).
 
-### Changer l'impression d'une ligne (Lot 18, D2 à D7)
+### Changing the printing of a line (Lot 18, D2 to D7)
 
-Dans un deck, une part d'une ligne passe sous une autre impression (langue ×
-extension) sans que la carte quitte le deck. Les proxies vont sous n'importe
-quelle impression de la carte, dans n'importe quelle langue de la table
-`language`. Les exemplaires possédés ne vont que sous une impression qui a assez
-d'exemplaires libres dans la collection, tous rangements confondus : ce qui
-manque dans « Non rangé » y est d'abord transféré, comme pour « Prendre au
-stock ». Les possédés laissés par l'ancienne impression redeviennent libres dans
-« Non rangé », comme toute carte retirée d'un deck. Si le deck joue déjà la
-nouvelle impression, les deux lignes fusionnent, possédés et proxies comptés à
-part ; une ligne vidée disparaît.
+In a deck, part of a line moves under another printing (language ×
+set) without the card leaving the deck. Proxies go under any
+printing of the card, in any language of the `language`
+table. Owned copies only go under a printing that has enough
+available copies in the collection, all storage places together: what
+is missing from “Unsorted” is first transferred there, as for “Take from
+collection”. The owned copies left by the old printing become available again in
+“Unsorted”, like any card removed from a deck. If the deck already plays the
+new printing, the two lines merge, owned copies and proxies counted
+separately; an emptied line disappears.
 
-Ce n'est pas une règle VEKN et rien n'entre dans `vtes_rules.py` : la légalité
-se compte par carte, impressions et langues confondues, et le nombre de proxies
-du deck ne change pas, si bien que ni la légalité, ni le statut, ni
-l'autorisation de proxy ne bougent. Le changement est tout ou rien : refusé, il
-laisse la ligne d'origine telle qu'elle était ([sync.md](sync.md), « Lot 18 »).
-La checklist d'assemblage ne montre pas l'impression.
+This is not a VEKN rule and nothing goes into `vtes_rules.py`: legality
+is counted per card, printings and languages together, and the number of proxies
+in the deck does not change, so that neither legality, nor status, nor
+proxy permission move. The change is all or nothing: refused, it
+leaves the original line as it was ([sync.md](sync.md), “Lot 18”).
+The assembly checklist does not show the printing.
 
-### Prêts de cartes (Lot 14b, D2 à D23)
+### Card loans (Lot 14b, D2 to D23)
 
-Conventions posées à l'étape A1 (C5 à C10 de `docs/lots/14b-prets/plan.md`),
-appliquées par le service depuis l'étape B1 (`app.services.loans`), complétées
-à l'étape A2 (C19 à C27, D19 et D20) et appliquées à l'étape B2, avec les
-réponses de l'utilisateur du 2026-12-23 (D21, D22).
+Conventions laid down at step A1 (C5 to C10 of `docs/lots/14b-prets/plan.md`),
+applied by the service since step B1 (`app.services.loans`), completed
+at step A2 (C19 to C27, D19 and D20) and applied at step B2, with the
+user's answers of 2026-12-23 (D21, D22).
 
-**Prélèvement.** Une carte prêtée depuis un rangement y est prélevée comme par
-un deck : le libre d'une entrée est son possédé moins ce que prennent les decks
-qui puisent dans le rangement et les exemplaires non rendus des lignes prêtées
-depuis ce rangement. Une carte prêtée n'est donc plus libre et ne se prend pas
-au stock (D13), et l'entrée ne descend pas sous ce qui est prêté. Une carte
-prêtée depuis un deck reste dans le deck, comptée comme possédée et non comme
-un proxy (D12) : la collection n'en voit rien, le statut du deck non plus. Par
-deck et par impression, les exemplaires prêtés et non rendus ne dépassent pas
-les exemplaires réels de la ligne. Une ligne de deck qui baisse sous ce nombre
-passe le surplus sur une ligne du même prêt tirée du rangement d'où le deck
-puise (« Non rangé »), les lignes de prêt les plus récentes d'abord (D14). Une
-carte empruntée n'entre pas dans la collection (D5) ; elle apparaît dans « Mes
-prêts » tant qu'elle n'est pas rendue, et ne sert un deck que si sa ligne
-d'emprunt le nomme (D19, plus bas). En v2.5.0, une carte empruntée sans deck
-n'était proposée à aucun deck (D13). **v2.5.1, en production depuis le 2026-12-29 (D24, qui amende
-D13)** : elle reste hors des libres (elle ne se prête pas, ne compte pas dans
-« Non rangé » et ne prélève rien), mais elle est proposée pour un deck, après
-les libres (section « Une carte empruntée entre dans un deck en un geste »).
+**Drawing.** A card lent from a storage place is drawn from it as by
+a deck: the available part of an entry is what is owned minus what is taken by the decks
+that draw from the storage place and the unreturned copies of the lines lent
+from that storage place. A lent card is therefore no longer available and cannot be taken
+from the collection (D13), and the entry does not drop below what is lent. A card
+lent from a deck stays in the deck, counted as owned and not as
+a proxy (D12): the collection sees nothing of it, nor does the deck's status. Per
+deck and per printing, the copies lent and not returned do not exceed
+the real copies of the line. A deck line that drops below that number
+passes the surplus to a line of the same loan drawn from the storage place the deck
+draws from (“Unsorted”), the most recent loan lines first (D14). A
+borrowed card does not enter the collection (D5); it appears in “My
+loans” until it is returned, and only serves a deck if its borrowing
+line names it (D19, below). In v2.5.0, a card borrowed without a deck
+was offered to no deck (D13). **v2.5.1, in production since 2026-12-29 (D24, which amends
+D13)**: it stays out of the available cards (it cannot be lent, does not count in
+“Unsorted” and draws nothing), but it is offered for a deck, after
+the available ones (section “A borrowed card enters a deck in one action”).
 
-**Un deck à carte prêtée en championnat (D12).** Un deck dont une ligne prêtée
-court pendant un tournoi ne s'y joue pas en championnat national, en Grand Prix
-ni en championnat continental (`LENT_DECK_FORBIDDEN_TIERS`, les niveaux du
-multi-deck, constante à part). Sans sa carte, le deck ne se jouerait qu'avec un
-proxy, que ces niveaux n'admettent pas : c'est une convention de l'outil, voisine
-de la règle VEKN sur les proxies, pas une règle du règlement. Dans le temps :
+**A deck with a lent card at a championship (D12).** A deck with a lent line
+running during a tournament is not played there at a national championship, a Grand Prix
+or a continental championship (`LENT_DECK_FORBIDDEN_TIERS`, the
+multi-deck levels, a separate constant). Without its card, the deck could only be played with a
+proxy, which these levels do not allow: it is a convention of the tool, close to
+the VEKN rule on proxies, not a rule of the rulebook. In time:
 
-- le tournoi couvre ses dates calendaires, de `start_date` à `end_date`
-  incluses, un seul jour sans `end_date` ;
-- une ligne prêtée depuis le deck court du jour du prêt, inclus, au jour du
-  retour qui la solde, exclu : une carte rendue un jour est revenue ce jour-là ;
-- un retour partiel ne solde pas la ligne ;
-- le deck est refusé si l'une de ses lignes court au moins un jour du tournoi.
+- the tournament covers its calendar dates, from `start_date` to `end_date`
+  inclusive, a single day without `end_date`;
+- a line lent from the deck runs from the day of the loan, included, to the day of the
+  return that settles it, excluded: a card returned on a day is back that day;
+- a partial return does not settle the line;
+- the deck is refused if one of its lines runs for at least one day of the tournament.
 
-**v2.5.1, en production depuis le 2026-12-29 (D25, C47 et C48 du plan de la v2.5.1).** Le refus dit
-combien de cartes sont prêtées. Une ligne compte les exemplaires dehors au
-moins un jour du tournoi : zéro si elle est prêtée après le dernier jour, sinon
-sa quantité moins les retours faits au plus tard le premier jour où elle et le
-tournoi se recouvrent, jamais sous zéro ; le deck compte la somme de ses lignes,
-positive exactement quand l'une court pendant le tournoi. Un exemplaire rendu
-puis reprêté pendant un même tournoi compte deux fois. Le message : « {deck} a
-1 carte prêtée pendant le tournoi : il ne se joue pas en championnat national,
-en Grand Prix ni en championnat continental tant qu'elle est prêtée (avec un
-proxy à sa place, il ne serait pas admis). », et au pluriel « a N cartes
-prêtées … tant qu'elles sont prêtées (avec des proxies à leur place, il ne
-serait pas admis). ». Fonctions pures `lent_copies_during`,
-`tournament_lent_count` et `lent_deck_issues` (sur des `LentCopies`), sections
-« count » et « messages » de la table commune. Les motifs d'un même refus se
-séparent par un saut de ligne, D12 avant D20, et l'écran met en gras « N cartes
-prêtées » et « N cartes proxy ».
+**v2.5.1, in production since 2026-12-29 (D25, C47 and C48 of the v2.5.1 plan).** The refusal says
+how many cards are lent. A line counts the copies out for at
+least one day of the tournament: zero if it is lent after the last day, otherwise
+its quantity minus the returns made at the latest on the first day on which it and the
+tournament overlap, never below zero; the deck counts the sum of its lines,
+positive exactly when one of them runs during the tournament. A copy returned
+then lent again during the same tournament counts twice. The message: “{deck} has
+1 card lent during the tournament: it is not played at a national championship,
+a Grand Prix or a continental championship while it is lent (with a
+proxy in its place, it would not be admitted).”, and in the plural “has N cards
+lent … while they are lent (with proxies in their place, it
+would not be admitted).”. Pure functions `lent_copies_during`,
+`tournament_lent_count` and `lent_deck_issues` (on `LentCopies`), sections
+“count” and “messages” of the shared table. The reasons of one refusal are
+separated by a line break, D12 before D20, and the screen puts “N lent cards”
+and “N proxy cards” in bold.
 
-Seul le deck de ma ligne est contrôlé, comme pour le mono-deck. Le contrôle se
-rejoue à toute écriture qui peut le rompre : partie de tournoi créée ou
-modifiée, tournoi dont le niveau ou les dates changent, prêt depuis un deck
-saisi ou allongé après une partie déjà enregistrée ; il ne se joue pas à un
-retour, qui ne fait que raccourcir un prêt. Refus en 409, `conflict` par
-`/sync`. Fonctions pures `loan_line_closed_on`, `loan_runs_during` et
-`lent_deck_issues`, table de cas commune
-`backend/tests/fixtures/lent_deck_cases.json`, jumelle TypeScript dans
-`frontend/src/offline/vtes/loanRules.ts`. L'utilisateur a tranché le 2026-12-17
-de juger sur la durée du tournoi plutôt que sur le jour de la partie (D15) et
-d'ignorer un deck prêté à un adversaire (D16). Depuis l'étape B2 (C27), pour une
-partie, D12 se juge avec D20, quand la paire (deck de ma ligne, tournoi) est
-nouvelle : une correction de notes ou de VP qui garde le deck et le tournoi ne
-la rejoue plus ; pour un tournoi et pour un prêt, rien ne change. D12 garde son
-contrôle exact sur l'historique des retours, y compris pour un tournoi
-terminé (D22 ne le touche pas).
+Only the deck of my row is checked, as for single-deck. The check is
+replayed on every write that can break it: tournament game created or
+changed, tournament whose level or dates change, loan from a deck
+entered or extended after a game already recorded; it is not run on a
+return, which only shortens a loan. Refusal with 409, `conflict` through
+`/sync`. Pure functions `loan_line_closed_on`, `loan_runs_during` and
+`lent_deck_issues`, shared case table
+`backend/tests/fixtures/lent_deck_cases.json`, TypeScript twin in
+`frontend/src/offline/vtes/loanRules.ts`. The user decided on 2026-12-17
+to judge on the duration of the tournament rather than on the day of the game (D15) and
+to ignore a deck lent to an opponent (D16). Since step B2 (C27), for a
+game, D12 is judged with D20, when the pair (deck of my row, tournament) is
+new: a correction of notes or VP that keeps the deck and the tournament no longer
+replays it; for a tournament and for a loan, nothing changes. D12 keeps its
+exact check on the history of returns, including for a
+finished tournament (D22 does not touch it).
 
-**Une carte empruntée dans un deck (D19, servi à l'étape B2).** Une ligne d'emprunt peut
-nommer un deck, jamais un rangement. La carte y tient la place de proxies de la
-**même impression** : à l'entrée, `proxy_quantity` de la ligne du deck baisse
-des exemplaires non rendus, et la ligne doit en avoir assez (409) ; le deck
-n'est ni archivé ni supprimé (409). La ligne compte la carte parmi ses réels
-sans la prendre à la collection : par deck et par impression, empruntés ≤
-`quantity - proxy_quantity`, et ce que la ligne prélève ou peut prêter, ce sont
-ses réels possédés, `quantity - proxy_quantity` moins les empruntés (une carte
-empruntée ne se prête pas). Un retour, une suppression de l'emprunt ou une
-modification qui la fait sortir remet autant de proxies, sans jamais être
-refusé, même sur un deck archivé ; on rend la carte depuis « Mes prêts » ou
-depuis sa ligne de deck, par le même `loan.return`. Une ligne de deck qui baisse
-sous ses empruntés les laisse partir (l'emprunt court toujours, sur une ligne
-sans deck, les emprunts les plus récents d'abord), avant de faire passer ses
-prêtés sur « Non rangé » (D14) ; supprimer le deck les fait tous partir. Le
-serveur ne remet pas de proxy : il applique la ligne écrite (C23).
+**A borrowed card in a deck (D19, served at step B2).** A borrowing line can
+name a deck, never a storage place. The card there takes the place of proxies of the
+**same printing**: on entry, the `proxy_quantity` of the deck line drops
+by the unreturned copies, and the line must have enough of them (409); the deck
+is neither archived nor deleted (409). The line counts the card among its real copies
+without taking it from the collection: per deck and per printing, borrowed ≤
+`quantity - proxy_quantity`, and what the line draws or can lend is
+its owned real copies, `quantity - proxy_quantity` minus the borrowed ones (a borrowed
+card cannot be lent). A return, a deletion of the borrowing or a
+change that takes it out puts back as many proxies, without ever being
+refused, even on an archived deck; the card is returned from “My loans” or
+from its deck line, through the same `loan.return`. A deck line that drops
+below its borrowed copies lets them go (the borrowing still runs, on a line
+without a deck, the most recent borrowings first), before moving its
+lent ones to “Unsorted” (D14); deleting the deck makes them all go. The
+server does not put back a proxy: it applies the line as written (C23).
 
-**Le « − » d'une ligne qui tient des cartes empruntées (D23, 2026-12-23,
-après la clôture, étape A3).** Dans la composition, une carte empruntée qui
-quitte une ligne gardée dans le deck y laisse un proxy. Le « − » garde les
-proxies et baisse les réels, les possédés d'abord, qui reviennent au stock : la
-carte empruntée ne sort que si la ligne n'a plus de possédé. Le client ajoute
-alors à son écriture un exemplaire et un proxy par carte empruntée qui sort :
-un « − » sur (2, 0) toute empruntée écrit (2, 1), et la ligne garde son nombre
-(Q5, confirmé par l'utilisateur). Le « − » à 1 suit la même règle (Q6, « échange
-d'abord ») : une ligne (1, 0) empruntée passe à (1, 1), et seul le « − » suivant,
-sur une ligne qui ne tient plus de carte empruntée, la retire. L'autorisation part devant, dans la même
-transaction (`deck.update` `proxy_allowed: true`). Même règle pour le « − » et
-le retrait de la part « possédés ». La carte sort sans proxy, comme avant (C23),
-quand la ligne est retirée par son bouton (« Retirer … du deck »), à un changement
-d'impression (les exemplaires de l'autre impression prennent la place), à la
-suppression du deck, à l'import et à la mise à jour depuis VDB (la ligne a le
-nombre de la liste), et pour toute écriture par l'API ou `/sync`, que le serveur
-applique telle quelle. Après l'échange, le deck joue un proxy : « En
-préparation », et refusé en championnat pour une nouvelle paire (D20), sauf
-tournoi terminé (D22). Table de cas commune
+**The “−” of a line that holds borrowed cards (D23, 2026-12-23,
+after closure, step A3).** In the composition, a borrowed card that
+leaves a line kept in the deck leaves a proxy there. The “−” keeps the
+proxies and lowers the real copies, the owned ones first, which return to stock: the
+borrowed card only leaves if the line has no owned copy left. The client then
+adds to its write one copy and one proxy for each borrowed card that leaves:
+a “−” on (2, 0) all borrowed writes (2, 1), and the line keeps its number
+(Q5, confirmed by the user). The “−” at 1 follows the same rule (Q6, “swap
+first”): a borrowed (1, 0) line moves to (1, 1), and only the next “−”,
+on a line that no longer holds a borrowed card, removes it. The permission goes first, in the same
+transaction (`deck.update` `proxy_allowed: true`). Same rule for the “−” and
+the removal of the “owned” part. The card leaves without a proxy, as before (C23),
+when the line is removed by its button (“Remove … from the deck”), on a change
+of printing (the copies of the other printing take the place), on
+deletion of the deck, on import and on update from VDB (the line has the
+number of the list), and for any write through the API or `/sync`, which the server
+applies as is. After the swap, the deck plays a proxy: “In
+preparation”, and refused at a championship for a new pair (D20), except for a
+finished tournament (D22). Shared case table
 `backend/tests/fixtures/borrowed_swap_cases.json`.
 
-Pour l'autorisation de proxy, la carte empruntée compte comme réelle (D21) :
-voir « Autorisation de proxy et statut ».
+For the proxy permission, the borrowed card counts as real (D21):
+see “Proxy permission and status”.
 
-**Une carte empruntée entre dans un deck en un geste (D24, v2.5.1, en
-préparation, C37 à C46 du plan de la v2.5.1).** Le picker, le `+` d'un tableau,
-« Prendre au stock », l'import et la mise à jour depuis VDB proposent les
-exemplaires empruntés qui ne servent aucun deck, après les libres de la
-collection et jamais choisis d'avance. Le geste écrit une ligne en proxy de
-l'impression de la carte empruntée, puis l'emprunt affecté au deck à la place
-de ce proxy (C19), dans une même transaction de la file et dans cet ordre,
-l'emprunt en dernier. Une ligne d'emprunt servie en partie est coupée, la part
-qui reste sans deck gardant les retours. Un deck qui n'autorisait pas les
-proxies les autorise le temps du geste, et les ferme ensuite si rien ne reste
-en proxy (proposition, question Q8 du lot). Le `+` ne prend jamais une carte
-empruntée d'office (proposition, Q9). Pour D21, D20 et D23, la carte se
-comporte comme toute carte empruntée d'un deck. Limite : D20 date la carte par
-le jour du prêt, pas par celui où elle entre dans le deck.
+**A borrowed card enters a deck in one action (D24, v2.5.1, in
+preparation, C37 to C46 of the v2.5.1 plan).** The picker, the `+` of a table,
+“Take from collection”, the import and the update from VDB offer the
+borrowed copies that serve no deck, after the available ones of the
+collection and never pre-selected. The action writes a proxy line of
+the borrowed card's printing, then the borrowing assigned to the deck in place
+of that proxy (C19), in one transaction of the queue and in that order,
+the borrowing last. A partly served borrowing line is split, the part
+left without a deck keeping the returns. A deck that did not allow
+proxies allows them for the time of the action, and closes them afterwards if nothing remains
+in proxy (proposal, question Q8 of the lot). The `+` never takes a borrowed
+card automatically (proposal, Q9). For D21, D20 and D23, the card
+behaves like any borrowed card of a deck. Limit: D20 dates the card by
+the day of the loan, not by the day it enters the deck.
 
-**Proxies en championnat (D20, VEKN 4.5, servi à l'étape B2).** Un deck qui joue un proxy
-ne se joue pas en championnat national, en Grand Prix ni en championnat
-continental (`PROXY_FORBIDDEN_TIERS`). Le nombre de proxies se lit par ligne :
-ses proxies d'aujourd'hui, plus les empruntés qu'elle tient encore, moins ceux
-qui sont dans le deck **du premier au dernier jour** du tournoi, empruntés au
-plus tard le premier jour et pas rendus au plus tard le dernier (comme D15 :
-le deck s'inscrit pour tout l'événement) ; jamais sous zéro. Seul le deck de
-ma ligne est contrôlé (D16), et seulement quand la paire (deck de ma ligne,
-tournoi) est nouvelle : partie de tournoi créée, partie qui entre dans un
-tournoi, en change ou change le deck de ma ligne, tournoi dont le niveau entre
-dans les trois championnats. Ni une correction qui garde la paire (notes, VP,
-table avec le même deck), ni un tournoi dont seules les dates changent, ni une
-écriture de prêt ou de deck ne rejugent rien. La règle lit l'état courant des
-lignes du deck. **Pas de contrôle rétroactif (D22, décidé le 2026-12-23, qui
-précise C26)** : l'état actuel d'un deck ne dit rien de ce qu'il était le jour
-du tournoi, donc une partie d'un tournoi déjà terminé ne contrôle pas D20, ni à
-la création, ni à la modification, ni au changement de niveau du tournoi. Un
-tournoi est terminé quand son dernier jour (`end_date`, à défaut `start_date`)
-est strictement avant le jour UTC du serveur, ou hors ligne avant le jour local
-de l'appareil ; le jour même du dernier jour, il est encore contrôlé. Pour un tournoi en cours ou à venir, une partie saisie avec
-un deck qui a gagné des proxies depuis reste refusée. Refus en 409, `conflict`
-par `/sync`. Fonctions pures `borrowed_outstanding`, `borrowed_throughout`,
-`tournament_proxy_count` et `proxy_deck_issues`, table de cas commune
-`backend/tests/fixtures/proxy_deck_cases.json`, jumelle TypeScript dans
-`frontend/src/offline/vtes/proxyRules.ts` depuis l'étape C2. **v2.5.1, en
-préparation (D25, C48).** Le message dit « {deck} joue 1 carte proxy pendant le
-tournoi », ou « joue N cartes proxy », au lieu de « joue N proxy(s) » ; la suite
-ne change pas. Un tournoi qui entre dans les trois championnats dit D12 et D20
-dans un même refus (C51). Hors ligne, la
-jumelle ne juge pas un deck que l'appareil ne connaît plus (supprimé) : le
-serveur le juge au rejeu.
+**Proxies at a championship (D20, VEKN 4.5, served at step B2).** A deck that plays a proxy
+is not played at a national championship, a Grand Prix or a continental
+championship (`PROXY_FORBIDDEN_TIERS`). The number of proxies is read per line:
+its proxies of today, plus the borrowed cards it still holds, minus those
+that are in the deck **from the first to the last day** of the tournament, borrowed at the
+latest on the first day and not returned at the latest on the last (as in D15:
+the deck is registered for the whole event); never below zero. Only the deck of
+my row is checked (D16), and only when the pair (deck of my row,
+tournament) is new: tournament game created, game that enters a
+tournament, changes it or changes the deck of my row, tournament whose level moves
+into the three championships. Neither a correction that keeps the pair (notes, VP,
+table with the same deck), nor a tournament of which only the dates change, nor a
+loan or deck write rejudges anything. The rule reads the current state of the
+deck's lines. **No retroactive check (D22, decided on 2026-12-23, which
+clarifies C26)**: the current state of a deck says nothing about what it was on the day
+of the tournament, so a game of an already finished tournament does not check D20, neither on
+creation, nor on change, nor on a change of the tournament's level. A
+tournament is over when its last day (`end_date`, failing that `start_date`)
+is strictly before the server's UTC day, or offline before the device's local
+day; on the last day itself, it is still checked. For a tournament in progress or to come, a game entered with
+a deck that has gained proxies since remains refused. Refusal with 409, `conflict`
+through `/sync`. Pure functions `borrowed_outstanding`, `borrowed_throughout`,
+`tournament_proxy_count` and `proxy_deck_issues`, shared case table
+`backend/tests/fixtures/proxy_deck_cases.json`, TypeScript twin in
+`frontend/src/offline/vtes/proxyRules.ts` since step C2. **v2.5.1, in
+preparation (D25, C48).** The message says “{deck} plays 1 proxy card during the
+tournament”, or “plays N proxy cards”, instead of “plays N proxy(ies)”; what follows
+does not change. A tournament entering the three championships states D12 and D20
+in one refusal (C51). Offline, the
+twin does not judge a deck that the device no longer knows (deleted): the
+server judges it at replay.
 
-**Dans l'interface (Lot 14b, étapes D1 et D2).** « Mes prêts » est un rangement fictif
-de la Collection, `#/collection?rangement=prets` (valeur interne `loans`), qui montre
-des prêts et non des lignes de stock, avec l'icône `ArrowsLeftRight` : les prêts en
-cours, sortants puis emprunts, triés par défaut sur l'échéance (en retard d'abord,
-puis la plus proche, ceux sans date à la fin). Un prêt dont toutes les lignes sont
-rendues quitte « Mes prêts » pour le « Journal des prêts » (`&vue=journal`), une
-ligne par ligne de prêt, le plus récemment clos d'abord ; le journal ne rouvre pas un
-prêt mais peut le supprimer. Un menu « Trier par » commun aux deux vues garde son
-choix dans l'adresse (`&tri=<clé>`) ; un prêt se trie sur sa première ligne. On y ouvre
-la saisie d'un prêt ou d'un emprunt, le retour (partiel ou complet, au jour même par
-défaut), la modification (dont la correction d'un retour) et la suppression,
-confirmée. La fiche d'une carte de la Collection ouvre la même saisie, préremplie :
-« Emprunter » toujours, « Prêter » s'il y a des libres (D17). L'accueil porte « Prêter
-une carte » sans prêt en cours, « Suivre mes prêts » sinon (D18). Une ligne de deck
-dont des exemplaires sont prêtés porte `HandArrowUp` et leur nombre, et le deck porte
-« avec au moins une carte prêtée » à côté de son statut ; une ligne qui tient des
-cartes empruntées porte l'icône « empruntée », son nombre et un panneau « Rendre », et
-le deck « avec au moins une carte empruntée » (D19). La saisie d'un emprunt propose
-« Pour un deck » : les decks dont la ligne a des proxies de l'impression, ceux dont les
-proxies sont d'une autre impression (changée d'abord), ceux qui n'ont pas la carte et
-autorisent les proxies (ajoutée en proxy d'abord), jamais un deck archivé. Une ligne
-baissée ou retirée sous ses cartes empruntées est signalée, sans refus : sous la
-ligne quand elle reste, la carte sortie étant remplacée par un proxy (D23, à
-l'étape D3), en tête de la composition quand la ligne est retirée par son
-bouton (C23).
-L'accueil signale les prêts en retard (date prévue strictement passée à la date de
-l'appareil, cartes encore dehors) ; le Carnet ajoute directement une personne ou un
-lieu, et refuse la suppression d'une personne qui a des prêts en disant où les
-supprimer. Le picker et le `+` des tableaux, « Prendre au stock », l'import VDB et la
-checklist lisent le libre de la projection : une carte prêtée n'y est plus libre, une
-carte empruntée n'y est jamais. En v2.5.1, en production depuis le 2026-12-29 (D24), les quatre premiers
-proposent en plus, à part, les cartes empruntées sans deck, avec l'icône
-d'« Emprunter » et « Empruntée à {personne} ».
+**In the interface (Lot 14b, steps D1 and D2).** “My loans” is a fictitious storage place
+of the Collection, `#/collection?rangement=prets` (internal value `loans`), which shows
+loans and not stock lines, with the `ArrowsLeftRight` icon: the loans in
+progress, outgoing then borrowings, sorted by default on the due date (overdue first,
+then the nearest, those without a date at the end). A loan all of whose lines are
+returned leaves “My loans” for the “Loan history” (`&vue=journal`), one
+line per loan line, most recently closed first; the history does not reopen a
+loan but can delete it. A “Sort by” menu common to both views keeps its
+choice in the address (`&tri=<clé>`); a loan is sorted on its first line. From there one opens
+the entry of a loan or a borrowing, the return (partial or full, the same day by
+default), the change (including the correction of a return) and the deletion,
+confirmed. A card's record in the Collection opens the same entry, pre-filled:
+“Borrow” always, “Lend” if there are available copies (D17). The home page carries “Lend
+a card” without a loan in progress, “Track my loans” otherwise (D18). A deck line
+some of whose copies are lent carries `HandArrowUp` and their number, and the deck carries
+“with at least one lent card” next to its status; a line that holds
+borrowed cards carries the “borrowed” icon, their number and a “Return” panel, and
+the deck “with at least one borrowed card” (D19). The entry of a borrowing offers
+“For a deck”: the decks whose line has proxies of the printing, those whose
+proxies are of another printing (changed first), those that do not have the card and
+allow proxies (added as a proxy first), never an archived deck. A line
+lowered or removed below its borrowed cards is flagged, without refusal: under the
+line when it stays, the card that left being replaced by a proxy (D23, at
+step D3), at the head of the composition when the line is removed by its
+button (C23).
+The home page flags overdue loans (due date strictly past on the
+device's date, cards still out); the Address book directly adds a person or a
+venue, and refuses to delete a person who has loans, saying where to
+delete them. The picker and the `+` of the tables, “Take from collection”, the VDB import and the
+checklist read the available count of the projection: a lent card is no longer available there, a
+borrowed card never is. In v2.5.1, in production since 2026-12-29 (D24), the first four
+additionally offer, separately, the borrowed cards without a deck, with the
+“Borrow” icon and “Borrowed from {person}”.
 
-### Checklist d'assemblage (Lot 17, P1 à P6)
+### Assembly checklist (Lot 17, P1 to P6)
 
-La page des manques et ses deux exports, posés à l'étape A2, ont été retirés le
-2026-12-10, avant toute mise en service : la checklist d'un deck en garde la
-lecture des exemplaires libres et le statut POD. Ce qui manque à un deck se lit
-sur ses cases vides, et la mention « POD » dit ce qui se commande.
+The missing-cards page and its two exports, set up at step A2, were removed on
+2026-12-10, before any release: a deck's checklist keeps from it the
+reading of the available copies and the POD status. What a deck lacks is read
+from its empty boxes, and the “POD” mention says what can be ordered.
 
-La checklist se calcule dans le front, en fonctions pures sur la projection hors
-ligne (instantané du serveur plus file en attente) et sur le miroir du
-catalogue, sans route ni champ de contrat (`features/decks/checklist/`). Elle
-s'ouvre sans réseau, et une saisie encore en file y compte.
+The checklist is computed in the front end, as pure functions on the offline
+projection (server snapshot plus pending queue) and on the catalogue
+mirror, without a route or contract field (`features/decks/checklist/`). It
+opens without a network, and an entry still queued counts in it.
 
-Chaque ligne d'une carte porte une case par exemplaire du deck, en trois parts,
-dans cet ordre :
+Each card line carries one box per copy in the deck, in three parts,
+in this order:
 
-- les exemplaires réels de la carte dans le deck (`quantity - proxy_quantity`) :
-  cases grisées, déjà dans le deck ;
-- les proxies qu'un exemplaire libre de la collection pourrait remplacer : cases
-  d'une couleur à part ;
-- les autres proxies, à se procurer : cases vides.
+- the real copies of the card in the deck (`quantity - proxy_quantity`):
+  greyed boxes, already in the deck;
+- the proxies that an available copy of the collection could replace: boxes
+  of a separate colour;
+- the other proxies, to be obtained: empty boxes.
 
-Les libres se comptent par carte, impressions et langues confondues, comme
-« Prendre au stock » (`freeCover`) : dans chaque rangement, les possédés moins
-les exemplaires réels que tous les decks vivants y jouent (archivés compris) et
-les exemplaires non rendus qu'on en a prêtés (Lot 14b, D13), entrée par entrée, jamais sous zéro, puis additionnés et plafonnés au nombre de
-proxies de la carte dans ce deck. Le calcul ne regarde qu'un deck à la fois : un
-même libre peut être annoncé dans la checklist de deux decks. Un deck archivé
-n'a pas de part « libre ». L'invite « Prendre au stock » n'est pas dans la
-checklist : l'action est sur la page du deck.
+Available copies are counted per card, printings and languages together, like
+“Take from collection” (`freeCover`): in each storage place, the owned copies minus
+the real copies that all living decks play there (archived included) and
+the unreturned copies lent from it (Lot 14b, D13), entry by entry, never below zero, then added up and capped at the number of
+proxies of the card in this deck. The computation only looks at one deck at a time: the
+same available copy can be announced in the checklist of two decks. An archived deck
+has no “available” part. The “Take from collection” prompt is not in the
+checklist: the action is on the deck's page.
 
-Une légende en bas de page explique les trois sortes de cases et « POD ».
+A legend at the bottom of the page explains the three kinds of boxes and “POD”.
 
-Le bouton « Checklist d'assemblage » de la page du deck n'apparaît que sur un
-deck qui joue au moins un proxy et n'est pas archivé (Lot 17, P12 ; Lot 18,
-D17). L'adresse de la checklist reste ouverte dans les deux cas.
+The “Assembly checklist” button of the deck page only appears on a
+deck that plays at least one proxy and is not archived (Lot 17, P12; Lot 18,
+D17). The checklist's address stays open in both cases.
 
-### Impression à la demande, POD (Lot 17, P4)
+### Print on demand, POD (Lot 17, P4)
 
-Une carte est disponible en POD si une de ses impressions est rangée sous
-l'extension d'abréviation `POD` (« Print on Demand » chez krcg). L'extension se
-reconnaît à son abréviation, jamais à son identifiant, qui dépend de la base
-(2 dans la base de développement, qui compte 1 059 cartes en POD sur 4 212 le
-2026-12-10). Le miroir hors ligne porte ce qu'il faut : les impressions de chaque
-carte (`cardSetIds` du magasin `cards`, lu par `GET /cartes`) et l'abréviation de
-chaque extension (magasin `cardSets`, lu par `GET /extensions`).
+A card is available as POD if one of its printings is filed under
+the set with abbreviation `POD` (“Print on Demand” at krcg). The set is
+recognised by its abbreviation, never by its identifier, which depends on the database
+(2 in the development database, which had 1,059 POD cards out of 4,212 on
+2026-12-10). The offline mirror carries what is needed: the printings of each
+card (`cardSetIds` of the `cards` store, read through `GET /cartes`) and the abbreviation of
+each set (`cardSets` store, read through `GET /extensions`).
 
-La checklist écrit « POD » à droite de la ligne d'une carte disponible en POD,
-et rien sinon. Sans extension `POD` dans le miroir des extensions, ou pour une
-carte absente du miroir, le statut est inconnu et la ligne ne porte aucune
-mention, comme une carte qui n'est pas en POD. Le statut ne vaut que pour le
-dernier import du catalogue. Chaque groupe et chaque version avancée d'un
-vampire est une carte distincte du catalogue, avec son propre statut.
+The checklist writes “POD” to the right of the line of a card available as POD,
+and nothing otherwise. Without a `POD` set in the set mirror, or for a
+card absent from the mirror, the status is unknown and the line carries no
+mention, like a card that is not POD. The status only holds for the
+latest catalogue import. Each group and each advanced version of a
+vampire is a distinct card of the catalogue, with its own status.
 
-### Ordre des types de bibliothèque (2026-11-23)
+### Order of library types (2026-11-23)
 
-Toutes les decklists (tableaux, exports, compte-rendu) suivent l'ordre de VDB,
-recopié de `smeea/vdb` dans `frontend/src/assets/data/cardtypeSortedFull.json` et
-lu par `frontend/src/features/decks/libraryTypeOrder.ts`. Une combinaison prend le
-libellé de VDB qui a ses types (`Combat/Reaction`) ; un libellé que VDB ne range
-pas (`Reflex`) vient après Event. Le workflow `.github/workflows/vdb-cardtype-order.yml`
-compare la copie au fichier de VDB le 1er de chaque mois.
+All decklists (tables, exports, report) follow VDB's order,
+copied from `smeea/vdb` into `frontend/src/assets/data/cardtypeSortedFull.json` and
+read by `frontend/src/features/decks/libraryTypeOrder.ts`. A combination takes the
+VDB label that has its types (`Combat/Reaction`); a label that VDB does not
+rank (`Reflex`) comes after Event. The workflow `.github/workflows/vdb-cardtype-order.yml`
+compares the copy with VDB's file on the 1st of each month.

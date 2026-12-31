@@ -33,7 +33,7 @@ export const API_ROUTE_PREFIXES: readonly string[] = [
   "/connexion",
   "/deconnexion",
   "/moi",
-  "/cartes",
+  "/cartes", // i18n-ignore: API path
   "/extensions",
   "/bundles",
   "/langues",
@@ -42,7 +42,7 @@ export const API_ROUTE_PREFIXES: readonly string[] = [
   "/joueurs",
   "/lieux",
   "/tournois",
-  "/parties",
+  "/parties", // i18n-ignore: API path
   "/sync",
   // Lot 9 : lecture d'un deck VDB par le serveur (`GET /vdb/decks/{id}`),
   // en ligne seulement.

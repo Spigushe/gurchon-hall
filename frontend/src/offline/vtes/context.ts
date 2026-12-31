@@ -7,7 +7,7 @@ export const VtesOfflineContext = createContext<VtesOfflineRuntime | null>(null)
 export function useVtesOffline(): VtesOfflineRuntime {
   const runtime = useContext(VtesOfflineContext);
   if (!runtime) {
-    throw new Error("useVtesOffline : aucun <VtesOfflineProvider> au-dessus de ce composant.");
+    throw new Error("useVtesOffline: no <VtesOfflineProvider> above this component.");
   }
   return runtime;
 }

@@ -5139,9 +5139,9 @@ select option {
 }
 
 /*
- * Clan sans lettre dans la police (Hecata) : le SVG découpe la couleur du texte,
- * aux proportions du dessin et à la hauteur d'une lettre. Sans
- * `print-color-adjust`, l'impression retirerait ce fond.
+ * Clan with no letter in the font (Hecata): the SVG cuts out the text colour, with
+ * the proportions of the drawing and the height of a letter. Without
+ * `print-color-adjust`, printing would remove this background.
  */
 .glyph--mask {
   width: 1.1em;
@@ -7312,7 +7312,7 @@ select option {
   color: var(--color-accent-200);
 }
 
-/* Notes du deck face à celles de VDB (v2.7.1). */
+/* The deck's notes against those of VDB (v2.7.1). */
 .deck-refresh__notes {
   display: flex;
   flex-direction: column;
@@ -8860,8 +8860,8 @@ h4.release-notes__heading {
 }
 
 /*
- * Sur Chercher, le champ rétréci n'a plus la place de « sur cette page » : la
- * mention s'efface au lieu de passer sur trois lignes.
+ * On Search, the narrowed field has no room left for “on this page”: the
+ * mention disappears instead of wrapping onto three lines.
  */
 @container (max-width: 210px) {
   .topbar-search__hint {
@@ -8874,8 +8874,8 @@ h4.release-notes__heading {
 }
 
 /*
- * Bureau étroit : les puces `G A`, `G C`… s'effacent (les raccourcis marchent
- * toujours), sans quoi l'alerte pousse le menu du compte hors de l'écran.
+ * Narrow desktop: the `G A`, `G C`… chips disappear (the shortcuts still work),
+ * otherwise the alert pushes the account menu off the screen.
  */
 @media (max-width: 1199px) {
   .topbar__inner {

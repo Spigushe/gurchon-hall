@@ -19,6 +19,8 @@ import {
 import type { DeckCardFacts } from "../decks/deckTablesModel";
 import { useDeckCardFacts } from "../decks/useDeckCardFacts";
 import { gameFact, mainClan, type GameFact, type GameFactContext } from "./bilanModel";
+import { compareText } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 /** Ce que le bilan lit du miroir, une fois assemblé. */
 export interface BilanData {
@@ -101,17 +103,17 @@ export function useBilanData(): BilanData | undefined {
     const playedKeys = new Set(facts.flatMap((fact) => (fact.deckKey ? [fact.deckKey] : [])));
     const playedDecks = decks
       .filter((deck) => playedKeys.has(deck.key))
-      .sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
+      .sort((a, b) => compareText(a.name, b.name, { sensitivity: "base" }));
     return {
       facts,
       games,
       playedDecks,
-      deckName: (key) => deckByKey.get(key)?.name ?? "Deck introuvable",
+      deckName: (key) => deckByKey.get(key)?.name ?? t("analysis.unknownDeckName"),
       deckOf: (key) => deckByKey.get(key),
       deckClan,
       venueOf: (key) => findByKey(venues, key),
-      venueName: (key) => findByKey(venues, key)?.name ?? "Lieu inconnu",
-      playerName: (key) => findByKey(players, key)?.name ?? "Joueur inconnu",
+      venueName: (key) => findByKey(venues, key)?.name ?? t("analysis.unknownVenueName"),
+      playerName: (key) => findByKey(players, key)?.name ?? t("analysis.unknownPlayerName"),
     };
   }, [games, decks, versions, deckCards, clans, venues, players, cardFacts]);
 }

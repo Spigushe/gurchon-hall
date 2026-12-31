@@ -323,7 +323,7 @@ describe("recordTutorial : une transaction, miroir et file, sans réseau", () =>
 
     await runtime.actions.recordTutorial(DISCOVER_TUTORIAL_KEY, "dismissed");
     // Même clé d'idempotence : la file la refuse, et la montée du miroir est annulée avec elle.
-    await expect(runtime.actions.recordTutorial(DISCOVER_TUTORIAL_KEY, "completed")).rejects.toThrow(/déjà en file/);
+    await expect(runtime.actions.recordTutorial(DISCOVER_TUTORIAL_KEY, "completed")).rejects.toThrow(/already queued/);
     expect((await runtime.db.tutorialProgress.get(DISCOVER_TUTORIAL_KEY))?.status).toBe("dismissed");
     expect(await runtime.outbox.list()).toHaveLength(1);
   });

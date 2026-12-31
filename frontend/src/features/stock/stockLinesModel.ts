@@ -7,8 +7,8 @@ import type {
   LocalStockLine,
   LocalStockZone,
 } from "../../offline/vtes";
-import { plural } from "../../labels";
 import type { StockSortable } from "./stockSort";
+import { t } from "../../i18n";
 
 /**
  * Collection en vue « Tout » (Lot 14, D1, P3 et P4) : filtres, compteurs, nombre
@@ -22,9 +22,9 @@ export type StockTab = "all" | "crypt" | "library" | "proxy";
 export type OwnedFilter = "all" | "owned" | "zero";
 
 export const OWNED_FILTERS: Array<{ value: OwnedFilter; label: string }> = [
-  { value: "all", label: "Toutes" },
-  { value: "owned", label: "Possédées" },
-  { value: "zero", label: "À 0" },
+  { value: "all", label: t("stock.all") },
+  { value: "owned", label: t("stock.ownedOwned") },
+  { value: "zero", label: t("stock.ownedZero") },
 ];
 
 /**
@@ -285,8 +285,10 @@ export interface ZoneContext {
   onShowLoans?: () => void;
 }
 
-const freeLabel = (free: number, owned: number): string =>
-  `${free === 0 ? "aucun libre" : plural(free, "libre")}${free < owned ? ` sur ${owned}` : ""}`;
+const freeLabel = (free: number, owned: number): string => {
+  if (free < owned) return free === 0 ? t("stock.noneFreeOf", { owned }) : t("stock.freeOf", { count: free, owned });
+  return free === 0 ? t("stock.noneFree") : t("stock.free", { count: free });
+};
 
 function describeZone(zone: LocalStockZone, context: ZoneContext): ZoneDetail {
   if (zone.kind === "deck") {
@@ -294,16 +296,19 @@ function describeZone(zone: LocalStockZone, context: ZoneContext): ZoneDetail {
     return {
       key: `deck:${zone.deckKey}`,
       symbol: { type: "deck" },
-      text: `${name ? `Deck ${name}` : "Deck"} : ${plural(zone.count, "joué")}`,
+      text: t("stock.zoneDetail", {
+        name: name ? t("stock.zoneDeck", { name }) : t("stock.unnamedDeck"),
+        detail: t("stock.played", { count: zone.count }),
+      }),
     };
   }
   if (zone.kind === "loans") {
     // Lot 14b (C18) : « Mes prêts » porte `ArrowsLeftRight` ; le détail dit ce qu'il contient.
     const parts = [
-      zone.lent > 0 ? plural(zone.lent, "prêté") : null,
-      zone.borrowed > 0 ? plural(zone.borrowed, "emprunté") : null,
+      zone.lent > 0 ? t("stock.lent", { count: zone.lent }) : null,
+      zone.borrowed > 0 ? t("stock.borrowed", { count: zone.borrowed }) : null,
     ].filter((part) => part !== null);
-    return { key: "loans", symbol: { type: "loans" }, text: `Mes prêts : ${parts.join(", ")}`, loans: true };
+    return { key: "loans", symbol: { type: "loans" }, text: t("stock.zoneDetail", { name: t("stock.myLoans"), detail: parts.join(", ") }), loans: true };
   }
   const inventory = findInventory(context.inventories, zone.inventoryKey);
   const symbol: ZoneSymbol =
@@ -313,7 +318,10 @@ function describeZone(zone: LocalStockZone, context: ZoneContext): ZoneDetail {
   return {
     key: `inventory:${zone.inventoryKey}`,
     symbol,
-    text: `${inventory?.name ?? "Rangement"} : ${freeLabel(zone.count, zone.owned)}`,
+    text: t("stock.zoneDetail", {
+      name: inventory?.name ?? t("stock.unnamedStorage"),
+      detail: freeLabel(zone.count, zone.owned),
+    }),
     inventoryKey: inventory?.key ?? zone.inventoryKey,
   };
 }
@@ -335,6 +343,8 @@ export function focusFreeLabel(line: LocalStockLine, inventory: LocalInventory):
  */
 export function focusLabel(line: LocalStockLine, inventory: LocalInventory): string {
   const target = targetOf(line, inventory.key);
-  const base = `${target.owned} dans ${inventory.name}`;
-  return target.free < target.owned ? `${base} (${freeLabel(target.free, target.owned)})` : base;
+  const params = { owned: target.owned, name: inventory.name };
+  return target.free < target.owned
+    ? t("stock.focusCountFree", { ...params, free: freeLabel(target.free, target.owned) })
+    : t("stock.focusCount", params);
 }

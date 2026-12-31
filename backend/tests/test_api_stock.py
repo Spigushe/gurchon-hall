@@ -1,4 +1,4 @@
-"""API `/stock` et versement de produits (`POST /bundles/{id}/stock`)."""
+"""`/stock` API and product deposit (`POST /bundles/{id}/stock`)."""
 
 import pytest
 
@@ -14,9 +14,10 @@ from tests.helpers import (
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module n'exerce pas les
-    routes d'authentification elles-mêmes, il a seulement besoin d'un compte
-    pour franchir le contrôle de session désormais exigé par `/stock`."""
+    """`api` authenticated by default (Lot 6): this module does not exercise the
+    authentication routes themselves, it only needs an account to pass the session
+    check now required by `/stock`.
+    """
     return login_default_account(api, db)
 
 
@@ -78,7 +79,7 @@ def test_create_duplicate_entry_conflicts(api, world):
         },
     )
     assert response.status_code == 409
-    assert "déjà en collection" in response.json()["detail"]
+    assert "already in the collection" in response.json()["detail"]
 
 
 def test_create_entry_for_unknown_card_or_language_is_404(api, db):
@@ -100,9 +101,10 @@ def test_create_entry_for_unknown_card_or_language_is_404(api, db):
 
 
 def test_create_entry_for_a_card_set_missing_a_printing_is_404(api, world):
-    """Lot 4, D2 : le couple (carte, extension) doit être une impression réelle,
-    en ligne comme par `/sync`. Le contrôle applicatif (`catalog.get_printing`)
-    passe avant celui de « déjà en collection »."""
+    """Lot 4, D2: the pair (card, set) must be a real printing, online as through
+    `/sync`. The application check (`catalog.get_printing`) runs before that of
+    "already in the collection".
+    """
     response = api.post(
         "/stock",
         json={
@@ -115,11 +117,11 @@ def test_create_entry_for_a_card_set_missing_a_printing_is_404(api, world):
 
 
 def test_create_entry_in_a_real_but_unrelated_card_set_is_404(api, db, world):
-    """Distinct du test précédent : ici l'extension existe bel et bien au
-    catalogue (une autre carte y est imprimée), mais pas `world.card`. Une
-    extension inconnue et une extension réelle sans impression de la carte
-    doivent toutes deux être un 404, jamais une confusion avec une autre
-    carte du même identifiant d'extension."""
+    """Distinct from the previous test: here the set does exist in the catalogue
+    (another card is printed in it), but not `world.card`. An unknown set and a real
+    set without a printing of the card must both be a 404, never a confusion with
+    another card of the same set identifier.
+    """
     other_card = make_card(db, "Autre carte du catalogue")
     other_printing = make_printing(db, other_card)
     db.commit()
@@ -136,11 +138,11 @@ def test_create_entry_in_a_real_but_unrelated_card_set_is_404(api, db, world):
 
 
 def test_create_entry_rejects_a_blank_language_code(api, world):
-    """Blanc = saisie vide (422), pas langue absente du référentiel (404).
+    """Blank = empty input (422), not a language absent from the reference (404).
 
-    Le 404 était trompeur : il désignait une ressource manquante là où c'est la
-    charge utile qui est fautive, et un client offline qui rejoue sa file ne
-    peut pas distinguer les deux.
+    The 404 was misleading: it designated a missing resource where it is the payload
+    that is at fault, and an offline client replaying its queue cannot tell the two
+    apart.
     """
     for blank in ("   ", "\t", "\n", "   "):
         response = api.post(
@@ -156,7 +158,7 @@ def test_create_entry_rejects_a_blank_language_code(api, world):
 
 
 def test_create_entry_trims_the_language_code(api, db):
-    """Un code collé avec ses espaces désigne bien la langue, sans 404."""
+    """A code pasted with its spaces does designate the language, without 404."""
     add_languages(db, "EN", "FR")
     card = make_card(db)
     printing = make_printing(db, card)
@@ -198,8 +200,9 @@ def test_create_entry_rejects_negative_quantity(api, world):
 
 
 def test_zero_owned_is_valid(api, db):
-    """Une entrée à 0 exemplaire est le cas normal d'une carte jouée en proxy
-    (l'autorisation, elle, vit sur le deck — Lot 4)."""
+    """An entry with 0 copies is the normal case of a card played as proxy (the
+    permission lives on the deck, Lot 4).
+    """
     add_languages(db, "EN")
     card = make_card(db)
     printing = make_printing(db, card)
@@ -218,7 +221,7 @@ def test_zero_owned_is_valid(api, db):
 
 
 def test_stock_entry_no_longer_accepts_proxy_allowed(api, db):
-    """Lot 4 : l'autorisation de proxy a quitté l'entrée de collection."""
+    """Lot 4: the proxy permission left the collection entry."""
     add_languages(db, "EN")
     card = make_card(db)
     printing = make_printing(db, card)
@@ -284,7 +287,7 @@ def test_patch_updates_owned_quantity_and_notes(api, world):
 
     cleared = api.patch(url, json={"notes": None})
     assert cleared.json()["notes"] is None
-    assert cleared.json()["quantity_owned"] == 6  # champ non fourni = inchangé
+    assert cleared.json()["quantity_owned"] == 6  # field not provided = unchanged
 
 
 def test_patch_rejects_null_for_non_nullable_field(api, world):
@@ -294,18 +297,18 @@ def test_patch_rejects_null_for_non_nullable_field(api, world):
 
 
 def test_patch_cannot_drop_below_what_decks_use(api, world):
-    # Le deck de `world` consomme 4 exemplaires EN réels.
+    # `world`'s deck consumes 4 real EN copies.
     url = f"/stock/{world.card.id}/EN/{world.printing.card_set_id}"
     below = api.patch(url, json={"quantity_owned": 3})
     exact = api.patch(url, json={"quantity_owned": 4})
 
     assert below.status_code == 409
-    assert "alloués" in below.json()["detail"]
+    assert "allocated" in below.json()["detail"]
     assert exact.status_code == 200
 
 
 def test_proxies_in_decks_do_not_count_against_owned_quantity(api, world):
-    # 4 EN dans le deck dont 3 proxies : un seul exemplaire réel est consommé.
+    # 4 EN in the deck of which 3 proxies: only one real copy is consumed.
     card_set_id = world.printing.card_set_id
     api.patch(f"/decks/{world.deck.id}", json={"proxy_allowed": True})
     api.patch(
@@ -319,10 +322,10 @@ def test_proxies_in_decks_do_not_count_against_owned_quantity(api, world):
 
 
 def test_patch_no_longer_accepts_proxy_allowed(api, world):
-    """Lot 4 : l'autorisation de proxy est une propriété du deck, pas de
-    l'entrée de collection (cf. `test_disabling_proxy_is_refused_while_a_line_
-    plays_one` dans `test_api_deck_lifecycle.py` pour le refus équivalent, côté
-    deck)."""
+    """Lot 4: the proxy permission is a property of the deck, not of the collection
+    entry (see `test_disabling_proxy_is_refused_while_a_line_plays_one` in
+    `test_api_deck_lifecycle.py` for the equivalent refusal, on the deck side).
+    """
     url = f"/stock/{world.card.id}/FR/{world.printing.card_set_id}"
     response = api.patch(url, json={"proxy_allowed": False})
     assert response.status_code == 422
@@ -350,8 +353,8 @@ def test_delete_entry_used_by_a_deck_conflicts(api, world):
 
 
 def test_deposit_bundle_adds_its_content_to_the_stock(api, world):
-    # Le produit de `world` contient la carte en 2 exemplaires ; la carte est
-    # déjà possédée en 4 exemplaires EN.
+    # `world`'s product contains the card in 2 copies; the card is already owned in 4 EN
+    # copies.
     response = api.post(
         f"/bundles/{world.bundle.id}/stock",
         json={"language_code": "en", "count": 3},
@@ -368,9 +371,10 @@ def test_deposit_bundle_adds_its_content_to_the_stock(api, world):
 def test_deposit_bundle_does_not_touch_the_same_card_under_another_extension(
     api, db, world
 ):
-    """Lot 4 : chaque carte du produit est rangée sous l'extension du produit
-    (`bundle.card_set_id`), jamais sous une autre extension où la même carte
-    et langue seraient déjà possédées."""
+    """Lot 4: each card of the product is filed under the product's set
+    (`bundle.card_set_id`), never under another set where the same card and language
+    would already be owned.
+    """
     other_printing = make_printing(db, world.card)
     other_copy = make_copy(
         db, world.card, "EN", quantity_owned=5, card_set_id=other_printing.card_set_id
@@ -383,19 +387,19 @@ def test_deposit_bundle_does_not_touch_the_same_card_under_another_extension(
     )
 
     assert response.status_code == 200
-    # L'entrée sous l'extension du produit (déjà existante, 4 possédés) reçoit
-    # les 2 exemplaires du précon...
+    # The entry under the product's set (already existing, 4 owned) receives the
+    # precon's 2 copies...
     under_bundle = entry(api, world.card.id, card_set_id=world.printing.card_set_id)
     assert under_bundle.json()["quantity_owned"] == 4 + 2
-    # ...et l'entrée sous l'autre extension reste totalement intacte.
+    # ...and the entry under the other set stays entirely intact.
     elsewhere = entry(api, world.card.id, card_set_id=other_copy.card_set_id)
     assert elsewhere.json()["quantity_owned"] == 5
 
 
 def test_deposit_bundle_creates_missing_entries(api, world, db):
-    # Aucune entrée en ES : elle doit être créée, avec le contenu du produit.
-    # `POST /langues` est réservé au rôle `admin` (Lot 6) : hors du périmètre
-    # de ce test, on pose la langue directement, comme le ferait la migration.
+    # No ES entry: it must be created, with the content of the product. `POST /langues`
+    # is reserved to the `admin` role (Lot 6): outside the scope of this test, the
+    # language is set directly, as the migration would.
     add_languages(db, "ES")
     db.commit()
 

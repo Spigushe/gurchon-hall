@@ -1,21 +1,20 @@
-"""Schémas du lot Compte-rendu : comptes-rendus de tournoi
+"""Schemas of the tournament report lot: tournament reports
 (`docs/lots/13b-compte-rendu/plan.md`, A1, A3).
 
-Un compte-rendu est généré dans une trame fixe à partir du tournoi (P1, P2). Ce
-module décrit :
+A report is generated in a fixed template from the tournament (P1, P2). This module
+describes:
 
-* l'**instantané** d'une version (`ReportSnapshot`) : tout ce que la trame
-  affiche, figé par le serveur quand il applique « Mettre à jour le
-  compte-rendu » (P5, P6). Il ne dépend plus de la base après coup ;
-* la **demande** portée par `tournament.update` (`TournamentReportRequest`) :
-  couper une version, régler l'inclusion des notes sur les adversaires, ou
-  supprimer le compte-rendu. Elle passe par l'opération existante plutôt que
-  par deux types `/sync` nouveaux, qui auraient obligé à recréer le journal
-  (amendement de A1) ;
-* les lectures du propriétaire, et la lecture publique par jeton (P8, P9),
-  sans jamais d'adresse `?v=<n>` : une version se lit par un chemin à part.
+* the **snapshot** of a version (`ReportSnapshot`): everything the template displays,
+  frozen by the server when it applies "Update the report" (P5, P6). It no longer
+  depends on the database afterwards;
+* the **request** carried by `tournament.update` (`TournamentReportRequest`): cut a
+  version, set the inclusion of notes on opponents, or delete the report. It goes
+  through the existing operation rather than through two new `/sync` types, which
+  would have forced recreating the journal (amendment of A1);
+* the owner's reads, and the public read by token (P8, P9), never with a `?v=<n>`
+  address: a version is read by a separate path.
 
-Ce module n'importe pas `app.schemas.play`, qui l'importe à son tour.
+This module does not import `app.schemas.play`, which imports it in turn.
 """
 
 from datetime import date, datetime
@@ -35,24 +34,25 @@ from app.schemas.base import ReadModel, WriteModel
 from app.schemas.catalog import CardSearchItem
 
 REPORT_FORMAT_VERSION = 1
-"""Forme de l'instantané. Une forme nouvelle ne réécrit pas les anciennes
-versions : la trame du client sait lire toutes les formes publiées (A3)."""
+"""Shape of the snapshot. A new shape does not rewrite the old versions: the client
+template can read all published shapes (A3).
+"""
 
 
 # --------------------------------------------------------------------------
-# Instantané d'une version
+# Snapshot of a version
 # --------------------------------------------------------------------------
 
 
 class ReportVenue(ReadModel):
-    """Le lieu du tournoi : nom et ville, jamais ses notes (P4)."""
+    """The tournament venue: name and city, never its notes (P4)."""
 
     name: str
     city: str | None = None
 
 
 class ReportTournament(ReadModel):
-    """Le tournoi, tel que la trame l'affiche en tête (P3)."""
+    """The tournament, as the template displays it in the header (P3)."""
 
     name: str
     start_date: date
@@ -69,7 +69,7 @@ class ReportTournament(ReadModel):
 
 
 class ReportSummary(ReadModel):
-    """Mon bilan, celui de `TournamentRead.my_summary` au moment de la version."""
+    """My record, that of `TournamentRead.my_summary` at the time of the version."""
 
     preliminary_game_wins: int
     preliminary_victory_points: float
@@ -79,37 +79,37 @@ class ReportSummary(ReadModel):
 
 
 class ReportDeckCard(ReadModel):
-    """Une carte d'une liste jouée, avec sa quantité totale."""
+    """A card of a played list, with its total quantity."""
 
     card_id: int
     quantity: int
 
 
 class ReportDeck(ReadModel):
-    """Un de mes decks joué dans le tournoi, avec la liste que la version montre
-    (la version du Lot 8 qu'il a dans ce tournoi), copiée. Nom sans
-    discriminant, comme sur une page publique du Lot 13."""
+    """One of my decks played in the tournament, with the list the version shows (the
+    Lot 8 version it has in this tournament), copied. Name without discriminator, as
+    on a public page of Lot 13.
+    """
 
     deck_id: int
     name: str
     archetype: DeckArchetype | None = None
     version_number: int | None = Field(
         default=None,
-        description="Numéro de la version jouée (Lot 8) ; nul si aucune n'est figée.",
+        description="Number of the version played (Lot 8); null if none is frozen.",
     )
     cards: list[ReportDeckCard] = []
 
 
 class ReportSeat(ReadModel):
-    """Une ligne de la table d'une ronde, dans l'ordre des sièges.
+    """A line of the table of a round, in seat order.
 
-    Ma ligne porte `is_me`, le deck que j'y joue (`deck_id`, qui renvoie à
-    `ReportSnapshot.decks`), mes VP et mon GW. Une ligne d'adversaire porte son
-    nom (nul pour un joueur non nommé) et son deck : un de mes decks prêté
-    (`deck_name`, `deck_archetype`) ou un deck adverse (`clan_name`,
-    `deck_archetype`, `deck_name`). Ses notes n'y sont que si le compte-rendu
-    les inclut (P4) ; les miennes, que s'il inclut mes notes de table (A8 de
-    la v1.2.2, case cochée par défaut).
+    My line carries `is_me`, the deck I play (`deck_id`, which refers to
+    `ReportSnapshot.decks`), my VPs and my GW. An opponent line carries its name
+    (null for an unnamed player) and its deck: one of my lent decks (`deck_name`,
+    `deck_archetype`) or an opponent's deck (`clan_name`, `deck_archetype`,
+    `deck_name`). Its notes are only there if the report includes them (P4); mine,
+    only if it includes my table notes (A8 of v1.2.2, box ticked by default).
     """
 
     seat: int | None = None
@@ -125,7 +125,7 @@ class ReportSeat(ReadModel):
 
 
 class ReportRound(ReadModel):
-    """Une ronde préliminaire ou la finale : sa table et ses notes."""
+    """A preliminary round or the final: its table and its notes."""
 
     round_type: RoundType
     round_number: int | None = None
@@ -136,60 +136,59 @@ class ReportRound(ReadModel):
 
 
 class ReportSnapshot(ReadModel):
-    """Tout ce que montre une version du compte-rendu (P3, P6, A3)."""
+    """Everything a version of the report shows (P3, P6, A3)."""
 
-    format_version: int = Field(description="Forme de l'instantané (1).")
+    format_version: int = Field(description="Shape of the snapshot (1).")
     tournament: ReportTournament
     summary: ReportSummary
     decks: list[ReportDeck] = Field(
         default=[],
-        description="Mes decks joués, dans l'ordre de leur première ronde.",
+        description="My decks played, in the order of their first round.",
     )
     rounds: list[ReportRound] = Field(
         default=[],
-        description="Les rondes dans l'ordre, la finale en dernier.",
+        description="The rounds in order, the final last.",
     )
     my_display_name: str | None = Field(
         default=None,
         description=(
-            "Nom à afficher de l'auteur au moment de la version (v1.2.2, A11), "
-            "nul s'il n'en avait pas : ma ligne le porte, à défaut `@pseudo`. "
-            "Absent d'une version figée avant la v1.2.2, qui se lit avec nul ; "
-            "omis du texte canonique quand il est nul, pour qu'un compte sans "
-            "nom ne fasse couper aucune version."
+            "Display name of the author at the time of the version (v1.2.2, A11), "
+            "null if they had none: my line carries it, failing that `@username`. "
+            "Absent from a version frozen before v1.2.2, which reads as null; "
+            "omitted from the canonical text when null, so that an account without a "
+            "name causes no version to be cut."
         ),
     )
 
 
 # --------------------------------------------------------------------------
-# Demande portée par `tournament.update`
+# Request carried by `tournament.update`
 # --------------------------------------------------------------------------
 
 
 class TournamentReportRequest(WriteModel):
-    """Champ `report` de `TournamentUpdate` : ce que le compte-rendu doit faire.
+    """`report` field of `TournamentUpdate`: what the report must do.
 
-    `update` (« Mettre à jour le compte-rendu ») crée le compte-rendu s'il
-    n'existe pas, applique `include_opponent_notes` et `include_my_notes`
-    s'ils sont fournis, puis coupe une version si l'instantané diffère de la
-    dernière (P5). `delete` supprime le compte-rendu, ses versions et son lien
-    (P10). Les deux s'appliquent après les autres champs de la même écriture.
+    `update` ("Update the report") creates the report if it does not exist, applies
+    `include_opponent_notes` and `include_my_notes` if provided, then cuts a version
+    if the snapshot differs from the last one (P5). `delete` deletes the report, its
+    versions and its link (P10). Both apply after the other fields of the same write.
     """
 
     action: Literal["update", "delete"]
     include_opponent_notes: bool | None = Field(
         default=None,
         description=(
-            "Inclure les notes sur les adversaires (P4), avec `update` seulement ; "
-            "omis, le réglage ne change pas (faux à la création)."
+            "Include the notes on opponents (P4), with `update` only; "
+            "omitted, the setting does not change (false at creation)."
         ),
     )
     include_my_notes: bool | None = Field(
         default=None,
         description=(
-            "Inclure mes notes de table, celles de ma ligne (v1.2.2, A8), avec "
-            "`update` seulement ; omis, le réglage ne change pas (vrai à la "
-            "création)."
+            "Include my table notes, those of my line (v1.2.2, A8), with "
+            "`update` only; omitted, the setting does not change (true at "
+            "creation)."
         ),
     )
 
@@ -198,48 +197,48 @@ class TournamentReportRequest(WriteModel):
         if self.action == "delete":
             for name in ("include_opponent_notes", "include_my_notes"):
                 if getattr(self, name) is not None:
-                    raise ValueError(f"{name} ne vaut qu'avec action=update.")
+                    raise ValueError(f"{name} is only valid with action=update.")
         return self
 
 
 # --------------------------------------------------------------------------
-# Lectures du propriétaire
+# Owner's reads
 # --------------------------------------------------------------------------
 
 
 class TournamentReportVersionSummary(ReadModel):
-    """Une version, sans son instantané : numéro et date."""
+    """A version, without its snapshot: number and date."""
 
     number: int
     created_at: datetime
 
 
 class TournamentReportRead(ReadModel):
-    """Le compte-rendu d'un tournoi : réglages, lien et versions."""
+    """The report of a tournament: settings, link and versions."""
 
     tournament_id: int
     include_opponent_notes: bool
     include_my_notes: bool = Field(
-        description="Mes notes de table entrent au compte-rendu (v1.2.2, A8)."
+        description="My table notes enter the report (v1.2.2, A8)."
     )
     show_previous_versions: bool = Field(
-        description="Les versions antérieures se lisent par le lien public (P9)."
+        description="Earlier versions can be read through the public link (P9)."
     )
     token: str | None = Field(
         default=None,
         description=(
-            "Jeton du lien public (`#/compte-rendu/<jeton>`), nul tant que le "
-            "compte-rendu n'est pas partagé ou après une purge."
+            "Token of the public link (`#/compte-rendu/<token>`), null as long as the "
+            "report is not shared or after a purge."
         ),
     )
     created_at: datetime
     versions: list[TournamentReportVersionSummary] = Field(
-        default=[], description="Les versions, par numéro croissant."
+        default=[], description="The versions, by increasing number."
     )
 
 
 class TournamentReportVersionRead(ReadModel):
-    """Une version et son instantané."""
+    """A version and its snapshot."""
 
     number: int
     created_at: datetime
@@ -247,13 +246,13 @@ class TournamentReportVersionRead(ReadModel):
 
 
 class TournamentReportSettings(WriteModel):
-    """Corps de `PATCH /tournois/{id}/compte-rendu` : réglages en ligne (P7)."""
+    """Body of `PATCH /tournois/{id}/compte-rendu`: online settings (P7)."""
 
     show_previous_versions: bool
 
 
 class MyTournamentReportRead(ReadModel):
-    """Un compte-rendu du compte, pour l'écran Compte (« Partages »)."""
+    """A report of the account, for the Account screen ("Shares")."""
 
     tournament_id: int
     tournament_name: str
@@ -263,16 +262,17 @@ class MyTournamentReportRead(ReadModel):
 
 
 # --------------------------------------------------------------------------
-# Lecture publique
+# Public read
 # --------------------------------------------------------------------------
 
 
 class PublicTournamentReportRead(ReadModel):
-    """Une version d'un compte-rendu lue par son lien, sans session (P8, P9).
+    """A version of a report read through its link, without a session (P8, P9).
 
-    `versions` liste les versions lisibles par le lien : toutes si le
-    propriétaire l'autorise, sinon la dernière seule. `cards` porte les faits
-    des cartes des listes jouées, sous la forme de `GET /cartes`."""
+    `versions` lists the versions readable through the link: all of them if the owner
+    allows it, otherwise the last only. `cards` carries the facts of the cards of the
+    played lists, in the shape of `GET /cartes`.
+    """
 
     author: str
     number: int

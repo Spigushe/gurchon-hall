@@ -1,197 +1,197 @@
-# Handoff Compte-rendu de tournoi : écran du propriétaire
+# Tournament report handoff: owner's screen
 
-> Rangé ici le 2026-11-29. Les prototypes `.dc.html`, les captures (`screenshots/`) et le design system (`nocturne/`) qu'il cite sont dans [`docs/design/`](../../../design/README.md).
+> Filed here on 2026-11-29. The `.dc.html` prototypes, the screenshots (`screenshots/`) and the design system (`nocturne/`) it cites are in [`docs/design/`](../../../design/README.md).
 
-Ce handoff complète [`COMPTE-RENDU.md`](../../13b-compte-rendu/handoff/COMPTE-RENDU.md), qui couvre seulement la page imprimée. Celui-ci traite
-de l'apparence de l'**écran** `#/tournois/<clé>/compte-rendu` (`TournamentReportPage`), en
-mobile et au bureau. Le comportement ne change pas : mêmes routes, mêmes données, même file
-hors ligne, mêmes conditions de partage et mêmes `data-testid`. Le plan
-`docs/lots/13b-compte-rendu/plan.md` fait foi pour les règles (P1 à P12).
+This handoff complements [`COMPTE-RENDU.md`](../../13b-compte-rendu/handoff/COMPTE-RENDU.md), which only covers the printed page. This one deals
+with the appearance of the **screen** `#/tournois/<clé>/compte-rendu` (`TournamentReportPage`), on
+mobile and on desktop. The behaviour does not change: same routes, same data, same offline
+queue, same sharing conditions and same `data-testid`. The plan
+`docs/lots/13b-compte-rendu/plan.md` is authoritative for the rules (P1 to P12).
 
-Produit le 2026-11-27 dans Claude Design, avec le design system « Nocturne — Gurchon Hall ».
-Code relevé au commit `681b844`.
+Produced on 2026-11-27 in Claude Design, with the design system “Nocturne — Gurchon Hall”.
+Code surveyed at commit `681b844`.
 
-## Fichiers
+## Files
 
-- `Gurchon Hall Compte-rendu Bureau.dc.html` : bureau, ≥ 1024 px. Interactif : le choix de
-  version et les interrupteurs répondent.
-- `Gurchon Hall Compte-rendu.dc.html` : mobile, < 1024 px. Interactif. « Réglages » ouvre la
-  maquette suivante.
-- `Gurchon Hall Compte-rendu Reglages.dc.html` : la feuille Réglages en mobile.
-- `Gurchon Hall Compte-rendu Avant.dc.html` : l'écran actuel, reconstitué à la lecture de
-  `TournamentReportPage.tsx`, `ReportView.tsx` et d'`index.css`. Il sert de référence « avant »
-  et ne vient pas d'une capture de l'application.
-- `sources/compte-rendu-ecran/cap.py` : le script des captures (Playwright, Chrome). React,
-  Babel et Inter y sont servis par des paquets npm locaux, comme dans `sources/lot12/cap.js`.
+- `Gurchon Hall Compte-rendu Bureau.dc.html`: desktop, ≥ 1024 px. Interactive: the version
+  choice and the toggles respond.
+- `Gurchon Hall Compte-rendu.dc.html`: mobile, < 1024 px. Interactive. “Settings” opens the
+  next mock-up.
+- `Gurchon Hall Compte-rendu Reglages.dc.html`: the Settings sheet on mobile.
+- `Gurchon Hall Compte-rendu Avant.dc.html`: the current screen, reconstructed by reading
+  `TournamentReportPage.tsx`, `ReportView.tsx` and `index.css`. It serves as the “before”
+  reference and does not come from a screenshot of the application.
+- `sources/compte-rendu-ecran/cap.py`: the screenshot script (Playwright, Chrome). React,
+  Babel and Inter are served to it from local npm packages, as in `sources/lot12/cap.js`.
 
-Les maquettes chargent `support.js` comme les autres `.dc.html`. Pour les ouvrir, servir le
-dossier en HTTP.
+The mock-ups load `support.js` like the other `.dc.html` files. To open them, serve the
+folder over HTTP.
 
-**Données fictives.** Tout le contenu est entre crochets : [Nom du tournoi], [Joueur],
-[N] VP… Les listes jouées sont représentées par un cadre vide, parce que `DeckTables` ne change
-pas.
+**Fictitious data.** All the content is in square brackets: [Tournament name], [Player],
+[N] VP… The played lists are represented by an empty frame, because `DeckTables` does not
+change.
 
-## Captures
+## Screenshots
 
-Même format que les lots précédents : 390 px de large à l'échelle 2 en mobile, 1440 px à
-l'échelle 1 au bureau.
+Same format as the previous lots: 390 px wide at scale 2 on mobile, 1440 px at
+scale 1 on desktop.
 
-| Capture | Écran |
+| Screenshot | Screen |
 | --- | --- |
-| `screenshots/desktop/d50-compte-rendu-apercu.png` | Bureau, aperçu sélectionné, notes modifiables |
-| `screenshots/desktop/d51-compte-rendu-version.png` | Bureau, version 2 sélectionnée, lecture seule |
-| `screenshots/desktop/d52-compte-rendu-avant.png` | État actuel (référence) |
-| `screenshots/1b-79-compte-rendu-apercu.png` | Mobile, aperçu |
+| `screenshots/desktop/d50-compte-rendu-apercu.png` | Desktop, preview selected, notes editable |
+| `screenshots/desktop/d51-compte-rendu-version.png` | Desktop, version 2 selected, read-only |
+| `screenshots/desktop/d52-compte-rendu-avant.png` | Current state (reference) |
+| `screenshots/1b-79-compte-rendu-apercu.png` | Mobile, preview |
 | `screenshots/1b-80-compte-rendu-version.png` | Mobile, version 2 |
-| `screenshots/1b-81-compte-rendu-reglages.png` | Mobile, feuille Réglages |
+| `screenshots/1b-81-compte-rendu-reglages.png` | Mobile, Settings sheet |
 
-![Bureau, aperçu](../../../design/screenshots/desktop/d50-compte-rendu-apercu.png)
+![Desktop, preview](../../../design/screenshots/desktop/d50-compte-rendu-apercu.png)
 
-![Avant](../../../design/screenshots/desktop/d52-compte-rendu-avant.png)
+![Before](../../../design/screenshots/desktop/d52-compte-rendu-avant.png)
 
 <p>
-<img src="screenshots/1b-79-compte-rendu-apercu.png" width="300" alt="Mobile, aperçu">
-<img src="screenshots/1b-81-compte-rendu-reglages.png" width="300" alt="Mobile, Réglages">
+<img src="screenshots/1b-79-compte-rendu-apercu.png" width="300" alt="Mobile, preview">
+<img src="screenshots/1b-81-compte-rendu-reglages.png" width="300" alt="Mobile, Settings">
 </p>
 
-## Ce qui motive la refonte (relevé dans le code)
+## What motivates the redesign (noted in the code)
 
-1. Interrupteurs mal rendus. `ReportControls` et `ShareBlock` écrivent
-   `<label className="switch-row"><input type="checkbox" />Libellé</label>`, sans la classe
-   `.switch` ni la structure `switch-row__text`. Le navigateur dessine donc sa propre case, et
-   `justify-content: space-between` place la case à gauche et le libellé contre le bord droit
-   (voir `d52`). Le composant `components/Switch.tsx` existe déjà et règle les deux défauts.
-   Ce défaut a été déduit du CSS : il n'a pas été vu sur une capture de l'application.
-2. Panneau sans hiérarchie. Le cadre `.report-panel` empile sept choses dans un ordre qui
-   ne suit pas l'usage : actions, attente, écart, option, versions, lien, suppression. Seul
-   « Lien public » a un titre.
-3. Version affichée peu visible. Les puces de version arrivent après l'option des notes, et
-   le compte-rendu lui-même ne dit pas s'il montre l'aperçu ou une version figée : seul le
-   pied de page le dit.
-4. Résultat et tables peu lisibles. Le résultat est une liste `dt`/`dd`. Chaque siège est
-   une grille `2ch` + nom + deck sans séparation, et la note sur l'adversaire reste collée à
-   la ligne.
+1. Badly rendered toggles. `ReportControls` and `ShareBlock` write
+   `<label className="switch-row"><input type="checkbox" />Label</label>`, without the
+   `.switch` class or the `switch-row__text` structure. The browser therefore draws its own checkbox, and
+   `justify-content: space-between` places the box on the left and the label against the right edge
+   (see `d52`). The component `components/Switch.tsx` already exists and fixes both defects.
+   This defect was deduced from the CSS: it was not seen on a screenshot of the application.
+2. Panel without hierarchy. The `.report-panel` frame stacks seven things in an order that
+   does not follow use: actions, pending, difference, option, versions, link, deletion. Only
+   “Public link” has a title.
+3. Displayed version hardly visible. The version chips come after the notes option, and
+   the report itself does not say whether it shows the preview or a frozen version: only the
+   page footer says so.
+4. Result and tables hard to read. The result is a `dt`/`dd` list. Each seat is
+   a `2ch` + name + deck grid without separation, and the note on the opponent stays glued to
+   the row.
 
-## Disposition
+## Layout
 
-### Bureau (≥ 1024 px)
+### Desktop (≥ 1024 px)
 
-Une rangée `flex-wrap: wrap` avec un écart de 32 px :
+A `flex-wrap: wrap` row with a gap of 32 px:
 
-- **Compte-rendu** : `flex: 999 1 560px; min-width: 0; max-width: 760px`.
-- **Panneau de réglages** : `flex: 1 1 320px; max-width: 380px`. Fond `color-surface`,
-  `radius-md`, `shadow-sm`, padding 22 px, 22 px entre les groupes. Il n'est pas collant
-  (`sticky`) : à trancher (voir plus bas).
+- **Report**: `flex: 999 1 560px; min-width: 0; max-width: 760px`.
+- **Settings panel**: `flex: 1 1 320px; max-width: 380px`. Background `color-surface`,
+  `radius-md`, `shadow-sm`, padding 22 px, 22 px between groups. It is not sticky:
+  to be settled (see below).
 
-Le lien retour (`ArrowLeftIcon` + nom du tournoi) reste au-dessus de la rangée.
+The back link (`ArrowLeftIcon` + tournament name) stays above the row.
 
 ### Mobile (< 1024 px)
 
-Une colonne de 560 px au plus, marges de 26 px, 22 px entre les blocs :
+A column of 560 px at most, margins of 26 px, 22 px between blocks:
 
-1. Lien retour.
-2. **Barre de version**, fermée par un filet `color-divider` :
-   - les puces de version, dans une rangée qui défile de côté et va jusqu'aux bords ;
-   - la phrase d'état ;
-   - les boutons « Mettre à jour » (primaire, `flex: 1`) et « Réglages » (secondaire, icône
-     `SlidersHorizontalIcon`) ;
-   - l'avis d'attente.
-3. Le compte-rendu.
+1. Back link.
+2. **Version bar**, closed by a `color-divider` rule:
+   - the version chips, in a row that scrolls sideways and goes to the edges;
+   - the status sentence;
+   - the “Update” (primary, `flex: 1`) and “Settings” (secondary, icon
+     `SlidersHorizontalIcon`) buttons;
+   - the pending notice.
+3. The report.
 
-« Réglages » ouvre une **feuille** (`Sheet` + `SheetHeader`, titre « Réglages », fermeture
-`XIcon`). Elle contient, dans l'ordre : l'option des notes, « Imprimer ou enregistrer en PDF »,
-le groupe Lien public et la suppression.
+“Settings” opens a **sheet** (`Sheet` + `SheetHeader`, title “Settings”, closing
+`XIcon`). It contains, in order: the notes option, “Print or save as PDF”,
+the Public link group and the deletion.
 
-Il ne s'agit pas seulement d'un changement de style : la disposition change d'interaction
-(panneau en place ou feuille). Utiliser donc `useIsDesktop()`, et non une media query seule.
-La barre d'onglets reste celle de la coquille ; elle n'est pas dessinée dans les maquettes.
+This is not just a change of style: the layout changes interaction
+(in-place panel or sheet). So use `useIsDesktop()`, and not a media query alone.
+The tab bar remains that of the shell; it is not drawn in the mock-ups.
 
-## Panneau de réglages (bureau) et feuille (mobile)
+## Settings panel (desktop) and sheet (mobile)
 
-Les groupes viennent dans cet ordre. Les titres de groupe sont des kickers (11 px, capitales,
-0,16 em, `color-neutral-500`).
+The groups come in this order. The group titles are kickers (11 px, capitals,
+0.16 em, `color-neutral-500`).
 
-1. **Version affichée** (kicker, bureau seulement ; en mobile, la barre de version la remplace).
-   - Puces : `v1 · 12 nov.`, …, puis `Aperçu` en dernier, comme aujourd'hui (`SelectionBar`,
-     mêmes `data-testid`). Hauteur 40 px, `radius-full`, 13 px, chiffres tabulaires. Au repos :
-     bordure `color-divider`, texte `color-neutral-300`. Pressée (`aria-pressed="true"`) :
-     bordure `color-accent`, fond `color-accent-900`, texte `color-accent-200`.
-   - Phrase d'état, 13 px, `color-neutral-400` :
-     - aperçu sélectionné : le texte actuel de `previewDiffText` suivi de « Les notes se
-       modifient sur place. » ;
-     - version sélectionnée : « Version figée, en lecture seule. Passez sur l'aperçu pour
-       modifier les notes. » (nouvelle copie).
-2. **Actions**, en colonne et pleine largeur au bureau :
-   - `Mettre à jour le compte-rendu` : `.btn .btn-primary`, icône `ArrowClockwiseIcon`, 16 px.
-     En mobile, le libellé court est « Mettre à jour ».
-   - `Imprimer ou enregistrer en PDF` : `.btn .btn-secondary`, `PrinterIcon` (inchangé). En
-     mobile, ce bouton passe dans la feuille.
-   - L'avis `report-pending` est inchangé : `ClockCountdownIcon`, `color-accent-300`, 13 px.
-3. **Inclure les notes sur les adversaires** : `<Switch>`, avec l'aide « Prises en compte à la
-   prochaine mise à jour. » (nouvelle copie). L'aperçu suit l'interrupteur tout de suite, comme
-   aujourd'hui.
-4. **Lien public** (kicker) :
-   - le texte d'avertissement est inchangé ;
-   - le lien est dans un champ : hauteur 44 px, fond `color-bg` (`color-surface` dans la
-     feuille), `shadow-sm`, police mono de 13 px, coupé par une ellipse. Le bouton « Copier »
-     est une pilule de 36 px à droite, avec `CopyIcon`. Le libellé « Copier le lien » devient
-     « Copier » et gagne `aria-label="Copier le lien"` ;
-   - sans lien : « Créer le lien » et sa raison de blocage, comme aujourd'hui ;
-   - interrupteur « Montrer les versions antérieures » : le mot « par le lien » tombe, puisque
-     le titre du groupe le dit déjà ;
-   - « Purger le lien » : `.btn-danger-text`, inchangé.
-5. **Suppression**, séparée par un filet :
-   - « Supprimer le compte-rendu… » : `.btn-danger-text`, `TrashIcon` ;
-   - aide en 12 px, `color-neutral-500` : « Les notes du tournoi et des parties restent. »
-     C'est la seconde phrase du `confirm` actuel, montrée avant le clic. Le `confirm` reste.
+1. **Displayed version** (kicker, desktop only; on mobile, the version bar replaces it).
+   - Chips: `v1 · 12 Nov`, …, then `Preview` last, as today (`SelectionBar`,
+     same `data-testid`). Height 40 px, `radius-full`, 13 px, tabular figures. At rest:
+     border `color-divider`, text `color-neutral-300`. Pressed (`aria-pressed="true"`):
+     border `color-accent`, background `color-accent-900`, text `color-accent-200`.
+   - Status sentence, 13 px, `color-neutral-400`:
+     - preview selected: the current text of `previewDiffText` followed by “Notes are
+       edited in place.”;
+     - version selected: “Frozen version, read-only. Switch to the preview to
+       edit the notes.” (new copy).
+2. **Actions**, stacked and full width on desktop:
+   - `Update the report`: `.btn .btn-primary`, icon `ArrowClockwiseIcon`, 16 px.
+     On mobile, the short label is “Update”.
+   - `Print or save as PDF`: `.btn .btn-secondary`, `PrinterIcon` (unchanged). On
+     mobile, this button moves into the sheet.
+   - The `report-pending` notice is unchanged: `ClockCountdownIcon`, `color-accent-300`, 13 px.
+3. **Include notes on opponents**: `<Switch>`, with the hint “Taken into account at the
+   next update.” (new copy). The preview follows the toggle straight away, as
+   today.
+4. **Public link** (kicker):
+   - the warning text is unchanged;
+   - the link is in a field: height 44 px, background `color-bg` (`color-surface` in the
+     sheet), `shadow-sm`, 13 px mono font, cut off with an ellipsis. The “Copy” button
+     is a 36 px pill on the right, with `CopyIcon`. The label “Copy link” becomes
+     “Copy” and gains `aria-label="Copy link"`;
+   - without a link: “Create the link” and its blocking reason, as today;
+   - toggle “Show earlier versions”: the words “through the link” are dropped, since
+     the group title already says it;
+   - “Purge the link”: `.btn-danger-text`, unchanged.
+5. **Deletion**, separated by a rule:
+   - “Delete the report…”: `.btn-danger-text`, `TrashIcon`;
+   - hint in 12 px, `color-neutral-500`: “The tournament and game notes remain.”
+     This is the second sentence of the current `confirm`, shown before the click. The `confirm` stays.
 
-Les erreurs (`error-text`) restent sous le groupe qui les produit.
+The errors (`error-text`) stay under the group that produces them.
 
-## Compte-rendu (`ReportView`)
+## Report (`ReportView`)
 
-`ReportView` sert aussi la page publique (`PublicReportPage`). Les points 2 à 5 la changent donc
-aussi, ce qui est voulu. L'impression ne change pas : elle a son propre composant
+`ReportView` also serves the public page (`PublicReportPage`). Points 2 to 5 therefore change it
+too, which is intended. Printing does not change: it has its own component
 (`ReportPrint.tsx`, `reportPrint.css`).
 
-1. **En-tête.** À côté du kicker, un badge de version (12 px, `radius-sm`, fond
-   `color-accent-900`, texte `color-accent-200`) portant le `versionLabel` déjà calculé. Ce badge
-   apparaît seulement sur l'écran du propriétaire : ajouter une prop, par exemple
-   `showVersionBadge`. Le titre reste en 30 px (26 px en mobile), les decks passent en 17 px
-   500 `color-neutral-300`, et la date et les faits sont fusionnés sur une ligne de 13 px
+1. **Header.** Next to the kicker, a version badge (12 px, `radius-sm`, background
+   `color-accent-900`, text `color-accent-200`) carrying the already computed `versionLabel`. This badge
+   appears only on the owner's screen: add a prop, for example
+   `showVersionBadge`. The title stays at 30 px (26 px on mobile), the decks move to 17 px
+   500 `color-neutral-300`, and the date and facts are merged onto one line of 13 px
    `color-neutral-400`.
-2. **Résultat.** Le titre « Résultat » disparaît. À la place, une grille de trois colonnes
-   (Classement, Préliminaires, Finale) entre deux filets, avec un filet vertical entre les
-   cellules. Chaque cellule a son étiquette en 12 px `color-neutral-500` et sa valeur en 22 px,
-   500, chiffres tabulaires. « sur [N] » et « en [N] rondes » sont en 13 px
-   `color-neutral-400`. En mobile, la grille passe à deux colonnes : Classement et Finale, puis
-   Préliminaires sur une ligne pleine largeur. Une donnée absente fait disparaître sa cellule,
-   comme aujourd'hui.
-3. Titres de section. 18 px, 500, −0,02 em, suivis d'un filet `.rule--faded` (8 px dessous)
-   au lieu de la bordure basse pleine. « Modifier » (`report__edit`) remonte au bout de la
-   ligne du titre, en cible de 44 px.
-4. **Ronde.** Proie et prédateur passent au bout de la ligne du titre au bureau, et sous le
-   filet en mobile. Chaque siège devient une ligne (`padding: 10px 0`), séparée de la suivante
-   par un filet `color-divider` à 50 %. La grille a quatre colonnes au bureau :
-   `28px minmax(9rem, max-content) 1fr auto`, soit le siège, le nom, le deck et le badge. En
-   mobile, elle a trois colonnes (`22px 1fr auto`) : le deck et la note passent sous le nom. La
-   note sur l'adversaire prend la colonne 2 jusqu'au bout, en 13 px `color-neutral-400`.
-5. **Pied.** Inchangé.
+2. **Result.** The “Result” heading disappears. In its place, a three-column grid
+   (Standing, Preliminaries, Final) between two rules, with a vertical rule between the
+   cells. Each cell has its label in 12 px `color-neutral-500` and its value in 22 px,
+   500, tabular figures. “out of [N]” and “in [N] rounds” are in 13 px
+   `color-neutral-400`. On mobile, the grid goes to two columns: Standing and Final, then
+   Preliminaries on a full-width row. A missing piece of data makes its cell disappear,
+   as today.
+3. Section headings. 18 px, 500, −0.02 em, followed by a `.rule--faded` rule (8 px below)
+   instead of the solid bottom border. “Edit” (`report__edit`) moves up to the end of the
+   heading line, with a 44 px target.
+4. **Round.** Prey and predator move to the end of the heading line on desktop, and under the
+   rule on mobile. Each seat becomes a row (`padding: 10px 0`), separated from the next
+   by a `color-divider` rule at 50%. The grid has four columns on desktop:
+   `28px minmax(9rem, max-content) 1fr auto`, that is the seat, the name, the deck and the badge. On
+   mobile, it has three columns (`22px 1fr auto`): the deck and the note move under the name. The
+   note on the opponent takes column 2 to the end, in 13 px `color-neutral-400`.
+5. **Footer.** Unchanged.
 
 ## CSS
 
-- Les règles à reprendre sont celles du bloc « Compte-rendu de tournoi » d'`index.css`, vers
-  la ligne 8080. Les classes BEM existantes restent ; ajouter au besoin `report-layout`,
-  `report-panel__group`, `report__result-grid` et `report__badge`.
-- Les maquettes écrivent des hex en ligne. En production, toujours passer par un token.
-- `.report-panel` perd sa bordure pleine au profit de `color-surface` + `shadow-sm` au bureau,
-  et devient le contenu de la feuille en mobile.
+- The rules to rework are those of the « Compte-rendu de tournoi » block of `index.css`, around
+  line 8080. The existing BEM classes stay; add `report-layout`,
+  `report-panel__group`, `report__result-grid` and `report__badge` as needed.
+- The mock-ups write hex values inline. In production, always go through a token.
+- `.report-panel` loses its solid border in favour of `color-surface` + `shadow-sm` on desktop,
+  and becomes the content of the sheet on mobile.
 
-## À trancher
+## To be settled
 
-- Badge « Moi ». `seatName` écrit déjà « Moi » ou « Moi (@pseudo) », donc le badge redit le
-  nom. Deux choix : garder le badge seul pour repérer la ligne dans une table longue, ou
-  l'enlever et garder seulement le poids 500.
-- **Panneau collant au bureau** (`position: sticky; top: topbar + 16px`). C'est utile sur un
-  long compte-rendu, mais Nocturne n'a pas de panneau collant hors des feuilles.
-- Impression en mobile. Elle passe dans la feuille Réglages. Si l'impression sert souvent
-  sur téléphone, la laisser plutôt dans la barre de version.
+- “Me” badge. `seatName` already writes “Me” or “Me (@pseudo)”, so the badge repeats the
+  name. Two choices: keep the badge alone to spot the row in a long table, or
+  remove it and keep only the 500 weight.
+- **Sticky panel on desktop** (`position: sticky; top: topbar + 16px`). It is useful on a
+  long report, but Nocturne has no sticky panel outside sheets.
+- Printing on mobile. It moves into the Settings sheet. If printing is used often
+  on the phone, rather leave it in the version bar.

@@ -1,205 +1,203 @@
-# Lien avec Master of the Night : ouvrir une partie déjà remplie
+# Link with Master of the Night: opening an already filled-in game
 
-> Statut : ouvert le 2026-12-30 au commit `fe4119b` ; format du lien arrêté avec le partenaire, D1 à D6 décidées et P1 à P12 validées par l'utilisateur le même jour, P2, P3 et P6 précisées dans [decisions.md](decisions.md), qui prime ; livré en v2.7.0, en production depuis le 2026-12-31
-> Lot : 20, version v2.7.0 (D3)
-> Voir aussi : [../../roadmap.md](../../roadmap.md), [../07-parties/decisions.md](../07-parties/decisions.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../13-partage/decisions.md](../13-partage/decisions.md), [../../reference/sync.md](../../reference/sync.md)
+> Status: opened on 2026-12-30 at commit `fe4119b`; link format settled with the partner, D1 to D6 decided and P1 to P12 approved by the user the same day, P2, P3 and P6 clarified in [decisions.md](decisions.md), which takes precedence; delivered in v2.7.0, in production since 2026-12-31
+> Lot: 20, version v2.7.0 (D3)
+> See also: [../../roadmap.md](../../roadmap.md), [../07-parties/decisions.md](../07-parties/decisions.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../13-partage/decisions.md](../13-partage/decisions.md), [../../reference/sync.md](../../reference/sync.md)
 
-## But
+## Aim
 
-Un joueur copie son deck depuis Gurchon Hall, le joue dans Master of the Night, puis
-clique sur « Envoyer à Gurchon ». L'application s'ouvre sur une nouvelle partie déjà
-remplie, avec le bon deck. Il vérifie et enregistre.
+A player copies their deck from Gurchon Hall, plays it in Master of the Night, then
+clicks “Send to Gurchon”. The application opens on a new game already filled in, with the
+right deck. They check and save.
 
-Demande de l'utilisateur : **le lien est capté à la volée dès que c'est possible**.
-Aucune étape de collage quand la plateforme sait ouvrir l'application, et le moins de
-gestes possible quand elle ne sait pas.
+The user's request: **the link is captured on the fly whenever possible**.
+No pasting step when the platform knows how to open the application, and as few
+gestures as possible when it does not.
 
-## Décisions de l'utilisateur (2026-12-30)
+## The user's decisions (2026-12-30)
 
-- **D1. La liste jouée est enregistrée.** Si elle diffère de la liste actuelle du
-  deck, relire d'abord le deck chez VDB pour confirmer. Si l'écart demeure, la liste
-  jouée devient la version qui précède la version actuelle.
-- **D2. L'application capte le lien à la volée.**
-- **D3. Livraison en v2.7.0** ; le Lot 16 est retardé.
-- **D4. « Master of the Night »** peut apparaître dans l'interface.
-- **D5. Au changement de domaine de la v3**, l'ancienne adresse redirige vers la
-  nouvelle le temps que le partenaire et les joueurs suivent.
-- **D6. Un numéro de version peut changer.** Quand la liste actuelle est déjà figée, la
-  liste jouée prend son numéro et l'actuelle passe au suivant (P11, cas D).
+- **D1. The list played is recorded.** If it differs from the current list of the deck,
+  first reread the deck from VDB to confirm. If the gap remains, the list played becomes
+  the version preceding the current version.
+- **D2. The application captures the link on the fly.**
+- **D3. Delivery in v2.7.0**; Lot 16 is delayed.
+- **D4. “Master of the Night”** may appear in the interface.
+- **D5. At the v3 domain change**, the old address redirects to the new one for as long as
+  it takes the partner and the players to follow.
+- **D6. A version number may change.** When the current list is already frozen, the list
+  played takes its number and the current one moves to the next (P11, case D).
 
-D3 modifie V21, qui place le Lot 16 avant la coupure vers la v3. À l'ouverture, ajouter
-une décision V27 et le point correspondant à la feuille de route.
+D3 changes V21, which places Lot 16 before the cut-over to v3. At opening, add a decision
+V27 and the matching point in the roadmap.
 
-## Portée
+## Scope
 
-Front et back. Un champ facultatif de plus dans `GameCreate`, donc dans la route
-`POST /parties` et dans l'opération `game.create` de `/sync`. Aucune route, aucune
-table, aucune révision Alembic, aucun type `/sync` nouveau.
+Front end and back end. One more optional field in `GameCreate`, hence in the
+`POST /parties` route and in the `game.create` operation of `/sync`. No new route, table,
+Alembic revision or `/sync` type.
 
-Hors du lot :
+Outside the lot:
 
-- enregistrer sans validation du joueur (n'importe quel lien ajouterait alors une
-  partie au compte) ;
-- créer un deck à partir de la liste reçue ;
-- modifier après coup la liste jouée d'une partie ;
-- recevoir les adversaires, que le jeu n'envoie pas ;
-- le changement de domaine lui-même ;
-- `share_target` et `protocol_handlers` dans le manifeste.
+- saving without the player's confirmation (any link would then add a game to the
+  account);
+- creating a deck from the received list;
+- changing the list played of a game after the fact;
+- receiving the opponents, which the game does not send;
+- the domain change itself;
+- `share_target` and `protocol_handlers` in the manifest.
 
-## Le format, arrêté avec le partenaire
+## The format, settled with the partner
 
-### Gurchon vers le jeu
+### Gurchon to the game
 
 ```
 https://gurchon.spigushe.com/#/decks/id:42?vdb=7ba857a1c&nom=Guruhi%20Powerbleed&deck=100059=1;100131=3;100518=6;201478=2
 ```
 
-| Paramètre | Présence | Contenu |
+| Parameter | Presence | Content |
 | --- | --- | --- |
-| `id:42` (chemin) | obligatoire | identifiant serveur du deck (`LocalDeck.id`) |
-| `vdb` | facultatif | `LocalDeck.vdbDeckId` |
-| `nom` | facultatif | nom du deck, passé par `encodeURIComponent` |
-| `deck` | obligatoire | `VEKN=quantité`, séparés par `;`, chaque carte une seule fois |
+| `id:42` (path) | required | server identifier of the deck (`LocalDeck.id`) |
+| `vdb` | optional | `LocalDeck.vdbDeckId` |
+| `nom` | optional | deck name, passed through `encodeURIComponent` |
+| `deck` | required | `VEKN=quantity`, separated by `;`, each card only once |
 
-### Jeu vers Gurchon
+### Game to Gurchon
 
 ```
 https://gurchon.spigushe.com/#/parties?action=nouvelle&v=1&id=85e4d8d6ff1bb3d1&le=2026-12-29T20:15:00Z&joueurs=5&siege=3&pv=2.5&gw=1&ref=g-h:42&vdb=7ba857a1c&deck=100059=1;100131=3;100518=6;201478=2
 ```
 
-| Paramètre | Contenu | Absent ou illisible |
+| Parameter | Content | Missing or unreadable |
 | --- | --- | --- |
-| `v` | version du format, `1` | absent : lien ordinaire « Nouvelle partie » ; autre valeur : message, aucun champ rempli |
-| `id` | 16 caractères hexadécimaux, stable pour une partie et un joueur | pas de contrôle de doublon exact |
-| `le` | début de la partie, UTC, suffixe `Z` | maintenant |
-| `joueurs` | 2 à 5 | 5, le défaut actuel |
-| `siege` | 1 = premier à jouer | siège non choisi |
-| `pv` | demi-points, avec un point | VP non saisis (`null`), pas 0 |
-| `gw` | `1` ou `0`, jamais `1` sous 2 VP | GW non saisi (`null`) |
-| `ref` | `g-h:42` (deck de Gurchon) ou `vdb:7ba857a1c` (deck venu de VDB) | rapprochement par la liste |
-| `vdb` | identifiant VDB, en plus de `ref=g-h:…` | ignoré |
-| `deck` | liste jouée, crypte et bibliothèque, triée par numéro | liste non comparée |
+| `v` | format version, `1` | missing: ordinary “New game” link; other value: message, no field filled in |
+| `id` | 16 hexadecimal characters, stable for one game and one player | no exact duplicate check |
+| `le` | start of the game, UTC, `Z` suffix | now |
+| `joueurs` | 2 to 5 | 5, the current default |
+| `siege` | 1 = first to play | seat not chosen |
+| `pv` | half points, with a full stop | VP not entered (`null`), not 0 |
+| `gw` | `1` or `0`, never `1` below 2 VP | GW not entered (`null`) |
+| `ref` | `g-h:42` (Gurchon deck) or `vdb:7ba857a1c` (deck from VDB) | matching by the list |
+| `vdb` | VDB identifier, in addition to `ref=g-h:…` | ignored |
+| `deck` | list played, crypt and library, sorted by number | list not compared |
 
-Un champ illisible reste vide et n'annule pas les autres. Une liste abîmée est ignorée
-**en entier** : une liste tronquée désignerait le mauvais deck.
+An unreadable field stays empty and does not cancel the others. A damaged list is ignored
+**entirely**: a truncated list would designate the wrong deck.
 
-Trois confusions à éviter :
+Three confusions to avoid:
 
-- `ref=g-h:42` n'est pas la clé interne `id:42`. Et `ref:<uuid>` existe déjà chez nous
-  pour un deck créé hors ligne : ne jamais passer `ref` tel quel à une fonction qui
-  attend une `DeckKey` ;
-- `deck` donne des quantités totales, `revision` (Lot 13) des écarts signés :
-  `parseRevision` ne convient pas ;
-- `deck` porte des identifiants VEKN, les lignes de deck des `cardId` du catalogue. Il
-  faut convertir.
+- `ref=g-h:42` is not the internal key `id:42`. And `ref:<uuid>` already exists on our side
+  for a deck created offline: never pass `ref` as it is to a function that expects a
+  `DeckKey`;
+- `deck` gives total quantities, `revision` (Lot 13) signed differences:
+  `parseRevision` is not suitable;
+- `deck` carries VEKN identifiers, deck rows carry catalogue `cardId`s. A conversion is
+  needed.
 
-## Ce que le code fait aujourd'hui
+## What the code does today
 
-- `parseHash` reconnaît `#/parties?action=nouvelle` et ignore les autres paramètres.
-  Un lien du jeu ouvert avant ce lot donne donc une partie vide, sans erreur.
-- `#/decks/id:42?…` ouvre déjà le deck : le routeur coupe le chemin au `?`. Rien à
-  changer dans les routes pour l'aller.
-- `GamesPage` ouvre le formulaire quand `intent !== seenIntent`, puis `consumeIntent`
-  nettoie l'adresse par `replaceState`, qui n'émet pas `hashchange`. Deux liens de
-  suite portent tous deux `"new"` : le second peut être ignoré.
-- `GameFormInitial` ne porte que `tournamentKey` et `roundType`. `GameFormBody` calcule
-  son brouillon une seule fois, au montage.
-- `initialDraft` propose par défaut le dernier deck joué et le dernier lieu. Pour une
-  partie venue du jeu, les deux seraient faux sans que rien ne le montre.
-- `createGame` tire toujours un `clientRef` neuf.
-- Le client n'envoie jamais de version ni de liste : à la création d'une partie,
-  `assign_versions` puis `freeze_decklist` figent **la liste actuelle** du deck. Elles
-  reprennent la dernière version si elle est identique, sinon créent la suivante.
-- `deck_version` porte l'unicité (`deck_id`, `number`). Les parties et les tournois
-  désignent une version par son `id`, pas par son numéro.
-- La mise à jour depuis VDB existe (`DeckRefreshStep`, `useReadVdbDeck`,
-  `planDeckRefresh`, `actions.refreshDeck`), pour un deck qui a un `vdbDeckId`, en ligne
-  et non archivé.
-- `AuthGate` démonte l'application quand la session expire. `features/share/listIntent.ts`
-  garde déjà une intention en mémoire de module pour ce cas : c'est le patron à suivre.
+- `parseHash` recognises `#/parties?action=nouvelle` and ignores the other parameters.
+  A link from the game opened before this lot therefore gives an empty game, with no error.
+- `#/decks/id:42?…` already opens the deck: the router cuts the path at the `?`. Nothing to
+  change in the routes for the outbound direction.
+- `GamesPage` opens the form when `intent !== seenIntent`, then `consumeIntent` cleans the
+  address with `replaceState`, which does not emit `hashchange`. Two “next” links both
+  carry `"new"`: the second may be ignored.
+- `GameFormInitial` only carries `tournamentKey` and `roundType`. `GameFormBody` computes
+  its draft only once, on mount.
+- `initialDraft` proposes by default the last deck played and the last venue. For a game
+  coming from the game client, both would be wrong with nothing showing it.
+- `createGame` always draws a new `clientRef`.
+- The client never sends a version or a list: when a game is created, `assign_versions`
+  then `freeze_decklist` freeze **the current list** of the deck. They reuse the last
+  version if it is identical, otherwise create the next one.
+- `deck_version` carries the uniqueness (`deck_id`, `number`). Games and tournaments
+  designate a version by its `id`, not by its number.
+- Updating from VDB exists (`DeckRefreshStep`, `useReadVdbDeck`, `planDeckRefresh`,
+  `actions.refreshDeck`), for a deck that has a `vdbDeckId`, online and not archived.
+- `AuthGate` unmounts the application when the session expires.
+  `features/share/listIntent.ts` already keeps an intention in module memory for this case:
+  that is the pattern to follow.
 
-## Capter le lien à la volée
+## Capturing the link on the fly
 
-| Situation | Comportement visé |
+| Situation | Targeted behaviour |
 | --- | --- |
-| Navigateur, application fermée ou onglet neuf | capté au démarrage |
-| Navigateur ou PWA, application déjà ouverte | capté sur `hashchange`, sans rechargement |
-| Ordinateur, PWA installée depuis Chrome | capté par la PWA (`launch_handler`) |
-| Android, PWA installée depuis Chrome | capté par la PWA |
-| Android, PWA installée autrement | pas garanti : navigateur, ou collage |
-| iPhone, PWA installée | impossible : iOS ouvre Safari, dont le stockage est séparé ; collage dans la PWA |
-| Session absente ou expirée | gardé pendant la connexion, repris ensuite |
-| Hors ligne, application déjà chargée une fois | capté : l'application vient du precache |
+| Browser, application closed or new tab | captured at start-up |
+| Browser or PWA, application already open | captured on `hashchange`, without reload |
+| Computer, PWA installed from Chrome | captured by the PWA (`launch_handler`) |
+| Android, PWA installed from Chrome | captured by the PWA |
+| Android, PWA installed otherwise | not guaranteed: browser, or pasting |
+| iPhone, PWA installed | impossible: iOS opens Safari, whose storage is separate; paste in the PWA |
+| Session missing or expired | kept during sign-in, resumed afterwards |
+| Offline, application already loaded once | captured: the application comes from the precache |
 
-Sources : [notes PWA iOS de firt.dev](https://firt.dev/notes/pwa-ios/) (capture et
-stockage), [Chrome, navigation vers une PWA installée](https://developer.chrome.com/docs/capabilities/pwa-navigation-management)
-(ordinateur, Chrome 139 et suivants),
-[état de la capture des liens](https://levelup.gitconnected.com/the-state-of-link-capturing-in-pwas-ba915a9fbb17)
-(Android). À revérifier sur appareils à la recette.
+Sources: [firt.dev iOS PWA notes](https://firt.dev/notes/pwa-ios/) (capture and storage),
+[Chrome, navigation to an installed PWA](https://developer.chrome.com/docs/capabilities/pwa-navigation-management)
+(computer, Chrome 139 and later),
+[state of link capturing](https://levelup.gitconnected.com/the-state-of-link-capturing-in-pwas-ba915a9fbb17)
+(Android). To be checked again on devices during acceptance testing.
 
-### P1. Un seul point d'entrée
+### P1. A single entry point
 
-Toutes les sources écrivent dans un petit magasin en mémoire de module,
-`features/games/gameLinkStore.ts`, lu par `useSyncExternalStore` :
+All sources write into a small store in module memory,
+`features/games/gameLinkStore.ts`, read by `useSyncExternalStore`:
 
 ```ts
-receiveGameLink(query: string): void  // incrémente un numéro de réception
-releaseGameLink(): void               // partie enregistrée, ou lien abandonné
+receiveGameLink(query: string): void  // increments a reception number
+releaseGameLink(): void               // game saved, or link abandoned
 useReceivedGameLink(): { seq: number; query: string } | null
 ```
 
-Le numéro `seq` distingue deux réceptions du même lien. Rien n'est stocké sur
-l'appareil, comme `listIntent`. Une fermeture de l'onglet perd le lien ; le joueur le
-renvoie depuis le jeu.
+The `seq` number distinguishes two receptions of the same link. Nothing is stored on the
+device, like `listIntent`. Closing the tab loses the link; the player sends it again from
+the game.
 
-Les sources :
+The sources:
 
-1. **L'adresse.** `parseHash` rend `{ name: "games", link: <query brute> }`, sans
-   `intent`, quand `action=nouvelle` et `v` sont présents. Un effet dans `App`, sur
-   toutes les pages, passe la query au magasin puis nettoie l'adresse. Il relit
-   `window.location.hash` au moment d'agir : sous `StrictMode`, le second passage ne
-   trouve plus rien et ne compte pas deux réceptions. `consumeIntent` sort tôt sans
-   `intent` : l'étendre à `link`.
-2. **Le collage n'importe où.** Un écouteur `paste` sur `document`, dans `App`. Si le
-   texte est un lien de partie, il le reçoit et ouvre Parties. Il ne fait rien si la
-   cible est un champ de saisie ou un élément éditable, ni si le texte est autre chose.
-3. **Le bouton « Coller un lien »** sur Parties. Secours pour les cas où la plateforme
-   n'ouvre pas l'application, l'iPhone d'abord : iOS n'y laisse pas d'autre voie. Au
-   clic, `navigator.clipboard.readText()` ; en cas de refus ou d'absence, un champ où
-   coller.
+1. **The address.** `parseHash` returns `{ name: "games", link: <raw query> }`, without
+   `intent`, when `action=nouvelle` and `v` are present. An effect in `App`, on all pages,
+   passes the query to the store then cleans the address. It rereads
+   `window.location.hash` at the moment it acts: under `StrictMode`, the second pass finds
+   nothing more and does not count two receptions. `consumeIntent` exits early without
+   `intent`: extend it to `link`.
+2. **Pasting anywhere.** A `paste` listener on `document`, in `App`. If the text is a game
+   link, it receives it and opens Games. It does nothing if the target is an input field or
+   an editable element, or if the text is something else.
+3. **The “Paste a link” button** on Games. Fallback for the cases where the platform does
+   not open the application, the iPhone first: iOS leaves no other way there. On click,
+   `navigator.clipboard.readText()`; in case of refusal or absence, a field to paste into.
 
-`GamesPage` lit le magasin. Elle ouvre `GameForm` avec `key={seq}`.
+`GamesPage` reads the store. It opens `GameForm` with `key={seq}`.
 
-### P2. Le manifeste
+### P2. The manifest
 
-Dans `vite.config.ts` :
+In `vite.config.ts`:
 
 ```ts
 launch_handler: { client_mode: "navigate-existing" },
 ```
 
-Le type de `vite-plugin-pwa` 2.0.0 l'accepte (vérifié). Rien à changer dans le service
-worker : il ne reçoit pas ce qui suit le `#`.
+The type of `vite-plugin-pwa` 2.0.0 accepts it (checked). Nothing to change in the service
+worker: it does not receive what follows the `#`.
 
-À observer à la recette : sur une PWA déjà ouverte, la navigation doit se réduire à un
-`hashchange`. Si le navigateur recharge la page, le chemin « au démarrage » prend le
-relais, mais une saisie en cours est perdue.
+To observe during acceptance testing: on an already open PWA, the navigation must come down
+to a `hashchange`. If the browser reloads the page, the “at start-up” path takes over, but
+an entry in progress is lost.
 
-### P3. Une saisie déjà ouverte
+### P3. An entry already open
 
-Si un formulaire est ouvert sur Parties, un lien reçu ne le remplace pas. Un encart en
-haut du formulaire propose « Ouvrir la partie reçue » (remplace la saisie) et « Garder
-ma saisie » (abandonne le lien). Pas de seconde feuille par-dessus la première : deux
-`Sheet` empilées se ferment ensemble (`ChoicePanel.tsx`).
+If a form is open on Games, a received link does not replace it. A callout at the top of
+the form offers “Open the received game” (replaces the entry) and “Keep my entry” (abandons
+the link). No second sheet on top of the first: two stacked `Sheet`s close together
+(`ChoicePanel.tsx`).
 
-Limite : un lien ouvert par l'adresse change de page. Un formulaire ouvert ailleurs
-(accueil, tournoi, détail d'une partie) est donc démonté, comme pour tout lien
-aujourd'hui.
+Limit: a link opened through the address changes page. A form open elsewhere (home page,
+tournament, detail of a game) is therefore unmounted, as for any link today.
 
-## Lire le lien
+## Reading the link
 
-`features/games/gameLink.ts`, fonctions pures. Ce code a été exécuté sur le lien
-d'exemple, sa variante encodée (`%3D`, `%3B`) et des liens abîmés :
+`features/games/gameLink.ts`, pure functions. This code was run on the example link, its
+encoded variant (`%3D`, `%3B`) and damaged links:
 
 ```ts
 import { VDB_DECK_ID_PATTERN } from "../decks/import";
@@ -217,7 +215,7 @@ export interface GameLink {
   vp: number | null;
   gameWin: boolean | null;
   origin: DeckOrigin;
-  /** Identifiant VEKN → quantité ; `null` si absente ou abîmée. */
+  /** VEKN identifier → quantity; `null` if missing or damaged. */
   deck: Map<number, number> | null;
 }
 
@@ -279,7 +277,7 @@ export function parseGameLink(query: string): GameLinkRead {
   };
 }
 
-/** Query d'un lien de partie dans un texte collé, sinon `null`. */
+/** Query of a game link in a pasted text, otherwise `null`. */
 export function gameLinkQueryOf(text: string): string | null {
   let url: URL;
   try {
@@ -292,271 +290,265 @@ export function gameLinkQueryOf(text: string): string | null {
 }
 ```
 
-Le domaine d'un lien collé n'est pas contrôlé : rien n'est chargé depuis cette adresse,
-seuls des champs bornés sont lus. Cela permet aussi de coller un lien de production sur
-le staging. Si `parseGameLink` dépasse le seuil CRAP, le découper.
+The domain of a pasted link is not checked: nothing is loaded from that address, only
+bounded fields are read. This also makes it possible to paste a production link on staging.
+If `parseGameLink` exceeds the CRAP threshold, split it.
 
-## Retrouver le deck
+## Finding the deck
 
-`features/games/gameLinkDeck.ts`, pur, sur les données locales : `useLocalDecks({ state:
-"all" })`, `useLocalDeckCardsByDeck`, `readAllDeckVersions`, `useImportCardIndex`.
+`features/games/gameLinkDeck.ts`, pure, on local data: `useLocalDecks({ state: "all" })`,
+`useLocalDeckCardsByDeck`, `readAllDeckVersions`, `useImportCardIndex`.
 
-Réutiliser `decklistOf` et `sameDecklist` (`freezeModel.ts`) ainsi que `versionChanges`
-(`deckVersionModel.ts`). À écrire : la distance entre deux listes, somme des valeurs
-absolues des écarts de quantité (0 = identique, 2 = une carte remplacée). Une carte
-absente du catalogue local compte dans la distance.
+Reuse `decklistOf` and `sameDecklist` (`freezeModel.ts`) as well as `versionChanges`
+(`deckVersionModel.ts`). To be written: the distance between two lists, the sum of the
+absolute values of the quantity differences (0 = identical, 2 = one card replaced). A card
+missing from the local catalogue counts in the distance.
 
-### P4. L'ordre
+### P4. The order
 
-1. `gurchonId` : le deck dont `LocalDeck.id` est cet identifiant.
-2. `vdbDeckId` : **tous** les decks qui le portent. L'unicité n'est pas garantie
-   (`backend/app/models/collection.py`). S'il y en a plusieurs, prendre le plus proche
-   par la liste, ou laisser choisir en cas d'égalité. Ne pas utiliser `linkedDeckOf`,
-   qui prend le plus récent.
-3. La liste, comparée à la liste actuelle et aux versions jouées de chaque deck, en
-   gardant la plus petite distance :
-   - 0, un seul deck : deck prérempli ;
-   - 1 à 10, et le deck suivant au moins 10 plus loin : deck prérempli, avec la mention
-     « Liste proche » ;
-   - sinon : aucun deck, « Deck non reconnu », et les plus proches en tête du choix.
+1. `gurchonId`: the deck whose `LocalDeck.id` is this identifier.
+2. `vdbDeckId`: **all** the decks that carry it. Uniqueness is not guaranteed
+   (`backend/app/models/collection.py`). If there are several, take the closest by the
+   list, or let the player choose in case of a tie. Do not use `linkedDeckOf`, which takes
+   the most recent.
+3. The list, compared with the current list and the played versions of each deck, keeping
+   the smallest distance:
+   - 0, a single deck: deck prefilled;
+   - 1 to 10, and the next deck at least 10 further away: deck prefilled, with the mention
+     “Similar list”;
+   - otherwise: no deck, “Deck not recognised”, and the closest ones at the top of the
+     choice.
 
-Un deck archivé reste un candidat. Une étape sans résultat passe à la suivante :
-`g-h:42` ne trouve rien sur un autre compte, ou si le deck a été supprimé.
+An archived deck remains a candidate. A step with no result moves on to the next: `g-h:42`
+finds nothing on another account, or if the deck has been deleted.
 
-Si `ref` trouve un deck mais que la liste est à plus de 10, le deck est prérempli **avec
-un avertissement visible** : le joueur a pu en faire un autre deck.
+If `ref` finds a deck but the list is more than 10 away, the deck is prefilled **with a
+visible warning**: the player may have made another deck of it.
 
-Les deux seuils de 10 sont des estimations. Les mettre en constantes et les régler à
-l'étape 3, en mesurant les distances entre les vrais decks de l'utilisateur.
+Both thresholds of 10 are estimates. Make them constants and tune them at step 3, by
+measuring the distances between the user's real decks.
 
-### P5. Attendre les données
+### P5. Waiting for the data
 
-Ne pas monter `GameFormBody` tant que decks, lignes, versions et catalogue ne sont pas
-lus. Afficher l'état de chargement existant. Avec un catalogue vide (`catalogEmpty`),
-`ref` suffit à choisir le deck, et le formulaire dit que la liste n'a pas pu être
-comparée.
+Do not mount `GameFormBody` until decks, rows, versions and catalogue have been read.
+Display the existing loading state. With an empty catalogue (`catalogEmpty`), `ref` is
+enough to choose the deck, and the form says that the list could not be compared.
 
-## Remplir le formulaire
+## Filling in the form
 
 ### P6. `GameFormInitial`
 
-Ajouter un champ `received` (date, joueurs, siège, VP, GW, deck trouvé, écarts, `id`)
-et une fonction `receivedDraft` séparée d'`initialDraft`, pour ne pas alourdir celle-ci.
+Add a `received` field (date, players, seat, VP, GW, deck found, differences, `id`) and a
+`receivedDraft` function separate from `initialDraft`, so as not to weigh the latter down.
 
-- Amicale par défaut. Le joueur peut choisir un tournoi : les règles existantes
-  s'appliquent.
-- **Aucun lieu et aucun deck par défaut** : `null`, jamais le dernier utilisé.
-- Date par `toLocalInput`, à l'heure locale.
-- Brouillon passé par `applyDraftChanges`, pour garder la règle du GW certain.
-- `null` et « absent » restent distincts : un VP non reçu s'affiche « VP non saisis ».
-- Le formulaire dit d'où vient la saisie : « Partie reçue de Master of the Night ».
+- Casual by default. The player can choose a tournament: the existing rules apply.
+- **No default venue and no default deck**: `null`, never the last one used.
+- Date through `toLocalInput`, in local time.
+- Draft passed through `applyDraftChanges`, to keep the rule of the certain GW.
+- `null` and “missing” remain distinct: a VP not received shows as “VP not entered”.
+- The form says where the entry comes from: “Game received from Master of the Night”.
 
-Le formulaire affiche les écarts entre la liste jouée et la liste actuelle (entrées,
-sorties, quantités) et ce qui sera enregistré.
+The form shows the differences between the list played and the current list (additions,
+removals, quantities) and what will be saved.
 
-## Enregistrer la liste jouée (D1)
+## Recording the list played (D1)
 
-### P10. Relire VDB avant de conclure à un écart
+### P10. Reread VDB before concluding there is a gap
 
-L'étape a lieu dans le formulaire, seulement si les listes diffèrent, que le deck a un
-`vdbDeckId`, n'est pas archivé et que l'appareil est en ligne.
+The step takes place in the form, only if the lists differ, the deck has a `vdbDeckId`, is
+not archived and the device is online.
 
-| Liste lue chez VDB | Suite |
+| List read from VDB | What follows |
 | --- | --- |
-| Identique à la liste jouée | Gurchon était en retard : proposer la mise à jour du deck, avec le plan et le bouton « Appliquer » existants |
-| Différente de la liste jouée | Le deck ne change pas ; la liste jouée sera la version précédente |
-| Illisible (hors ligne, VDB muet, deck non lié) | Idem, avec la raison affichée |
+| Identical to the list played | Gurchon was behind: offer to update the deck, with the existing plan and “Apply” button |
+| Different from the list played | The deck does not change; the list played will be the previous version |
+| Unreadable (offline, VDB silent, deck not linked) | Same, with the reason displayed |
 
-La mise à jour n'est jamais appliquée sans accord : elle touche les proxies et les
-exemplaires pris à la collection. Si le joueur la refuse, la liste jouée devient la
-version précédente. L'attente de VDB ne bloque pas le bouton « Enregistrer ».
+The update is never applied without agreement: it touches the proxies and the copies taken
+from the collection. If the player declines it, the list played becomes the previous
+version. Waiting for VDB does not block the “Save” button.
 
-Un identifiant `vdb` reçu pour un deck **non lié** ne sert pas ici : `vdb_deck_id` n'est
-posé qu'à la création du deck (Lot 9).
+A `vdb` identifier received for a deck that is **not linked** is not used here:
+`vdb_deck_id` is only set when the deck is created (Lot 9).
 
-### P11. La liste part toujours, le serveur décide
+### P11. The list is always sent, the server decides
 
-`GameCreate` gagne un champ facultatif, par exemple `played_decklist`, liste de
-`{card_id, quantity}` : la liste jouée avec le deck de **ma** ligne. Le nom et la forme
-reviennent à l'architecte. Refus : sans deck sur ma ligne, liste vide, carte répétée,
-quantité nulle, carte inconnue.
+`GameCreate` gains an optional field, for example `played_decklist`, a list of
+`{card_id, quantity}`: the list played with the deck of **my** row. The name and shape are
+up to the architect. Refusals: no deck on my row, empty list, repeated card, zero
+quantity, unknown card.
 
-Le front l'envoie pour toute partie reçue avec une liste lisible, écart ou non. Le
-serveur compare au moment d'appliquer : une mise à jour VDB placée avant dans la file
-est alors déjà prise en compte, et si elle a été refusée la partie garde la bonne liste.
+The front end sends it for any received game with a readable list, gap or not. The server
+compares at the moment it applies: a VDB update placed earlier in the queue is then already
+taken into account, and if it was refused the game keeps the right list.
 
-Avec `N` la dernière version, `C` la liste actuelle et `L` la liste jouée :
+With `N` the latest version, `C` the current list and `L` the list played:
 
-| Cas | Effet |
+| Case | Effect |
 | --- | --- |
-| A. `L` = `C` | Comportement actuel (`freeze_decklist`) |
-| B. `L` = une version existante | La partie prend la plus récente de ces versions |
-| C. `L` nouvelle, `C` pas encore figée | `L` devient `N + 1` ; `C` prendra `N + 2` quand elle sera jouée |
-| D. `L` nouvelle, `C` = version `N` | `L` prend le numéro `N`, la version actuelle passe à `N + 1` |
+| A. `L` = `C` | Current behaviour (`freeze_decklist`) |
+| B. `L` = an existing version | The game takes the most recent of those versions |
+| C. `L` new, `C` not yet frozen | `L` becomes `N + 1`; `C` will take `N + 2` when it is played |
+| D. `L` new, `C` = version `N` | `L` takes number `N`, the current version moves to `N + 1` |
 
-Sans aucune version, le cas C donne la v1 à `L`. Le cas B s'écarte de la règle du Lot 8,
-qui ne reprend que la dernière version. C'est voulu : la liste vient de la partie, pas
-de l'état du deck.
+With no version at all, case C gives v1 to `L`. Case B departs from the Lot 8 rule, which
+only reuses the last version. This is intended: the list comes from the game, not from the
+state of the deck.
 
-Le cas D ne décale **qu'une** version, la dernière. Renuméroter d'abord `N` en `N + 1`,
-`flush`, puis insérer, pour respecter l'unicité. Les parties déjà rattachées gardent
-leur version, désignée par `id` ; seul le numéro affiché change. Conséquences :
+Case D shifts **only one** version, the last one. First renumber `N` to `N + 1`, `flush`,
+then insert, to respect uniqueness. Games already attached keep their version, designated
+by `id`; only the displayed number changes. Consequences:
 
-- toucher `updated_at` des parties et tournois qui portent la version décalée, sinon le
-  miroir garde l'ancien numéro ;
-- `refreshDeckVersions` suppose qu'une version ne change jamais. La nouvelle version,
-  désignée par la partie, fait relire tout le deck : le vérifier par un test à deux
-  appareils, et corriger le commentaire ;
-- un compte-rendu déjà coupé garde l'ancien numéro dans son instantané, et sa prochaine
-  coupe créera une version ;
-- une adresse `#/decks/<clé>/versions/<N>` notée avant montrera l'autre liste ;
-- `docs/reference/modele-donnees.md` et `regles-vtes.md` disent qu'une version ne se
-  modifie jamais : préciser que sa **liste** ne change jamais.
+- touch `updated_at` of the games and tournaments that carry the shifted version, otherwise
+  the mirror keeps the old number;
+- `refreshDeckVersions` assumes a version never changes. The new version, designated by the
+  game, causes the whole deck to be reread: check it with a two-device test, and correct
+  the comment;
+- a report already cut keeps the old number in its snapshot, and its next cut will create a
+  version;
+- an address `#/decks/<clé>/versions/<N>` noted earlier will show the other list;
+- `docs/reference/modele-donnees.md` and `regles-vtes.md` say that a version is never
+  modified: specify that its **list** never changes.
 
-Écarté (D6) : donner `N + 1` à `L` sans rien renuméroter. La partie suivante avec `C`
-créerait une version `N + 2` identique à `N`, et le bilan couperait la même liste en
-deux.
+Ruled out (D6): giving `N + 1` to `L` without renumbering anything. The next game with `C`
+would create a version `N + 2` identical to `N`, and the statistics would split the same
+list in two.
 
-Compatibilité : l'empreinte d'une opération ne compte que les champs fournis
-(`fingerprint`, `exclude_unset`). Une `game.create` en attente depuis l'ancienne version
-se rejoue donc sans changement.
+Compatibility: the fingerprint of an operation only counts the fields provided
+(`fingerprint`, `exclude_unset`). A `game.create` pending since the old version therefore
+replays unchanged.
 
-### P12. En tournoi
+### P12. In a tournament
 
-Un deck n'a qu'une version par tournoi. Si le tournoi choisi en a déjà une pour ce deck,
-elle prime, comme aujourd'hui : le formulaire dit que la liste reçue ne sera pas
-retenue. Sinon, `L` devient la version du tournoi.
+A deck has only one version per tournament. If the chosen tournament already has one for
+this deck, it takes precedence, as today: the form says that the received list will not be
+retained. Otherwise, `L` becomes the version of the tournament.
 
-Une carte du lien absente du catalogue local rend la liste impossible à envoyer. Le
-formulaire le dit et propose d'enregistrer sur la liste actuelle.
+A card of the link that is missing from the local catalogue makes the list impossible to
+send. The form says so and offers to save on the current list.
 
-## Les doublons
+## Duplicates
 
-### P7. `id` devient la référence client
+### P7. `id` becomes the client reference
 
-`createGame` accepte un `clientRef` facultatif. Une partie reçue prend `jeu-<id>`, ce
-qui donne la clé locale `ref:jeu-<id>`, conforme au motif des routes. Le serveur accepte
-toute référence de 1 à 64 caractères, unique par compte.
+`createGame` accepts an optional `clientRef`. A received game takes `jeu-<id>`, which
+gives the local key `ref:jeu-<id>`, matching the route pattern. The server accepts any
+reference of 1 to 64 characters, unique per account.
 
-- **Même appareil** : avant d'ouvrir le formulaire, chercher `ref:jeu-<id>` par
-  `findByKey`. Trouvée : « Cette partie est déjà enregistrée », avec un lien vers elle.
-- **Autre appareil** : la référence n'est pas dans le miroir. Prévenir si une partie
-  locale a la même minute de début et le même deck. Si le joueur enregistre quand même,
-  `/sync` refuse (`conflict`), et le refus apparaît dans Synchronisation.
-- **Partie supprimée** : sa référence reste au journal du serveur, une nouvelle création
-  avec elle serait refusée. Proposer « Enregistrer quand même », qui tire un UUID neuf.
-- **`id` absent** : UUID neuf, et seulement l'avertissement « même minute, même deck ».
+- **Same device**: before opening the form, look for `ref:jeu-<id>` with `findByKey`.
+  Found: “This game is already recorded”, with a link to it.
+- **Other device**: the reference is not in the mirror. Warn if a local game has the same
+  start minute and the same deck. If the player saves anyway, `/sync` refuses
+  (`conflict`), and the refusal appears in Sync.
+- **Deleted game**: its reference remains in the server journal, a new creation with it
+  would be refused. Offer “Save anyway”, which draws a new UUID.
+- **`id` missing**: new UUID, and only the “same minute, same deck” warning.
 
-`DuplicateRefError` ne doit pas s'afficher brute.
+`DuplicateRefError` must not be displayed raw.
 
-## Copier le lien vers le jeu
+## Copying the link to the game
 
-### P8. Un bouton, pas un format
+### P8. A button, not a format
 
-Dans `LiveDeckExport`, un bouton « Copier pour Master of the Night », par `copyText` et
-son repli. Pas un cinquième `ExportFormat` : le format choisi est mémorisé et la même
-feuille sert aux versions jouées, où ce lien n'a pas de sens.
+In `LiveDeckExport`, a “Copy for Master of the Night” button, through `copyText` and its
+fallback. Not a fifth `ExportFormat`: the chosen format is remembered and the same sheet
+serves played versions, where this link makes no sense.
 
-- Quantités additionnées par identifiant VEKN, toutes impressions et langues confondues,
-  proxies compris, triées par numéro, sans ligne à 0.
-- Origine et chemin de la page courante, comme `revisionLink`.
-- Désactivé si `deck.id` est `null` (« Disponible après synchronisation ») ou si le deck
-  est vide.
-- `nom` par `encodeURIComponent`, jamais `encodeURI`, qui laisse passer `&` et `#`.
+- Quantities added up by VEKN identifier, all printings and languages combined, proxies
+  included, sorted by number, with no row at 0.
+- Origin and path of the current page, like `revisionLink`.
+- Disabled if `deck.id` is `null` (“Available after sync”) or if the deck is empty.
+- `nom` through `encodeURIComponent`, never `encodeURI`, which lets `&` and `#` through.
 
-## P9. Déploiement
+## P9. Deployment
 
-`registerType: "prompt"` laisse un appareil sur l'ancienne version jusqu'à l'accord du
-joueur, et l'ancienne version ouvre une partie vide sans prévenir. La production doit
-donc précéder l'arrivée du bouton dans le jeu.
+`registerType: "prompt"` leaves a device on the old version until the player agrees, and
+the old version opens an empty game without warning. Production must therefore precede the
+arrival of the button in the game.
 
-Le back se déploie avant le front, ou avec lui : `WriteModel` est en `extra="forbid"`,
-donc un ancien serveur refuserait la partie à cause du champ inconnu.
+The back end is deployed before the front end, or with it: `WriteModel` is in
+`extra="forbid"`, so an old server would refuse the game because of the unknown field.
 
-**Changement de domaine (D5), à reprendre dans le lot du domaine.** Deux points :
+**Domain change (D5), to be taken up in the domain lot.** Two points:
 
-- une redirection HTTP garde ce qui suit le `#` si l'adresse cible n'en a pas
-  ([RFC 7231, 7.1.2](https://www.rfc-editor.org/rfc/rfc7231#section-7.1.2), reprise par
-  la RFC 9110). Le lien du jeu survit donc, à condition de ne pas mettre de `#` dans la
-  cible ;
-- un appareil qui a déjà ouvert l'ancienne adresse **ne verra pas** la redirection : son
-  service worker sert la page depuis le cache, et un script de service worker redirigé
-  est refusé, donc jamais mis à jour
-  ([discussion de la spécification](https://lists.w3.org/Archives/Public/public-webapps-github/2018Oct/1082.html)).
-  Il faut garder `sw.js` servi en direct sur l'ancien domaine, avec une dernière version
-  qui vide la file puis envoie vers la nouvelle adresse en gardant le `#`.
+- an HTTP redirect keeps what follows the `#` if the target address has none
+  ([RFC 7231, 7.1.2](https://www.rfc-editor.org/rfc/rfc7231#section-7.1.2), taken up by
+  RFC 9110). The game's link therefore survives, provided no `#` is put in the target;
+- a device that has already opened the old address **will not see** the redirect: its
+  service worker serves the page from the cache, and a redirected service worker script is
+  refused, hence never updated
+  ([specification discussion](https://lists.w3.org/Archives/Public/public-webapps-github/2018Oct/1082.html)).
+  `sw.js` must be kept served directly on the old domain, with a last version that empties
+  the queue then sends to the new address while keeping the `#`.
 
-## Étapes
+## Steps
 
-Chaque étape laisse la suite de tests verte.
+Each step leaves the test suite green.
 
-1. **Contrat** (`architecte-contrat`). Champ de la liste jouée, table de cas A à D
-   commune au serveur et au client, `openapi.json`, client TypeScript.
+1. **Contract** (`architecte-contrat`). Field for the list played, table of cases A to D
+   common to server and client, `openapi.json`, TypeScript client.
 2. **Service** (`backend-fastapi`). `deck_versions.py`, `create_game`, `/sync`.
-3. **Lecture et rapprochement** (`frontend-react`). `gameLink.ts`, `gameLinkDeck.ts`.
-   Mesure des distances entre les decks réels, seuils arrêtés avec l'utilisateur.
-4. **Formulaire** (`frontend-react`). `received`, `receivedDraft`, écarts, relecture
-   VDB, liste jouée, `clientRef` facultatif, doublons.
-5. **Capture** (`pwa-offline`, puis `frontend-react`). Magasin, route, écouteur de
-   collage, bouton de secours, saisie déjà ouverte, reprise après connexion, manifeste.
-6. **Aller** (`frontend-react`). Bouton de copie du deck.
-7. **Tests de bout en bout et recette** (`qa-tests`).
-8. **Documentation** (orchestrateur). `docs/reference/lien-jeu.md` pour le format, qui
-   engage un partenaire ; `sync.md`, `contrat-api.md`, `modele-donnees.md`,
-   `regles-vtes.md` ; article d'aide `enregistrer-une-partie.md` ; feuille de route,
-   index, journal des versions, `decisions.md`.
+3. **Reading and matching** (`frontend-react`). `gameLink.ts`, `gameLinkDeck.ts`.
+   Measurement of the distances between real decks, thresholds settled with the user.
+4. **Form** (`frontend-react`). `received`, `receivedDraft`, differences, VDB reread, list
+   played, optional `clientRef`, duplicates.
+5. **Capture** (`pwa-offline`, then `frontend-react`). Store, route, paste listener,
+   fallback button, entry already open, resumption after sign-in, manifest.
+6. **Outbound** (`frontend-react`). Deck copy button.
+7. **End-to-end tests and acceptance testing** (`qa-tests`).
+8. **Documentation** (orchestrator). `docs/reference/lien-jeu.md` for the format, which
+   commits a partner; `sync.md`, `contrat-api.md`, `modele-donnees.md`, `regles-vtes.md`;
+   help article `enregistrer-une-partie.md`; roadmap, index, changelog, `decisions.md`.
 
 ## Tests
 
-**Pytest** : cas A à D, sans version, avec une puis plusieurs ; deux parties de suite
-avec la même liste ; parties anciennes toujours rattachées à leur liste après un
-décalage ; `updated_at` touché ; tournoi avec et sans version ; refus de P11 ; autre
-compte ; rejeu de l'opération ; opération sans le champ, empreinte inchangée ; mise à
-jour du deck puis partie dans le même lot.
+**Pytest**: cases A to D, with no version, with one then several; two games in a row with
+the same list; old games still attached to their list after a shift; `updated_at` touched;
+tournament with and without a version; refusals of P11; other account; replay of the
+operation; operation without the field, fingerprint unchanged; deck update then game in the
+same batch.
 
-**Vitest, lecture** : lien complet ; `=` et `;` encodés ; `v` absent, `v=2` ; chaque
-champ absent puis illisible ; `pv=2,5` ; siège au-delà de la table ; quantité 0 ; carte
-répétée ; liste tronquée ; `ref=g-h:42` avec et sans `vdb` ; `ref=vdb:` ; `ref` inconnu ;
-texte collé qui n'est pas un lien, lien de deck, lien « Nouvelle partie » ordinaire.
+**Vitest, reading**: full link; encoded `=` and `;`; `v` missing, `v=2`; each field missing
+then unreadable; `pv=2,5`; seat beyond the table; quantity 0; repeated card; truncated
+list; `ref=g-h:42` with and without `vdb`; `ref=vdb:`; unknown `ref`; pasted text that is
+not a link, deck link, ordinary “New game” link.
 
-**Vitest, rapprochement** : chaque étape de P4 ; deux decks au même `vdb_deck_id` ; même
-carte sur deux lignes (langues, extensions, proxies) ; ancienne version identique ; deux
-variantes proches ; deck archivé ; carte inconnue du catalogue ; catalogue vide.
+**Vitest, matching**: each step of P4; two decks with the same `vdb_deck_id`; same card on
+two rows (languages, sets, proxies); identical old version; two close variants; archived
+deck; card unknown to the catalogue; empty catalogue.
 
-**Vitest, relecture VDB** : identique, différente, hors ligne, erreur, deck archivé,
-deck non lié, mise à jour refusée, enregistrement pendant l'attente.
+**Vitest, VDB reread**: identical, different, offline, error, archived deck, unlinked deck,
+update declined, saving while waiting.
 
-**Vitest, interface** : aucun deck ni lieu par défaut ; GW certain ; second lien ; même
-lien deux fois ; lien reçu pendant une saisie ; collage dans un champ de saisie laissé
-intact ; presse-papiers refusé ; adresse nettoyée ; `StrictMode` ; `#/parties` et
-`#/parties?action=nouvelle` inchangés.
+**Vitest, interface**: no default deck or venue; certain GW; second link; same link twice;
+link received during an entry; pasting into an input field left intact; clipboard refused;
+address cleaned; `StrictMode`; `#/parties` and `#/parties?action=nouvelle` unchanged.
 
-**Playwright, vrai back** : lien ouvert à froid, à chaud, hors ligne, sans session puis
-après connexion ; partie enregistrée puis relue sur le serveur ; même lien rouvert ;
-aller-retour lien de deck vers lien de partie ; décalage de version vu par un second
-appareil.
+**Playwright, real back end**: link opened cold, warm, offline, without a session then
+after sign-in; game saved then reread on the server; same link reopened; round trip from
+deck link to game link; version shift seen by a second device.
 
-**Commandes** : `scripts/run.ps1 test` (ou `run.sh`), `npm run test:e2e`,
-`npm run lint:css`, `npm run test:overflow` (390, 320 et 1440 px), recensement des
-`data-testid`, score CRAP, `node scripts/check-docs-links.mjs`.
+**Commands**: `scripts/run.ps1 test` (or `run.sh`), `npm run test:e2e`, `npm run lint:css`,
+`npm run test:overflow` (390, 320 and 1440 px), `data-testid` census, CRAP score,
+`node scripts/check-docs-links.mjs`.
 
-**Recette sur appareils**, impossible à automatiser ici :
+**Acceptance testing on devices**, impossible to automate here:
 
-- [ ] Android, PWA installée depuis Chrome, fermée puis ouverte
-- [ ] iPhone, PWA installée : le lien ouvre Safari, « Coller un lien » marche dans la PWA
-- [ ] Ordinateur, PWA Chrome fermée puis ouverte : `hashchange` ou rechargement ?
-- [ ] Lien cliqué depuis Master of the Night, pas seulement tapé dans l'adresse
-- [ ] Appareil resté sur la version précédente
+- [ ] Android, PWA installed from Chrome, closed then open
+- [ ] iPhone, PWA installed: the link opens Safari, “Paste a link” works in the PWA
+- [ ] Computer, Chrome PWA closed then open: `hashchange` or reload?
+- [ ] Link clicked from Master of the Night, not only typed in the address
+- [ ] Device left on the previous version
 
-## Critères d'acceptation
+## Acceptance criteria
 
-1. Là où la plateforme ouvre l'application, un clic dans le jeu mène au formulaire
-   rempli, sans collage.
-2. Sur iPhone, deux gestes au plus dans la PWA, une fois sur Parties : « Coller un
-   lien », puis la confirmation du système si elle apparaît.
-3. Rien n'est enregistré sans validation.
-4. Un deck n'est jamais choisi en silence quand la liste diffère, et la partie porte la
-   liste réellement jouée (hors tournoi déjà figé, P12).
-5. Tout fonctionne hors ligne, une fois l'application et le miroir chargés.
-6. Une même partie ouverte deux fois sur le même appareil ne crée pas de doublon sans
-   demande explicite.
+1. Where the platform opens the application, one click in the game leads to the filled-in
+   form, without pasting.
+2. On iPhone, two gestures at most in the PWA, once on Games: “Paste a link”, then the
+   system confirmation if it appears.
+3. Nothing is saved without confirmation.
+4. A deck is never chosen silently when the list differs, and the game carries the list
+   actually played (except for an already frozen tournament, P12).
+5. Everything works offline, once the application and the mirror are loaded.
+6. The same game opened twice on the same device does not create a duplicate without an
+   explicit request.

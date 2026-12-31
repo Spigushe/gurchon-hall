@@ -3,6 +3,7 @@ import { Pill } from "../../components/Pill";
 import { BackRow, SheetFooter, SheetHeader } from "../../components/Sheet";
 import { CATEGORY_LABELS } from "../../labels";
 import type { LocalStockLine } from "../../offline/vtes";
+import { t } from "../../i18n";
 
 /**
  * Pièces communes aux feuilles de la Collection qui écrivent du stock : création
@@ -128,7 +129,7 @@ export function SheetActions({
           {label}
         </Pill>
       )}
-      <p className="floating-hint">Enregistré sur cet appareil, envoyé au prochain réseau</p>
+      <p className="floating-hint">{t("stock.savedLocally")}</p>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { VersionExport } from "./export/DeckExport";
 import { noChanges, versionChanges, versionLines, type VersionChange, type VersionChanges } from "./deckVersionModel";
 import { useDeckCardFacts } from "./useDeckCardFacts";
 import { ShareButton, ShareOfflineHint } from "../share/ShareButton";
+import { t } from "../../i18n/translate";
 
 /** Retour à l'écran d'où l'on vient (partie, deck, bilan, tournoi), le deck à défaut. */
 function goBack(deckKey: DeckKey) {
@@ -30,7 +31,7 @@ function goBack(deckKey: DeckKey) {
 function playedMeta(games: readonly LocalGame[], now: Date): string | null {
   if (games.length === 0) return null;
   const first = games.reduce((min, game) => (game.playedAt < min.playedAt ? game : min), games[0]);
-  return `Première partie le ${dayLabel(localDayOf(first.playedAt), now)} · ${gamesCount(games.length)}`;
+  return t("decks.firstGame", { date: dayLabel(localDayOf(first.playedAt), now), games: gamesCount(games.length) });
 }
 
 export function ChangeGroup({
@@ -65,22 +66,22 @@ export function ChangeGroup({
 function ChangesView({ changes, previous }: { changes: VersionChanges; previous: number }) {
   return (
     <div className="version-changes" data-testid="version-changes">
-      <h3 className="version-changes__heading">Changements depuis v{previous}</h3>
+      <h3 className="version-changes__heading">{t("decks.changesSince", { number: previous })}</h3>
       {noChanges(changes) ? (
-        <p className="bilan-note">Aucun changement de carte ni de quantité.</p>
+        <p className="bilan-note">{t("decks.noVersionChange")}</p>
       ) : (
         <div className="version-changes__groups">
-          <ChangeGroup title="Entrées" changes={changes.entries} render={(c) => `+${c.to}`} testId="version-changes-in" />
-          <ChangeGroup title="Sorties" changes={changes.exits} render={(c) => `−${c.from}`} testId="version-changes-out" />
+          <ChangeGroup title={t("decks.entries")} changes={changes.entries} render={(c) => `+${c.to}`} testId="version-changes-in" />
+          <ChangeGroup title={t("decks.exits")} changes={changes.exits} render={(c) => `−${c.from}`} testId="version-changes-out" />
           <ChangeGroup
-            title="Quantités modifiées"
+            title={t("decks.changedQuantities")}
             changes={changes.changed}
             render={(c) => `${c.from} → ${c.to}`}
             testId="version-changes-qty"
           />
         </div>
       )}
-      <p className="bilan-note">Carte × quantité seulement : ni quantités possédées, ni proxies.</p>
+      <p className="bilan-note">{t("decks.versionScope")}</p>
     </div>
   );
 }
@@ -88,17 +89,15 @@ function ChangesView({ changes, previous }: { changes: VersionChanges; previous:
 function Unavailable({ deckName, number }: { deckName: string; number: number }) {
   return (
     <div className="quote-block version-unavailable" data-testid="version-unavailable">
-      <p className="version-unavailable__title">Liste indisponible hors ligne</p>
-      <p>
-        La v{number} de {deckName} n'a jamais été ouverte sur cet appareil. Elle s'affichera au retour du réseau.
-      </p>
+      <p className="version-unavailable__title">{t("decks.listOffline")}</p>
+      <p>{t("decks.listNeverOpened", { number, deck: deckName })}</p>
     </div>
   );
 }
 
 function VersionTabs({ deckKey, versions, current }: { deckKey: DeckKey; versions: readonly DeckVersionRow[]; current: number }) {
   return (
-    <nav className="tabs version-tabs" aria-label="Versions du deck" data-testid="version-tabs">
+    <nav className="tabs version-tabs" aria-label={t("decks.deckVersions")} data-testid="version-tabs">
       {versions.map((version) => (
         <Link
           key={version.id}
@@ -106,7 +105,7 @@ function VersionTabs({ deckKey, versions, current }: { deckKey: DeckKey; version
           current={version.number === current}
           className="version-tabs__item"
         >
-          v{version.number}
+          {`v${version.number}`}
         </Link>
       ))}
     </nav>
@@ -129,9 +128,9 @@ function VersionBody({
     [version, previous],
   );
   const facts = useDeckCardFacts(ids);
-  if (!facts) return <LoadingState caption="Lecture de la liste…" />;
+  if (!facts) return <LoadingState caption={t("decks.readingList")} />;
   const tables = buildDeckTables(versionLines(version.cards), facts);
-  const nameOf = (cardId: number) => facts.get(cardId)?.card.name ?? `Carte n° ${cardId}`;
+  const nameOf = (cardId: number) => facts.get(cardId)?.card.name ?? t("decks.unknownCard", { id: cardId });
   const changes = previous ? versionChanges(previous.cards, version.cards, nameOf) : null;
   const list = <DeckTables tables={tables} showProxies={false} />;
   if (!changes || !previous) return list;
@@ -145,10 +144,10 @@ function VersionBody({
   }
   return (
     <>
-      <fieldset className="seg version-seg" aria-label="Vue de la version">
+      <fieldset className="seg version-seg" aria-label={t("decks.versionView")}>
         <label className="seg__option">
           <input type="radio" name={segName} checked={view === "list"} onChange={() => setView("list")} data-testid="version-view-list" />
-          Liste
+          {t("decks.list")}
         </label>
         <label className="seg__option">
           <input
@@ -158,7 +157,7 @@ function VersionBody({
             onChange={() => setView("changes")}
             data-testid="version-view-changes"
           />
-          Changements depuis v{previous.number}
+          {t("decks.changesSince", { number: previous.number })}
         </label>
       </fieldset>
       {view === "list" ? list : <ChangesView changes={changes} previous={previous.number} />}
@@ -187,7 +186,7 @@ export function DeckVersionPage({ deckKey, number }: { deckKey: DeckKey; number:
       </div>
     );
   }
-  const deckName = deck?.name ?? "ce deck";
+  const deckName = deck?.name ?? t("decks.thisDeck");
   const version = versions.find((candidate) => candidate.number === number);
   const previous = versions.filter((candidate) => candidate.number < number).at(-1);
   const played = games.filter((game) => game.me.deckKey === deckKey && game.me.deckVersionNumber === number);
@@ -195,11 +194,11 @@ export function DeckVersionPage({ deckKey, number }: { deckKey: DeckKey; number:
 
   return (
     <div className="page deck-version-page" data-testid="deck-version-page" data-version={number}>
-      <BackRow label="Retour" onClick={() => goBack(deckKey)} data-testid="deck-version-back" />
+      <BackRow label={t("decks.back")} onClick={() => goBack(deckKey)} data-testid="deck-version-back" />
       <div className="deck-version__head">
-        <p className="kicker">Version jouée · lecture seule</p>
+        <p className="kicker">{t("decks.playedVersion")}</p>
         <h2 className="page-title" data-testid="deck-version-title">
-          {deck?.name ?? "Deck"} · v{number}
+          {`${deck?.name ?? t("decks.deckWord")} · v${number}`}
         </h2>
         {meta && (
           <p className="page-meta" data-testid="deck-version-meta">
@@ -214,7 +213,7 @@ export function DeckVersionPage({ deckKey, number }: { deckKey: DeckKey; number:
               data-testid="deck-version-export"
               onClick={() => setExporting(true)}
             >
-              Exporter
+              {t("decks.export")}
             </button>
             {/* Une version se partage en figé ; un deck supprimé n'a plus de page où le faire (Lot 13, D2). */}
             {deck && <ShareButton deck={deck} versionNumber={number} />}

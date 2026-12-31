@@ -1,67 +1,67 @@
-# Décisions : Lot 4, Inventaire par impression
+# Decisions: Lot 4, Inventory by printing
 
-> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Lot 4, Inventaire par impression
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed, text copied on 2026-11-28 from the “Décisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation retouched on 2026-11-29
+> Lot: Lot 4, Inventory by printing
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+This text is frozen in substance: only its punctuation (em dashes, bold in
+bullets) was retouched on 2026-11-29. A decision replaced since then stays here, with its “*Amended*” or
+“*Settled*” note of the time. What applies today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it
+was at commit `5376a8c`.
 
-Tranchées pendant le Lot 4 (plan et justification complète dans
-`docs/lots/04-inventaire/plan.md`, décisions validées le 2026-09-24) :
+Settled during Lot 4 (plan and full justification in
+`docs/lots/04-inventaire/plan.md`, decisions validated on 2026-09-24):
 
-- Le proxy est une propriété du deck. `deck.proxy_allowed` remplace
-  `card_copy.proxy_allowed`. Les refus 409 suivent : ajout ou modification d'une ligne à
-  proxies dans un deck qui ne les autorise pas, retrait de l'autorisation à un deck qui en
-  joue. Le refus qui portait sur l'entrée de stock a disparu.
-- L'extension élargit la clé primaire (D1). Pas de clé technique : le client hors
-  ligne désigne une entrée par des valeurs qu'il connaît, et les chemins restent lisibles.
-- Toute entrée pointe une impression réelle (D2). La FK composite vers
-  `card_printing` sert de dernier filet ; avant elle, le service rend un 404 (ou
-  `not_found` par `/sync`), comme pour une langue inconnue. Un exemplaire dont on ignore
-  l'extension se range sous une impression plausible, corrigée plus tard.
-- Une carte jouée en proxy entre sous sa dernière version (D2a). L'UI prend
-  `latest_card_set_id`, calculé une seule fois côté serveur (`services/catalog.py`) :
-  date la plus récente des occurrences de l'impression, à défaut celle de l'extension,
-  puis extension datée avant extension sans date, puis abréviation par ordre
-  alphabétique. Le miroir local stocke la valeur au lieu de la recalculer, pour ne pas
-  ouvrir d'écart entre en ligne et hors ligne comme celui de `fold_text`. C'est une
-  valeur par défaut, pas une contrainte. La justification d'origine parlait d'une entrée
-  de collection à 0 exemplaire : depuis `f3a91c47b2de`, une ligne tout-proxy n'en crée
-  aucune, et c'est la **ligne de deck** qui a besoin de cette extension par défaut —
-  l'extension reste dans sa clé, il faut bien en choisir une.
-- Extension tampon pour une carte sans impression (D2b, D2c). L'import la crée au
-  besoin (`is_placeholder`), la signale dans son rapport et en avertissement sans échouer,
-  et la retire au rejeu une fois krcg corrigé si aucune entrée de stock ne l'utilise. C'est
-  la seule suppression que l'import s'autorise. Aucune carte n'est concernée aujourd'hui.
-- Aucune conversion de données (D3). La base ne contenait ni stock ni deck : les
-  migrations refusent de tourner sur des tables non vides plutôt que de porter un code de
-  conversion jamais exécuté. Choix de pilote, à ne pas reproduire sur Barrin.
-- Pas de compatibilité avec l'ancienne file (D4). `card_set_id` est obligatoire dans
-  toutes les écritures. Côté client, la base Dexie monte en versions 3 puis 4 : IndexedDB
-  ne change pas la clé primaire d'un magasin existant, il faut le supprimer puis le
-  recréer. Les miroirs sont vidés et rechargés, la file et `settled` ne sont pas
-  réécrites. La marche à suivre sur une base en service (champ d'abord facultatif, le
-  temps de vider les files) est décrite pour Barrin dans `frontend/src/offline/README.md`.
-- La source reste krcg, avec ses extensions (D6). vtescsv a été évalué puis écarté.
-  Limite acceptée : les 26 cartes qui ont plusieurs promos distinctes n'ont qu'une
-  impression `Promo`, et leurs exemplaires promo se confondent dans le stock.
+- The proxy is a property of the deck. `deck.proxy_allowed` replaces
+  `card_copy.proxy_allowed`. The 409 refusals follow: adding or changing a line with
+  proxies in a deck that does not allow them, withdrawing the permission from a deck that
+  plays some. The refusal that bore on the stock entry has disappeared.
+- The set widens the primary key (D1). No technical key: the offline
+  client designates an entry by values it knows, and the paths stay readable.
+- Every entry points to a real printing (D2). The composite FK to
+  `card_printing` serves as the last safety net; before it, the service returns a 404 (or
+  `not_found` through `/sync`), as for an unknown language. A copy whose
+  set is unknown is stored under a plausible printing, corrected later.
+- A card played as a proxy comes in under its latest version (D2a). The UI takes
+  `latest_card_set_id`, calculated only once on the server side (`services/catalog.py`):
+  most recent date of the printing's occurrences, failing that that of the set,
+  then dated set before set without a date, then abbreviation in alphabetical
+  order. The local mirror stores the value instead of recalculating it, so as not to
+  open a gap between online and offline like that of `fold_text`. It is a
+  default value, not a constraint. The original justification spoke of a
+  collection entry with 0 copies: since `f3a91c47b2de`, an all-proxy line creates
+  none, and it is the **deck line** that needs this default set —
+  the set stays in its key, one has to be chosen.
+- Placeholder set for a card without a printing (D2b, D2c). The import creates it as
+  needed (`is_placeholder`), reports it in its report and as a warning without failing,
+  and removes it on replay once krcg is corrected if no stock entry uses it. This is
+  the only deletion the import allows itself. No card is concerned today.
+- No data conversion (D3). The database contained neither stock nor deck: the
+  migrations refuse to run on non-empty tables rather than carry conversion
+  code that would never be run. A pilot choice, not to be reproduced on Barrin.
+- No compatibility with the old queue (D4). `card_set_id` is mandatory in
+  all writes. On the client side, the Dexie database goes up to versions 3 then 4: IndexedDB
+  does not change the primary key of an existing store, it has to be deleted then
+  recreated. The mirrors are emptied and reloaded, the queue and `settled` are not
+  rewritten. The procedure to follow on a database in service (field optional first, for
+  as long as it takes to empty the queues) is described for Barrin in `frontend/src/offline/README.md`.
+- The source remains krcg, with its sets (D6). vtescsv was evaluated then set aside.
+  Accepted limit: the 26 cards that have several distinct promos have only one
+  `Promo` printing, and their promo copies merge in stock.
 
-Limites connues à la clôture du Lot 4 :
+Known limits at the close of Lot 4:
 
-- Les identifiants du catalogue sont devenus des références. L'import garde ceux des
-  extensions et des impressions d'un rejeu à l'autre (vérifié sur la base de
-  développement le 2026-09-25), mais un renommage d'abréviation chez krcg recréerait
-  l'extension et laisserait orphelines les entrées de stock de l'ancienne.
-- **Deux révisions de plus ne se rejouent pas hors ligne** (`upgrade head --sql`), à cause
-  du mode batch ; le `xfail` existant couvre la plage, puisqu'il vise la tête.
-- **Le handoff de design ne connaît pas l'extension** : l'UI du Lot 4 se contente d'un
-  champ fonctionnel, le Lot 5 devra l'intégrer (noté dans `docs/lots/05-design-mobile/plan.md`).
-- Sous OneDrive, uv et Playwright demandent une précaution. Les liens physiques de uv
-  échouent dans le dossier synchronisé (`UV_LINK_MODE=copy`). Les fichiers que OneDrive
-  n'a pas réécrits localement apparaissent à Node comme des liens symboliques, et
-  Playwright les ignore sans prévenir : un run e2e n'est vert qu'avec le bon nombre de
+- Catalogue identifiers have become references. The import keeps those of the
+  sets and printings from one replay to the next (checked on the development
+  database on 2026-09-25), but an abbreviation renamed at krcg would recreate
+  the set and leave the stock entries of the old one orphaned.
+- **Two more revisions cannot be replayed offline** (`upgrade head --sql`), because
+  of batch mode; the existing `xfail` covers the range, since it targets the head.
+- **The design handoff does not know about the set**: the Lot 4 UI makes do with a
+  functional field, Lot 5 will have to integrate it (noted in `docs/lots/05-design-mobile/plan.md`).
+- Under OneDrive, uv and Playwright require a precaution. uv's hard links
+  fail in the synchronised folder (`UV_LINK_MODE=copy`). The files that OneDrive
+  has not rewritten locally appear to Node as symbolic links, and
+  Playwright ignores them without warning: an e2e run is only green with the right number of
   tests.

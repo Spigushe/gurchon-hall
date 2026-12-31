@@ -6,6 +6,7 @@ import { Kbd } from "./Kbd";
 import { useOpenEditor } from "./openEditors";
 import { PORTAL_MARKER_ATTR } from "./sheetPortal";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
+import { t } from "../i18n";
 
 /**
  * Feuille plein écran ou écran poussé (mobile, Lot 5) ; à partir de 1024px,
@@ -254,7 +255,7 @@ export function SheetHeader({
   titleId,
   titleRef,
   onClose,
-  closeLabel = "Fermer",
+  closeLabel = t("common.close"),
 }: {
   kicker?: ReactNode;
   title: ReactNode;
@@ -277,7 +278,7 @@ export function SheetHeader({
           `aria-hidden` par défaut pour ne pas doubler l'annonce au lecteur d'écran. */}
       <div className="sheet__header-actions">
         <span className="sheet__escape-kbd">
-          <Kbd>Échap</Kbd>
+          <Kbd>{t("common.keyEscape")}</Kbd>
         </span>
         <button
           type="button"
@@ -306,7 +307,7 @@ export function SheetHeader({
  */
 export function SheetFooter({
   onCancel,
-  cancelLabel = "Annuler",
+  cancelLabel = t("common.cancel"),
   primaryLabel,
   onPrimaryClick,
   primaryType = "submit",

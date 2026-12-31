@@ -12,6 +12,7 @@ import {
   type DeckProxyLine,
 } from "../../../src/offline/vtes/proxyRules";
 import { refusalLines } from "../../../src/offline/vtes/refusalLines";
+import { quantityOf, sentenceOf, type CodedRefusal } from "../support/refusalCases";
 import type { EventTier } from "../../../src/offline/vtes/types";
 
 /**
@@ -43,8 +44,7 @@ interface CountCase {
 }
 interface MessageCase extends Omit<CountCase, "expected"> {
   label: string;
-  expected: string;
-  strong: string;
+  expected: CodedRefusal;
 }
 
 const CASES = JSON.parse(
@@ -110,10 +110,11 @@ describe("les niveaux refusés, le message et les bornes", () => {
 describe("le texte du refus D20 et sa quantité en gras (C48, C50)", () => {
   it.each(CASES.messages)("$name", (item) => {
     const messages = proxyDeckIssues(item.tier, item.start, item.end, linesOf(item.lines), item.label);
-    expect(messages).toEqual([item.expected]);
+    const sentence = sentenceOf(item.expected);
+    expect(messages).toEqual([sentence]);
     const [line, ...others] = refusalLines(messages[0]);
     expect(others).toEqual([]);
-    expect(line.filter((segment) => segment.strong).map((segment) => segment.text)).toEqual([item.strong]);
-    expect(line.map((segment) => segment.text).join("")).toBe(item.expected);
+    expect(line.filter((segment) => segment.strong).map((segment) => segment.text)).toEqual([quantityOf(item.expected)]);
+    expect(line.map((segment) => segment.text).join("")).toBe(sentence);
   });
 });

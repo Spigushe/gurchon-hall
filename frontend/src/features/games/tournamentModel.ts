@@ -9,7 +9,9 @@ import {
   type ResourceKey,
   type TournamentFormat,
 } from "../../offline/vtes";
-import { dayHeading, formatVp, roundLabel, vpLabel } from "./gameFormat";
+import { byRound, dayHeading, formatVp, vpLabel, weekdayDate } from "./gameFormat";
+import { formatDate, formatList } from "../../i18n/format";
+import { intlTag, t } from "../../i18n/translate";
 
 /**
  * Règles et mise en forme des tournois (Lot 7, D2). Fonctions pures, testées sans
@@ -19,33 +21,33 @@ import { dayHeading, formatVp, roundLabel, vpLabel } from "./gameFormat";
  */
 
 export const TIER_LABELS: Record<EventTier, string> = {
-  standard: "Tournoi standard",
-  national_championship: "Championnat national",
-  grand_prix: "Grand Prix",
-  continental_championship: "Championnat continental",
+  standard: t("games.tierStandard"),
+  national_championship: t("games.tierNational"),
+  grand_prix: t("games.tierGrandPrix"),
+  continental_championship: t("games.tierContinental"),
 };
 
 export const TIERS: EventTier[] = ["standard", "national_championship", "grand_prix", "continental_championship"];
 
-export const POLICY_LABELS: Record<DeckPolicy, string> = { mono: "mono-deck", multi: "multi-deck" };
+export const POLICY_LABELS: Record<DeckPolicy, string> = { mono: t("games.policyMono"), multi: t("games.policyMulti") };
 
 export const FORMAT_LABELS: Record<TournamentFormat, string> = {
-  constructed: "construit",
-  draft: "draft",
-  other: "autre format",
+  constructed: t("games.formatConstructed"),
+  draft: t("games.formatDraft"),
+  other: t("games.formatOther"),
 };
 
 /** Libellés de la feuille (« Construit », « Draft », « Autre »). */
 export const FORMAT_CHOICES: Array<{ value: TournamentFormat; label: string }> = [
-  { value: "constructed", label: "Construit" },
-  { value: "draft", label: "Draft" },
-  { value: "other", label: "Autre" },
+  { value: "constructed", label: t("games.formatConstructedChoice") },
+  { value: "draft", label: t("games.formatDraftChoice") },
+  { value: "other", label: t("games.formatOtherChoice") },
 ];
 
 export const FINAL_RULE_CHOICES: Array<{ value: FinalDeckRule | null; label: string }> = [
-  { value: null, label: "Pas encore annoncé" },
-  { value: "best_performing", label: "Meilleur deck" },
-  { value: "free_choice", label: "Choix libre" },
+  { value: null, label: t("games.ruleNotAnnounced") },
+  { value: "best_performing", label: t("games.ruleBest") },
+  { value: "free_choice", label: t("games.ruleFree") },
 ];
 
 /** Taille de la table finale (VEKN 3.1, CLAUDE.md § 5). */
@@ -56,14 +58,13 @@ export function forbidsMultiDeck(tier: EventTier): boolean {
   return tier !== "standard";
 }
 
-export const MULTI_FORBIDDEN_HELP =
-  "Le règlement VEKN interdit le multi-deck en championnat national, en Grand Prix et en championnat continental.";
+export const MULTI_FORBIDDEN_HELP = t("games.multiForbidden");
 
 /** Aide de la règle de finale, phrase du brief. */
 export function finalRuleHelp(rule: FinalDeckRule | null): string {
-  if (rule === "best_performing") return "En finale, le deck de votre meilleure ronde préliminaire (GW, puis VP).";
-  if (rule === "free_choice") return "En finale, n'importe quel deck joué en préliminaires.";
-  return "L'organisateur l'annonce avant la ronde 1.";
+  if (rule === "best_performing") return t("games.finalHelpBest");
+  if (rule === "free_choice") return t("games.finalHelpFree");
+  return t("games.finalHelpUnknown");
 }
 
 /** Les parties d'un tournoi, rangées : préliminaires par numéro de ronde, la finale à part. */
@@ -133,7 +134,7 @@ export function roundCountEffect(roundCount: number | null, rounds: TournamentRo
   }
   return {
     kind: "refuse",
-    message: `La ronde ${highest} est déjà saisie : le tournoi ne peut pas compter moins de ${highest} ronde(s).`,
+    message: t("games.roundCountRefused", { round: highest }),
   };
 }
 
@@ -172,9 +173,22 @@ export function tournamentInProgress(
   );
 }
 
+/** Ordinal category of a rank (English st, nd, rd, th). */
+function ordinalForm(rank: number): "One" | "Two" | "Few" | "Other" {
+  const rule = new Intl.PluralRules(intlTag(), { type: "ordinal" }).select(rank);
+  if (rule === "one") return "One";
+  if (rule === "two") return "Two";
+  return rule === "few" ? "Few" : "Other";
+}
+
 /** « 3e » ; « 1er » pour la première place. */
 export function ordinal(rank: number): string {
-  return rank === 1 ? "1er" : `${rank}e`;
+  return t(`games.ordinal${ordinalForm(rank)}`, { rank });
+}
+
+/** The suffix shown after the rank input. */
+export function rankSuffix(rank: number | null): string {
+  return t(`games.rankSuffix${ordinalForm(rank ?? 0)}`);
 }
 
 /** Bilan d'une ligne de liste : « 2 GW · 7,5 VP · 3 rondes » (+ « · finaliste »). */
@@ -183,9 +197,9 @@ export function summaryLine(tournament: LocalTournament): string {
   const parts = [
     `${summary.preliminaryGameWins} GW`,
     `${formatVp(summary.preliminaryVictoryPoints)} VP`,
-    summary.roundsPlayed === 1 ? "1 ronde" : `${summary.roundsPlayed} rondes`,
+    summary.roundsPlayed === 0 ? t("games.noRoundPlayed") : t("games.roundCount", { count: summary.roundsPlayed }),
   ];
-  if (summary.finalVictoryPoints !== null) parts.push("finaliste");
+  if (summary.finalVictoryPoints !== null) parts.push(t("games.finalist"));
   return parts.join(" · ");
 }
 
@@ -199,9 +213,14 @@ export function roundResult(game: LocalGame): string {
 /** « Dernière ronde : ronde 2 · Banu Princes · 3 VP · GW » (carte de l'Atelier). */
 export function lastRoundLine(rounds: TournamentRounds, deckName: (game: LocalGame) => string | null): string {
   const played = [...rounds.preliminaries, ...(rounds.final ? [rounds.final] : [])];
-  if (played.length === 0) return "Aucune ronde saisie";
+  if (played.length === 0) return t("games.noRoundEntered");
   const last = played.reduce((latest, game) => (game.playedAt > latest.playedAt ? game : latest));
-  return [`Dernière ronde : ${roundLabel(last) ?? "ronde"}`, deckName(last), roundResult(last)]
+  const head = byRound(last, {
+    final: "games.latestRoundFinal",
+    round: "games.latestRound",
+    other: "games.latestRoundUnnumbered",
+  });
+  return [head, deckName(last), roundResult(last)]
     .filter((part) => part !== null && part !== "—")
     .join(" · ");
 }
@@ -216,16 +235,16 @@ export function rankingProblem(
   final: { played: boolean; gameWin: boolean | null },
 ): string | null {
   if (ranking === null) return null;
-  if (!Number.isInteger(ranking) || ranking < 1) return "La place va de 1 au nombre de joueurs.";
+  if (!Number.isInteger(ranking) || ranking < 1) return t("games.rankRange");
   if (playerCount !== null && ranking > playerCount) {
     return playerCount === 1
-      ? "Avec un seul joueur, la place ne peut être que la première."
-      : `Au plus ${ordinal(playerCount)} sur ${playerCount} joueurs.`;
+      ? t("games.rankSinglePlayer")
+      : t("games.rankAtMost", { rank: ordinal(playerCount), players: playerCount });
   }
   if (final.played && final.gameWin === true && ranking !== 1) {
-    return "Un Game Win en finale donne la première place.";
+    return t("games.rankFinalWin");
   }
-  if (final.played && ranking > FINAL_TABLE_SIZE) return "Finaliste : votre place va de 1 à 5.";
+  if (final.played && ranking > FINAL_TABLE_SIZE) return t("games.rankFinalist");
   return null;
 }
 
@@ -291,11 +310,11 @@ export type TournamentFormErrors = Partial<Record<"name" | "startDate" | "endDat
 
 export function tournamentFormErrors(draft: TournamentDraft): TournamentFormErrors {
   const errors: TournamentFormErrors = {};
-  if (draft.name.trim() === "") errors.name = "Le nom du tournoi est obligatoire.";
-  else if (draft.name.trim().length > 120) errors.name = "Au plus 120 caractères.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.startDate)) errors.startDate = "La date de début est obligatoire.";
+  if (draft.name.trim() === "") errors.name = t("games.nameRequired");
+  else if (draft.name.trim().length > 120) errors.name = t("games.nameTooLong");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.startDate)) errors.startDate = t("games.startRequired");
   if (draft.endDate !== "" && /^\d{4}-\d{2}-\d{2}$/.test(draft.startDate) && draft.endDate < draft.startDate) {
-    errors.endDate = "La fin ne peut pas précéder le début.";
+    errors.endDate = t("games.endBeforeStart");
   }
   return errors;
 }
@@ -317,14 +336,12 @@ function parseDay(value: string): Date | null {
 export function formatTournamentDates(start: string, end: string | null, now: Date = new Date()): string {
   const from = parseDay(start);
   if (!from) return start;
-  const month = (date: Date) => date.toLocaleDateString("fr-FR", { month: "short" });
-  const year = from.getFullYear() === now.getFullYear() ? "" : ` ${from.getFullYear()}`;
+  const otherYear = from.getFullYear() !== now.getFullYear();
+  const format: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", ...(otherYear && { year: "numeric" }) };
   const to = end && end !== start ? parseDay(end) : null;
-  if (!to) return `${from.getDate()} ${month(from)}${year}`;
-  if (from.getMonth() === to.getMonth() && from.getFullYear() === to.getFullYear()) {
-    return `${from.getDate()}–${to.getDate()} ${month(to)}${year}`;
-  }
-  return `${from.getDate()} ${month(from)} – ${to.getDate()} ${month(to)}${year}`;
+  if (!to) return formatDate(from, format);
+  // ICU puts thin spaces around the dash of some ranges.
+  return new Intl.DateTimeFormat(intlTag(), format).formatRange(from, to).replaceAll("\u2009", " ");
 }
 
 /** « Samedi 24 octobre », ou « Samedi 24 octobre – dimanche 25 octobre » pour un tournoi de plusieurs jours. */
@@ -333,7 +350,7 @@ export function longTournamentDates(start: string, end: string | null): string {
   if (!from) return start;
   const first = dayHeading(from.toISOString());
   const to = end && end !== start ? parseDay(end) : null;
-  return to ? `${first} – ${dayHeading(to.toISOString()).toLowerCase()}` : first;
+  return to ? `${first} – ${weekdayDate(to)}` : first;
 }
 
 /** Méta d'une ligne de liste : « 24 oct. · Le Bar à Dés · multi-deck ». */
@@ -350,16 +367,22 @@ export function tournamentMeta(tournament: LocalTournament, venueName: string | 
 /** Méta du détail : « Samedi 24 octobre · Le Bar à Dés · construit » (+ nombre de joueurs inconnu au bureau). */
 export function tournamentDetailMeta(tournament: LocalTournament, venueName: string | null, dense: boolean): string {
   const parts = [longTournamentDates(tournament.startDate, tournament.endDate), venueName, FORMAT_LABELS[tournament.format]];
-  if (dense && tournament.playerCount === null) parts.push("nombre de joueurs inconnu");
+  if (dense && tournament.playerCount === null) parts.push(t("games.unknownPlayerCount"));
   return parts.filter((part) => part !== null && part !== "").join(" · ");
 }
 
 /** « Bilan provisoire : la ronde 3 attend le réseau » : les parties du tournoi en file. */
 export function provisionalLine(rounds: TournamentRounds): string {
   const pending = [...rounds.preliminaries, ...(rounds.final ? [rounds.final] : [])].filter((game) => game.pending);
-  if (pending.length === 0) return "Bilan provisoire : une écriture attend le réseau";
-  if (pending.length === 1) return `Bilan provisoire : la ${roundLabel(pending[0]) ?? "partie"} attend le réseau`;
-  return `Bilan provisoire : ${pending.length} parties attendent le réseau`;
+  if (pending.length === 0) return t("games.provisionalWrite");
+  if (pending.length === 1) {
+    return byRound(pending[0], {
+      final: "games.provisionalFinal",
+      round: "games.provisionalRound",
+      other: "games.provisionalGame",
+    });
+  }
+  return t("games.provisionalGames", { count: pending.length });
 }
 
 /** La meilleure ronde préliminaire jouée avec l'un des decks donnés (GW, puis VP). */
@@ -388,7 +411,7 @@ export function finalDeckInfo(
   const played = rounds.preliminaries.filter((game) => game.me.deckKey !== null);
   if (tournament.deckPolicy === "mono") {
     const first = played[0]?.me.deckKey;
-    return first ? { title: `Deck du tournoi : ${deckName(first)}`, help: null } : null;
+    return first ? { title: t("games.finalDeckMono", { deck: deckName(first) }), help: null } : null;
   }
   const rule = tournament.finalDeckRule;
   if (rule === null) return null;
@@ -399,26 +422,33 @@ export function finalDeckInfo(
     return {
       title:
         keys.length > 0
-          ? `En finale : un deck parmi ${keys.map(deckName).join(", ")}`
-          : "En finale : un deck joué en préliminaires",
-      help: "Règle « choix libre » : n'importe quel deck joué en préliminaires.",
+          ? t("games.finalOneOf", { decks: keys.map(deckName).join(", ") })
+          : t("games.finalAnyPlayed"),
+      help: t("games.finalRuleFreeHelp"),
     };
   }
   const admitted = tournament.admissibleFinalDecks;
   if (admitted === null || admitted.length === 0) {
     return {
-      title: "En finale : le deck de votre meilleure ronde",
-      help: "Règle « meilleur deck » : GW, puis VP.",
+      title: t("games.finalBestRoundDeck"),
+      help: t("games.finalRuleBestHelp"),
     };
   }
   const best = bestRoundOf(played, admitted);
   return {
-    title: `En finale : ${admitted.map(deckName).join(" ou ")}`,
-    help:
-      admitted.length > 1
-        ? "Règle « meilleur deck » : vos meilleures rondes sont à égalité (GW, puis VP), un de ces decks."
-        : `Règle « meilleur deck » : le deck de votre meilleure ronde${best ? `, ici la ${roundLabel(best) ?? "ronde"}` : ""}.`,
+    title: t("games.finalDecks", { decks: formatList(admitted.map(deckName), "disjunction") }),
+    help: admitted.length > 1 ? t("games.finalRuleTied") : bestDeckHelp(best),
   };
+}
+
+/** The « best deck » rule, naming the round that decides it when one is known. */
+function bestDeckHelp(best: LocalGame | null): string {
+  if (!best) return t("games.finalRuleBestDeck");
+  return byRound(best, {
+    final: "games.finalRuleBestFinal",
+    round: "games.finalRuleBestRound",
+    other: "games.finalRuleBestUnnumbered",
+  });
 }
 
 /** Place proposée d'office au classement : la première avec un GW en finale. */
@@ -430,9 +460,8 @@ export function defaultRanking(tournament: LocalTournament, final: LocalGame | n
 /** « 3 parties », pour le refus de suppression d'un tournoi qui en contient. */
 export function deleteRefusal(gameCount: number, hasReport = false): string | null {
   if (gameCount > 0) {
-    const count = gameCount === 1 ? "1 partie" : `${gameCount} parties`;
-    return `Ce tournoi contient ${count} : supprimez-les ou détachez-les du tournoi d'abord.`;
+    return t("games.refuseDeleteGames", { count: gameCount });
   }
   // Lot Compte-rendu (P10) : le serveur refuserait aussi.
-  return hasReport ? "Ce tournoi a un compte-rendu : supprimez-le d'abord, depuis le compte-rendu." : null;
+  return hasReport ? t("games.refuseDeleteReport") : null;
 }

@@ -41,6 +41,7 @@ import {
   type OwnedFilter,
   type SearchState,
 } from "./searchModel";
+import { t } from "../../i18n/translate";
 import { librarySectOptions, type SearchOptions } from "./searchOptions";
 
 /**
@@ -74,15 +75,15 @@ const LIBRARY_DISCIPLINE_MODES: LibraryDisciplineMode[] = ["or", "and", "not", "
 // --- Communs -------------------------------------------------------------------
 
 const TEXT_FIELDS: ReadonlyArray<{ field: TextField; label: string }> = [
-  { field: "all", label: "Nom et texte" },
-  { field: "name", label: "Nom" },
-  { field: "text", label: "Texte" },
+  { field: "all", label: t("search.textFieldAll") },
+  { field: "name", label: t("search.textFieldName") },
+  { field: "text", label: t("search.textFieldText") },
 ];
 
 function TextLineRow({ line, onChange, onRemove, index }: { line: TextLine; onChange: (line: TextLine) => void; onRemove: () => void; index: number }) {
   return (
     <div className="text-line" data-testid="search-text-line">
-      <div className="segmented segmented--small" role="radiogroup" aria-label={`Champ de la ligne ${index + 1}`}>
+      <div className="segmented segmented--small" role="radiogroup" aria-label={t("search.lineField", { n: index + 1 })}>
         {TEXT_FIELDS.map((option) => (
           <button
             key={option.field}
@@ -103,11 +104,11 @@ function TextLineRow({ line, onChange, onRemove, index }: { line: TextLine; onCh
           className="underline-field"
           value={line.value}
           onChange={(event) => onChange({ ...line, value: event.target.value })}
-          aria-label={`Texte de la ligne ${index + 1}`}
+          aria-label={t("search.lineText", { n: index + 1 })}
           autoComplete="off"
           data-testid="search-text-line-input"
         />
-        <RemoveButton label={`Retirer la ligne ${index + 1}`} onClick={onRemove} />
+        <RemoveButton label={t("search.lineRemove", { n: index + 1 })} onClick={onRemove} />
       </div>
     </div>
   );
@@ -118,7 +119,7 @@ function TextEditor(props: EditorProps) {
   const replace = (index: number, line: TextLine) => setCommon(props, { textLines: lines.map((item, i) => (i === index ? line : item)) });
   return (
     <div className="filter-editor">
-      <p className="filter-help">Un mot court trouve aussi les icônes : « pre » trouve toutes les cartes à icône Presence.</p>
+      <p className="filter-help">{t("search.textHelp")}</p>
       {lines.map((line, index) => (
         <TextLineRow
           key={index}
@@ -129,7 +130,7 @@ function TextEditor(props: EditorProps) {
         />
       ))}
       <AddRowButton onClick={() => setCommon(props, { textLines: [...lines, { value: "", field: "all", mode: "and" }] })} testId="search-text-add">
-        Ajouter une ligne
+        {t("search.addLine")}
       </AddRowButton>
     </div>
   );
@@ -139,9 +140,9 @@ function CardSetsEditor(props: EditorProps) {
   const byId = new Map(props.cardSets.map((set) => [String(set.id), set]));
   return (
     <div className="filter-editor">
-      <p className="filter-help">Carte imprimée dans l'une des extensions cochées.</p>
+      <p className="filter-help">{t("search.cardSetsHelp")}</p>
       <ChipSet
-        legend="Extensions"
+        legend={t("search.cardSetsLegend")}
         values={props.cardSets.map((set) => String(set.id))}
         selected={props.state.common.cardSetIds.map(String)}
         onToggle={(id) => setCommon(props, { cardSetIds: toggleValue(props.state.common.cardSetIds, Number(id)) })}
@@ -156,13 +157,13 @@ function LegalityEditor(props: EditorProps) {
   return (
     <div className="filter-editor">
       <ChoiceList
-        legend="Légalité"
-        options={[{ value: null, label: "indifférent" }, ...Object.entries(LEGALITY_LABELS).map(([value, label]) => ({ value: value as keyof typeof LEGALITY_LABELS, label }))]}
+        legend={t("search.filterLegality")}
+        options={[{ value: null, label: t("search.any") }, ...Object.entries(LEGALITY_LABELS).map(([value, label]) => ({ value: value as keyof typeof LEGALITY_LABELS, label }))]}
         value={props.state.common.legality}
         onChange={(legality) => setCommon(props, { legality })}
         testId="search-filter-legality"
       />
-      <p className="filter-help">La légalité se lit à la date du jour (UTC).</p>
+      <p className="filter-help">{t("search.legalityHelp")}</p>
     </div>
   );
 }
@@ -171,19 +172,21 @@ function OwnedEditor(props: EditorProps) {
   return (
     <div className="filter-editor">
       <ChoiceList<Exclude<OwnedFilter, null>>
-        legend="Possédée"
-        options={[{ value: null, label: "indifférent" }, { value: "owned", label: OWNED_LABELS.owned }, { value: "not_owned", label: OWNED_LABELS.not_owned }]}
+        legend={t("search.filterOwned")}
+        options={[{ value: null, label: t("search.any") }, { value: "owned", label: OWNED_LABELS.owned }, { value: "not_owned", label: OWNED_LABELS.not_owned }]}
         value={props.state.common.owned}
         onChange={(owned) => setCommon(props, { owned })}
         testId="search-filter-owned"
       />
-      <p className="filter-help">Possédée dès qu'une entrée de la collection en a au moins un exemplaire.</p>
+      <p className="filter-help">{t("search.ownedHelp")}</p>
     </div>
   );
 }
 
-const deckLabel = (deck: LocalDeck) =>
-  `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}${deck.archivedAt ? " (rangé)" : ""}`;
+const deckLabel = (deck: LocalDeck) => {
+  const name = `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}`;
+  return deck.archivedAt ? t("search.deckArchived", { name }) : name;
+};
 
 function DeckEditor(props: EditorProps) {
   const { state } = props;
@@ -196,9 +199,9 @@ function DeckEditor(props: EditorProps) {
   return (
     <div className="filter-editor">
       <label className="field">
-        <span className="field__label">Deck</span>
+        <span className="field__label">{t("search.deckField")}</span>
         <select className="underline-field" value={state.deckKey ?? ""} onChange={(event) => choose(event.target.value)} data-testid="search-filter-deck">
-          <option value="">Aucun deck</option>
+          <option value="">{t("search.noDeckOption")}</option>
           {props.decks.map((deck) => (
             <option key={deck.key} value={deck.key}>
               {deckLabel(deck)}
@@ -208,8 +211,8 @@ function DeckEditor(props: EditorProps) {
       </label>
       {state.deckKey && (
         <ChoiceList<Exclude<DeckFilter, null>>
-          legend="Présence dans le deck"
-          options={[{ value: null, label: "indifférent" }, { value: "in", label: DECK_FILTER_LABELS.in }, { value: "not_in", label: DECK_FILTER_LABELS.not_in }]}
+          legend={t("search.deckPresence")}
+          options={[{ value: null, label: t("search.any") }, { value: "in", label: DECK_FILTER_LABELS.in }, { value: "not_in", label: DECK_FILTER_LABELS.not_in }]}
           value={state.common.inDeck}
           onChange={(inDeck) => setCommon(props, { inDeck })}
           testId="search-filter-deck-state"
@@ -230,9 +233,9 @@ function CryptDisciplinesEditor(props: EditorProps) {
   const name = props.options.disciplineName;
   return (
     <div className="filter-editor">
-      <p className="filter-help">Toucher : rien → inférieure → supérieure. Inférieure se lit « au moins inférieure ».</p>
+      <p className="filter-help">{t("search.cryptDisciplinesHelp")}</p>
       <DisciplineGrid
-        legend="Disciplines"
+        legend={t("search.filterDisciplines")}
         options={props.options.cryptDisciplines}
         levelOf={(code) => cryptLevel(choices, code)}
         onCycle={(code) => setCrypt(props, { disciplines: cycleCryptDiscipline(choices, code) })}
@@ -255,16 +258,16 @@ function PairChoice({ choice, options, onChange, label }: { choice: DisciplineCh
   return (
     <span className="pair-choice">
       <DisciplineGlyph code={choice.code} name={name} superior={choice.level === "superior"} size="meta" />
-      <select aria-label={`${label} : discipline`} value={choice.code} onChange={(event) => onChange({ ...choice, code: event.target.value })}>
+      <select aria-label={t("search.pairDiscipline", { label })} value={choice.code} onChange={(event) => onChange({ ...choice, code: event.target.value })}>
         {options.map((option) => (
           <option key={option.code} value={option.code}>
             {option.name}
           </option>
         ))}
       </select>
-      <select aria-label={`${label} : niveau`} value={choice.level} onChange={(event) => onChange({ ...choice, level: event.target.value as DisciplineChoice["level"] })}>
-        <option value="inferior">inf.</option>
-        <option value="superior">sup.</option>
+      <select aria-label={t("search.pairLevel", { label })} value={choice.level} onChange={(event) => onChange({ ...choice, level: event.target.value as DisciplineChoice["level"] })}>
+        <option value="inferior">{t("search.shortInferior")}</option>
+        <option value="superior">{t("search.shortSuperior")}</option>
       </select>
     </span>
   );
@@ -280,18 +283,18 @@ function PairsEditor({ pairs, options, onChange }: { pairs: Pair[]; options: Sea
   return (
     <div className="pairs" data-testid="search-filter-pairs">
       <p className="filter-subtitle">
-        Paires « OU » <span className="filter-help">OU dans la paire, ET entre paires</span>
+        {t("search.pairsTitle")} <span className="filter-help">{t("search.pairsHelp")}</span>
       </p>
       {pairs.map((pair, index) => (
         <div key={index} className="pair-row" data-testid="search-pair">
-          <PairChoice choice={pair[0]} options={options} label={`Paire ${index + 1}, première`} onChange={(choice) => replace(index, [choice, pair[1]])} />
-          <span className="pair-row__or">OU</span>
-          <PairChoice choice={pair[1]} options={options} label={`Paire ${index + 1}, seconde`} onChange={(choice) => replace(index, [pair[0], choice])} />
-          <RemoveButton label={`Retirer la paire ${index + 1}`} onClick={() => onChange(pairs.filter((_, i) => i !== index))} />
+          <PairChoice choice={pair[0]} options={options} label={t("search.pairFirst", { n: index + 1 })} onChange={(choice) => replace(index, [choice, pair[1]])} />
+          <span className="pair-row__or">{t("search.modeOr")}</span>
+          <PairChoice choice={pair[1]} options={options} label={t("search.pairSecond", { n: index + 1 })} onChange={(choice) => replace(index, [pair[0], choice])} />
+          <RemoveButton label={t("search.pairRemove", { n: index + 1 })} onClick={() => onChange(pairs.filter((_, i) => i !== index))} />
         </div>
       ))}
       <AddRowButton onClick={() => onChange([...pairs, fresh])} testId="search-pair-add">
-        Ajouter une paire
+        {t("search.pairAdd")}
       </AddRowButton>
     </div>
   );
@@ -305,9 +308,9 @@ function VirtuesEditor(props: EditorProps) {
   };
   return (
     <div className="filter-editor">
-      <p className="filter-help">Vertus des imbued, toutes exigées.</p>
+      <p className="filter-help">{t("search.virtuesHelp")}</p>
       <DisciplineGrid
-        legend="Vertus"
+        legend={t("search.filterVirtues")}
         options={props.options.virtues}
         levelOf={(code) => (choices.some((choice) => choice.code === code && isVirtue(choice, props.virtues)) ? "on" : null)}
         onCycle={toggle}
@@ -356,11 +359,11 @@ function ModeChips<M extends string>({
 function CryptClansEditor(props: EditorProps) {
   return (
     <ModeChips
-      legend="Clan"
+      legend={t("search.filterClan")}
       values={props.options.cryptClans}
       filter={props.state.crypt.clans}
       modes={SET_MODES}
-      help={{ ...GENERIC_MODE_HELP, and: "Un clan et une voie à la fois." }}
+      help={{ ...GENERIC_MODE_HELP, and: t("search.cryptClansAndHelp") }}
       onChange={(clans) => setCrypt(props, { clans })}
       icon={clanIcon}
       testId="search-filter-crypt-clans"
@@ -371,7 +374,7 @@ function CryptClansEditor(props: EditorProps) {
 function CryptSectsEditor(props: EditorProps) {
   return (
     <ModeChips
-      legend="Secte"
+      legend={t("search.filterSect")}
       values={props.options.sects}
       filter={props.state.crypt.sects}
       modes={OR_NOT}
@@ -387,14 +390,14 @@ function GroupsEditor(props: EditorProps) {
   return (
     <div className="filter-editor">
       <ChipSet
-        legend="Groupe"
+        legend={t("search.filterGroup")}
         values={props.options.groups}
         selected={groups}
         onToggle={(group) => setCrypt(props, { groups: toggleValue(groups, group) })}
         label={(group) => group.replace(/^G/, "")}
         testId="search-filter-groups"
       />
-      <p className="filter-help">Les cartes de groupe « Any » restent affichées avec tout groupe coché.</p>
+      <p className="filter-help">{t("search.groupsHelp")}</p>
     </div>
   );
 }
@@ -406,11 +409,11 @@ function CapacityEditor(props: EditorProps) {
   const write = (next: NumberLine[], nextMode = mode) => setCrypt(props, { capacity: { lines: next, mode: nextMode } });
   return (
     <div className="filter-editor">
-      <ModePill modes={OR_NOT} mode={mode} onChange={(next) => write(lines, next)} help={mode === "or" ? "Au moins une des lignes." : "Aucune des lignes : une plage 4 à 7 s'écrit NON ≤ 3, ≥ 8."} testId="search-filter-capacity-mode" />
+      <ModePill modes={OR_NOT} mode={mode} onChange={(next) => write(lines, next)} help={t(mode === "or" ? "search.capacityHelpOr" : "search.capacityHelpNot")} testId="search-filter-capacity-mode" />
       {lines.map((line, index) => (
         <NumberLineEditor
           key={index}
-          label={`Capacité, ligne ${index + 1}`}
+          label={t("search.capacityLine", { n: index + 1 })}
           line={line}
           min={1}
           max={11}
@@ -420,9 +423,9 @@ function CapacityEditor(props: EditorProps) {
         />
       ))}
       <AddRowButton onClick={() => write([...lines, { op: "ge", value: 8 }])} testId="search-filter-capacity-add">
-        Ajouter une ligne
+        {t("search.addLine")}
       </AddRowButton>
-      <p className="filter-help">La capacité range aussi la vie des imbued.</p>
+      <p className="filter-help">{t("search.capacityFootnote")}</p>
     </div>
   );
 }
@@ -431,9 +434,9 @@ function CryptTitlesEditor(props: EditorProps) {
   const titles = props.state.crypt.titles ?? [];
   return (
     <div className="filter-editor">
-      <p className="filter-help">Au moins un des titres cochés. Le titre d'un advanced est celui de sa face.</p>
+      <p className="filter-help">{t("search.cryptTitlesHelp")}</p>
       <ChipSet
-        legend="Titre"
+        legend={t("search.filterTitle")}
         values={props.options.cryptTitles}
         selected={titles}
         onToggle={(title) => setCrypt(props, { titles: toggleValue(titles, title) })}
@@ -445,25 +448,25 @@ function CryptTitlesEditor(props: EditorProps) {
 }
 
 const VOTE_OPTIONS: ReadonlyArray<{ value: "none" | 1 | 2 | 3 | 4 | null; label: string }> = [
-  { value: null, label: "indifférent" },
-  { value: "none", label: "aucun" },
-  { value: 1, label: "1 et plus" },
-  { value: 2, label: "2 et plus" },
-  { value: 3, label: "3 et plus" },
-  { value: 4, label: "4 et plus" },
+  { value: null, label: t("search.any") },
+  { value: "none", label: t("search.votesNone") },
+  { value: 1, label: t("search.votesAtLeast", { n: 1 }) },
+  { value: 2, label: t("search.votesAtLeast", { n: 2 }) },
+  { value: 3, label: t("search.votesAtLeast", { n: 3 }) },
+  { value: 4, label: t("search.votesAtLeast", { n: 4 }) },
 ];
 
 function VotesEditor(props: EditorProps) {
   return (
     <div className="filter-editor">
       <ChoiceList
-        legend="Votes"
+        legend={t("search.filterVotes")}
         options={VOTE_OPTIONS}
         value={props.state.crypt.votes ?? null}
         onChange={(votes) => setCrypt(props, { votes: votes ?? undefined })}
         testId="search-filter-votes"
       />
-      <p className="filter-help">Barème de VDB : prince 2, justicar 3, inner circle 4, baron 2…</p>
+      <p className="filter-help">{t("search.votesHelp")}</p>
     </div>
   );
 }
@@ -473,11 +476,11 @@ function VotesEditor(props: EditorProps) {
 function TypesEditor(props: EditorProps) {
   return (
     <ModeChips
-      legend="Type"
+      legend={t("search.filterType")}
       values={props.options.types}
       filter={props.state.library.types}
       modes={SET_MODES}
-      help={{ ...GENERIC_MODE_HELP, and: "Tous les types cochés, sur la même carte." }}
+      help={{ ...GENERIC_MODE_HELP, and: t("search.typesAndHelp") }}
       onChange={(types) => setLibrary(props, { types })}
       icon={typeIcon}
       testId="search-filter-types"
@@ -496,7 +499,7 @@ function LibraryDisciplinesEditor(props: EditorProps) {
     <div className="filter-editor">
       <ModePill modes={LIBRARY_DISCIPLINE_MODES} mode={mode} onChange={(next) => write(values, next)} help={LIBRARY_DISCIPLINE_HELP[mode]} testId="search-filter-library-disciplines-mode" />
       <DisciplineGrid
-        legend="Disciplines"
+        legend={t("search.filterDisciplines")}
         options={props.options.libraryDisciplines}
         levelOf={(code) => (values.includes(code) ? "on" : null)}
         onCycle={(code) => write(toggleValue(values, code), mode)}
@@ -509,7 +512,7 @@ function LibraryDisciplinesEditor(props: EditorProps) {
           onChange={() => setLibrary(props, { disciplines: notRequired ? undefined : { mode: "not_required" } })}
           data-testid="search-filter-library-disciplines-none"
         />
-        Non requise (cartes sans discipline)
+        {t("search.disciplinesNone")}
       </label>
     </div>
   );
@@ -518,7 +521,7 @@ function LibraryDisciplinesEditor(props: EditorProps) {
 function LibraryClansEditor(props: EditorProps) {
   return (
     <ModeChips
-      legend="Clan requis"
+      legend={t("search.filterRequiredClan")}
       values={props.options.libraryClans}
       filter={props.state.library.clans}
       modes={OR_NOT}
@@ -534,11 +537,11 @@ function LibraryClansEditor(props: EditorProps) {
 function LibrarySectsEditor(props: EditorProps) {
   return (
     <ModeChips
-      legend="Secte requise"
+      legend={t("search.filterRequiredSect")}
       values={librarySectOptions(props.options)}
       filter={props.state.library.sects}
       modes={OR_NOT}
-      help={{ ...GENERIC_MODE_HELP, or: "Au moins une des sectes cochées. Un titre exigé implique sa secte." }}
+      help={{ ...GENERIC_MODE_HELP, or: t("search.sectsOrHelp") }}
       onChange={(sects) => setLibrary(props, { sects })}
       label={valueLabel}
       testId="search-filter-library-sects"
@@ -549,7 +552,7 @@ function LibrarySectsEditor(props: EditorProps) {
 function LibraryTitlesEditor(props: EditorProps) {
   return (
     <ModeChips
-      legend="Titre requis"
+      legend={t("search.filterRequiredTitle")}
       values={props.options.libraryTitles}
       filter={props.state.library.titles}
       modes={OR_NOT}
@@ -569,11 +572,12 @@ function costEditor(key: "bloodCost" | "poolCost", label: string, max: number) {
         {line ? (
           <NumberLineEditor label={label} line={line} min={0} max={max} onChange={(next) => setLibrary(props, { [key]: next })} onRemove={() => setLibrary(props, { [key]: undefined })} testId={`search-filter-${key}`} />
         ) : (
+          // i18n-ignore: comparison operator identifier
           <AddRowButton onClick={() => setLibrary(props, { [key]: { op: "le", value: Math.min(2, max) } })} testId={`search-filter-${key}-add`}>
-            Ajouter une condition
+            {t("search.addCondition")}
           </AddRowButton>
         )}
-        <p className="filter-help">Un coût absent vaut 0 ; un coût « X » passe toujours.</p>
+        <p className="filter-help">{t("search.costHelp")}</p>
       </div>
     );
   };
@@ -598,8 +602,8 @@ const FILTER_EDITORS: Record<FilterKey, (props: EditorProps) => ReactNode> = {
   libraryClans: LibraryClansEditor,
   librarySects: LibrarySectsEditor,
   libraryTitles: LibraryTitlesEditor,
-  bloodCost: costEditor("bloodCost", "Coût en sang", 4),
-  poolCost: costEditor("poolCost", "Coût en pool", 6),
+  bloodCost: costEditor("bloodCost", t("search.filterBloodCost"), 4),
+  poolCost: costEditor("poolCost", t("search.filterPoolCost"), 6),
 };
 
 export function FilterEditor({ filterKey, ...props }: EditorProps & { filterKey: FilterKey }) {

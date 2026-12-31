@@ -1,6 +1,8 @@
+import { t } from "../../i18n";
 import type { EnqueueItem } from "../core/outbox";
 import { LoanRefusedError, canonicalDeck, checkLoanWrite, deckLabel } from "./loanChecks";
 import { deckUpdate, loanUpdate, type BorrowIntent, type LoanLineInput, type OperationClock } from "./operations";
+import { UNSORTED_INVENTORY_LABEL } from "./inventories";
 import { normalizeLanguageCode } from "./languages";
 import { findByKey, type LocalLoan, type LocalLoanLine, type Projection } from "./overlay";
 import { canonicalInventory } from "./reprint";
@@ -158,11 +160,7 @@ export function mergeKeyedLines<T extends SourcedLine>(
 
 /** Le motif de D37, au même texte que le serveur ; `lines` : « carte (langue · extension), source ». */
 export function staleLoanMessage(lines: readonly string[]): string {
-  const which = lines.length > 1 ? "Lignes qui ont changé" : "Ligne qui a changé";
-  return (
-    "Ce prêt a changé depuis que cette modification a été préparée, par exemple par un retour saisi sur un autre appareil. " +
-    `${which} : ${lines.join(" ; ")}. Rien n'est écrit : relire le prêt dans « Mes prêts » et refaire la modification.`
-  );
+  return t("offline.staleLoan", { count: lines.length, lines: lines.join(t("offline.listSeparator")) });
 }
 
 /** Une ligne en conflit, à nommer dans le refus : le nom de la carte et de l'extension reste à lire. */
@@ -210,11 +208,12 @@ function resolveLine(projection: WriteProjection, loan: LocalLoan, line: LoanLin
 
 /** La source d'une ligne, comme le refus la nomme. */
 function sourceLabel(projection: WriteProjection, direction: LoanDirection, line: ResolvedLine): string {
-  if (line.lost) return "source introuvable";
-  if (line.deckKey !== null) return `deck ${deckLabel(projection.decks, line.deckKey)}`;
-  if (direction === "in") return "sans deck";
-  if (line.inventoryKey === projection.unsortedKey) return "Non rangé";
-  return `rangement ${projection.inventories.find((item) => item.key === line.inventoryKey)?.name ?? ""}`;
+  if (line.lost) return t("offline.sourceNotFound");
+  if (line.deckKey !== null) return t("offline.sourceDeck", { name: deckLabel(projection.decks, line.deckKey) });
+  if (direction === "in") return t("offline.sourceNoDeck");
+  if (line.inventoryKey === projection.unsortedKey) return UNSORTED_INVENTORY_LABEL;
+  const name = projection.inventories.find((item) => item.key === line.inventoryKey)?.name ?? "";
+  return t("offline.sourceStorage", { name });
 }
 
 /**
@@ -359,13 +358,13 @@ const loanKeyFrom = (target: ResourceTarget): ResourceKey =>
 
 /** Pourquoi une intention ne peut pas être servie par la projection d'avant le geste, sinon `null`. */
 function refusalOf(loan: LocalLoan | undefined, want: BorrowIntent, asked: number): string | null {
-  if (!loan || loan.direction !== "in") return "Cet emprunt n'est pas sur cet appareil.";
+  if (!loan || loan.direction !== "in") return t("offline.borrowMissing");
   if (!Number.isInteger(want.quantity) || want.quantity < 1) {
-    return "Le nombre de cartes empruntées est un entier, 1 ou plus.";
+    return t("offline.borrowCountInvalid");
   }
   const free = unservedCount(loan, want);
   return asked > free
-    ? `Cet emprunt n'a que ${free} exemplaire(s) de cette impression sans deck : ${asked} demandé(s).`
+    ? t("offline.notEnoughUnserved", { count: free, asked })
     : null;
 }
 
@@ -414,7 +413,7 @@ async function loanWrite(
   const deckKey = canonicalDeck(projection.decks, deck);
   const loan = findByKey(projection.loans, loanKey);
   if (deckKey === undefined || !loan) {
-    throw new LoanRefusedError(["Ce deck n'est pas sur cet appareil : il ne peut pas recevoir de carte empruntée."]);
+    throw new LoanRefusedError([t("offline.borrowingDeckMissing")]);
   }
   // D37 : l'état d'où les lignes sont calculées part avec elles.
   const baseLines = loan.lines.map(writeLineOf);

@@ -1,15 +1,14 @@
-import { plural } from "../../../labels";
+import { t } from "../../../i18n/translate";
 import { borrowedSentence } from "../../loans/borrowedPick";
 import type { StockServeSummary } from "./stockServeTypes";
 
 /** Libellés du formulaire de service des cartes (lot Import VDB, A3), sans React. */
 
-export const STOCK_SERVE_TITLE = "Prendre à la collection";
+export const STOCK_SERVE_TITLE = t("decks.serveTitle");
 
-export const STOCK_SERVE_HINT =
-  "Rien n'est pris sans votre choix. Montez le compteur d'une impression pour mettre ses exemplaires libres dans le deck à la place de proxies.";
+export const STOCK_SERVE_HINT = t("decks.serveHint");
 
-export const STOCK_SERVE_NOTHING = "Rien n'est choisi : aucune carte n'est prise à la collection.";
+export const STOCK_SERVE_NOTHING = t("decks.serveNothing");
 
 /** Les exemplaires empruntés qui entrent dans le deck. */
 export const borrowedCount = (summary: Pick<StockServeSummary, "borrowed">) =>
@@ -21,13 +20,13 @@ export const servedCount = (summary: Pick<StockServeSummary, "taken" | "borrowed
 
 /** « 31 cartes restent en proxy, rien de libre » (une carte seule : « 1 carte reste en proxy, rien de libre »). */
 export function idleCardsLabel(count: number): string {
-  return `${plural(count, "carte reste", "cartes restent")} en proxy, rien de libre`;
+  return t("decks.idleCards", { count });
 }
 
 /** « 3 exemplaires déplacés de Classeur Toreador vers Non rangé » : une phrase par rangement d'origine. */
 function movedText(summary: StockServeSummary, unsortedName: string): string {
   return summary.moved
-    .map(({ inventoryName, count }) => `${plural(count, "exemplaire déplacé", "exemplaires déplacés")} de ${inventoryName} vers ${unsortedName}`)
+    .map(({ inventoryName, count }) => t("decks.movedCopies", { count, name: inventoryName, unsorted: unsortedName }))
     .join(", ");
 }
 
@@ -39,13 +38,13 @@ function movedText(summary: StockServeSummary, unsortedName: string): string {
 export function summaryLines(summary: StockServeSummary, unsortedName: string): string[] {
   if (servedCount(summary) === 0) return [STOCK_SERVE_NOTHING];
   const lines: string[] = [];
-  if (summary.taken > 0) lines.push(`${plural(summary.taken, "exemplaire pris", "exemplaires pris")} à la collection.`);
+  if (summary.taken > 0) lines.push(t("decks.takenCopies", { count: summary.taken }));
   if (summary.moved.length > 0) lines.push(`${movedText(summary, unsortedName)}.`);
   if (summary.borrowed) lines.push(borrowedSentence(summary.borrowed));
   lines.push(
     summary.remaining > 0
-      ? `${plural(summary.remaining, "exemplaire reste", "exemplaires restent")} en proxy.`
-      : "Plus aucun proxy à remplacer.",
+      ? t("decks.remainingProxies", { count: summary.remaining })
+      : t("decks.noProxyToReplace"),
   );
   return lines;
 }
@@ -53,11 +52,8 @@ export function summaryLines(summary: StockServeSummary, unsortedName: string): 
 /** Ce que « Prendre au stock » dit quand rien n'est libre, pour ne pas laisser l'utilisateur sans explication. */
 /** L'aide du bouton « Prendre au stock » du détail d'une carte (P10). */
 export function takeCardHint(free: number, borrowed = 0): string {
-  if (free === 0) {
-    return `${plural(borrowed, "carte empruntée", "cartes empruntées")} sans deck : ${borrowed > 1 ? "elles remplacent" : "elle remplace"} des proxies de cette carte, sans retirer la ligne`;
-  }
-  return `${free} ${free > 1 ? "exemplaires libres" : "exemplaire libre"} en collection : ${free > 1 ? "ils remplacent" : "il remplace"} des proxies de cette carte, sans retirer la ligne`;
+  if (free === 0) return t("decks.takeHintBorrowed", { count: borrowed });
+  return t("decks.takeHintFree", { count: free });
 }
 
-export const SERVE_NOTHING_FREE =
-  "Aucun exemplaire libre de ces cartes dans votre collection : les proxies restent des proxies. Ajoutez des cartes à la collection ou libérez-en depuis un autre deck.";
+export const SERVE_NOTHING_FREE = t("decks.serveNothingFree");

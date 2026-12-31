@@ -1,8 +1,8 @@
-"""Lecture du catalogue : cartes, produits, langues.
+"""Reading the catalogue: cards, products, languages.
 
-Le catalogue est en lecture seule côté API (il vient de l'import krcg) ; seule
-la liste des langues, ouverte par décision (`docs/lots/00-02-socle/decisions.md`),
-accepte des ajouts.
+The catalogue is read-only on the API side (it comes from the krcg import); only the
+list of languages, open by decision (`docs/lots/00-02-socle/decisions.md`), accepts
+additions.
 """
 
 from collections.abc import Sequence
@@ -38,7 +38,7 @@ from app.services.vtes_rules import library_requirement
 
 
 def normalize_language_code(code: str) -> str:
-    """Codes de langue en majuscules (« fr » et « FR » désignent la même)."""
+    """Language codes in uppercase (“fr” and “FR” designate the same)."""
     return code.strip().upper()
 
 
@@ -50,23 +50,36 @@ def list_languages(db: Session) -> list[Language]:
 def get_language(db: Session, code: str) -> Language:
     language = db.get(Language, normalize_language_code(code))
     if language is None:
-        raise NotFoundError(f"Langue inconnue : {code!r}.")
+        raise NotFoundError(
+            f"Unknown language: {code!r}.",
+            code="language_not_found",
+            language_code=code,
+        )
     return language
+
+
+def _language_exists(code: str) -> ConflictError:
+    return ConflictError(
+        f"The language {code} already exists.",
+        code="language_exists",
+        language_code=code,
+    )
 
 
 def create_language(db: Session, payload: LanguageCreate) -> Language:
     code = normalize_language_code(payload.code)
     if db.get(Language, code) is not None:
-        raise ConflictError(f"La langue {code} existe déjà.")
+        raise _language_exists(code)
     language = Language(code=code, label=payload.label, sort_order=payload.sort_order)
     db.add(language)
-    commit_or_conflict(db, f"La langue {code} existe déjà.")
+    commit_or_conflict(db, _language_exists(code))
     return language
 
 
 def list_card_sets(db: Session) -> list[CardSet]:
-    """Extensions du catalogue (`GET /extensions`), des plus anciennes aux
-    plus récentes ; les extensions sans date (Promo, POD, tampon) en dernier."""
+    """Sets of the catalogue (`GET /extensions`), oldest first; sets without a date
+    (Promo, POD, placeholder) last.
+    """
     stmt = select(CardSet).order_by(
         CardSet.release_date.is_(None), CardSet.release_date, CardSet.abbrev
     )
@@ -74,8 +87,9 @@ def list_card_sets(db: Session) -> list[CardSet]:
 
 
 def _printing_effective_date(printing: CardPrinting) -> date | None:
-    """Date d'une impression (D2a, règle 1) : la plus récente `released_on`
-    de ses occurrences, à défaut la `release_date` de son extension."""
+    """Date of a printing (D2a, rule 1): the most recent `released_on` of its
+    occurrences, failing that the `release_date` of its set.
+    """
     occurrence_dates = [
         occurrence.released_on
         for occurrence in printing.occurrences
@@ -87,30 +101,28 @@ def _printing_effective_date(printing: CardPrinting) -> date | None:
 
 
 def latest_card_set_id(card: Card) -> int:
-    """Extension de la dernière version d'une carte (décision D2a).
+    """Set of the latest version of a card (decision D2a).
 
-    `card.printings` doit être préchargé avec `card_set` et `occurrences`
-    (`selectinload`/`joinedload` côté appelant) : cette fonction ne fait
-    aucune requête, pour rester sans N+1 sur une page de résultats.
+    `card.printings` must be preloaded with `card_set` and `occurrences`
+    (`selectinload`/`joinedload` on the caller's side): this function makes no query, to
+    stay free of N+1 on a page of results.
 
-    Règle, dans l'ordre : la date la plus récente (règle 1, ci-dessus) ;
-    à égalité, une extension datée (produit commercial) passe avant une
-    extension sans date (Promo, POD) — règle 2 ; puis l'abréviation
-    d'extension par ordre alphabétique — règle 3, stable d'une base à
-    l'autre. L'extension tampon (D2b) ne compte que si elle est la seule
-    impression de la carte.
+    Rule, in order: the most recent date (rule 1, above); on a tie, a dated set
+    (commercial product) comes before a set without a date (Promo, POD), rule 2; then
+    the set abbreviation in alphabetical order, rule 3, stable from one database to
+    another. The placeholder set (D2b) only counts if it is the card's only printing.
     """
     printings = card.printings
     if not printings:
-        # Impossible une fois l'import en place (D2b garantit au moins une
-        # impression, réelle ou tampon, pour toute carte du catalogue).
+        # Impossible once the import is in place (D2b guarantees at least one printing,
+        # real or placeholder, for every card of the catalogue).
         raise NotImplementedError(
-            f"Carte {card.id} sans impression : l'import doit poser une "
-            "extension tampon (D2b) avant que cette fonction ne soit appelée."
+            f"Card {card.id} without a printing: the import must set a "
+            "placeholder set (D2b) before this function is called."
         )
     candidates = [p for p in printings if not p.card_set.is_placeholder]
     if not candidates:
-        # Seule(s) impression(s) restante(s) : la ou les tampon(s).
+        # Only remaining printing(s): the placeholder one(s).
         candidates = printings
 
     def sort_key(printing: CardPrinting) -> tuple[int, bool, str]:
@@ -122,7 +134,7 @@ def latest_card_set_id(card: Card) -> int:
 
 
 def _printing_fields(card: Card) -> dict[str, object]:
-    """Les deux champs d'impression de `CardListItem` (Lot 4)."""
+    """The two printing fields of `CardListItem` (Lot 4)."""
     return {
         "card_set_ids": sorted(p.card_set_id for p in card.printings),
         "latest_card_set_id": latest_card_set_id(card),
@@ -130,8 +142,9 @@ def _printing_fields(card: Card) -> dict[str, object]:
 
 
 def _requirement_fields(card: Card) -> dict[str, object]:
-    """Lecture de `card.library_requirement` (lot Chercher, A3) : la règle
-    « un titre implique sa secte » est dans `vtes_rules`, jamais au client."""
+    """Reading of `card.library_requirement` (Search lot, A3): the rule “a title implies
+    its sect” is in `vtes_rules`, never in the client.
+    """
     requirement = library_requirement(card.library_requirement)
     return {
         "required_sects": list(requirement.sects),
@@ -143,7 +156,7 @@ def _requirement_fields(card: Card) -> dict[str, object]:
 
 
 def _translated_names(card: Card) -> dict[str, object]:
-    """Noms traduits de la ligne de liste (A7), triés par langue."""
+    """Translated names of the list line (A7), sorted by language."""
     return {
         "translated_names": [
             {"language_code": t.language_code, "name": t.name}
@@ -153,9 +166,10 @@ def _translated_names(card: Card) -> dict[str, object]:
 
 
 def _ordered_relations(card: Card) -> dict[str, object]:
-    """Ordre défini des types (par nom) et des disciplines (par abréviation) :
-    sans cela, l'ordre dépend du plan de requête de SQLite, et une réponse
-    identique d'un appel à l'autre n'est plus garantie (lot Chercher, B1)."""
+    """Defined order of types (by name) and disciplines (by abbreviation): without it,
+    the order depends on SQLite's query plan, and an identical response from one call
+    to the next is no longer guaranteed (Search lot, B1).
+    """
     return {
         "types": sorted(card.types, key=lambda t: t.name),
         "discipline_links": sorted(
@@ -179,14 +193,16 @@ _COMPUTED_FIELDS = frozenset(
         "translated_names",
     }
 )
-"""Champs de lecture calculés par le service, qui ne sont ni des colonnes ni
-des relations de `Card`."""
+"""Read fields computed by the service, which are neither columns nor relationships of
+`Card`.
+"""
 
 
 def _card_read[T: CardListItem](card: Card, schema: type[T]) -> T:
-    """Remplit `schema` depuis la carte : chaque champ lu par `getattr`, sauf
-    les champs calculés. Les relations lues doivent être préchargées par
-    l'appelant, sans quoi chaque carte d'une page déclenche ses requêtes."""
+    """Fills `schema` from the card: each field read with `getattr`, except the computed
+    ones. The relationships read must be preloaded by the caller, otherwise each card
+    of a page triggers its own queries.
+    """
     computed = {
         **_printing_fields(card),
         **_requirement_fields(card),
@@ -216,8 +232,8 @@ def list_cards(
     limit: int = 50,
     offset: int = 0,
 ) -> list[CardSearchItem]:
-    # Lot Chercher (A1, B1) : même assembleur que `get_card`, donc même forme ;
-    # le nombre de requêtes ne dépend pas de la taille de la page (test dédié).
+    # Search lot (A1, B1): same assembler as `get_card`, hence same shape; the number of
+    # queries does not depend on the page size (dedicated test).
     stmt = select(Card).options(
         joinedload(Card.clan),
         joinedload(Card.sect),
@@ -225,9 +241,8 @@ def list_cards(
         selectinload(Card.discipline_links).joinedload(CardDisciplineLink.discipline),
         selectinload(Card.translations),
         selectinload(Card.printings).joinedload(CardPrinting.card_set),
-        # Nécessaire à `latest_card_set_id` (D2a, règle 1) : sans ce
-        # préchargement, chaque carte de la page déclencherait sa propre
-        # requête d'occurrences (N+1).
+        # Needed by `latest_card_set_id` (D2a, rule 1): without this preload, each card
+        # of the page would trigger its own query for occurrences (N+1).
         selectinload(Card.printings).selectinload(CardPrinting.occurrences),
     )
     if q:
@@ -244,7 +259,7 @@ def list_cards(
 
 
 def get_card(db: Session, card_id: int) -> CardRead:
-    """Fiche complète, avec tout ce que `CardRead` expose préchargé."""
+    """Full sheet, with everything `CardRead` exposes preloaded."""
     stmt = (
         select(Card)
         .where(Card.id == card_id)
@@ -262,7 +277,9 @@ def get_card(db: Session, card_id: int) -> CardRead:
     )
     card = db.scalars(stmt).one_or_none()
     if card is None:
-        raise NotFoundError(f"Carte {card_id} introuvable.")
+        raise NotFoundError(
+            f"Card {card_id} not found.", code="card_not_found", card_id=card_id
+        )
     return _card_read(card, CardRead)
 
 
@@ -280,19 +297,22 @@ def list_bundles(
 def get_bundle(db: Session, bundle_id: int) -> Bundle:
     bundle = db.get(Bundle, bundle_id)
     if bundle is None:
-        raise NotFoundError(f"Produit {bundle_id} introuvable.")
+        raise NotFoundError(
+            f"Product {bundle_id} not found.",
+            code="bundle_not_found",
+            bundle_id=bundle_id,
+        )
     return bundle
 
 
 def get_printing(db: Session, card_id: int, card_set_id: int) -> CardPrinting:
-    """L'impression (carte × extension) désignée, ou un 404 lisible.
+    """The designated printing (card × set), or a readable 404.
 
-    `card_copy.card_set_id` (D2, Lot 4) doit toujours pointer une impression
-    réelle : la clé étrangère composite vers `card_printing` le garantit déjà
-    au niveau base, mais un refus 404 est plus lisible qu'un 409 d'intégrité
-    (§ B1 de `docs/lots/04-inventaire/plan.md`). À vérifier avant toute écriture
-    dans `card_copy` ou `deck_card`, avant même le contrôle « pas en
-    collection ».
+    `card_copy.card_set_id` (D2, Lot 4) must always point to a real printing: the
+    composite foreign key to `card_printing` already guarantees it at database level,
+    but a 404 refusal is more readable than an integrity 409 (§ B1 of
+    `docs/lots/04-inventaire/plan.md`). To check before any write to `card_copy` or
+    `deck_card`, even before the “not in the collection” check.
     """
     printing = db.scalars(
         select(CardPrinting).where(
@@ -301,17 +321,19 @@ def get_printing(db: Session, card_id: int, card_set_id: int) -> CardPrinting:
     ).one_or_none()
     if printing is None:
         raise NotFoundError(
-            f"La carte {card_id} n'a pas été imprimée dans l'extension {card_set_id}."
+            f"Card {card_id} was not printed in set {card_set_id}.",
+            code="printing_not_found",
+            card_id=card_id,
+            card_set_id=card_set_id,
         )
     return printing
 
 
 def bundle_contents(db: Session, bundle_id: int) -> list[tuple[Card, int]]:
-    """Contenu d'un produit : (carte, exemplaires), crypt d'abord puis par nom.
+    """Contents of a product: (card, copies), crypt first then by name.
 
-    Projection des occurrences `precon` qui désignent le produit. Une carte
-    listée par plusieurs occurrences du même produit voit ses exemplaires
-    additionnés.
+    Projection of the `precon` occurrences that designate the product. A card listed by
+    several occurrences of the same product has its copies added up.
     """
     copies_by_card = dict(
         db.execute(

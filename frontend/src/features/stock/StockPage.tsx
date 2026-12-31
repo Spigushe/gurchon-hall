@@ -4,7 +4,6 @@ import type { StockInventoryParam, StockIntent } from "../../app/routes";
 import { Kbd } from "../../components/Kbd";
 import { Pill } from "../../components/Pill";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { plural } from "../../labels";
 import type { LocalInventory, LocalStockLine } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
 import { CatalogPanel } from "../catalog/CatalogPanel";
@@ -27,6 +26,7 @@ import { useLanguageOptions } from "./useLanguageOptions";
 import { useStockCollection } from "./useStockCollection";
 import { useStockFilters } from "./useStockFilters";
 import { useStockSheets } from "./useStockSheets";
+import { t, rich } from "../../i18n";
 
 /** Collection : une ligne par carte, langue et extension, tous rangements réunis (« Tout ») ; saisie et lecture locales. */
 export function StockPage({
@@ -105,10 +105,10 @@ export function StockPage({
 
       {moveTarget && (
         <div className="notice-block" data-testid="stock-move-hint">
-          <p className="notice-block__title">Ranger des cartes dans « {moveTarget.name} »</p>
-          <p>Ouvrez une carte de la liste, puis choisissez « Ranger… ».</p>
+          <p className="notice-block__title">{t("stock.moveCardsInto", { name: moveTarget.name })}</p>
+          <p>{t("stock.moveInstructions")}</p>
           <button type="button" className="btn btn-secondary" data-testid="stock-move-cancel" onClick={() => sheets.setMoveTarget(null)}>
-            Annuler
+            {t("stock.cancel")}
           </button>
         </div>
       )}
@@ -116,7 +116,7 @@ export function StockPage({
       <div className="search-field">
         <MagnifyingGlassIcon size={18} className="search-field__icon" />
         <label htmlFor={searchId} className="sr-only">
-          Chercher dans ma collection
+          {t("stock.searchCollection")}
         </label>
         <input
           id={searchId}
@@ -124,7 +124,7 @@ export function StockPage({
           value={filters.term}
           onChange={(event) => filters.setTerm(event.target.value)}
           autoComplete="off"
-          placeholder="Chercher dans ma collection"
+          placeholder={t("stock.searchCollection")}
           data-testid="stock-search"
         />
       </div>
@@ -230,12 +230,12 @@ export function StockPage({
         <div className="floating-actions">
           <Pill onClick={sheets.openCreate} data-testid="stock-add" data-tour="stock-add">
             <PlusIcon size={20} />
-            Ajouter une carte
+            {t("stock.addCard")}
           </Pill>
           <button
             type="button"
             className="round-btn"
-            aria-label="Verser un produit"
+            aria-label={t("stock.addProduct")}
             data-testid="bundle-open"
             onClick={() => sheets.setBundleOpen(true)}
           >
@@ -347,17 +347,17 @@ function BulkBar({
 }) {
   if (bulk.selecting) {
     return (
-      <div className="stock-bulk__open stock-bulk__open--selecting" role="toolbar" aria-label="Sélection" data-testid="stock-select-bar">
+      <div className="stock-bulk__open stock-bulk__open--selecting" role="toolbar" aria-label={t("stock.selection")} data-testid="stock-select-bar">
         <span className="stock-bulk__count" data-testid="stock-select-count">
-          {bulk.count === 0 ? "Aucune ligne sélectionnée" : `${plural(bulk.count, "ligne")} sélectionnée${bulk.count > 1 ? "s" : ""}`}
+          {bulk.count === 0 ? t("stock.noLineSelected") : t("stock.linesSelected", { count: bulk.count })}
         </span>
         {rows !== undefined && rows.length > 0 && (
           <button type="button" className="btn-text" data-testid="stock-select-all" onClick={() => bulk.selectRows(rows)}>
-            Tout sélectionner
+            {t("stock.selectAll")}
           </button>
         )}
         <button type="button" className="btn btn-secondary" data-testid="stock-select-stop" onClick={bulk.stop}>
-          Annuler
+          {t("stock.cancel")}
         </button>
         <button
           type="button"
@@ -367,7 +367,7 @@ function BulkBar({
           onClick={bulk.openSelected}
         >
           <TrashIcon size={16} aria-hidden="true" />
-          Supprimer la sélection…
+          {t("stock.deleteSelection")}
         </button>
       </div>
     );
@@ -377,12 +377,12 @@ function BulkBar({
     <div className="stock-bulk__open">
       <button type="button" className="btn-text" data-testid="stock-select-start" onClick={bulk.start}>
         <CheckSquareIcon size={16} aria-hidden="true" />
-        Sélectionner
+        {t("stock.select")}
       </button>
       {filtered && (
         <button type="button" className="btn-danger-text" data-testid="stock-bulk-open" onClick={bulk.openDisplayed}>
           <TrashIcon size={16} aria-hidden="true" />
-          {rows.length === 1 ? "Supprimer la ligne affichée…" : `Supprimer les ${rows.length} lignes affichées…`}
+          {t("stock.deleteDisplayed", { count: rows.length })}
         </button>
       )}
     </div>
@@ -390,9 +390,10 @@ function BulkBar({
 }
 
 /** Phrase du décompte : tous rangements réunis, le rangement filtré, ou « Dans un deck ». */
-function scopeLabel(focus: LocalInventory | undefined, where: WhereFilter): string {
-  if (focus) return `dans ${focus.name}`;
-  return where === "decks" ? "jouées dans un deck" : "tous rangements réunis";
+function totalSentence(total: number, focus: LocalInventory | undefined, where: WhereFilter) {
+  const copies = <span data-testid="stock-total-copies">{t("stock.copies", { count: total })}</span>;
+  if (focus) return rich("stock.totalInStorage", { copies, name: focus.name });
+  return rich(where === "decks" ? "stock.totalInDecks" : "stock.totalEverywhere", { copies });
 }
 
 /** Titre, décompte, et sur bureau les boutons « Verser un produit » et « Ajouter une carte ». */
@@ -416,13 +417,13 @@ function StockHeader({
   return (
     <div className="stock-header">
       <div data-tour="stock-header">
-        <h2 className="page-title">Collection</h2>
+        <h2 className="page-title">{t("stock.collection")}</h2>
         <p className="page-meta">
-          {rowCount !== undefined ? plural(rowCount, "ligne") : "…"} · une ligne par carte, langue et extension
+          {t("stock.headerLines", { lines: rowCount !== undefined ? t("stock.lines", { count: rowCount }) : "…" })}
           {rowCount !== undefined && (
             <>
               {" · "}
-              <span data-testid="stock-total-copies">{plural(totalCopies, "exemplaire")}</span> {scopeLabel(focus, where)}
+              {totalSentence(totalCopies, focus, where)}
             </>
           )}
         </p>
@@ -441,7 +442,8 @@ function StockHeader({
             aria-keyshortcuts="v"
             onClick={onDeposit}
           >
-            Verser un produit
+            {t("stock.addProduct")}
+            {/* i18n-ignore: keyboard key */}
             <Kbd>V</Kbd>
           </button>
           <button
@@ -453,7 +455,8 @@ function StockHeader({
             onClick={onCreate}
           >
             <PlusIcon size={18} />
-            Ajouter une carte
+            {t("stock.addCard")}
+            {/* i18n-ignore: keyboard key */}
             <Kbd>N</Kbd>
           </button>
         </div>

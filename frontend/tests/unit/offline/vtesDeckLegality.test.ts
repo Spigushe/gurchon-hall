@@ -14,6 +14,7 @@ import {
 } from "../../../src/offline/vtes/deckLegality";
 import { readDeckLegalities } from "../../../src/offline/vtes/useDeckLegality";
 import type { CardCategory } from "../../../src/offline/vtes/types";
+import { sentenceOf, type CodedRefusal } from "../support/refusalCases";
 import { freshDbName, UNSORTED_ROW } from "./helpers";
 
 /**
@@ -49,7 +50,7 @@ type Expected =
       banned_cards: number[];
       not_yet_legal_cards: number[];
       is_legal: boolean;
-      issues: string[];
+      issues: CodedRefusal[];
     }
   | { available: false; missing_card_ids: number[] };
 
@@ -114,10 +115,10 @@ function catalogOf(c: LegalityCase): DeckLegalityCatalog {
 }
 
 /** Le résultat de la jumelle dans la forme de la table (identifiants des cartes en faute). */
-function asTableShape(result: DeckLegalityResult): Expected {
-  if (!result.available) return { available: false, missing_card_ids: result.missingCardIds };
+function asTableShape(result: DeckLegalityResult) {
+  if (!result.available) return { available: false as const, missing_card_ids: result.missingCardIds };
   return {
-    available: true,
+    available: true as const,
     crypt_count: result.cryptCount,
     library_count: result.libraryCount,
     crypt_groups: result.cryptGroups,
@@ -128,17 +129,21 @@ function asTableShape(result: DeckLegalityResult): Expected {
   };
 }
 
+/** The expected result with the sentences the interface shows. */
+const withSentences = (expected: Expected) =>
+  expected.available ? { ...expected, issues: expected.issues.map(sentenceOf) } : expected;
+
 const linesOf = (c: LegalityCase) => c.lines.map((line) => ({ cardId: line.card_id, quantity: line.quantity }));
 
 describe("deckLegality, table commune avec le serveur", () => {
   it.each(table.cases.map((c) => [c.description, c] as const))("%s", (_, c) => {
     const result = deckLegality(linesOf(c), catalogOf(c), c.on);
-    expect(asTableShape(result)).toEqual(c.expected);
+    expect(asTableShape(result)).toEqual(withSentences(c.expected));
     expect(result.evaluatedOn).toBe(c.on);
   });
 
   it("couvre chaque règle, les bornes, deux langues et l'indisponibilité", () => {
-    const issues = table.cases.flatMap((c) => (c.expected.available ? c.expected.issues : []));
+    const issues = table.cases.flatMap((c) => (c.expected.available ? c.expected.issues.map(sentenceOf) : []));
     for (const start of [
       "Crypt trop petite : 11 ",
       "Library trop petite : 59 ",

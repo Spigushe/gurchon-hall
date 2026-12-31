@@ -17,7 +17,6 @@ import {
   type LocalTournament,
 } from "../../offline/vtes";
 import { GameForm } from "./GameForm";
-import { plural } from "../../labels";
 import { InlineEditorHold } from "./InlineEditorHold";
 import { ResultMark } from "./ResultMark";
 import { TournamentDecks } from "./TournamentDecks";
@@ -34,21 +33,27 @@ import {
   ordinal,
   provisionalLine,
   rankingProblem,
+  rankSuffix,
   roundsOf,
   tournamentDetailMeta,
   tournamentKicker,
   type TournamentRounds,
 } from "./tournamentModel";
+import { t } from "../../i18n/translate";
 
 type Editing = null | "tournament" | "round" | "final";
 
 /** Ligne d'une ronde, lien vers la partie : son numéro, les adversaires ou à défaut son nom, le résultat. */
 function RoundRow({ game, deckName, opponents }: { game: LocalGame; deckName: string | null; opponents: string }) {
   const final = game.roundType === "final";
-  const label = roundLabel(game) ?? "ronde";
+  const label = roundLabel(game) ?? t("games.roundFallback");
   const title = label.charAt(0).toUpperCase() + label.slice(1);
   const name = final ? title : opponents || title;
-  const meta = [deckName ?? "Sans deck", timeOfDay(game.playedAt), plural(game.playerCount, "joueur")].join(" · ");
+  const meta = [
+    deckName ?? t("games.noDeck"),
+    timeOfDay(game.playedAt),
+    t("games.playerCount", { count: game.playerCount }),
+  ].join(" · ");
   return (
     <li data-testid="tournament-round" data-game-key={game.key} data-pending={game.pending}>
       <Link
@@ -57,14 +62,14 @@ function RoundRow({ game, deckName, opponents }: { game: LocalGame; deckName: st
         data-testid="tournament-round-link"
       >
         <span className="round-card__num" aria-hidden="true">
-          {final ? "F" : (game.roundNumber ?? "·")}
+          {/* i18n-ignore: F stands for the final in every language */ final ? "F" : (game.roundNumber ?? "·")}
         </span>
         <span className="round-card__main">
           <span className="round-card__name">
-            {name !== title && <span className="sr-only">{title} : </span>}
+            {name !== title && <span className="sr-only">{t("games.roundTitleSpoken", { title })}</span>}
             {name}{" "}
             {game.pending && (
-              <ClockCountdownIcon size={14} className="round-card__pending" data-testid="pending-badge" aria-label="En attente de synchronisation" />
+              <ClockCountdownIcon size={14} className="round-card__pending" data-testid="pending-badge" aria-label={t("games.pendingSync")} />
             )}
           </span>
           {final && opponents && <span className="round-card__meta">{opponents}</span>}
@@ -126,12 +131,12 @@ function RankingSection({
   return (
     <section className="ranking" data-testid="tournament-ranking" aria-labelledby={`${id}-title`}>
       <h3 className="game-page__heading" id={`${id}-title`}>
-        Classement final
+        {t("games.finalRanking")}
       </h3>
       {!saved && (rankingDraft !== undefined || playersDraft !== undefined) && <InlineEditorHold />}
       <div className="ranking__row">
         <label htmlFor={`${id}-place`} className="ranking__label">
-          Ma place
+          {t("games.myRank")}
         </label>
         <span className="ranking__field">
           <input
@@ -149,10 +154,10 @@ function RankingSection({
             }}
             data-testid="tournament-ranking-place"
           />
-          <span className="ranking__suffix">e</span>
+          <span className="ranking__suffix">{rankSuffix(ranking)}</span>
         </span>
         <label htmlFor={`${id}-players`} className="ranking__label">
-          sur
+          {t("games.outOf")}
         </label>
         <span className="ranking__field">
           <input
@@ -162,14 +167,14 @@ function RankingSection({
             min={2}
             className="underline-field ranking__input"
             value={players ?? ""}
-            placeholder="joueurs"
+            placeholder={t("games.playersPlaceholder")}
             onChange={(event) => {
               setPlayersDraft(parse(event.target.value));
               setSaved(false);
             }}
             data-testid="tournament-ranking-players"
           />
-          <span className="ranking__suffix">joueurs</span>
+          <span className="ranking__suffix">{t("games.playersSuffix")}</span>
         </span>
         <button
           type="button"
@@ -178,17 +183,17 @@ function RankingSection({
           onClick={() => void submit()}
           data-testid="tournament-ranking-submit"
         >
-          Enregistrer le classement
+          {t("games.saveRanking")}
         </button>
       </div>
       {tournament.playerCount === null && (
         <p className="hint" data-testid="tournament-ranking-players-help">
-          Le nombre de joueurs n'avait pas été saisi : renseignez-le en même temps.
+          {t("games.rankingPlayersHelp")}
         </p>
       )}
       {final !== null && (
         <p className="hint" data-testid="tournament-ranking-final-help">
-          {final.me.gameWin === true ? "Game Win en finale : première place." : "Finaliste : votre place va de 1 à 5."}
+          {final.me.gameWin === true ? t("games.finalWinHelp") : t("games.finalistHelp")}
         </p>
       )}
       {problem && (
@@ -203,7 +208,7 @@ function RankingSection({
       )}
       {saved && !problem && (
         <p className="hint" role="status" data-testid="tournament-ranking-saved">
-          Classement enregistré sur cet appareil, envoyé au prochain réseau.
+          {t("games.rankingSaved")}
         </p>
       )}
     </section>
@@ -258,15 +263,15 @@ export function TournamentDetail({
 
   useKeyboardShortcuts(
     [
-      ...(addNumber !== null ? [{ keys: ["r"], onTrigger: () => setEditing("round"), legend: "Ajouter une ronde" }] : []),
-      ...(canFinal ? [{ keys: ["f"], onTrigger: () => setEditing("final"), legend: "Saisir la finale" }] : []),
+      ...(addNumber !== null ? [{ keys: ["r"], onTrigger: () => setEditing("round"), legend: t("games.shortcutAddRound") }] : []),
+      ...(canFinal ? [{ keys: ["f"], onTrigger: () => setEditing("final"), legend: t("games.enterFinal") }] : []),
     ],
     { enabled: isDesktop && shortcuts && editing === null && games !== undefined },
   );
 
   const deckName = (key: LocalGame["me"]["deckKey"]): string | null => {
     if (key === null) return null;
-    return decks?.find((deck) => deck.key === key)?.name ?? (decks ? "Deck inconnu sur cet appareil" : "…");
+    return decks?.find((deck) => deck.key === key)?.name ?? (decks ? t("games.unknownDeckHere") : "…");
   };
   const venue = tournament.venueKey && venues ? findByKey(venues, tournament.venueKey) : undefined;
   const opponentsOf = (game: LocalGame): string =>
@@ -275,7 +280,7 @@ export function TournamentDetail({
       .map((line) => opponentName(players, line.playerKey))
       .join(", ");
 
-  const deckInfo = finalDeckInfo(tournament, rounds, (key) => deckName(key) ?? "deck");
+  const deckInfo = finalDeckInfo(tournament, rounds, (key) => deckName(key) ?? t("games.deckFallback"));
   const gameCount = games?.length ?? 0;
 
   // Tournoi en cours : la ronde suivante est ce qu'on vient faire, elle passe en tête.
@@ -307,7 +312,7 @@ export function TournamentDetail({
       {tournament.pending && (
         <p className="row__pending" data-testid="pending-badge">
           <ClockCountdownIcon size={14} />
-          En attente de synchronisation
+          {t("games.pendingSync")}
         </p>
       )}
 
@@ -340,14 +345,14 @@ export function TournamentDetail({
 
       {tournament.notes && (
         <section className="game-page__notes">
-          <h3 className="game-page__heading">Notes</h3>
+          <h3 className="game-page__heading">{t("games.notes")}</h3>
           <p>{tournament.notes}</p>
         </section>
       )}
 
       {!running && nextRound}
 
-      <div className="confirm-row" role="group" aria-label="Actions sur le tournoi" data-testid="tournament-report-entry">
+      <div className="confirm-row" role="group" aria-label={t("games.tournamentActions")} data-testid="tournament-report-entry">
         <button
           type="button"
           className="btn btn-secondary"
@@ -355,14 +360,14 @@ export function TournamentDetail({
           onClick={() => setEditing("tournament")}
           data-testid="tournament-edit"
         >
-          Modifier
+          {t("games.edit")}
         </button>
         <Link
           to={{ name: "tournamentReport", key: tournament.key }}
           className="btn btn-secondary"
           data-testid="tournament-report-link"
         >
-          <NotebookIcon size={16} aria-hidden="true" /> Compte-rendu
+          <NotebookIcon size={16} aria-hidden="true" /> {t("games.report")}
         </Link>
         <span className="page-meta" data-testid="tournament-report-status">
           {reportStatus(tournament)}
@@ -402,14 +407,14 @@ function TournamentHero({ tournament, meta, finalist }: { tournament: LocalTourn
       </h2>
       <p className="game-hero__result tournament-hero__rank" data-testid="tournament-detail-rank">
         {tournament.myRanking === null ? (
-          <span className="game-hero__empty">En cours</span>
+          <span className="game-hero__empty">{t("games.inProgress")}</span>
         ) : (
           <span className="game-hero__vp">
             {ordinal(tournament.myRanking)}
             {tournament.playerCount !== null && <small> / {tournament.playerCount}</small>}
           </span>
         )}
-        {finalist && <span className="game-hero__win">Finaliste</span>}
+        {finalist && <span className="game-hero__win">{t("games.finalistBadge")}</span>}
       </p>
       <p className="game-hero__meta" data-testid="tournament-detail-meta">
         {meta}
@@ -445,7 +450,7 @@ function NextRoundActions({
   const canRank = running && (!canFinal || finalIsNext);
   if (addNumber === null && !canFinal && !canRank) return null;
   return (
-    <div className="confirm-row" role="group" aria-label="Ronde suivante">
+    <div className="confirm-row" role="group" aria-label={t("games.nextRoundGroup")}>
       {addNumber !== null && (
         <button
           type="button"
@@ -456,7 +461,8 @@ function NextRoundActions({
           data-testid="tournament-add-round"
         >
           <PlusIcon size={16} />
-          Ajouter la ronde {addNumber}
+          {t("games.addRoundNumber", { number: addNumber })}
+          {/* i18n-ignore: keyboard key */}
           {isDesktop && <Kbd>R</Kbd>}
         </button>
       )}
@@ -469,7 +475,8 @@ function NextRoundActions({
           onClick={() => onEdit("final")}
           data-testid="tournament-add-final"
         >
-          Saisir la finale
+          {t("games.enterFinal")}
+          {/* i18n-ignore: keyboard key */}
           {isDesktop && <Kbd>F</Kbd>}
         </button>
       )}
@@ -480,7 +487,7 @@ function NextRoundActions({
           onClick={onRank}
           data-testid="tournament-go-ranking"
         >
-          Saisir le classement
+          {t("games.enterRanking")}
         </button>
       )}
     </div>
@@ -510,24 +517,24 @@ function TournamentSummary({
   return (
     <div data-testid="tournament-summary">
       <div className="play-figures">
-        <Figure value={preliminaryGameWins} label="GW en rondes" data-testid="tournament-stat-gw" />
-        <Figure value={formatVp(preliminaryVictoryPoints)} label="VP en rondes" data-testid="tournament-stat-vp" />
+        <Figure value={preliminaryGameWins} label={t("games.statGwRounds")} data-testid="tournament-stat-gw" />
+        <Figure value={formatVp(preliminaryVictoryPoints)} label={t("games.statVpRounds")} data-testid="tournament-stat-vp" />
         <Figure
           value={finalVictoryPoints === null ? "—" : formatVp(finalVictoryPoints)}
-          label="VP en finale"
+          label={t("games.statVpFinal")}
           data-testid="tournament-stat-final-vp"
         />
         {dense && (
           <Figure
-            value={finalGameWin === null ? "—" : finalGameWin ? "GW" : "non"}
-            label="GW en finale"
+            value={finalGameWin === null ? "—" : finalGameWin ? "GW" : t("games.no")}
+            label={t("games.statGwFinal")}
             data-testid="tournament-stat-final-gw"
           />
         )}
       </div>
       {!dense && finalVictoryPoints !== null && (
         <p className="hint tournament-final-line" data-testid="tournament-final-line">
-          {formatVp(finalVictoryPoints)} VP en finale · {finalGameWin ? "Game Win" : "sans GW"}
+          {t(finalGameWin ? "games.vpInFinalWin" : "games.vpInFinalNoWin", { vp: formatVp(finalVictoryPoints) })}
         </p>
       )}
       {tournament.summaryProvisional && (
@@ -562,9 +569,9 @@ function TournamentRoundList({
   );
   return (
     <section className="game-page__table">
-      <h3 className="game-page__heading">Mes rondes</h3>
+      <h3 className="game-page__heading">{t("games.myRounds")}</h3>
       {games === undefined ? (
-        <p className="hint">Lecture des rondes…</p>
+        <p className="hint">{t("games.readingRounds")}</p>
       ) : (
         <div>
           <ul className="round-cards" data-testid="tournament-rounds">
@@ -576,11 +583,12 @@ function TournamentRoundList({
             ) : (
               <li className="round-card round-card--idle" data-testid="tournament-final-idle">
                 <span className="round-card__num" aria-hidden="true">
+                  {/* i18n-ignore: F stands for the final in every language */}
                   F
                 </span>
                 <span className="round-card__main">
-                  <span className="round-card__name">Finale</span>
-                  <span className="round-card__meta">pas encore jouée</span>
+                  <span className="round-card__name">{t("games.final")}</span>
+                  <span className="round-card__meta">{t("games.notPlayedYet")}</span>
                 </span>
               </li>
             )}
@@ -625,7 +633,7 @@ function TournamentDeletion({
             }}
           >
             <TrashIcon size={16} />
-            Supprimer le tournoi
+            {t("games.deleteTournament")}
           </button>
         )}
       </div>
@@ -639,9 +647,9 @@ function TournamentDeletion({
       {confirming && (
         <div data-testid="tournament-delete-confirmation">
           <p className="error-text" role="alert">
-            Supprimer ce tournoi ?
+            {t("games.deleteTournamentQuestion")}
           </p>
-          <div className="confirm-row" role="group" aria-label="Confirmer la suppression">
+          <div className="confirm-row" role="group" aria-label={t("games.confirmDeletion")}>
             <button
               type="button"
               className="chip-action chip-action--accent"
@@ -658,7 +666,7 @@ function TournamentDeletion({
                   })
               }
             >
-              Confirmer la suppression
+              {t("games.confirmDeletion")}
             </button>
             <button
               type="button"
@@ -667,7 +675,7 @@ function TournamentDeletion({
               data-testid="tournament-delete-keep"
               onClick={() => setConfirming(false)}
             >
-              Garder
+              {t("games.keep")}
             </button>
           </div>
         </div>
@@ -678,8 +686,8 @@ function TournamentDeletion({
 
 /** État du compte-rendu sous son lien (lot Compte-rendu). */
 function reportStatus(tournament: { report: { versions: unknown[] } | null; reportRequest: string | null }): string {
-  if (tournament.reportRequest === "update") return "Mise à jour en attente de synchronisation";
+  if (tournament.reportRequest === "update") return t("games.reportUpdatePending");
   const count = tournament.report?.versions.length ?? 0;
-  if (count === 0) return "Pas encore de version";
-  return count === 1 ? "1 version" : `${count} versions`;
+  if (count === 0) return t("games.noVersionYet");
+  return t("games.versionCount", { count });
 }

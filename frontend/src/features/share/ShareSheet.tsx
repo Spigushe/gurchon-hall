@@ -14,6 +14,7 @@ import {
   sharePreview,
 } from "./shareModel";
 import { failureMessage, useShares } from "./useShares";
+import { t } from "../../i18n/translate";
 
 type Kind = ShareKind;
 type PendingEntries = Parameters<typeof pendingOperationsOnDeck>[0];
@@ -83,7 +84,7 @@ export function ShareSheet({
         ...(fromVersion ? { deck_version_number: versionNumber } : {}),
       });
       if (outcome.kind === "ok") {
-        setFeedback(effectiveKind === "live" ? "Lien vivant créé." : "Lien figé créé.");
+        setFeedback(t(effectiveKind === "live" ? "share.liveLinkCreated" : "share.frozenLinkCreated"));
         return;
       }
       setError(failureMessage(outcome));
@@ -103,7 +104,7 @@ export function ShareSheet({
       }
       if (outcome.kind === "error" && (outcome.status === 404 || outcome.status === 409)) {
         setSelected(new Set());
-        setError("La sélection ne correspond plus à vos liens : la liste a été relue, recommencez.");
+        setError(t("share.selectionStale"));
         return;
       }
       setError(failureMessage(outcome));
@@ -115,17 +116,17 @@ export function ShareSheet({
 
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="share-sheet">
-      <SheetHeader kicker="Partager" title={title} titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader kicker={t("share.share")} title={title} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <div className="sheet-form share-sheet">
         {!online && (
           <p className="hint" role="status" data-testid="share-offline">
-            Les liens se gèrent en ligne. La feuille se rouvrira au retour du réseau.
+            {t("share.manageOnline")}
           </p>
         )}
 
         <section className="share-section" aria-labelledby={`${id}-links`}>
           <h3 id={`${id}-links`} className="kicker">
-            Liens de ce deck
+            {t("share.deckLinks")}
           </h3>
           <LinksBody
             online={online}
@@ -151,15 +152,15 @@ export function ShareSheet({
 
         <section className="share-section" aria-labelledby={`${id}-new`}>
           <h3 id={`${id}-new`} className="kicker">
-            Nouveau lien
+            {t("share.newLink")}
           </h3>
           <KindChoice fromVersion={fromVersion} versionNumber={versionNumber} kind={kind} onChange={setKind} />
           <Switch
             id={`${id}-notes`}
             checked={showNotes}
             onChange={setShowNotes}
-            label="Montrer les notes"
-            hint="Les notes d'un deck portent parfois des remarques privées."
+            label={t("share.showNotes")}
+            hint={t("share.showNotesHint")}
             data-testid="share-show-notes"
           />
           <PreviewBlock preview={preview} />
@@ -171,7 +172,7 @@ export function ShareSheet({
           )}
           {deck.id === null && (
             <p className="account-warning" role="status" data-testid="share-unsynced">
-              Ce deck n'est pas encore synchronisé : il n'a pas d'identifiant côté serveur.
+              {t("share.unsyncedNoId")}
             </p>
           )}
           <button
@@ -181,7 +182,7 @@ export function ShareSheet({
             data-testid="share-create"
             onClick={submit}
           >
-            Créer le lien
+            {t("share.createLink")}
           </button>
         </section>
 

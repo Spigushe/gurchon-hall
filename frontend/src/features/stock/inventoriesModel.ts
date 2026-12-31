@@ -1,9 +1,9 @@
-import { plural } from "../../labels";
 import {
   DEFAULT_ICON_BY_KIND,
   DEFAULT_INVENTORY_COLOR,
   INVENTORY_ICONS,
   sameInventoryName,
+  UNSORTED_INVENTORY_LABEL,
   UNSORTED_INVENTORY_NAME,
   type InventoryColor,
   type InventoryIcon,
@@ -11,6 +11,7 @@ import {
   type InventoryPatch,
   type LocalInventory,
 } from "../../offline/vtes";
+import { t } from "../../i18n";
 
 /**
  * Feuille « Rangements » (Lot 14, D1, P6 et P7) : libellés, validation du nom,
@@ -22,34 +23,34 @@ import {
 export type ChoosableKind = "binder" | "box" | "drawer" | "other";
 
 export const KIND_LABELS: Record<ChoosableKind, string> = {
-  binder: "Classeur",
-  box: "Boîte",
-  drawer: "Tiroir",
-  other: "Autre",
+  binder: t("stock.kindBinder"),
+  box: t("stock.kindBox"),
+  drawer: t("stock.kindDrawer"),
+  other: t("stock.kindOther"),
 };
 
-/** Le nom du genre dans une phrase : « Supprimer le classeur Échanges ». */
+/** « le classeur », « la boîte »… : the article follows each language's grammatical gender. */
 const KIND_NOUNS: Record<ChoosableKind, string> = {
-  binder: "classeur",
-  box: "boîte",
-  drawer: "tiroir",
-  other: "rangement",
+  binder: t("stock.kindNounBinder"),
+  box: t("stock.kindNounBox"),
+  drawer: t("stock.kindNounDrawer"),
+  other: t("stock.kindNounOther"),
 };
 
-/** « le classeur », « la boîte »… : l'article suit le genre grammatical. */
-const KIND_ARTICLES: Record<ChoosableKind, string> = {
-  binder: "le",
-  box: "la",
-  drawer: "le",
-  other: "le",
-};
+/** The whole « Supprimer le classeur Échanges » sentence, one per kind. */
+const DELETE_KEYS = {
+  binder: "stock.deleteBinder",
+  box: "stock.deleteBox",
+  drawer: "stock.deleteDrawer",
+  other: "stock.deleteOtherKind",
+} as const;
 
 /** Groupes de la grille des pictogrammes, dans l'ordre d'A1 : seize contenants, trois lieux, trois échanges, dix marques. */
 export const ICON_GROUPS: ReadonlyArray<{ label: string; icons: readonly InventoryIcon[] }> = [
-  { label: "Contenants", icons: INVENTORY_ICONS.slice(0, 16) },
-  { label: "Lieux", icons: INVENTORY_ICONS.slice(16, 19) },
-  { label: "Échanges", icons: INVENTORY_ICONS.slice(19, 22) },
-  { label: "Marques", icons: INVENTORY_ICONS.slice(22) },
+  { label: t("stock.iconGroupContainers"), icons: INVENTORY_ICONS.slice(0, 16) },
+  { label: t("stock.iconGroupPlaces"), icons: INVENTORY_ICONS.slice(16, 19) },
+  { label: t("stock.iconGroupTrades"), icons: INVENTORY_ICONS.slice(19, 22) },
+  { label: t("stock.iconGroupMarks"), icons: INVENTORY_ICONS.slice(22) },
 ];
 
 /**
@@ -114,13 +115,13 @@ export function nameProblem(
   own: InventoryKey | null,
 ): string | null {
   const trimmed = name.trim();
-  if (trimmed === "") return "Le nom ne peut pas être vide.";
-  if (trimmed.length > NAME_MAX_LENGTH) return `Le nom tient en ${NAME_MAX_LENGTH} caractères au plus.`;
+  if (trimmed === "") return t("stock.nameEmpty");
+  if (trimmed.length > NAME_MAX_LENGTH) return t("stock.nameTooLong", { max: NAME_MAX_LENGTH });
   if (sameInventoryName(trimmed, UNSORTED_INVENTORY_NAME)) {
-    return `« ${UNSORTED_INVENTORY_NAME} » est le rangement réservé : choisissez un autre nom.`;
+    return t("stock.nameReserved", { name: UNSORTED_INVENTORY_NAME });
   }
   const clash = inventories.some((inventory) => inventory.key !== own && sameInventoryName(inventory.name, trimmed));
-  return clash ? "Un rangement porte déjà ce nom." : null;
+  return clash ? t("stock.nameTaken") : null;
 }
 
 /**
@@ -141,27 +142,33 @@ export function patchOf(draft: InventoryDraft, original: LocalInventory): Invent
 
 /** « 58 lignes · 143 exemplaires », et les decks qui y puisent quand il y en a. */
 export function countsLabel(inventory: LocalInventory): string {
-  const parts = [plural(inventory.entryCount, "ligne"), plural(inventory.copyCount, "exemplaire")];
-  if (inventory.deckCount > 0) parts.push(`${plural(inventory.deckCount, "deck")} y ${inventory.deckCount > 1 ? "puisent" : "puise"}`);
+  const parts = [t("stock.lines", { count: inventory.entryCount }), t("stock.copies", { count: inventory.copyCount })];
+  if (inventory.deckCount > 0) parts.push(t("stock.countsDecks", { count: inventory.deckCount }));
   return parts.join(" · ");
 }
 
+const choosableKind = (inventory: LocalInventory): ChoosableKind =>
+  isChoosable(inventory.kind) ? inventory.kind : "other";
+
 /** Genre grammatical d'un rangement dans une phrase : « le classeur », « la boîte ». */
 export function kindNoun(inventory: LocalInventory): string {
-  const kind: ChoosableKind = isChoosable(inventory.kind) ? inventory.kind : "other";
-  return `${KIND_ARTICLES[kind]} ${KIND_NOUNS[kind]}`;
+  return KIND_NOUNS[choosableKind(inventory)];
 }
 
 /** Première confirmation : ce qui part dans « Non rangé » (P6). */
 export function deleteWarning(inventory: LocalInventory): string {
   if (inventory.entryCount === 0) {
-    return `« ${inventory.name} » est vide : aucune carte à déplacer.`;
+    return t("stock.emptyStorageWarning", { name: inventory.name });
   }
   const many = inventory.copyCount > 1 || inventory.entryCount > 1;
-  return `${plural(inventory.copyCount, "exemplaire")} sur ${plural(inventory.entryCount, "ligne")} ${many ? "iront" : "ira"} dans ${UNSORTED_INVENTORY_NAME}. Aucune carte n'est supprimée.`;
+  return t(many ? "stock.moveWarningMany" : "stock.moveWarningOne", {
+    copies: t("stock.copies", { count: inventory.copyCount }),
+    lines: t("stock.lines", { count: inventory.entryCount }),
+    name: UNSORTED_INVENTORY_LABEL,
+  });
 }
 
 /** Seconde confirmation : le bouton nomme ce qu'on supprime (« Supprimer le classeur Échanges »). */
 export function deleteConfirmLabel(inventory: LocalInventory): string {
-  return `Supprimer ${kindNoun(inventory)} ${inventory.name}`;
+  return t(DELETE_KEYS[choosableKind(inventory)], { name: inventory.name });
 }

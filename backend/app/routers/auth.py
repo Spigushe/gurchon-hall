@@ -1,39 +1,38 @@
-"""Comptes : inscription, connexion, déconnexion, compte courant (Lot 6).
+"""Accounts: sign-up, sign-in, sign-out, current account (Lot 6).
 
-**Étape A2** (`docs/lots/06-comptes/plan.md`) : les quatre routes déclarées à
-l'étape A1 sont ici réellement implémentées.
+**Step A2** (`docs/lots/06-comptes/plan.md`): the four routes declared at step A1 are
+really implemented here.
 
-Ce que l'implémentation tient :
+What the implementation holds to:
 
-* `POST /inscription` crée un compte actif aussitôt, de rôle `user` posé par
-  le serveur, et ouvre la session dans la même réponse (201 + `Set-Cookie`) ;
-* `POST /connexion` rend le même 401 pour une adresse inconnue et un mauvais
-  mot de passe, au même coût (`dummy_verify`, P1) ;
-* `POST /deconnexion` rend 204 même sans session valide : la déconnexion est
-  idempotente, et n'exige donc **pas** de session (`dependencies=REQUIRE_SESSION`
-  y manque exprès — voir le corps de la route) ;
-* `GET /moi` rend le compte de la session, 401 sinon.
+* `POST /inscription` creates an active account at once, with the `user` role set by the
+  server, and opens the session in the same response (201 + `Set-Cookie`);
+* `POST /connexion` returns the same 401 for an unknown address and a wrong password, at
+  the same cost (`dummy_verify`, P1);
+* `POST /deconnexion` returns 204 even without a valid session: signing out is
+  idempotent, and therefore does **not** require a session
+  (`dependencies=REQUIRE_SESSION` is missing there on purpose, see the body of the
+  route);
+* `GET /moi` returns the account of the session, 401 otherwise.
 
-Les adresses sont comparées sous leur forme normalisée
-(`app.schemas.account.normalize_email`), déjà appliquée par les schémas.
+Addresses are compared in their normalised form (`app.schemas.account.normalize_email`),
+already applied by the schemas.
 
-`POST /inscription` et `POST /connexion` sont limitées en débit par adresse IP
-(`app.services.rate_limit`, P1) : au-delà du seuil, slowapi lève avant que le
-corps de la route ne s'exécute (429 + `Retry-After`, gérés par le handler
-enregistré dans `app.main`).
+`POST /inscription` and `POST /connexion` are rate limited by IP address
+(`app.services.rate_limit`, P1): past the threshold, slowapi raises before the body of
+the route runs (429 + `Retry-After`, handled by the handler registered in `app.main`).
 
-**Lot 12** (`docs/lots/12-consolidation/plan.md`, A1) : cinq routes sous
-`/moi`, toutes sous session et en ligne seulement : changer son mot de passe,
-lister et fermer ses sessions (étape B1), exporter son compte (étape B2,
-`app.services.account_export`). Depuis B1, la connexion et
-l'inscription notent l'appareil (`User-Agent`, A2) sur la session qu'elles
-ouvrent, et le changement de mot de passe est limité en débit comme elles.
+**Lot 12** (`docs/lots/12-consolidation/plan.md`, A1): five routes under `/moi`, all
+with a session and online only: change one's password, list and close one's sessions
+(step B1), export one's account (step B2, `app.services.account_export`). Since B1,
+sign-in and sign-up record the device (`User-Agent`, A2) on the session they open, and
+changing the password is rate limited like them.
 
-**v1.2.2** (`docs/lots/13c-retours-usage/plan.md`, A10) : `PATCH /moi` règle le nom
-à afficher dans les comptes-rendus (`display_name`), sous session, en ligne seulement.
+**v1.2.2** (`docs/lots/13c-retours-usage/plan.md`, A10): `PATCH /moi` sets the name to
+display in reports (`display_name`), with a session, online only.
 """
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Request, Response
 
 from app.routers.common import (
     CLEAR_SESSION_COOKIE,
@@ -53,6 +52,8 @@ from app.routers.common import (
     set_session_cookie,
 )
 from app.schemas.account import (
+    CardLanguageWrite,
+    LocaleWrite,
     PasswordChange,
     SessionRead,
     UserLogIn,
@@ -64,6 +65,7 @@ from app.schemas.account_export import AccountExport
 from app.schemas.errors import ErrorResponse
 from app.services import account_export as export_service
 from app.services import auth as auth_service
+from app.services.errors import UnauthenticatedError
 from app.services.rate_limit import (
     limiter,
     login_rate_limit,
@@ -73,7 +75,7 @@ from app.services.rate_limit import (
 
 router = APIRouter(tags=["comptes"])
 
-_INVALID_CREDENTIALS = "Identifiants invalides."
+_INVALID_CREDENTIALS = "Invalid credentials."
 
 
 @router.post(
@@ -81,17 +83,17 @@ _INVALID_CREDENTIALS = "Identifiants invalides."
     response_model=UserRead,
     status_code=201,
     operation_id="signUp",
-    summary="Créer un compte",
+    summary="Create an account",
     description=(
-        "Inscription ouverte, sans vérification d'adresse : le compte est actif "
-        "aussitôt, avec le rôle `user` (aucun champ `role` n'est accepté, tout "
-        "champ inconnu rend 422), et la session est ouverte dans la même "
-        "réponse. L'adresse est ramenée en minuscules. 409 si l'adresse ou le "
-        "nom d'utilisateur est déjà pris. Limité en débit par adresse IP (429)."
+        "Open sign-up, without address verification: the account is active at once, "
+        "with the `user` role (no `role` field is accepted, any unknown field returns "
+        "422), and the session is opened in the same response. The address is "
+        "lowercased. 409 if the address or the username is already taken. Rate "
+        "limited by IP address (429)."
     ),
     responses={
         201: {
-            "description": "Compte créé, session ouverte.",
+            "description": "Account created, session opened.",
             "headers": SET_SESSION_COOKIE,
         },
         **CONFLICT,
@@ -108,6 +110,7 @@ def sign_up(
         email=payload.email,
         username=payload.username,
         password=payload.password,
+        locale=payload.locale,
     )
     session, token = auth_service.create_session(
         db, account, user_agent=request.headers.get("user-agent")
@@ -120,14 +123,13 @@ def sign_up(
     "/connexion",
     response_model=UserRead,
     operation_id="logIn",
-    summary="Ouvrir une session",
+    summary="Open a session",
     description=(
-        "Vérifie l'identifiant (adresse e-mail ou nom d'utilisateur, dans "
-        "`identifier` ; `email` reste accepté) et le mot de passe, puis pose le "
-        "cookie de session (14 jours sans usage, 90 jours au plus) et note "
-        "l'appareil (`User-Agent`). Un identifiant inconnu et un mauvais mot de "
-        "passe rendent le même 401, au même coût. Limité en débit par adresse "
-        "IP (429)."
+        "Checks the identifier (email address or username, in `identifier`; `email` "
+        "is still accepted) and the password, then sets the session cookie (14 days "
+        "without use, 90 days at most) and records the device (`User-Agent`). An "
+        "unknown identifier and a wrong password return the same 401, at the same "
+        "cost. Rate limited by IP address (429)."
     ),
     responses={
         200: {
@@ -136,7 +138,7 @@ def sign_up(
         },
         401: {
             "model": ErrorResponse,
-            "description": "Identifiants invalides (sans dire lequel).",
+            "description": "Invalid credentials (without saying which).",
         },
         **FORBIDDEN_ORIGIN,
         **TOO_MANY_REQUESTS,
@@ -150,7 +152,7 @@ def log_in(
         db, login=payload.login, password=payload.password
     )
     if account is None:
-        raise HTTPException(status_code=401, detail=_INVALID_CREDENTIALS)
+        raise UnauthenticatedError(_INVALID_CREDENTIALS, code="credentials_invalid")
     session, token = auth_service.create_session(
         db, account, user_agent=request.headers.get("user-agent")
     )
@@ -163,33 +165,33 @@ def log_in(
     status_code=204,
     response_class=Response,
     operation_id="logOut",
-    summary="Fermer la session",
+    summary="Close the session",
     description=(
-        "Supprime la session du cookie côté serveur et efface le cookie. Rend "
-        "204 dans tous les cas, même sans cookie ou avec une session déjà "
-        "expirée ou révoquée : la déconnexion est idempotente."
+        "Deletes the session of the cookie on the server and clears the cookie. "
+        "Returns 204 in every case, even without a cookie or with a session already "
+        "expired or revoked: signing out is idempotent."
     ),
     responses={
         204: {
-            "description": "Session fermée (ou déjà absente).",
+            "description": "Session closed (or already gone).",
             "headers": CLEAR_SESSION_COOKIE,
         },
         **FORBIDDEN_ORIGIN,
     },
-    # `SessionToken` utilise `Security(session_cookie)`, ce qui fait déclarer la
-    # route comme protégée (`security: [{"sessionCookie": []}]`) par défaut,
-    # alors qu'elle est publique et idempotente (204 même sans session valide,
-    # `auto_error=False`). FastAPI fusionne les listes d'`openapi_extra` par
-    # concaténation (`deep_dict_update`, pas un remplacement) : ajouter
-    # seulement `{}` (aucune exigence) à la liste déjà générée suffit à rendre
-    # l'exigence facultative, sans dupliquer l'entrée `sessionCookie`.
+    # `SessionToken` uses `Security(session_cookie)`, which declares the route as
+    # protected (`security: [{"sessionCookie": []}]`) by default, although it is public
+    # and idempotent (204 even without a valid session, `auto_error=False`). FastAPI
+    # merges the `openapi_extra` lists by concatenation (`deep_dict_update`, not a
+    # replacement): adding only `{}` (no requirement) to the list already generated is
+    # enough to make the requirement optional, without duplicating the `sessionCookie`
+    # entry.
     openapi_extra={"security": [{}]},
 )
 def log_out(token: SessionToken, response: Response, db: DbSession) -> Response:
-    # Pas de `dependencies=REQUIRE_SESSION` ici, volontairement : cette route
-    # n'exige pas de session (elle n'a pas de 401 au contrat) puisqu'elle doit
-    # rendre 204 même pour un jeton absent, inconnu ou expiré. `SessionToken`
-    # lit le cookie brut, sans passer par `current_session` qui lèverait 401.
+    # No `dependencies=REQUIRE_SESSION` here, on purpose: this route does not require a
+    # session (it has no 401 in the contract) since it must return 204 even for a
+    # missing, unknown or expired token. `SessionToken` reads the raw cookie, without
+    # going through `current_session` which would raise 401.
     if token is not None:
         auth_service.delete_session(db, token)
     clear_session_cookie(response)
@@ -201,7 +203,7 @@ def log_out(token: SessionToken, response: Response, db: DbSession) -> Response:
     "/moi",
     response_model=UserRead,
     operation_id="readCurrentUser",
-    summary="Compte de la session",
+    summary="Account of the session",
     responses={**UNAUTHENTICATED},
 )
 def read_current_user(current_user: CurrentUser) -> UserRead:
@@ -212,17 +214,15 @@ def read_current_user(current_user: CurrentUser) -> UserRead:
     "/moi",
     response_model=UserRead,
     operation_id="updateCurrentUser",
-    summary="Modifier son compte",
+    summary="Change one's account",
     description=(
-        "Modification partielle du compte de la session (v1.2.2) : "
-        "aujourd'hui le seul nom à afficher dans les comptes-rendus "
-        "(`display_name`), rogné, 64 caractères au plus, sur une seule ligne "
-        "(un caractère de contrôle rend 422) ; `null`, une chaîne "
-        "vide ou blanche l'efface, un champ omis ne change pas. Tout autre "
-        "champ rend 422 : ni l'adresse, ni le nom d'utilisateur, ni le rôle "
-        "ne se modifient ici. Le nom entre dans la prochaine version coupée "
-        "d'un compte-rendu, jamais dans une version déjà figée. En ligne "
-        "seulement, hors `/sync`."
+        "Partial update of the account of the session (v1.2.2): today only the name "
+        "to display in reports (`display_name`), trimmed, 64 characters at most, on a "
+        "single line (a control character returns 422); `null`, an empty or blank "
+        "string clears it, an omitted field does not change. Any other field returns "
+        "422: neither the address, nor the username, nor the role can be changed "
+        "here. The name goes into the next version cut of a report, never into a "
+        "version already frozen. Online only, outside `/sync`."
     ),
     responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN},
 )
@@ -230,6 +230,44 @@ def update_current_user(
     payload: UserUpdate, current_user: CurrentUser, db: DbSession
 ) -> UserRead:
     return auth_service.update_account(db, current_user, payload)
+
+
+@router.put(
+    "/moi/langue",
+    response_model=UserRead,
+    operation_id="setAccountLocale",
+    summary="Set the interface language",
+    description=(
+        "Stores the interface language of the session's account (`en`, `fr`, "
+        "`es`, `de` or `pt-BR`; anything else is a 422) and returns the account. "
+        "The last write wins; sending the current value changes nothing. Offline "
+        "equivalent: `account.set_locale`."
+    ),
+    responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN},
+)
+def set_account_locale(
+    payload: LocaleWrite, current_user: CurrentUser, db: DbSession
+) -> UserRead:
+    return auth_service.set_locale(db, current_user, payload.locale)
+
+
+@router.put(
+    "/moi/langue-cartes",
+    response_model=UserRead,
+    operation_id="setAccountCardLanguage",
+    summary="Set the default card language",
+    description=(
+        "Stores the card language that the session's account wants proposed first "
+        "when entering a card, and returns the account. An unknown code is a 404. "
+        "The last write wins; sending the current value changes nothing. Offline "
+        "equivalent: `account.set_card_language`."
+    ),
+    responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **NOT_FOUND},
+)
+def set_account_card_language(
+    payload: CardLanguageWrite, current_user: CurrentUser, db: DbSession
+) -> UserRead:
+    return auth_service.set_card_language(db, current_user, payload.language_code)
 
 
 # ---------------------------------------------------------------------------
@@ -240,8 +278,8 @@ def update_current_user(
 _CONTENT_DISPOSITION = {
     "Content-Disposition": {
         "description": (
-            "`attachment; filename=\"gurchon-hall-<username>-<AAAA-MM-JJ>.json\"` :"
-            " le navigateur enregistre le fichier au lieu de l'afficher."
+            "`attachment; filename=\"gurchon-hall-<username>-<YYYY-MM-DD>.json\"`: "
+            "the browser saves the file instead of displaying it."
         ),
         "schema": {"type": "string"},
     }
@@ -253,17 +291,16 @@ _CONTENT_DISPOSITION = {
     status_code=204,
     response_class=Response,
     operation_id="changePassword",
-    summary="Changer son mot de passe",
+    summary="Change one's password",
     description=(
-        "Vérifie le mot de passe actuel, pose le nouveau (mêmes règles qu'à "
-        "l'inscription) et ferme toutes les **autres** sessions du compte, dans "
-        "une transaction ; la session de la requête reste ouverte (P2). Un "
-        "mot de passe actuel incorrect rend **422** « Mot de passe actuel "
-        "incorrect. », jamais 401 : la session, elle, est valide. Limité en "
-        "débit par adresse IP (429). En ligne seulement, hors `/sync`."
+        "Checks the current password, sets the new one (same rules as at sign-up) and "
+        "closes all the **other** sessions of the account, in one transaction; the "
+        "session of the request stays open (P2). A wrong current password returns "
+        "**422** “The current password is wrong.”, never 401: the session itself is "
+        "valid. Rate limited by IP address (429). Online only, outside `/sync`."
     ),
     responses={
-        204: {"description": "Mot de passe changé, autres sessions fermées."},
+        204: {"description": "Password changed, other sessions closed."},
         **UNAUTHENTICATED,
         **FORBIDDEN_ORIGIN,
         **TOO_MANY_REQUESTS,
@@ -291,12 +328,11 @@ def change_password(
     "/moi/sessions",
     response_model=list[SessionRead],
     operation_id="listSessions",
-    summary="Sessions ouvertes du compte",
+    summary="Open sessions of the account",
     description=(
-        "Sessions non expirées du compte, la session de la requête en tête "
-        "(`current`), puis par dernière utilisation décroissante. Ni jeton ni "
-        "empreinte : l'appareil se reconnaît à `user_agent`, noté à la "
-        "connexion (P1)."
+        "Unexpired sessions of the account, the session of the request first "
+        "(`current`), then by last use, most recent first. No token and no hash: the "
+        "device is recognised by `user_agent`, recorded at sign-in (P1)."
     ),
     responses={**UNAUTHENTICATED},
 )
@@ -309,13 +345,13 @@ def list_sessions(session: CurrentSession, db: DbSession) -> list[SessionRead]:
     status_code=204,
     response_class=Response,
     operation_id="revokeOtherSessions",
-    summary="Fermer toutes les autres sessions",
+    summary="Close all the other sessions",
     description=(
-        "Ferme toutes les sessions du compte sauf celle de la requête. "
-        "Idempotente : 204 même s'il n'y en avait aucune autre."
+        "Closes all the sessions of the account except the one of the request. "
+        "Idempotent: 204 even if there was no other."
     ),
     responses={
-        204: {"description": "Autres sessions fermées."},
+        204: {"description": "Other sessions closed."},
         **UNAUTHENTICATED,
         **FORBIDDEN_ORIGIN,
     },
@@ -332,16 +368,16 @@ def revoke_other_sessions(
     status_code=204,
     response_class=Response,
     operation_id="revokeSession",
-    summary="Fermer une session",
+    summary="Close a session",
     description=(
-        "Ferme une autre session du compte : l'appareil qui la tenait reçoit "
-        "401 à sa requête suivante. 404 pour une session inconnue, expirée ou "
-        "d'un autre compte, avec le même message. **409 pour la session de la "
-        "requête** : elle se ferme par `POST /deconnexion`, seul chemin qui "
-        "fait purger la base locale du compte."
+        "Closes another session of the account: the device that held it gets 401 on "
+        "its next request. 404 for an unknown, expired or another account's session, "
+        "with the same message. **409 for the session of the request**: it is closed "
+        "by `POST /deconnexion`, the only path that purges the local database of the "
+        "account."
     ),
     responses={
-        204: {"description": "Session fermée."},
+        204: {"description": "Session closed."},
         **UNAUTHENTICATED,
         **FORBIDDEN_ORIGIN,
         **NOT_FOUND,
@@ -359,18 +395,17 @@ def revoke_session(
     "/moi/export",
     response_model=AccountExport,
     operation_id="exportAccount",
-    summary="Exporter toutes ses données",
+    summary="Export all one's data",
     description=(
-        "Toutes les données du compte en un fichier JSON lisible sans la base "
-        "(P3) : compte, collection, decks archivés et supprimés avec leurs "
-        "lignes et leurs versions jouées, joueurs, lieux, tournois et parties "
-        "avec leurs tables. Ni hachage, ni session, ni journal de "
-        "synchronisation. Fabriqué depuis la base, en ligne seulement : une "
-        "saisie encore en file n'y figure pas. Servi en pièce jointe."
+        "All the data of the account in one JSON file readable without the database "
+        "(P3): account, collection, archived and deleted decks with their lines and "
+        "played versions, players, venues, tournaments and games with their tables. "
+        "No hash, no session, no sync journal. Built from the database, online only: "
+        "an entry still in the queue is not in it. Served as an attachment."
     ),
     responses={
         200: {
-            "description": "Export du compte, en pièce jointe.",
+            "description": "Export of the account, as an attachment.",
             "headers": _CONTENT_DISPOSITION,
         },
         **UNAUTHENTICATED,
@@ -381,8 +416,7 @@ def export_account(
 ) -> AccountExport:
     export = export_service.export_account(db, user)
     filename = export_service.export_filename(user.username, export.exported_at)
-    # Posé sur la `Response` injectée, que FastAPI fusionne avec la réponse
-    # qu'il fabrique, comme le `Cache-Control` et le cookie renouvelé de la
-    # dépendance de session.
+    # Set on the injected `Response`, which FastAPI merges with the response it builds,
+    # like the `Cache-Control` and the renewed cookie of the session dependency.
     response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     return export

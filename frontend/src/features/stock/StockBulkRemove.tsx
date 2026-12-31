@@ -3,7 +3,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { BackRow, Sheet, SheetHeader } from "../../components/Sheet";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { cardSetLabelById, plural, stockEntryLabel } from "../../labels";
+import { cardSetLabelById, stockEntryLabel } from "../../labels";
 import { useVtesOffline, type LocalInventory, type LocalStockLine } from "../../offline/vtes";
 import {
   copiesToRemove,
@@ -18,11 +18,12 @@ import {
   type DeckNames,
 } from "./bulkRemoveModel";
 import { useCardSetOptions } from "./useCardSetOptions";
+import { t } from "../../i18n";
 
 const NO_COUNTS: ReadonlyMap<string, number> = new Map();
 const NO_DECK_NAMES: ReadonlyMap<string, string> = new Map();
 
-const STEPS = ["Choisir", "Vérifier", "Confirmer"] as const;
+const STEPS = [t("stock.stepChoose"), t("stock.stepCheck"), t("stock.stepConfirm")] as const;
 
 /**
  * Les trois temps de la suppression groupée : choisir les lignes (la liste, ou les
@@ -31,7 +32,7 @@ const STEPS = ["Choisir", "Vérifier", "Confirmer"] as const;
  */
 function BulkSteps({ current }: { current: 1 | 2 }) {
   return (
-    <ol className="bulk-steps" aria-label="Étapes de la suppression" data-testid="stock-bulk-steps">
+    <ol className="bulk-steps" aria-label={t("stock.removalSteps")} data-testid="stock-bulk-steps">
       {STEPS.map((label, index) => {
         const state = index < current ? "done" : index === current ? "current" : "todo";
         return (
@@ -49,7 +50,7 @@ function BulkSteps({ current }: { current: 1 | 2 }) {
 
 /** « 3 lignes (12 exemplaires) ». */
 const totalsLabel = (lines: number, copies: number) =>
-  `${plural(lines, "ligne")} (${plural(copies, "exemplaire")})`;
+  t("stock.linesWithCopies", { lines: t("stock.lines", { count: lines }), copies: t("stock.copies", { count: copies }) });
 
 function BulkRow({
   plan,
@@ -80,7 +81,7 @@ function BulkRow({
           checked={removable && checked}
           disabled={!removable}
           onChange={onToggle}
-          aria-label={`Sélectionner ${name} (${line.languageCode})`}
+          aria-label={t("stock.selectNamed", { name: `${name} (${line.languageCode})` })}
           data-testid="stock-bulk-check"
         />
       </label>
@@ -175,10 +176,10 @@ export function StockBulkRemove({
     onClose();
   };
 
-  const title = "Supprimer de la collection";
+  const title = t("stock.removeTitle");
   const intro = focus
-    ? `Les lignes cochées sont retirées de « ${focus.name} ». Leurs exemplaires rangés ailleurs restent.`
-    : "Les lignes cochées sont retirées de la collection, tous rangements confondus.";
+    ? t("stock.removeIntroStorage", { name: focus.name })
+    : t("stock.removeIntroAll");
 
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} variant="pushed" data-testid="stock-bulk-remove">
@@ -186,7 +187,7 @@ export function StockBulkRemove({
         <SheetHeader title={title} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       ) : (
         <>
-          <BackRow label="Collection" onClick={onClose} />
+          <BackRow label={t("stock.collection")} onClick={onClose} />
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="sheet__title sheet__title--large">
             {title}
           </h2>
@@ -199,10 +200,11 @@ export function StockBulkRemove({
         <div className="stock-bulk__tools">
           <span className="hint" data-testid="stock-bulk-summary">
             {totals.lines === 0
-              ? "Aucune ligne cochée"
-              : `${totalsLabel(totals.lines, totals.copies)} sur ${plural(plans.length, "ligne")} ${
-                  origin === "displayed" ? "affichée" : "sélectionnée"
-                }${plans.length > 1 ? "s" : ""}`}
+              ? t("stock.noLineChecked")
+              : t(origin === "displayed" ? "stock.ofDisplayed" : "stock.ofSelected", {
+                  selection: totalsLabel(totals.lines, totals.copies),
+                  count: plans.length,
+                })}
           </span>
           <button
             type="button"
@@ -211,7 +213,7 @@ export function StockBulkRemove({
             disabled={action.pending || totals.lines === removableKeys.length}
             onClick={() => selectAll(true)}
           >
-            Tout cocher
+            {t("stock.checkAll")}
           </button>
           <button
             type="button"
@@ -220,14 +222,12 @@ export function StockBulkRemove({
             disabled={action.pending || totals.lines === 0}
             onClick={() => selectAll(false)}
           >
-            Tout décocher
+            {t("stock.uncheckAll")}
           </button>
         </div>
         {keptCount > 0 && (
           <p className="hint" data-testid="stock-bulk-kept-count">
-            {keptCount === 1
-              ? "1 ligne ne peut pas partir : tous ses exemplaires sont joués dans un deck. Retirez-les du deck d'abord."
-              : `${keptCount} lignes ne peuvent pas partir : tous leurs exemplaires sont joués dans des decks. Retirez-les des decks d'abord.`}
+            {t("stock.keptLines", { count: keptCount })}
           </p>
         )}
         <ul className="share-list" data-testid="stock-bulk-list">
@@ -252,9 +252,9 @@ export function StockBulkRemove({
 
       <div className="stock-bulk__footer">
         {confirming ? (
-          <div className="stock-bulk__confirm" role="group" aria-label="Confirmer la suppression">
+          <div className="stock-bulk__confirm" role="group" aria-label={t("stock.confirmRemoval")}>
             <p className="stock-bulk__warning" data-testid="stock-bulk-warning">
-              Retirer {totalsLabel(totals.lines, totals.copies)} de la collection ? Ce ne sera pas rétabli.
+              {t("stock.removeWarning", { selection: totalsLabel(totals.lines, totals.copies) })}
             </p>
             <div className="stock-bulk__buttons">
               <button
@@ -264,7 +264,7 @@ export function StockBulkRemove({
                 data-testid="stock-bulk-cancel"
                 onClick={() => setConfirming(false)}
               >
-                Garder
+                {t("stock.keep")}
               </button>
               <button
                 type="button"
@@ -274,7 +274,7 @@ export function StockBulkRemove({
                 onClick={() => void remove()}
               >
                 <TrashIcon size={16} aria-hidden="true" />
-                Retirer
+                {t("stock.remove")}
               </button>
             </div>
           </div>
@@ -287,7 +287,9 @@ export function StockBulkRemove({
             onClick={() => setConfirming(true)}
           >
             <TrashIcon size={16} aria-hidden="true" />
-            {totals.lines === 0 ? "Retirer la sélection" : `Retirer ${totalsLabel(totals.lines, totals.copies)}…`}
+            {totals.lines === 0
+              ? t("stock.removeSelectionIdle")
+              : t("stock.removeSelectionCount", { selection: totalsLabel(totals.lines, totals.copies) })}
           </button>
         )}
       </div>

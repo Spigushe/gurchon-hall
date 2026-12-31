@@ -4,6 +4,7 @@ import type { DeckKey } from "../../offline/vtes";
 import type { CardIndex } from "../decks/import";
 import { DeckRefreshStep } from "../decks/vdb/DeckRefreshStep";
 import type { VdbDeckRead } from "../decks/vdb/useReadVdbDeck";
+import { t } from "../../i18n/translate";
 
 export interface RefreshRequest {
   deckKey: DeckKey;
@@ -18,8 +19,8 @@ export function ReceivedRefreshSheet({ request, onClose }: { request: RefreshReq
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="game-form-sheet">
       <SheetHeader
-        kicker="Partie reçue"
-        title="Mettre à jour depuis VDB"
+        kicker={t("games.received")}
+        title={t("games.updateFromVdb")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}

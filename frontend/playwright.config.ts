@@ -48,6 +48,15 @@ const PORT = 4173;
 const BASE_URL = `http://localhost:${PORT}`;
 const REAL_URL = `http://localhost:${REAL_PORT}`;
 
+// The specs assert the French interface; English, the default, has its own spec.
+const FRENCH_DEVICE = {
+  cookies: [],
+  origins: [BASE_URL, REAL_URL].map((origin) => ({
+    origin,
+    localStorage: [{ name: "gurchon:locale", value: "fr" }],
+  })),
+};
+
 export default defineConfig({
   fullyParallel: false,
   workers: 1,
@@ -56,6 +65,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: BASE_URL,
+    storageState: FRENCH_DEVICE,
     trace: "retain-on-failure",
   },
   // Deux `vite preview` du même projet tournent ensemble (dist/ et dist-real/) :

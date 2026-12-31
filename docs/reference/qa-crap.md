@@ -1,188 +1,188 @@
-# Score CRAP
+# CRAP score
 
-> Statut : référence, propriétaire : agent `qa-tests`
-> Lot : mis en place pendant le Lot 7
-> Voir aussi : `qa-baselines/crap/`
+> Status: reference, owner: `qa-tests` agent
+> Lot: set up during Lot 7
+> See also: `qa-baselines/crap/`
 
-Mis en place le 2026-11-02, pendant le Lot 7. Ce document fixe ce que l'on mesure,
-comment on le compte et ce qui fait échouer la CI. L'agent `qa-tests` en est le
-propriétaire.
+Set up on 2026-11-02, during Lot 7. This document sets what is measured,
+how it is counted and what makes CI fail. The `qa-tests` agent owns
+it.
 
-## Ce que mesure le score
+## What the score measures
 
-CRAP (*Change Risk Anti-Patterns*) est une métrique d'Alberto Savoia et Bob Evans
-(crap4j, 2007), reprise par Robert C. Martin. Elle croise, pour chaque fonction, la
-complexité cyclomatique et la couverture par les tests :
+CRAP (*Change Risk Anti-Patterns*) is a metric by Alberto Savoia and Bob Evans
+(crap4j, 2007), taken up by Robert C. Martin. For each function, it crosses
+cyclomatic complexity with test coverage:
 
 ```text
 CRAP(f) = comp(f)² × (1 − cov(f))³ + comp(f)
 ```
 
-avec `cov` entre 0 et 1. Une fonction entièrement couverte vaut sa complexité. Une
-fonction de complexité 5 jamais exécutée par un test vaut 30. À complexité 10, il
-faut un peu plus de 40 % de couverture pour repasser sous 30.
+with `cov` between 0 and 1. A fully covered function scores its complexity. A
+function of complexity 5 never executed by a test scores 30. At complexity 10, a
+little over 40% coverage is needed to get back under 30.
 
-Le seuil retenu est celui de crap4j : **une fonction est en défaut au-delà de 30**
-(strictement). Corollaire à garder en tête, une fonction de complexité 31 reste en
-défaut même couverte à 100 % : la seule correction est de la découper.
+The threshold chosen is that of crap4j: **a function is at fault above 30**
+(strictly). A corollary to keep in mind: a function of complexity 31 remains at
+fault even when 100% covered: the only fix is to split it.
 
-## Règles de comptage
+## Counting rules
 
-Deux analyseurs, un par langage, appliquent les mêmes règles :
-`backend/scripts/crap_report.py` (module `ast` de Python) et
-`frontend/scripts/crap-report.mjs` (compilateur TypeScript déjà installé). Leurs
+Two analysers, one per language, apply the same rules:
+`backend/scripts/crap_report.py` (Python's `ast` module) and
+`frontend/scripts/crap-report.mjs` (the TypeScript compiler already installed). Their
 tests (`backend/tests/test_crap_report.py`, `frontend/tests/unit/crapReport.test.ts`)
-reprennent les mêmes cas, pour que les deux comptes ne divergent pas en silence.
+cover the same cases, so that the two counts do not diverge silently.
 
-La complexité est celle de McCabe : 1, plus un point par décision trouvée dans le
-corps de la fonction.
+Complexity is McCabe's: 1, plus one point per decision found in the
+body of the function.
 
-| Décision | Python | TypeScript |
+| Decision | Python | TypeScript |
 | --- | --- | --- |
 | condition | `if`, `elif`, `x if c else y` | `if`, `else if`, `c ? x : y` |
-| boucle | `for`, `async for`, `while` | `for`, `for…in`, `for…of`, `while`, `do` |
-| exception | chaque `except` | `catch` |
-| aiguillage | chaque `case`, sauf le joker `case _:` sans garde | chaque `case`, jamais `default` |
-| opérateur logique | chaque opérande en plus dans `and` / `or` | chaque `&&`, `\|\|`, `??`, `&&=`, `\|\|=`, `??=` |
-| compréhension | chaque `for` et chaque `if` | (sans objet) |
+| loop | `for`, `async for`, `while` | `for`, `for…in`, `for…of`, `while`, `do` |
+| exception | each `except` | `catch` |
+| switch | each `case`, except the wildcard `case _:` without a guard | each `case`, never `default` |
+| logical operator | each extra operand in `and` / `or` | each `&&`, `\|\|`, `??`, `&&=`, `\|\|=`, `??=` |
+| comprehension | each `for` and each `if` | (not applicable) |
 
-Ne comptent pas : le chaînage optionnel `?.`, les valeurs par défaut des paramètres
-et les décorateurs. ESLint compte `?.` et les valeurs par défaut depuis sa version 9 ;
-on s'en écarte pour garder un seul barème entre les deux couches, et parce que `?.`,
-présent partout dans le front, aurait gonflé le score sans désigner un vrai chemin
-à tester.
+Not counted: optional chaining `?.`, parameter default values
+and decorators. ESLint has counted `?.` and default values since its version 9;
+we depart from it to keep a single scale across the two layers, and because `?.`,
+present everywhere in the front end, would have inflated the score without pointing at a real path
+to test.
 
-Une fonction imbriquée (callback, fonction locale, méthode d'une classe) est une
-fonction à part, qui ne compte ni dans la complexité ni dans la couverture de celle
-qui la contient. Une lambda Python reste comptée dans sa fonction.
+A nested function (callback, local function, method of a class) is a
+function of its own, which counts neither in the complexity nor in the coverage of the one
+that contains it. A Python lambda is still counted in its function.
 
-La couverture est celle des instructions du corps de la fonction, imbriquées
-exclues : coverage.py en lignes côté back, le fournisseur v8 de vitest en
-instructions côté front. Côté back, la ligne `def` et les décorateurs sont retirés,
-car coverage.py les marque exécutés dès l'import du module : sans ce retrait, une
-fonction jamais appelée paraîtrait en partie couverte. Un fichier absent du rapport
-de couverture est tenu pour non couvert.
+Coverage is that of the statements in the function body, nested ones
+excluded: coverage.py in lines on the back end, vitest's v8 provider in
+statements on the front end. On the back end, the `def` line and the decorators are removed,
+because coverage.py marks them as executed as soon as the module is imported: without this removal, a
+function never called would appear partly covered. A file absent from the coverage
+report is taken as uncovered.
 
-Chaque fonction est désignée par son fichier et un nom qualifié, jamais par un
-numéro de ligne, pour qu'un ajout plus haut dans le fichier ne la fasse pas passer
-pour une nouvelle : `app/services/sync.py::_execute_play`,
-`src/offline/vtes/overlay.ts::project.apply`. Une fonction anonyme prend le nom de
-son contexte (`Page.useEffect(callback)`, `Page.onClick`, `compareGames.<retournée>`),
-et deux homonymes dans la même portée reçoivent un suffixe (`transform#2`).
+Each function is designated by its file and a qualified name, never by a
+line number, so that an addition higher up in the file does not make it pass
+for a new one: `app/services/sync.py::_execute_play`,
+`src/offline/vtes/overlay.ts::project.apply`. An anonymous function takes the name of
+its context (`Page.useEffect(callback)`, `Page.onClick`, `compareGames.<returned>`),
+and two namesakes in the same scope get a suffix (`transform#2`).
 
-## Ce qui fait échouer
+## What makes it fail
 
-La règle est un cliquet. Une référence par couche, versionnée dans
-`docs/qa-baselines/crap/backend.json` et `docs/qa-baselines/crap/frontend.json`,
-liste les fonctions déjà au-dessus de 30 avec leur score. Le contrôle échoue (code
-de sortie 1) dans deux cas :
+The rule is a ratchet. A baseline per layer, versioned in
+`docs/qa-baselines/crap/backend.json` and `docs/qa-baselines/crap/frontend.json`,
+lists the functions already above 30 with their score. The check fails (exit
+code 1) in two cases:
 
-1. une fonction dépasse 30 sans figurer dans la référence ;
-2. une fonction de la référence a un score plus haut que celui retenu.
+1. a function goes over 30 without appearing in the baseline;
+2. a function in the baseline has a score higher than the one retained.
 
-Une entrée qui a baissé ou disparu ne fait pas échouer, mais le rapport la signale :
-il faut alors resserrer la référence (`--update-baseline`) dans le même changement,
-pour que le gain ne puisse plus être reperdu.
+An entry that has gone down or disappeared does not cause a failure, but the report flags it:
+the baseline must then be tightened (`--update-baseline`) in the same change,
+so that the gain can no longer be lost again.
 
-Réécrire la référence pour y **ajouter** une fonction ou **relever** un score n'est
-pas une façon de faire passer la CI. C'est une décision, à justifier dans la PR
-(par exemple : composant de formulaire dont la complexité vient du JSX, et dont les
-chemins sont couverts par les e2e), et que `qa-tests` valide. Par défaut, une
-fonction en défaut se corrige par des tests si elle manque de couverture, ou par un
-découpage si sa complexité dépasse 30. La correction revient à l'agent de la couche
-concernée, comme pour un test rouge.
+Rewriting the baseline to **add** a function to it or **raise** a score is not
+a way of getting CI to pass. It is a decision, to be justified in the PR
+(for example: a form component whose complexity comes from the JSX, and whose
+paths are covered by the e2e tests), and which `qa-tests` validates. By default, a
+function at fault is fixed by tests if it lacks coverage, or by
+splitting it if its complexity exceeds 30. The fix falls to the agent of the layer
+concerned, as for a red test.
 
-## Planchers de couverture globale
+## Overall coverage floors
 
-Depuis le 2026-12-14 (Lot 18), la couverture de chaque couche a aussi un plancher,
-indépendant du score CRAP : la demande est qu'au moins 95 % de l'application soit
-couverte, 98 % si possible. Le front avait été porté ce jour-là à 98,1 % des
-instructions, 98,8 % des lignes, 97,8 % des fonctions et 91,8 % des branches, par
-des tests et sans exclure aucun fichier ; le back était à 99,3 % des lignes.
+Since 2026-12-14 (Lot 18), the coverage of each layer also has a floor,
+independent of the CRAP score: the request is that at least 95% of the application be
+covered, 98% if possible. The front end had been brought that day to 98.1% of
+statements, 98.8% of lines, 97.8% of functions and 91.8% of branches, through
+tests and without excluding any file; the back end was at 99.3% of lines.
 
-| Couche | Où | Plancher |
+| Layer | Where | Floor |
 | --- | --- | --- |
-| Back, lignes de `app/` | `[tool.coverage.report] fail_under` de `backend/pyproject.toml` | 98 % |
-| Front, instructions | `coverage.thresholds` de `frontend/vitest.config.ts` | 97 % |
-| Front, lignes | idem | 98 % |
-| Front, fonctions | idem | 97 % |
-| Front, branches | idem | 90 % |
+| Back end, lines of `app/` | `[tool.coverage.report] fail_under` of `backend/pyproject.toml` | 98% |
+| Front end, statements | `coverage.thresholds` of `frontend/vitest.config.ts` | 97% |
+| Front end, lines | same | 98% |
+| Front end, functions | same | 97% |
+| Front end, branches | same | 90% |
 
-Sous un plancher, `uv run coverage json` (ou `coverage report`) sort en code 2 et
-`npm run test:coverage` échoue : la CI et `scripts/run.ps1 test` s'arrêtent donc là.
-Les planchers laissent une marge d'un point environ sous l'état atteint, pour qu'une
-fonction ajoutée sans son test ne casse pas la CI à elle seule ; ils se relèvent
-quand la couverture monte, ils ne se baissent pas pour faire passer une PR. Comme
-pour la référence CRAP, la correction d'un manque passe par des tests, jamais par
-une exclusion de fichier ou une modification de `include`.
+Below a floor, `uv run coverage json` (or `coverage report`) exits with code 2 and
+`npm run test:coverage` fails: CI and `scripts/run.ps1 test` therefore stop there.
+The floors leave a margin of about one point under the state reached, so that a
+function added without its test does not break CI on its own; they are raised
+when coverage goes up, they are not lowered to get a PR through. As
+for the CRAP baseline, a shortfall is fixed with tests, never by
+excluding a file or changing `include`.
 
-## Commandes
+## Commands
 
-Back, depuis `backend/` :
-
-```sh
-uv run coverage run -m pytest        # suite complète sous couverture (.coverage)
-uv run coverage json -q              # écrit coverage.json
-uv run python scripts/crap_report.py # rapport, puis contrôle de la référence
-```
-
-Front, depuis `frontend/` :
+Back end, from `backend/`:
 
 ```sh
-npm run test:coverage   # vitest sous couverture (coverage/coverage-final.json)
-npm run crap            # rapport, puis contrôle de la référence
+uv run coverage run -m pytest        # full suite under coverage (.coverage)
+uv run coverage json -q              # writes coverage.json
+uv run python scripts/crap_report.py # report, then baseline check
 ```
 
-Les deux rapports acceptent `--top <n>` (nombre de pires fonctions affichées, 15 par
-défaut), `--json <fichier>` (tous les scores, pour une analyse plus fine),
-`--threshold <n>` et `--update-baseline`. Depuis la racine, `scripts/run.ps1 crap`
-(ou `scripts/run.sh crap`) enchaîne les deux couches, et `scripts/run.ps1 test` fait
-désormais tourner pytest et vitest sous couverture puis passe le contrôle. La CI fait
-de même dans ses deux jobs.
+Front end, from `frontend/`:
 
-## État de départ (2026-11-02)
+```sh
+npm run test:coverage   # vitest under coverage (coverage/coverage-final.json)
+npm run crap            # report, then baseline check
+```
 
-Back : 305 fonctions dans `app/`, aucune au-dessus de 30, la pire étant
-`vtes_rules.py::admissible_final_decks` (complexité 21, couverte à 100 %). La
-couverture globale de `app/` est de 99 %. La référence est vide : toute fonction qui
-dépasse 30 fait échouer la CI.
+Both reports accept `--top <n>` (number of worst functions displayed, 15 by
+default), `--json <file>` (all the scores, for a finer analysis),
+`--threshold <n>` and `--update-baseline`. From the root, `scripts/run.ps1 crap`
+(or `scripts/run.sh crap`) chains both layers, and `scripts/run.ps1 test` now
+runs pytest and vitest under coverage then runs the check. CI does
+the same in its two jobs.
 
-Front : 1439 fonctions dans `src/`, 13 au-dessus de 30, toutes dans la référence.
-Deux seulement pourraient en sortir par des tests, leur complexité restant sous 30 :
-`CorrectionForm.submit` (96 : complexité 20, couverte à 43 %) et le comparateur rendu
-par `compareGames` dans `GamesPage.tsx` (34,1 : complexité 13, couverte à 50 %). Les
-onze autres ont une complexité de 31 à 77 et ne sortiront de la référence que par un
-découpage, couverture ou non : la pire, `describeOperation` (159,5), cumule une
-complexité de 64 et 71 % de couverture, et la plupart des suivantes sont des
-composants de page ou de formulaire déjà couverts à 100 % (`GameFormBody` : 77).
+## Starting state (2026-11-02)
 
-Les 13 entrées ont été résorbées le même jour, et la référence du front est vide
-depuis, comme celle du back. Les fonctions de logique pure ont été découpées par type
-d'opération : `describeOperation` est devenue une table de libellés, que le typage
-oblige à couvrir chaque type, et `applyDraft` comme `project.apply` délèguent à un
-gestionnaire par type. La validation de `CorrectionForm.submit` est passée dans
-`collectionCorrection.ts`, testée directement. Les composants ont été découpés en
-sous-composants qui rendent le même DOM, `data-testid` compris : les e2e en sont la
-vérification. Six fonctions restent à 30 tout juste, donc conformes, mais sans marge
-(`AddDeckCardForm`, `DeckView`, et quatre callbacks de complexité 5 qu'aucun test
-unitaire n'exécute) : la moindre baisse de couverture ou la moindre décision de plus
-les ferait échouer.
+Back end: 305 functions in `app/`, none above 30, the worst being
+`vtes_rules.py::admissible_final_decks` (complexity 21, 100% covered). The
+overall coverage of `app/` is 99%. The baseline is empty: any function that
+goes over 30 makes CI fail.
 
-## Limites connues
+Front end: 1439 functions in `src/`, 13 above 30, all in the baseline.
+Only two could leave it through tests, their complexity staying under 30:
+`CorrectionForm.submit` (96: complexity 20, 43% covered) and the comparator returned
+by `compareGames` in `GamesPage.tsx` (34.1: complexity 13, 50% covered). The
+other eleven have a complexity of 31 to 77 and will only leave the baseline by being
+split, covered or not: the worst, `describeOperation` (159.5), combines a
+complexity of 64 with 71% coverage, and most of the following ones are
+page or form components already 100% covered (`GameFormBody`: 77).
 
-- Le front ne compte que la couverture de vitest. Les e2e Playwright n'entrent
-  pas dans la mesure : un chemin testé seulement de bout en bout paraît non couvert.
-  Cela pénalise surtout les composants que les tests unitaires ne montent pas.
-- Couverture en lignes, pas en branches. Une ligne qui porte une condition
-  compte comme couverte dès qu'elle est exécutée, quelle que soit la branche prise.
-  C'est la mesure d'origine de crap4j, plus simple et identique entre les deux
-  couches.
-- Le JSX pèse lourd. Chaque `cond && <X />` et chaque ternaire de rendu est une
-  décision, ce qui place mécaniquement les gros composants au-dessus de 30. C'est
-  voulu : ce sont aussi les fonctions les plus pénibles à modifier.
-- Le score dépend de la suite de tests. Un test supprimé ou devenu instable peut
-  faire monter le score d'une fonction de la référence et faire échouer le contrôle
-  sans qu'une ligne de code de production ait changé. Le message du rapport donne
-  l'ancien et le nouveau score pour retrouver la cause.
-- Durée. Le surcoût de la couverture est faible (mesures dans
-  `docs/lots/hors-lot/decisions.md` : à peu près nul pour pytest, 7 % pour vitest).
+The 13 entries were cleared the same day, and the front-end baseline has been empty
+since, like the back-end one. The pure logic functions were split by operation
+type: `describeOperation` became a table of labels, which the typing
+forces to cover every type, and `applyDraft` like `project.apply` delegate to a
+handler per type. The validation of `CorrectionForm.submit` moved into
+`collectionCorrection.ts`, tested directly. The components were split into
+subcomponents that render the same DOM, `data-testid` included: the e2e tests are the
+verification of this. Six functions remain at exactly 30, hence compliant, but without margin
+(`AddDeckCardForm`, `DeckView`, and four callbacks of complexity 5 that no unit
+test executes): the slightest drop in coverage or the slightest extra decision would
+make them fail.
+
+## Known limits
+
+- The front end only counts vitest coverage. The Playwright e2e tests do not enter
+  into the measure: a path tested only end to end appears uncovered.
+  This penalises above all the components that the unit tests do not mount.
+- Line coverage, not branch coverage. A line carrying a condition
+  counts as covered as soon as it is executed, whichever branch is taken.
+  This is the original measure of crap4j, simpler and identical between the two
+  layers.
+- JSX weighs heavily. Each `cond && <X />` and each rendering ternary is a
+  decision, which mechanically puts large components above 30. This is
+  intended: they are also the most painful functions to change.
+- The score depends on the test suite. A test removed or become flaky can
+  raise the score of a function in the baseline and make the check fail
+  without a line of production code having changed. The report message gives
+  the old and new score to find the cause.
+- Duration. The overhead of coverage is low (measurements in
+  `docs/lots/hors-lot/decisions.md`: about nil for pytest, 7% for vitest).

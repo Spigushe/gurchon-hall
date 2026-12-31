@@ -1,9 +1,8 @@
-"""Discriminant de deck, au niveau du service, avec le tirage injecté (`pick=`).
+"""Deck discriminator, at service level, with the draw injected (`pick=`).
 
-Les tests HTTP de `test_api_deck_lifecycle.py` passent par un remplacement
-global de `pick_discriminator` ; ceux-ci exercent le paramètre `pick` de
-`create_deck` / `update_deck`, et l'unicité (nom, discriminant) contre les decks
-supprimés.
+The HTTP tests of `test_api_deck_lifecycle.py` go through a global replacement of
+`pick_discriminator`; these exercise the `pick` parameter of `create_deck` /
+`update_deck`, and the (name, discriminator) uniqueness against deleted decks.
 """
 
 import re
@@ -22,14 +21,14 @@ from tests.helpers import default_user_id, make_deck, unsorted_inventory_id
 
 @pytest.fixture
 def user_id(db):
-    """Compte de test par défaut (Lot 6), pour les appels directs au service."""
+    """Default test account (Lot 6), for direct calls to the service."""
     return default_user_id(db)
 
 
 def spy(*values):
-    """Un tirage qui rend ces valeurs dans l'ordre (la dernière se répète).
+    """A draw that returns these values in order (the last one repeats).
 
-    Renvoie (fonction de tirage, liste des ensembles « pris » reçus).
+    Returns (draw function, list of the "taken" sets received).
     """
     seen = []
     remaining = list(values)
@@ -58,8 +57,9 @@ def deleted(db, name, discriminator, user_id=None):
 
 
 def fill_name(db, user_id, name, *, skipping=(), deleted_at=None):
-    """Prend tous les discriminants du nom, sauf ceux de `skipping`. Un deck
-    vivant puise dans « Non rangé » (Lot 14), un deck supprimé dans aucun."""
+    """Takes all the discriminators of the name, except those of `skipping`. A live deck
+    draws from "Non rangé" (Lot 14), a deleted deck from none.
+    """
     inventory_id = None if deleted_at else unsorted_inventory_id(db, user_id)
     db.execute(
         insert(Deck),
@@ -104,7 +104,7 @@ def test_the_picker_sees_the_live_archived_and_deleted_discriminators_of_the_nam
 
     decks.create_deck(db, user_id, DeckCreate(name="Alpha"), pick=pick)
 
-    assert seen == [{"0001", "0002", "0003"}]  # rien de « Beta »
+    assert seen == [{"0001", "0002", "0003"}]  # nothing from "Beta"
 
 
 def test_the_real_picker_only_returns_four_digits_never_zero():
@@ -112,11 +112,11 @@ def test_the_real_picker_only_returns_four_digits_never_zero():
 
     assert all(re.fullmatch(r"\d{4}", d) for d in draws)
     assert "0000" not in draws
-    assert len(draws) > 100  # tiré au hasard, pas constant
+    assert len(draws) > 100  # drawn at random, not constant
 
 
 def test_the_only_free_discriminator_is_the_one_attributed(db, user_id):
-    # Vivants et supprimés mêlés : « 4242 » est le seul libre.
+    # Live and deleted mixed: "4242" is the only free one.
     fill_name(db, user_id, "Plein", skipping={"4242"})
     db.execute(
         Deck.__table__.update()
@@ -138,13 +138,13 @@ def test_homonyms_all_get_different_discriminators(db, user_id):
     assert len({d.discriminator for d in created}) == 25
 
 
-# --- Retry et abandon --------------------------------------------------------
+# --- Retry and giving up -----------------------------------------------------
 
 
 def test_create_retries_through_the_injected_picker(db, user_id):
     make_deck(db, "Alpha", discriminator="0042")
     db.commit()
-    # Le tirage retombe deux fois sur un couple pris : la base refuse, on réessaie.
+    # The draw falls twice on a taken pair: the database refuses, we try again.
     pick, seen = spy("0042", "0042", "0043")
 
     deck = decks.create_deck(db, user_id, DeckCreate(name="Alpha"), pick=pick)
@@ -165,7 +165,7 @@ def test_create_gives_up_after_exactly_the_attempt_limit(db, user_id):
     assert len(seen) == decks.DISCRIMINATOR_ATTEMPTS == 20
     assert "20" in error.value.message
     assert count_decks(db) == 1
-    # La session reste utilisable après tous ces rollbacks.
+    # The session stays usable after all these rollbacks.
     again = decks.create_deck(db, user_id, DeckCreate(name="Alpha"))
     assert again.discriminator != "0042"
 
@@ -213,7 +213,7 @@ def test_rename_to_the_same_name_neither_draws_nor_changes_anything(db, user_id)
 
 
 def test_the_renamed_deck_does_not_collide_with_itself(db, user_id):
-    # Le deck ne compte pas parmi les « pris » du nom qu'il quitte ou rejoint.
+    # The deck does not count among the "taken" of the name it leaves or joins.
     deck = make_deck(db, "Alpha", discriminator="0001")
     db.commit()
     pick, seen = spy("0999")
@@ -229,7 +229,7 @@ def test_rename_retries_and_keeps_the_other_fields(db, user_id, monkeypatch):
     make_deck(db, "Alpha", discriminator="0001")
     other = make_deck(db, "Beta", discriminator="0001")
     db.commit()
-    # Course simulée : le service croit le couple libre, la base refuse.
+    # Simulated race: the service thinks the pair is free, the database refuses.
     real = decks._taken_discriminators
     calls = []
 
@@ -264,7 +264,7 @@ def test_renaming_frees_the_old_names_discriminator(db, user_id):
 
     created = decks.create_deck(db, user_id, DeckCreate(name="Alpha"), pick=pick)
 
-    assert seen == [set()]  # plus rien de pris sous « Alpha »
+    assert seen == [set()]  # nothing taken any more under "Alpha"
     assert created.discriminator == "0001"
 
 
@@ -274,7 +274,7 @@ def test_two_homonyms_renamed_apart_and_together_stay_distinct(db, user_id):
     db.commit()
 
     decks.update_deck(db, user_id, first.id, DeckUpdate(name="Gamma"))
-    # 0001 pris chez Gamma :
+    # 0001 taken under Gamma:
     decks.update_deck(db, user_id, second.id, DeckUpdate(name="Gamma"))
 
     db.rollback()
@@ -297,8 +297,8 @@ def test_deleted_decks_still_count_toward_saturation(db, user_id):
 
 
 def test_a_deleted_discriminator_is_never_handed_out_again(db, user_id):
-    # Tout est pris sauf « 1234 », que porte un deck supprimé : créer un homonyme
-    # est refusé, plutôt que de réattribuer le couple du deck supprimé.
+    # Everything is taken except "1234", which a deleted deck carries: creating a
+    # namesake is refused, rather than reassigning the pair of the deleted deck.
     fill_name(db, user_id, "Plein", skipping={"1234"})
     deleted(db, "Plein", "1234")
     db.commit()
@@ -324,15 +324,15 @@ def test_saturation_is_refused_on_rename_and_leaves_the_deck_alone(db, user_id):
     assert (kept.name, kept.discriminator, kept.notes) == ("Autre", "0001", "avant")
 
 
-# --- Portée par compte (Lot 6, D2) -------------------------------------------
+# --- Per-account scope (Lot 6, D2) -------------------------------------------
 
 
 def test_two_accounts_can_share_the_same_name_and_discriminator(db, user_id):
-    """D2 : l'unicité (nom, discriminant) ne vaut plus que dans un même compte."""
+    """D2: the (name, discriminator) uniqueness now holds only within one account."""
     other_user_id = make_account(
         db, email="autre-discriminant@example.com", username="autre-discriminant"
     ).id
-    pick = lambda taken: "8561"  # noqa: E731 — même tirage pour les deux comptes
+    pick = lambda taken: "8561"  # noqa: E731, same draw for both accounts
 
     first = decks.create_deck(db, user_id, DeckCreate(name="Banu Princes"), pick=pick)
     second = decks.create_deck(
@@ -345,8 +345,9 @@ def test_two_accounts_can_share_the_same_name_and_discriminator(db, user_id):
 
 
 def test_saturating_one_accounts_discriminators_does_not_affect_another(db, user_id):
-    """D2 : l'épuisement des 9999 discriminants d'un nom, chez un compte, ne
-    bloque pas le même nom chez un autre compte."""
+    """D2: exhausting the 9999 discriminators of a name, for one account, does not block
+    the same name for another account.
+    """
     other_user_id = make_account(
         db, email="autre-saturation@example.com", username="autre-saturation"
     ).id
@@ -355,6 +356,6 @@ def test_saturating_one_accounts_discriminators_does_not_affect_another(db, user
     with pytest.raises(ConflictError):
         decks.create_deck(db, user_id, DeckCreate(name="Saturé"))
 
-    # Le même nom reste librement disponible pour l'autre compte.
+    # The same name stays freely available for the other account.
     deck = decks.create_deck(db, other_user_id, DeckCreate(name="Saturé"))
     assert deck.discriminator

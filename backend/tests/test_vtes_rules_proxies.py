@@ -1,11 +1,11 @@
-"""Règle D20 du Lot 14b : pas de proxy en championnat (VEKN 4.5).
+"""Rule D20 of Lot 14b: no proxy in championship (VEKN 4.5).
 
-Fonctions pures de `app.services.vtes_rules`, sur la table de cas commune
-`tests/fixtures/proxy_deck_cases.json`, que lit aussi la jumelle TypeScript
-(`docs/lots/14b-prets/plan.md`, C25 ; section « messages » : C48 de
-`docs/lots/14d-suites-prets/plan.md`). Une carte empruntée qui tient
-la place d'un proxy compte comme réelle si elle est dans le deck du premier au
-dernier jour du tournoi (D19, D20).
+Pure functions of `app.services.vtes_rules`, on the common case table
+`tests/fixtures/proxy_deck_cases.json`, which the TypeScript twin also reads
+(`docs/lots/14b-prets/plan.md`, C25; "messages" section: C48 of
+`docs/lots/14d-suites-prets/plan.md`). A borrowed card that takes the place of a
+proxy counts as real if it is in the deck from the first to the last day of the
+tournament (D19, D20).
 """
 
 import json
@@ -35,7 +35,7 @@ CASES = json.loads(
 )
 
 
-BOLD = r"\d+ cartes? (?:prêtées?|proxy)(?= pendant le tournoi)"
+BOLD = r"\d+ (?:lent|proxy) cards?(?= during the tournament)"
 
 
 def _day(value: str | None) -> date | None:
@@ -87,8 +87,9 @@ def test_the_proxy_messages_follow_the_case_table(case):
         _lines(case["lines"]),
         label=case["label"],
     )
-    assert message == case["expected"]
-    # C50 : l'expression de l'écran ne trouve que la quantité.
+    assert {"code": message.code, "params": message.params} == case["expected"]
+    assert message == case["message"]
+    # C50: the screen's expression only finds the quantity.
     assert re.findall(BOLD, message) == [case["strong"]]
 
 
@@ -102,7 +103,7 @@ def test_the_forbidden_tiers_are_the_three_championships_in_a_constant_apart():
         EventTier.GRAND_PRIX,
         EventTier.CONTINENTAL_CHAMPIONSHIP,
     }
-    # Les mêmes niveaux que le multi-deck et D12 aujourd'hui, mais trois règles.
+    # The same levels as multi-deck and D12 today, but three rules.
     assert PROXY_FORBIDDEN_TIERS == MULTI_DECK_FORBIDDEN_TIERS
     assert PROXY_FORBIDDEN_TIERS is not MULTI_DECK_FORBIDDEN_TIERS
     assert PROXY_FORBIDDEN_TIERS is not LENT_DECK_FORBIDDEN_TIERS
@@ -116,8 +117,8 @@ def test_the_message_names_the_deck_the_count_and_the_rule():
         [DeckProxyLine(2)],
         label="Grinder#0002",
     )
-    assert message.startswith("Grinder#0002 joue 2 cartes proxy pendant le tournoi")
-    for words in ("championnat national", "Grand Prix", "championnat continental"):
+    assert message.startswith("Grinder#0002 plays 2 proxy cards during the tournament")
+    for words in ("national championship", "Grand Prix", "continental championship"):
         assert words in message
     assert "VEKN 4.5" in message
 

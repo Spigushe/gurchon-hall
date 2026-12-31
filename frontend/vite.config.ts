@@ -72,7 +72,7 @@ export default defineConfig({
       // rejouer l'ancienne forme. Du Lot 0 à la v1.0 : `autoUpdate`. Le
       // cycle de vie est piloté par `src/offline/registerServiceWorker.ts`.
       registerType: "prompt",
-      injectRegister: false, // enregistrement manuel dans src/main.tsx (contrôle explicite du cycle de vie)
+      injectRegister: false, // enregistrement manuel dans src/bootstrap.tsx (contrôle explicite du cycle de vie)
       // Pas de `includeAssets` : apple-touch-icon.png est déjà couvert par
       // `globPatterns` (extension png), qui precache tout fichier de build
       // réel — inutile de le lister deux fois dans le manifeste de precache.
@@ -80,8 +80,8 @@ export default defineConfig({
         name: identity.name,
         short_name: identity.shortName,
         description:
-          "Suivi de collection, decks, parties et tournois Vampire: The Eternal Struggle — utilisable hors-ligne.",
-        lang: "fr",
+          "Track your Vampire: The Eternal Struggle collection, decks, games and tournaments. Works offline.",
+        lang: "en",
         start_url: "/",
         scope: "/",
         display: "standalone",
@@ -119,7 +119,7 @@ export default defineConfig({
         // s'affiche avec sa typo définitive dès la toute première ouverture
         // hors ligne, sans dépendre d'un CDN externe au premier chargement.
         // Seuls les graisses 400 et 500 en sous-ensemble latin sont importées
-        // dans `src/main.tsx` (`@fontsource/inter/latin-400.css` et
+        // dans `src/bootstrap.tsx` (`@fontsource/inter/latin-400.css` et
         // `latin-500.css`) : Vite ne référence donc que deux fichiers
         // `.woff2` d'environ 24 Ko chacun, largement sous la limite par
         // défaut de Workbox (`maximumFileSizeToCacheInBytes`, 2 Mio), laissée

@@ -8,7 +8,6 @@ import { Pill } from "../../components/Pill";
 import { BackRow, Sheet } from "../../components/Sheet";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
-import { plural } from "../../labels";
 import {
   findByKey,
   useLocalDecks,
@@ -29,24 +28,27 @@ import { useReceivedHead } from "./gameLinkStore";
 import { ReceivedSlot } from "./ReceivedGame";
 import { ResultMark } from "./ResultMark";
 import { PlaySwitcher } from "./PlaySwitcher";
+import { compareText } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 type GameType = "all" | "tournament" | "casual";
 
-const TYPES: Array<{ value: GameType; label: string }> = [
-  { value: "all", label: "Toutes" },
-  { value: "tournament", label: "Tournoi" },
-  { value: "casual", label: "Amicale" },
+// `inline` is the lower-case form of the desktop selector: not every language can lower a label.
+const TYPES: Array<{ value: GameType; label: string; inline: string }> = [
+  { value: "all", label: t("games.typeAll"), inline: t("games.typeAllInline") },
+  { value: "tournament", label: t("games.tournament"), inline: t("games.typeTournamentInline") },
+  { value: "casual", label: t("games.casual"), inline: t("games.typeCasualInline") },
 ];
 
 type SortColumn = "date" | "deck" | "tournament" | "venue" | "result";
 type SortDir = "asc" | "desc";
 
 const COLUMNS: Array<{ key: SortColumn; label: string }> = [
-  { key: "date", label: "Date" },
-  { key: "deck", label: "Mon deck" },
-  { key: "tournament", label: "Tournoi · ronde" },
-  { key: "venue", label: "Lieu" },
-  { key: "result", label: "Résultat" },
+  { key: "date", label: t("games.columnDate") },
+  { key: "deck", label: t("games.myDeck") },
+  { key: "tournament", label: t("games.columnTournamentRound") },
+  { key: "venue", label: t("games.venue") },
+  { key: "result", label: t("games.columnResult") },
 ];
 
 /** Ce que la liste lit en plus de la partie : noms de deck et de lieu. */
@@ -60,15 +62,15 @@ function makeLookups(decks: LocalDeck[] | undefined, venues: LocalVenue[] | unde
   return {
     deckName: (game) =>
       game.me.deckKey === null
-        ? "Sans deck"
-        : (decks?.find((deck) => deck.key === game.me.deckKey)?.name ?? (decks ? "Deck inconnu sur cet appareil" : "…")),
+        ? t("games.noDeck")
+        : (decks?.find((deck) => deck.key === game.me.deckKey)?.name ?? (decks ? t("games.unknownDeckHere") : "…")),
     venueName: (game) => (game.venueKey && venues ? (findByKey(venues, game.venueKey)?.name ?? null) : null),
     tournamentText: (game) =>
-      game.tournamentName ? [game.tournamentName, roundLabel(game)].filter(Boolean).join(" · ") : "Amicale",
+      game.tournamentName ? [game.tournamentName, roundLabel(game)].filter(Boolean).join(" · ") : t("games.casual"),
   };
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, "fr");
+const byText = (a: string, b: string) => compareText(a, b);
 
 /** Un comparateur par colonne du tableau ; l'ordre décroissant s'obtient en inversant la liste. */
 const COMPARATORS: Record<SortColumn, (a: LocalGame, b: LocalGame, lookups: Lookups) => number> = {
@@ -88,7 +90,7 @@ function compareGames(column: SortColumn, lookups: Lookups) {
 
 /** Ligne mobile : lien vers le détail. */
 function GameItem({ game, lookups }: { game: LocalGame; lookups: Lookups }) {
-  const meta = [timeOfDay(game.playedAt), lookups.venueName(game), plural(game.playerCount, "joueur")]
+  const meta = [timeOfDay(game.playedAt), lookups.venueName(game), t("games.playerCount", { count: game.playerCount })]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -104,7 +106,7 @@ function GameItem({ game, lookups }: { game: LocalGame; lookups: Lookups }) {
           {game.pending && (
             <span className="row__pending" data-testid="pending-badge">
               <ClockCountdownIcon size={14} />
-              En attente de synchronisation
+              {t("games.pendingSync")}
             </span>
           )}
         </span>
@@ -136,12 +138,12 @@ function GameFilterSheet({
   const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <Sheet titleId={`${id}-title`} titleRef={titleRef} onClose={onClose} variant="pushed" data-testid="game-filters-sheet">
-      <BackRow label="Parties" onClick={onClose} />
+      <BackRow label={t("games.gamesTitle")} onClick={onClose} />
       <h2 id={`${id}-title`} ref={titleRef} tabIndex={-1} className="sheet__title">
-        Filtrer les parties
+        {t("games.filterGames")}
       </h2>
       <div className="field">
-        <label htmlFor={`${id}-deck`}>Deck</label>
+        <label htmlFor={`${id}-deck`}>{t("games.deck")}</label>
         <select
           id={`${id}-deck`}
           className="underline-field"
@@ -149,7 +151,7 @@ function GameFilterSheet({
           onChange={(event) => onDeckChange(event.target.value === "" ? null : (event.target.value as DeckKey))}
           data-testid="game-filter-deck"
         >
-          <option value="">Tous les decks</option>
+          <option value="">{t("games.allDecks")}</option>
           {decks.map((deck) => (
             <option key={deck.key} value={deck.key}>
               {deck.name}
@@ -158,7 +160,7 @@ function GameFilterSheet({
         </select>
       </div>
       <div className="field">
-        <label htmlFor={`${id}-venue`}>Lieu</label>
+        <label htmlFor={`${id}-venue`}>{t("games.venue")}</label>
         <select
           id={`${id}-venue`}
           className="underline-field"
@@ -168,7 +170,7 @@ function GameFilterSheet({
           }
           data-testid="game-filter-venue"
         >
-          <option value="">Tous les lieux</option>
+          <option value="">{t("games.allVenues")}</option>
           {venues.map((venue) => (
             <option key={venue.key} value={venue.key}>
               {venue.name}
@@ -178,7 +180,7 @@ function GameFilterSheet({
       </div>
       <div className="sheet-form__footer">
         <Pill onClick={onClose} data-testid="game-filters-done">
-          Terminé
+          {t("games.done")}
         </Pill>
       </div>
     </Sheet>
@@ -267,7 +269,7 @@ function GamesTable({
               <span className="games-table__cell">
                 {shortDateTime(game.playedAt)}
                 {game.pending && (
-                  <ClockCountdownIcon size={13} className="games-table__pending" data-testid="pending-badge" aria-label="En attente de synchronisation" />
+                  <ClockCountdownIcon size={13} className="games-table__pending" data-testid="pending-badge" aria-label={t("games.pendingSync")} />
                 )}
               </span>
               <span className="games-table__cell games-table__cell--strong">
@@ -351,7 +353,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
     );
 
   // `N` ouvre la saisie ; inactif pendant qu'une feuille est ouverte (elle a ses propres raccourcis).
-  useKeyboardShortcuts([{ keys: ["n"], onTrigger: () => setCreating(true), legend: "Nouvelle partie" }], {
+  useKeyboardShortcuts([{ keys: ["n"], onTrigger: () => setCreating(true), legend: t("games.newGame") }], {
     enabled: !entering && !filtersOpen && !detailEditing,
   });
 
@@ -359,7 +361,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
   const total = allGames?.length;
 
   const typeTabs: ReactNode = (
-    <fieldset className="tabs tabs--fieldset" aria-label="Type de partie" data-testid="game-type-tabs">
+    <fieldset className="tabs tabs--fieldset" aria-label={t("games.gameType")} data-testid="game-type-tabs">
       {TYPES.map((option) => (
         <label key={option.value} className="tab-option">
           <input
@@ -394,16 +396,16 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
     <div className="page page--with-floating page--games" data-testid="games-page">
       <div className="decks-header play-header">
         <div>
-          <h2 className="page-title">Parties</h2>
+          <h2 className="page-title">{t("games.gamesTitle")}</h2>
           <p className="page-meta" data-testid="games-count">
-            {games ? plural(games.length, "partie") : "…"}
-            {isDesktop && tournaments ? ` · ${plural(tournaments.length, "tournoi")}` : ""}
+            {games ? t("games.gameCount", { count: games.length }) : "…"}
+            {isDesktop && tournaments ? ` · ${t("games.tournamentCount", { count: tournaments.length })}` : ""}
           </p>
         </div>
         <div className="play-header__actions">
           <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
             <AddressBookIcon size={16} />
-            Carnet
+            {t("games.addressBook")}
           </Link>
           {isDesktop && (
             <button
@@ -414,7 +416,8 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
               onClick={() => setCreating(true)}
             >
               <PlusIcon size={16} />
-              Nouvelle partie
+              {t("games.newGame")}
+              {/* i18n-ignore: keyboard key */}
               <Kbd>N</Kbd>
             </button>
           )}
@@ -445,17 +448,17 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
                 data-testid="game-filters-open"
               >
                 <FunnelIcon size={16} />
-                Deck, lieu
+                {t("games.deckVenueFilter")}
               </button>
             </div>
           )}
 
           {sorted === undefined ? (
-            <LoadingState variant={isDesktop ? "table" : "list"} caption="Lecture des parties…" />
+            <LoadingState variant={isDesktop ? "table" : "list"} caption={t("games.readingGames")} />
           ) : emptyAll ? (
             <div className="empty-state" data-testid="games-empty">
-              <h3 className="empty-state__title">Aucune partie</h3>
-              <p className="empty-state__body">Notez votre première partie : votre deck et vos VP suffisent.</p>
+              <h3 className="empty-state__title">{t("games.noGamesTitle")}</h3>
+              <p className="empty-state__body">{t("games.noGamesBody")}</p>
               <div className="empty-state__actions">
                 <button
                   type="button"
@@ -464,13 +467,13 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
                   onClick={() => setCreating(true)}
                 >
                   <PlusIcon size={18} />
-                  Nouvelle partie
+                  {t("games.newGame")}
                 </button>
               </div>
             </div>
           ) : sorted.length === 0 ? (
             <p className="empty-state__body" data-testid="games-no-match">
-              Aucune partie ne correspond à ces filtres.
+              {t("games.noGameMatches")}
             </p>
           ) : isDesktop ? (
             <GamesTable
@@ -498,7 +501,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
               />
             ) : (
               <p className="empty-state__body" data-testid="games-detail-empty">
-                Aucune partie à afficher. Créez-en une avec « Nouvelle partie ».
+                {t("games.noGameToShow")}
               </p>
             )}
           </div>
@@ -508,7 +511,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
       <div className="floating-actions">
         <Pill onClick={() => setCreating(true)} data-testid="game-add">
           <PlusIcon size={20} />
-          Nouvelle partie
+          {t("games.newGame")}
         </Pill>
       </div>
 
@@ -565,29 +568,29 @@ function GameFilters({
   return (
     <div className="games-filters" data-testid="game-filters">
       <label className="filter-select">
-        <span>Type :</span>
+        <span>{t("games.filterTypeLabel")}</span>
         <select
           value={type}
           onChange={(event) => setType(event.target.value as GameType)}
-          aria-label="Type"
+          aria-label={t("games.type")}
           data-testid="game-filter-type"
         >
           {TYPES.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label.toLowerCase()}
+              {option.inline}
             </option>
           ))}
         </select>
       </label>
       <label className="filter-select">
-        <span>Deck :</span>
+        <span>{t("games.filterDeckLabel")}</span>
         <select
           value={deckFilter ?? ""}
           onChange={(event) => setDeckFilter(event.target.value === "" ? null : (event.target.value as DeckKey))}
-          aria-label="Deck"
+          aria-label={t("games.deck")}
           data-testid="game-filter-deck"
         >
-          <option value="">tous</option>
+          <option value="">{t("games.filterAllInline")}</option>
           {(decks ?? []).map((deck) => (
             <option key={deck.key} value={deck.key}>
               {deck.name}
@@ -596,16 +599,16 @@ function GameFilters({
         </select>
       </label>
       <label className="filter-select">
-        <span>Lieu :</span>
+        <span>{t("games.filterVenueLabel")}</span>
         <select
           value={venueFilter ?? ""}
           onChange={(event) =>
             setVenueFilter(event.target.value === "" ? null : (event.target.value as ResourceKey))
           }
-          aria-label="Lieu"
+          aria-label={t("games.venue")}
           data-testid="game-filter-venue"
         >
-          <option value="">tous</option>
+          <option value="">{t("games.filterAllInline")}</option>
           {(venues ?? []).map((venue) => (
             <option key={venue.key} value={venue.key}>
               {venue.name}
@@ -620,5 +623,6 @@ function GameFilters({
 /** « v2 » à côté du nom du deck (d28) : la version jouée, quand la liste est figée (Lot 8). */
 function VersionMark({ game }: { game: LocalGame }) {
   const number = game.me.deckVersionNumber;
+  // i18n-ignore: version mark
   return number === null ? null : <span className="version-mark"> v{number}</span>;
 }

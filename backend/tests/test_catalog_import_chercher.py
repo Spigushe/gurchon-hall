@@ -1,21 +1,20 @@
-"""Import du catalogue, lot Chercher : secte dérivée (P13), seconde source (P15).
+"""Catalogue import, Chercher lot: derived sect (P13), second source (P15).
 
-Contre le fixture krcg habituel (dix cartes, inchangé) et un échantillon de
-`vteslibmeta.csv` (`tests/fixtures/vteslibmeta_sample.csv`). L'échantillon a
-l'en-tête et les guillemets du vrai fichier ; ses lignes sont choisies pour
-exercer chaque issue de la jointure, et les quatre premières associent à des
-cartes du fixture des exigences réelles du fichier qui ne sont pas les leurs :
+Against the usual krcg fixture (ten cards, unchanged) and a sample of
+`vteslibmeta.csv` (`tests/fixtures/vteslibmeta_sample.csv`). The sample has the
+header and quotes of the real file; its rows are chosen to exercise each outcome of
+the join, and the first four attach to fixture cards real requirements of the file
+that are not theirs:
 
-* `100002` 419 Operation, `prince,justicar` : appliquée ;
-* `102308` Absolute Tyranny, `non-anarch,titled` : appliquée ;
-* `100111` « Aura Absorbtion » (sic), `imbued` : nom divergent, appliquée et
-  signalée ;
-* `200001` Aabbt Kindred : carte de crypte, ignorée et signalée ;
-* `100057` Anarch Secession (ligne réelle) : identifiant absent du fixture,
-  ignorée et signalée ;
-* `100002` une seconde fois : doublon, ignoré et signalé.
+* `100002` 419 Operation, `prince,justicar`: applied;
+* `102308` Absolute Tyranny, `non-anarch,titled`: applied;
+* `100111` "Aura Absorbtion" (sic), `imbued`: diverging name, applied and reported;
+* `200001` Aabbt Kindred: crypt card, ignored and reported;
+* `100057` Anarch Secession (real row): identifier absent from the fixture, ignored
+  and reported;
+* `100002` a second time: duplicate, ignored and reported.
 
-Awe et la carte synthétique `100999` n'ont pas de ligne : sans exigence.
+Awe and the synthetic card `100999` have no row: no requirement.
 """
 
 import copy
@@ -67,7 +66,7 @@ def sects(db) -> dict[int, str | None]:
 
 
 # --------------------------------------------------------------------------
-# Secte dérivée (P13)
+# Derived sect (P13)
 # --------------------------------------------------------------------------
 
 
@@ -79,7 +78,7 @@ def test_every_crypt_card_of_the_fixture_gets_its_sect(db, krcg):
         200025: "Camarilla",  # Aidan Lyle
         200102: "Imbued",  # Anna "Dictatrix11" Suljic
         201343: "Sabbat",  # Tarbaby Jack
-        201733: "Sabbat",  # Aaradhya, « Sabbat cardinal: »
+        201733: "Sabbat",  # Aaradhya, "Sabbat cardinal:"
         100002: None,
         100119: None,
         102308: None,
@@ -127,7 +126,7 @@ def test_a_replay_realigns_a_sect_whose_text_changed(db, krcg):
 
 
 # --------------------------------------------------------------------------
-# Lecture de vteslibmeta.csv
+# Reading vteslibmeta.csv
 # --------------------------------------------------------------------------
 
 
@@ -154,7 +153,7 @@ def test_the_url_is_pinned_on_the_official_repository():
     ],
 )
 def test_an_unexpected_header_is_refused(text):
-    with pytest.raises(ValueError, match="en-tête inattendu"):
+    with pytest.raises(ValueError, match="unexpected header"):
         parse_library_meta(text)
 
 
@@ -186,7 +185,7 @@ def test_names_are_compared_with_the_article_put_back_in_front(
 
 
 # --------------------------------------------------------------------------
-# Jointure et rapport (P15)
+# Join and report (P15)
 # --------------------------------------------------------------------------
 
 
@@ -281,7 +280,7 @@ def test_a_failed_import_leaves_the_requirements_untouched(db, krcg, library_met
     import_catalog(db, *krcg, library_meta)
     before = requirements(db)
     vtes, expansions = copy.deepcopy(krcg)
-    vtes.append({"id": 300000})  # carte sans « kind » : l'import lève
+    vtes.append({"id": 300000})  # card without "kind": the import raises
 
     with pytest.raises(KeyError):
         import_catalog(db, vtes, expansions, [])

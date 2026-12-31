@@ -1,5 +1,6 @@
 import type { components } from "../../api-client/schema.d.ts";
 import type { VtesOfflineDb } from "./db";
+import type { VtesOperation } from "./types";
 
 type Schemas = components["schemas"];
 
@@ -10,7 +11,7 @@ type Schemas = components["schemas"];
  * jamais et n'en a pas besoin pour savoir qui est connecté hors ligne.
  */
 export type LocalAccount = Pick<Schemas["UserRead"], "id" | "email" | "username" | "role"> &
-  Partial<Pick<Schemas["UserRead"], "display_name">>;
+  Partial<Pick<Schemas["UserRead"], "display_name" | "card_language">>;
 
 /** Nom de la base IndexedDB d'un compte : un compte, une base (P3, Lot 6). */
 export function dbNameForAccount(userId: number): string {
@@ -24,9 +25,34 @@ const ACCOUNT_META_KEY = "account";
  * hors ligne sans dépendre du réseau. À appeler après chaque réponse
  * `UserRead` (inscription, connexion, `GET /moi`) une fois la base du bon
  * compte ouverte.
+ *
+ * A default card language still queued wins over the one received: the answer
+ * predates it.
  */
 export async function saveLocalAccount(db: VtesOfflineDb, account: LocalAccount): Promise<void> {
-  await db.meta.put({ key: ACCOUNT_META_KEY, value: account });
+  await db.transaction("rw", [db.meta, db.outbox], async () => {
+    const queued = await pendingCardLanguage(db);
+    const value = queued === undefined ? account : { ...account, card_language: queued };
+    await db.meta.put({ key: ACCOUNT_META_KEY, value });
+  });
+}
+
+async function pendingCardLanguage(db: VtesOfflineDb): Promise<string | undefined> {
+  const entries = await db.outbox.orderBy("rank").toArray();
+  let queued: string | undefined;
+  for (const { state, operation } of entries) {
+    const sent = operation as VtesOperation;
+    if (state !== "rejected" && sent.type === "account.set_card_language") queued = sent.data.language_code;
+  }
+  return queued;
+}
+
+/** Card language proposed when the account never chose one. */
+export const DEFAULT_CARD_LANGUAGE = "EN";
+
+/** Card language preselected in entry forms: the account's choice, English otherwise. */
+export async function readCardLanguage(db: VtesOfflineDb): Promise<string> {
+  return (await readLocalAccount(db))?.card_language ?? DEFAULT_CARD_LANGUAGE;
 }
 
 /**

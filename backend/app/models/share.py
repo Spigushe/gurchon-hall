@@ -1,35 +1,33 @@
-"""Liens publics vers une decklist (Lot 13, `docs/lots/13-partage/plan.md`).
+"""Public links to a decklist (Lot 13, `docs/lots/13-partage/plan.md`).
 
-Un lien se lit sans session, par un jeton opaque de huit caractères
-(`GET /listes/{token}`), jamais par l'identifiant du deck, qui est séquentiel.
-Deux genres (P1) :
+A link is read without a session, through an opaque eight-character token (`GET
+/listes/{token}`), never through the deck identifier, which is sequential. Two kinds
+(P1):
 
-* **vivant** (`live`) — suit le deck : la page montre sa composition au moment
-  de la lecture, quantités sommées par carte, langues et extensions
-  confondues ;
-* **figé** (`frozen`) — montre la liste copiée à la création, dans
-  `deck_share_card` (carte × quantité, sur le patron de `deck_version_card`),
-  avec le nom, l'archétype et les notes de ce moment (`frozen_*`). Une version
-  jouée du Lot 8 se partage en figé ; `deck_version_id` en garde la provenance.
+* **live** (`live`): follows the deck: the page shows its composition at the time of
+  reading, quantities summed per card, languages and sets merged;
+* **frozen** (`frozen`): shows the list copied at creation, in `deck_share_card`
+  (card × quantity, on the pattern of `deck_version_card`), with the name, archetype
+  and notes of that moment (`frozen_*`). A played version of Lot 8 is shared as
+  frozen; `deck_version_id` keeps its origin.
 
-**Propriétaire.** `deck_share` porte `user_id`, et sa clé étrangère composite
-(`deck_id`, `user_id`) vers `deck` interdit qu'un lien d'un compte désigne le
-deck d'un autre. La ligne d'un deck survit à sa suppression logique : le figé
-d'un deck supprimé garde sa clé (P5). La provenance d'un figé passe par une
-clé composite (`deck_version_id`, `deck_id`, `user_id`) vers `deck_version`,
-comme `participation` : une version **de ce deck**, et de ce compte ; nulle
-pour un vivant ou pour un figé pris sur la liste courante (`MATCH SIMPLE`).
+**Owner.** `deck_share` carries `user_id`, and its composite foreign key (`deck_id`,
+`user_id`) to `deck` forbids a link of one account from designating another's deck.
+The row of a deck survives its soft deletion: the frozen link of a deleted deck keeps
+its key (P5). The origin of a frozen link goes through a composite key
+(`deck_version_id`, `deck_id`, `user_id`) to `deck_version`, like `participation`: a
+version **of this deck**, and of this account; null for a live link or for a frozen
+one taken from the current list (`MATCH SIMPLE`).
 
-**Jeton en clair** (P3) : une decklist n'est pas un secret, et le propriétaire
-doit pouvoir recopier son lien plus tard. Huit caractères de
-`[A-Za-z0-9_]`, casse comprise ; la forme est tenue par un CHECK, l'unicité
-par la base, le tirage par le service (`secrets.choice`, nouvel essai sur
-collision).
+**Token in clear** (P3): a decklist is not a secret, and the owner must be able to
+copy their link again later. Eight characters of `[A-Za-z0-9_]`, case included; the
+shape is held by a CHECK, uniqueness by the database, the draw by the service
+(`secrets.choice`, retry on collision).
 
-Ce que le schéma ne dit pas, et qui reste au service : la purge est le seul
-moyen de révoquer ; supprimer un deck retire ses vivants et garde ses figés
-(P5) ; un vivant ne porte ni copie ni provenance, ce que le CHECK
-`frozen_fields_match_kind` impose aussi en base.
+What the schema does not say, and remains the service's job: purging is the only way
+to revoke; deleting a deck removes its live links and keeps its frozen ones (P5); a
+live link carries neither copy nor origin, which the CHECK `frozen_fields_match_kind`
+also enforces in the database.
 """
 
 from datetime import datetime
@@ -53,23 +51,24 @@ from app.models.enums import DeckArchetype, DeckShareKind, enum_column
 from app.models.types import UtcDateTime
 
 SHARE_TOKEN_LENGTH = 8
-"""Longueur du jeton d'un lien (P3) : 63⁸ jetons possibles."""
+"""Length of a link token (P3): 63⁸ possible tokens."""
 
 SHARE_TOKEN_ALPHABET = (
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_"
 )
-"""Les 63 caractères du jeton : lettres des deux casses, chiffres et `_` (P3).
-`_` plutôt que `-`, qu'une messagerie peut prendre pour un point de coupure."""
+"""The 63 characters of the token: letters of both cases, digits and `_` (P3). `_`
+rather than `-`, which a messaging app may take for a breaking point.
+"""
 
-# Huit caractères, aucun hors de l'alphabet. `GLOB` est sensible à la casse et
-# propre à SQLite, comme le CHECK du discriminant de `deck` (équivalent
-# Postgres : `token ~ '^[A-Za-z0-9_]{8}$'`).
+# Eight characters, none outside the alphabet. `GLOB` is case-sensitive and specific to
+# SQLite, like the CHECK of the `deck` discriminator (Postgres equivalent: `token ~
+# '^[A-Za-z0-9_]{8}$'`).
 _TOKEN_FORMAT = (
     f"length(token) = {SHARE_TOKEN_LENGTH} "
     "AND token NOT GLOB '*[^A-Za-z0-9_]*'"
 )
 
-# Un vivant ne porte ni copie ni provenance ; un figé a toujours son nom copié.
+# A live link carries neither copy nor origin; a frozen one always has its copied name.
 _FROZEN_FIELDS_MATCH_KIND = (
     "(kind = 'live' AND frozen_name IS NULL AND frozen_archetype IS NULL "
     "AND frozen_notes IS NULL AND deck_version_id IS NULL) "
@@ -78,16 +77,15 @@ _FROZEN_FIELDS_MATCH_KIND = (
 
 
 class DeckShare(Base):
-    """Un lien public vers la liste d'un deck, vivant ou figé (Lot 13).
+    """A public link to the list of a deck, live or frozen (Lot 13).
 
-    Identifiant jamais réattribué (`AUTOINCREMENT`, cf. R11) : un lien se
-    purge physiquement, et la purge d'une sélection le désigne par son
-    identifiant. Pas de `updated_at` : un lien ne se modifie pas, il se crée
-    puis se purge.
+    Identifier never reassigned (`AUTOINCREMENT`, see R11): a link is purged
+    physically, and purging a selection designates it by its identifier. No
+    `updated_at`: a link is not modified, it is created then purged.
 
-    `show_notes` dit si la page publique montre les notes (P2, faux par
-    défaut) : celles du deck pour un vivant, `frozen_notes` pour un figé. Le
-    nom d'utilisateur, lui, est toujours montré, lu à la consultation.
+    `show_notes` says whether the public page shows the notes (P2, false by default):
+    those of the deck for a live link, `frozen_notes` for a frozen one. The username
+    is always shown, read at view time.
     """
 
     __tablename__ = "deck_share"
@@ -99,15 +97,15 @@ class DeckShare(Base):
         ),
         CheckConstraint(_TOKEN_FORMAT, name="token_format"),
         CheckConstraint(_FROZEN_FIELDS_MATCH_KIND, name="frozen_fields_match_kind"),
-        # Les liens d'un compte (écran Compte), et ceux d'un deck (feuille de
-        # partage), qui filtrent toujours aussi sur le compte.
+        # The links of an account (Account screen), and those of a deck (share sheet),
+        # which always filter on the account too.
         Index("ix_deck_share_user_id_deck_id", "user_id", "deck_id"),
         NEVER_REUSE_IDS,
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # Pas de clé étrangère simple vers `user_account` : la composite vers
-    # `deck` l'implique, comme pour `deck_version`.
+    # No simple foreign key to `user_account`: the composite one to `deck` implies it,
+    # as for `deck_version`.
     user_id: Mapped[int] = mapped_column()
     deck_id: Mapped[int] = mapped_column()
     token: Mapped[str] = mapped_column(String(SHARE_TOKEN_LENGTH), unique=True)
@@ -120,14 +118,14 @@ class DeckShare(Base):
         default=utcnow,
         server_default=func.now(),
     )
-    # Copiés à la création d'un figé (P2) : renommer le deck ne change pas la
-    # page. Nuls pour un vivant, qui lit le deck.
+    # Copied when a frozen link is created (P2): renaming the deck does not change the
+    # page. Null for a live link, which reads the deck.
     frozen_name: Mapped[str | None] = mapped_column(String(120))
     frozen_archetype: Mapped[DeckArchetype | None] = mapped_column(
         enum_column(DeckArchetype, "deck_archetype")
     )
     frozen_notes: Mapped[str | None] = mapped_column(Text())
-    # Version jouée d'où vient un figé (P1), nulle sinon.
+    # Played version a frozen link comes from (P1), null otherwise.
     deck_version_id: Mapped[int | None] = mapped_column()
 
     deck: Mapped[Deck] = relationship(
@@ -150,10 +148,10 @@ class DeckShare(Base):
 
 
 class DeckShareCard(Base):
-    """Une carte de la liste copiée d'un lien figé, avec sa quantité totale.
+    """A card of the copied list of a frozen link, with its total quantity.
 
-    Clé étrangère vers `card` seulement, comme `deck_version_card` : une liste
-    figée ne réserve rien. Supprimée avec son lien (`ON DELETE CASCADE`).
+    Foreign key to `card` only, like `deck_version_card`: a frozen list reserves
+    nothing. Deleted with its link (`ON DELETE CASCADE`).
     """
 
     __tablename__ = "deck_share_card"

@@ -1,6 +1,6 @@
-import { plural } from "../../labels";
 import type { DeckKey, LocalDeck, LocalDeckCard, LocalLoan, LocalLoanLine } from "../../offline/vtes";
 import { lineIdentity, type DraftLine, type LineSource } from "./loanFormModel";
+import { t } from "../../i18n";
 
 /**
  * Faire servir un deck à une carte empruntée (Lot 14b, D19, C19) : la carte prend la
@@ -54,11 +54,11 @@ export function planDeck(
 
 /** Ce que le plan écrit, en une phrase pour le choix du deck. */
 export function planLabel(plan: DeckPlan, need: number, setLabel: (cardSetId: number) => string): string {
-  if (plan.kind === "ready") return plural(need, "proxy", "proxies");
+  if (plan.kind === "ready") return t("loans.planReady", { count: need });
   if (plan.kind === "reprint") {
-    return `${plural(plan.count, "proxy", "proxies")} ${plan.from.languageCode} · ${setLabel(plan.from.cardSetId)} changé d'impression`;
+    return t("loans.planReprint", { count: plan.count, language: plan.from.languageCode, set: setLabel(plan.from.cardSetId) });
   }
-  return `ajoute ${plural(plan.count, "proxy", "proxies")} au deck`;
+  return t("loans.planAdd", { count: plan.count });
 }
 
 export interface DeckOffer {

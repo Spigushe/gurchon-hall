@@ -1,32 +1,28 @@
-"""Journal d'idempotence de la file hors ligne
+"""Idempotency journal of the offline queue
 
-Ouvre le Lot 3 côté base : une seule table, `sync_operation`, où `POST /sync`
-inscrit le verdict rendu sur chaque opération rejouée depuis la file du client
-(cf. `app.models.sync`).
+Opens Lot 3 on the database side: a single table, `sync_operation`, where `POST
+/sync` records the verdict given on each operation replayed from the client's queue
+(see `app.models.sync`).
 
-Trois particularités, toutes voulues :
+Three particularities, all deliberate:
 
-* **aucune clé étrangère.** Un journal décrit ce qui s'est passé, pas ce qui
-  existe. `deck_id`, `card_id`, `language_code` et `bundle_id` sont des
-  identifiants inertes : ils ne retiennent rien et survivent à la disparition
-  de ce qu'ils désignent ;
-* **un index unique partiel** sur `client_ref`, restreint aux lignes
-  `applied` : une référence tirée par le client ne désigne qu'un objet créé,
-  mais une création refusée ne doit pas condamner la référence — le client
-  corrige et rejoue avec une autre clé d'idempotence ;
-* **deux `CHECK`** qui figent la forme d'un verdict : un refus porte toujours
-  son motif, une réussite jamais ; et une opération appliquée a forcément
-  touché une ressource.
+* **no foreign key.** A journal describes what happened, not what exists. `deck_id`,
+  `card_id`, `language_code` and `bundle_id` are inert identifiers: they hold nothing
+  and survive the disappearance of what they designate;
+* **a partial unique index** on `client_ref`, restricted to `applied` rows: a
+  reference drawn by the client designates only one created object, but a refused
+  creation must not condemn the reference, as the client corrects and replays with
+  another idempotency key;
+* **two `CHECK`s** that freeze the shape of a verdict: a refusal always carries its
+  reason, a success never; and an applied operation necessarily touched a resource.
 
-La révision ne touche à aucune table existante : pas de mode batch, donc pas de
-recopie, et rien à craindre pour la composition des decks. Elle se rejoue aussi
-hors ligne (`upgrade 8cc70f4bbbcc --sql` depuis la révision précédente), à la
-différence des deux révisions du Lot 2.
+The revision touches no existing table: no batch mode, hence no copy, and nothing to
+fear for the composition of decks. It can also be run offline (`upgrade 8cc70f4bbbcc
+--sql` from the previous revision), unlike the two revisions of Lot 2.
 
 Revision ID: 8cc70f4bbbcc
 Revises: 5dc50e3c1701
 Create Date: 2026-09-20 16:10:50.114490
-
 """
 
 from collections.abc import Sequence
@@ -34,14 +30,14 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = '8cc70f4bbbcc'
 down_revision: str | Sequence[str] | None = '5dc50e3c1701'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# Condition de l'index unique partiel : seules les créations **appliquées**
-# réservent une référence client.
+# Condition of the partial unique index: only **applied** creations reserve a client
+# reference.
 APPLIED_CLIENT_REF = sa.text("client_ref IS NOT NULL AND status = 'applied'")
 
 
@@ -113,9 +109,9 @@ def upgrade() -> None:
         sa.Column('card_id', sa.Integer(), nullable=True),
         sa.Column('language_code', sa.String(length=8), nullable=True),
         sa.Column('bundle_id', sa.Integer(), nullable=True),
-        # `UtcDateTime` n'est qu'un `DateTime` assorti d'une conversion côté
-        # Python : le DDL est le même, et une migration n'a pas à importer les
-        # modèles de l'application (cf. la révision initiale).
+        # `UtcDateTime` is only a `DateTime` with a conversion on the Python side: the
+        # DDL is the same, and a migration does not have to import the application's
+        # models (see the initial revision).
         sa.Column('recorded_at', sa.DateTime(), nullable=False),
         sa.Column('processed_at', sa.DateTime(), nullable=False),
         sa.CheckConstraint(
@@ -131,8 +127,8 @@ def upgrade() -> None:
             'operation_id', name=op.f('uq_sync_operation_operation_id')
         ),
     )
-    # « Qu'a fait cette synchronisation ? » : la seule lecture du journal qui
-    # ne parte pas d'une clé d'idempotence.
+    # "What did this synchronisation do?": the only read of the journal that does not
+    # start from an idempotency key.
     op.create_index(
         'ix_sync_operation_batch_id', 'sync_operation', ['batch_id'], unique=False
     )
@@ -147,10 +143,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Perte assumée, et sans équivalent dans les révisions précédentes : le
-    # journal disparaît avec la table. Une file déjà synchronisée et rejouée
-    # après un retour arrière serait donc réappliquée — versements de produits
-    # compris. Vider la file côté client avant tout downgrade.
+    # Accepted loss, with no equivalent in previous revisions: the journal disappears
+    # with the table. A queue already synchronised and replayed after a rollback would
+    # therefore be applied again, product deposits included. Empty the queue on the
+    # client side before any downgrade.
     op.drop_index(
         'ux_sync_operation_client_ref',
         table_name='sync_operation',

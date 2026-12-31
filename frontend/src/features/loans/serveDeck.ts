@@ -1,5 +1,6 @@
 import { readDeck, readDeckCards, type DeckKey, type VtesActions, type VtesOfflineDb } from "../../offline/vtes";
 import { planDeck, type PrintingKey } from "./borrowDeckModel";
+import { t } from "../../i18n";
 
 /**
  * Prépare un deck à recevoir une carte empruntée (D19, C19) : ce que le plan demande
@@ -9,7 +10,7 @@ import { planDeck, type PrintingKey } from "./borrowDeckModel";
  * lignes du deck dans la projection, file comprise, à chaque appel : deux lignes qui
  * visent le même deck se préparent l'une après l'autre.
  *
- * Le deck se lit dans la projection à l'appel, pas dans l'état de l'écran. Lève une `Error` en français quand le deck ne peut pas servir (archivé, sans assez de
+ * Le deck se lit dans la projection à l'appel, pas dans l'état de l'écran. Lève une `Error` dans la langue affichée quand le deck ne peut pas servir (archivé, sans assez de
  * proxies et sans autorisation) : rien n'est alors écrit pour cette ligne.
  */
 export async function serveDeck(
@@ -19,14 +20,14 @@ export async function serveDeck(
   need: number,
 ): Promise<void> {
   const deck = await readDeck(env.db, deckKey);
-  if (!deck) throw new Error("Ce deck n'est pas sur cet appareil.");
+  if (!deck) throw new Error(t("loans.deckMissing"));
   const lines = await readDeckCards(env.db, deck.key);
   const plan = planDeck(lines, deck, card, need);
   if (plan === null) {
     throw new Error(
       deck.archivedAt !== null
-        ? `Le deck « ${deck.name} » est archivé : il ne change plus de composition.`
-        : `Le deck « ${deck.name} » n'a pas assez de proxies de cette carte, et n'en autorise pas de nouveaux.`,
+        ? t("loans.deckArchived", { name: deck.name })
+        : t("loans.deckNoProxies", { name: deck.name }),
     );
   }
   if (plan.kind === "reprint") {

@@ -4,6 +4,7 @@ import { Sheet, SheetHeader } from "../../../components/Sheet";
 import type { LocalDeck } from "../../../offline/vtes";
 import { DeckRefreshStep } from "./DeckRefreshStep";
 import { useImportCardIndex } from "./useImportCardIndex";
+import { t } from "../../../i18n/translate";
 
 /**
  * Feuille « Mettre à jour depuis VDB » d'un deck lié (Lot 9, D3, écran 4),
@@ -20,16 +21,16 @@ export function DeckRefreshSheet({ deck, onClose }: { deck: LocalDeck; onClose: 
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="deck-refresh-sheet">
       <SheetHeader
         kicker={deck.name}
-        title="Mettre à jour depuis VDB"
+        title={t("decks.refreshFromVdb")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}
       />
       {index === null ? (
-        <LoadingState caption="Lecture du catalogue…" />
+        <LoadingState caption={t("decks.readingCatalog")} />
       ) : catalogEmpty ? (
         <p className="quote-block" data-testid="deck-refresh-no-catalog">
-          Le catalogue n'est pas encore sur cet appareil : il se charge à la première connexion au réseau.
+          {t("decks.catalogMissing")}
         </p>
       ) : (
         <DeckRefreshStep deckKey={deck.key} index={index} onDone={onClose} onCancel={onClose} />

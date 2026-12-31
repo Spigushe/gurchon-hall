@@ -10,6 +10,8 @@ import { SearchResultTable } from "./SearchResults";
 import { AddFeedback, CategoryTabs, EmptyCatalog, Loading, NoResult, OutdatedNotice, PageHead, SearchField } from "./SearchParts";
 import { countLabel, sortOptions, sortId, toggleSort } from "./searchModel";
 import type { SearchPageModel } from "./useSearchPage";
+import { rich } from "../../i18n/rich";
+import { t } from "../../i18n/translate";
 
 /**
  * Chercher au bureau (handoff d17 à d20) : filtres en colonne à gauche,
@@ -35,16 +37,16 @@ export function SearchDesktop({ page }: { page: SearchPageModel }) {
   };
 
   useKeyboardShortcuts([
-    { keys: ["f"], onTrigger: () => columnRef.current?.focus(), legend: "Filtres" },
-    { keys: ["arrowup"], onTrigger: () => move(-1), ignoreTarget: isInteractiveTarget, legend: "Parcourir les résultats" },
-    { keys: ["arrowdown"], onTrigger: () => move(1), ignoreTarget: isInteractiveTarget, legend: "Parcourir les résultats" },
+    { keys: ["f"], onTrigger: () => columnRef.current?.focus(), legend: t("search.shortcutFilters") },
+    { keys: ["arrowup"], onTrigger: () => move(-1), ignoreTarget: isInteractiveTarget, legend: t("search.shortcutBrowse") },
+    { keys: ["arrowdown"], onTrigger: () => move(1), ignoreTarget: isInteractiveTarget, legend: t("search.shortcutBrowse") },
     {
       keys: ["enter"],
       onTrigger: () => detailTitleRef.current?.focus(),
       ignoreTarget: isInteractiveTarget,
-      legend: "Ouvrir la fiche",
+      legend: t("search.shortcutOpen"),
     },
-    { keys: ["n"], onTrigger: () => selected && setAdding(selected), legend: "Ajouter la carte" },
+    { keys: ["n"], onTrigger: () => selected && setAdding(selected), legend: t("search.shortcutAdd") },
   ], { enabled: adding === null });
 
   const select = (item: SearchableCard) => setSelectedId(item.card.id);
@@ -53,7 +55,7 @@ export function SearchDesktop({ page }: { page: SearchPageModel }) {
     <div className="page page--search page--search-desktop" data-testid="search-page">
       <div className={page.complete ? "search-desktop" : "search-desktop search-desktop--outdated"}>
         <FilterColumn props={page.panel} total={page.activeFilters} columnRef={columnRef} />
-        <section className="search-center" aria-label="Résultats">
+        <section className="search-center" aria-label={t("search.resultsRegion")}>
           <PageHead page={page} desktop />
           <EmptyCatalog page={page} />
           <OutdatedNotice page={page} />
@@ -61,8 +63,9 @@ export function SearchDesktop({ page }: { page: SearchPageModel }) {
           <div className="search-bar search-bar--desktop">
             <CategoryTabs page={page} withCount />
             <p className="search-sort-hint">
-              Tri : {sortOptions(page.state.category).find((option) => option.id === sortId(page.state.sort))?.label ?? "Nom"} · clic sur un
-              en-tête pour trier
+              {t("search.sortHint", {
+                sort: sortOptions(page.state.category).find((option) => option.id === sortId(page.state.sort))?.label ?? t("search.sortName"),
+              })}
             </p>
           </div>
           <Loading page={page} />
@@ -84,22 +87,24 @@ export function SearchDesktop({ page }: { page: SearchPageModel }) {
               {page.results ? countLabel(page.results.length, page.byName, page.deferredQuery) : ""}
             </p>
             <p className="search-legend" aria-hidden="true">
-              <Kbd>↑↓</Kbd> parcourir · <Kbd>↵</Kbd> ouvrir la fiche · <Kbd>N</Kbd> ajouter · <Kbd>F</Kbd> filtres
+              {/* i18n-ignore: keyboard keys */}
+              {rich("search.keyLegend", { arrows: <Kbd>↑↓</Kbd>, enter: <Kbd>↵</Kbd>, add: <Kbd>N</Kbd>, filters: <Kbd>F</Kbd> })}
             </p>
           </div>
         </section>
-        <aside className="search-detail-column" aria-label="Fiche de la carte">
+        <aside className="search-detail-column" aria-label={t("search.detailRegion")}>
           {selected ? (
             <>
               <CardDetail item={selected} on={page.on} expanded sets={page.setsById} disciplineName={page.options.disciplineName} titleRef={detailTitleRef} />
               <button type="button" className="btn btn-secondary search-detail-column__add" onClick={() => setAdding(selected)} aria-keyshortcuts="N" data-testid="search-detail-add">
                 <PlusIcon size={18} aria-hidden="true" />
-                Ajouter… <Kbd>N</Kbd>
+                {/* i18n-ignore: keyboard key */}
+                {t("search.addEllipsis")} <Kbd>N</Kbd>
               </button>
             </>
           ) : (
             <p className="hint" data-testid="search-detail-empty">
-              Choisissez une carte dans le tableau.
+              {t("search.pickCard")}
             </p>
           )}
         </aside>

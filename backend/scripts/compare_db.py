@@ -1,38 +1,35 @@
-"""Relevé et comparaison ligne à ligne d'une base SQLite (lot Chercher, B1).
+"""Row-by-row snapshot and comparison of a SQLite database (Chercher lot, B1).
 
-Outil de mise en service, pas de l'application : il sert à vérifier qu'une
-migration suivie d'un rejeu de l'import laisse intactes les données de
-l'utilisateur et conserve les identifiants du catalogue. Procédure complète,
-éprouvée sur une copie de `backend/vtes.db`, dans `docs/lots/07b-chercher/plan.md`
-(livraison de B1). Usage, depuis `backend/` :
+A tool for going live, not part of the application: it serves to check that a
+migration followed by a replay of the import leaves the user's data intact and keeps
+the identifiers of the catalogue. Full procedure, tried on a copy of
+`backend/vtes.db`, in `docs/lots/07b-chercher/plan.md` (B1 delivery). Usage, from
+`backend/`:
 
-    uv run python scripts/compare_db.py backup BASE COPIE
-    uv run python scripts/compare_db.py snapshot BASE RELEVE.json
-    uv run python scripts/compare_db.py diff AVANT.json APRES.json
+    uv run python scripts/compare_db.py backup DATABASE COPY
+    uv run python scripts/compare_db.py snapshot DATABASE SNAPSHOT.json
+    uv run python scripts/compare_db.py diff BEFORE.json AFTER.json
         [--same TABLE ...] [--by-content TABLE ...]
 
-`backup` copie la base par l'API de sauvegarde de SQLite, source ouverte en
-lecture seule, et refuse d'écraser un fichier existant : la copie est
-cohérente même si un autre processus lit la base. C'est la sauvegarde datée
-d'avant migration, et la copie sur laquelle on fait l'essai. La copie s'écrit
-d'abord sous un nom caché (`.COPIE.part`), renommé une fois la copie finie
-(Lot 12, D3) : `ops/fetch_backups` peut tirer les sauvegardes du VPS pendant
-que celle de la nuit s'écrit sans jamais emporter une copie à moitié faite.
+`backup` copies the database with SQLite's backup API, source opened read-only, and
+refuses to overwrite an existing file: the copy is consistent even if another process
+is reading the database. It is the dated backup from before the migration, and the
+copy the trial is made on. The copy is first written under a hidden name
+(`.COPY.part`), renamed once the copy is finished (Lot 12, D3): `ops/fetch_backups`
+can pull the backups from the VPS while the nightly one is being written without ever
+taking a half-made copy.
 
-`snapshot` ouvre la base en lecture seule (`mode=ro`) : il ne la modifie
-jamais, même par erreur de chemin. Il relève toutes les lignes de toutes les
-tables, la révision Alembic (à part, hors des tables comparées),
-`integrity_check` et `foreign_key_check`.
+`snapshot` opens the database read-only (`mode=ro`): it never modifies it, even by a
+wrong path. It records all rows of all tables, the Alembic revision (apart, outside
+the compared tables), `integrity_check` and `foreign_key_check`.
 
-`diff` compare deux relevés table par table, par clé primaire : lignes
-disparues, nouvelles, modifiées, et colonnes touchées. `--same` nomme des
-tables qui doivent être strictement identiques ; `--by-content` nomme des
-tables comparées sans leur clé primaire, comme des multiensembles de lignes :
-c'est le cas de `card_printing_occurrence`, que l'import réécrit en bloc à
-chaque rejeu (identifiants neufs, contenu inchangé). Le code de sortie vaut 1
-si une table de `--same` diffère, si une ligne a disparu d'une table
-quelconque, ou si le second relevé n'est pas sain (intégrité, clés
-étrangères).
+`diff` compares two snapshots table by table, by primary key: rows gone, new,
+changed, and columns touched. `--same` names tables that must be strictly identical;
+`--by-content` names tables compared without their primary key, as multisets of rows:
+this is the case of `card_printing_occurrence`, which the import rewrites as a block
+at each replay (new identifiers, unchanged content). The exit code is 1 if a `--same`
+table differs, if a row has disappeared from any table, or if the second snapshot is
+not healthy (integrity, foreign keys).
 """
 
 import argparse
@@ -42,7 +39,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ABSENT = "<absente>"
+ABSENT = "<absent>"
 
 
 def _read_only(database: Path) -> sqlite3.Connection:
@@ -50,7 +47,7 @@ def _read_only(database: Path) -> sqlite3.Connection:
 
 
 def partial_path(target: Path) -> Path:
-    """Nom de la copie en cours : caché, et hors du motif `vtes-*.db`."""
+    """Name of the copy in progress: hidden, and outside the `vtes-*.db` pattern."""
     return target.with_name(f".{target.name}.part")
 
 
@@ -98,9 +95,8 @@ def snapshot(database: Path) -> dict:
 def _table(connection: sqlite3.Connection, name: str) -> dict:
     info = list(connection.execute(f'PRAGMA table_info("{name}")'))
     columns = [row[1] for row in info]
-    # `pk` (sixième colonne de `table_info`) donne la position dans la clé
-    # primaire, 0 hors clé ; une table sans clé se compare sur toutes ses
-    # colonnes.
+    # `pk` (sixth column of `table_info`) gives the position in the primary key, 0
+    # outside the key; a table without a key is compared on all its columns.
     key = [row[1] for row in sorted(info, key=lambda row: row[5]) if row[5]]
     selected = connection.execute(f'SELECT * FROM "{name}"')
     rows = [dict(zip(columns, row)) for row in selected]
@@ -115,7 +111,9 @@ def _by_key(table: dict) -> dict[str, dict]:
 
 
 def diff_table(before: dict | None, after: dict | None) -> dict:
-    """Écarts d'une table entre deux relevés (une table absente compte vide)."""
+    """Differences of a table between two snapshots (an absent table counts as
+    empty).
+    """
     old = _by_key(before) if before else {}
     new = _by_key(after) if after else {}
     columns = Counter()
@@ -139,7 +137,7 @@ def diff_table(before: dict | None, after: dict | None) -> dict:
 
 
 def diff_content(before: dict | None, after: dict | None) -> dict:
-    """Écarts d'une table comparée par contenu, hors clé primaire."""
+    """Differences of a table compared by content, without primary key."""
 
     def content(table: dict | None) -> Counter:
         if not table:
@@ -168,9 +166,9 @@ def diff(
         compare = diff_content if name in by_content else diff_table
         result = compare(before["tables"].get(name), after["tables"].get(name))
         identical = not (result["removed"] or result["added"] or result["changed"])
-        verdict = "identique" if identical else _describe(result)
+        verdict = "identical" if identical else _describe(result)
         if name in same and not identical:
-            ok, verdict = False, f"ÉCART INTERDIT : {verdict}"
+            ok, verdict = False, f"FORBIDDEN DIFFERENCE: {verdict}"
         if result["removed"]:
             ok = False
         counts = f"{result['before']:6} -> {result['after']:6}"
@@ -179,35 +177,35 @@ def diff(
     healthy = meta["integrity"] == "ok" and not meta["foreign_keys"]
     ok = ok and healthy
     lines.append(
-        f"révision {before['meta']['alembic']} -> {meta['alembic']} ; "
-        f"integrity_check {meta['integrity']} ; "
-        f"foreign_key_check {len(meta['foreign_keys'])} écart(s)"
+        f"revision {before['meta']['alembic']} -> {meta['alembic']}; "
+        f"integrity_check {meta['integrity']}; "
+        f"foreign_key_check {len(meta['foreign_keys'])} violation(s)"
     )
     return lines, ok
 
 
 def _describe(result: dict) -> str:
     labels = (
-        ("removed", "disparue(s)"),
-        ("added", "nouvelle(s)"),
-        ("changed", "modifiée(s)"),
+        ("removed", "removed"),
+        ("added", "new"),
+        ("changed", "changed"),
     )
     parts = [f"{result[key]} {label}" for key, label in labels if result[key]]
     if result["columns"]:
-        parts.append(f"colonnes {result['columns']}")
+        parts.append(f"columns {result['columns']}")
     return ", ".join(parts)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    save = commands.add_parser("backup", help="copier une base, en lecture seule")
+    save = commands.add_parser("backup", help="copy a database, read-only")
     save.add_argument("database", type=Path)
     save.add_argument("target", type=Path)
-    take = commands.add_parser("snapshot", help="relever une base, en lecture seule")
+    take = commands.add_parser("snapshot", help="snapshot a database, read-only")
     take.add_argument("database", type=Path)
     take.add_argument("output", type=Path)
-    compare = commands.add_parser("diff", help="comparer deux relevés")
+    compare = commands.add_parser("diff", help="compare two snapshots")
     compare.add_argument("before", type=Path)
     compare.add_argument("after", type=Path)
     compare.add_argument("--same", nargs="*", default=[], metavar="TABLE")
@@ -215,12 +213,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if not getattr(args, "database", Path(".")).exists():
-        parser.error(f"base introuvable : {args.database}")
+        parser.error(f"database not found: {args.database}")
     if args.command == "backup":
         if args.target.exists():
-            parser.error(f"la copie existe déjà, rien n'est écrasé : {args.target}")
+            parser.error(
+                f"the copy already exists, nothing is overwritten: {args.target}"
+            )
         backup(args.database, args.target)
-        print(f"copie écrite : {args.target}")
+        print(f"copy written: {args.target}")
         return 0
     if args.command == "snapshot":
         taken = snapshot(args.database)

@@ -1,4 +1,5 @@
-import { plural } from "../../../labels";
+import { formatList } from "../../../i18n/format";
+import { t } from "../../../i18n/translate";
 import type { ImportReport } from "./deckImportPlan";
 import type { DecklistMatch, ResolvedLine, UnmatchedReason } from "./matchDecklist";
 import type { DecklistFormat } from "./parseDecklist";
@@ -9,19 +10,19 @@ import type { DecklistFormat } from "./parseDecklist";
  */
 
 export const FORMAT_LABELS: Readonly<Record<DecklistFormat, string>> = {
-  text: "Format texte de VDB",
-  twd: "Format TWD",
-  jol: "Format JOL",
-  lackey: "Format Lackey",
-  list: "Liste « quantité, puis nom »",
-  "vdb-url": "Lien VDB qui porte la liste",
-  "vdb-api": "Deck lu chez VDB",
+  text: t("decks.formatText"),
+  twd: t("decks.formatTwd"),
+  jol: t("decks.formatJol"),
+  lackey: t("decks.formatLackey"),
+  list: t("decks.formatList"),
+  "vdb-url": t("decks.formatVdbUrl"),
+  "vdb-api": t("decks.formatVdbApi"),
 };
 
 export const UNMATCHED_REASONS: Readonly<Record<UnmatchedReason, string>> = {
-  unknown_vekn_id: "identifiant inconnu du catalogue",
-  unknown_name: "carte introuvable dans le catalogue",
-  no_such_version: "cette version de la carte n'existe pas",
+  unknown_vekn_id: t("decks.unknownVeknId"),
+  unknown_name: t("decks.unknownName"),
+  no_such_version: t("decks.noSuchVersion"),
 };
 
 /** Exemplaires de crypte et de bibliothèque d'une liste appariée. */
@@ -41,11 +42,9 @@ export function recognitionText(format: DecklistFormat, match: DecklistMatch, un
   const missing = match.unmatched.length + unreadable;
   const parts = [
     FORMAT_LABELS[format],
-    crypt + library === 0
-      ? "aucune carte reconnue"
-      : `${plural(crypt, "carte")} de crypte, ${library} de bibliothèque`,
+    crypt + library === 0 ? t("decks.noCardRecognized") : t("decks.recognizedCounts", { count: crypt, library }),
   ];
-  if (missing > 0) parts.push(plural(missing, "ligne non reconnue", "lignes non reconnues"));
+  if (missing > 0) parts.push(t("decks.unrecognizedLines", { count: missing }));
   return parts.join(" · ");
 }
 
@@ -60,12 +59,15 @@ export interface ReportEntry {
 
 const groupOf = (line: ResolvedLine) => line.card.groupCode ?? "?";
 const alternativesOf = (line: ResolvedLine) =>
-  line.alternatives.map((card) => `(${card.groupCode ?? "?"})`).join(" ou ");
+  formatList(
+    line.alternatives.map((card) => `(${card.groupCode ?? "?"})`),
+    "disjunction",
+  );
 
 /** Les lignes du rapport, toutes sortes confondues, dans l'ordre du texte. */
 export function reportEntries(report: ImportReport): ReportEntry[] {
   const entries: ReportEntry[] = [
-    ...report.unreadable.map((line) => ({ kind: "unreadable" as const, ...line, message: "ligne illisible" })),
+    ...report.unreadable.map((line) => ({ kind: "unreadable" as const, ...line, message: t("decks.unreadableLine") })),
     ...report.unmatched.map((line) => ({
       kind: "unmatched" as const,
       line: line.line,
@@ -76,13 +78,13 @@ export function reportEntries(report: ImportReport): ReportEntry[] {
       kind: "deduced" as const,
       line: line.line,
       text: line.text,
-      message: `groupe déduit de la crypte : ${groupOf(line)}`,
+      message: t("decks.groupDeduced", { group: groupOf(line) }),
     })),
     ...report.assumed.map((line) => ({
       kind: "assumed" as const,
       line: line.line,
       text: line.text,
-      message: `version supposée : ${groupOf(line)} ; écrire ${alternativesOf(line)} pour l'autre`,
+      message: t("decks.versionAssumed", { group: groupOf(line), others: alternativesOf(line) }),
     })),
   ];
   return entries.sort((a, b) => a.line - b.line);
@@ -92,16 +94,16 @@ export function reportEntries(report: ImportReport): ReportEntry[] {
 export function reportSummary(report: ImportReport): string | null {
   const missing = report.unreadable.length + report.unmatched.length;
   const parts = [
-    missing > 0 ? plural(missing, "ligne non reconnue", "lignes non reconnues") : null,
-    report.deduced.length > 0 ? plural(report.deduced.length, "groupe déduit", "groupes déduits") : null,
-    report.assumed.length > 0 ? plural(report.assumed.length, "version supposée", "versions supposées") : null,
+    missing > 0 ? t("decks.unrecognizedLines", { count: missing }) : null,
+    report.deduced.length > 0 ? t("decks.deducedGroups", { count: report.deduced.length }) : null,
+    report.assumed.length > 0 ? t("decks.assumedVersions", { count: report.assumed.length }) : null,
   ].filter((part): part is string => part !== null);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 /** « Ligne 12 » d'un texte, « Entrée 3 » d'une adresse ou d'un deck lu chez VDB. */
 export function lineWord(format: DecklistFormat): string {
-  return format === "vdb-url" || format === "vdb-api" ? "Entrée" : "Ligne";
+  return format === "vdb-url" || format === "vdb-api" ? t("decks.entryWord") : t("decks.lineWord");
 }
 
 /** Le jour local `AAAA-MM-JJ` d'une date. */
@@ -111,23 +113,22 @@ export function localDay(date: Date): string {
 }
 
 /** Message P1 : un lien VDB ne se lit qu'en ligne. */
-export const VDB_OFFLINE_MESSAGE =
-  "Un lien VDB se lit en ligne. Hors connexion, collez le texte exporté depuis VDB (Exporter, puis Texte).";
+export const VDB_OFFLINE_MESSAGE = t("decks.vdbOffline");
 
 const VDB_READ_ERRORS: Readonly<Record<number, (detail: string | null, retryAfter: string | null) => string>> = {
-  401: () => "Reconnexion nécessaire pour lire un deck VDB.",
-  404: (detail) => detail ?? "Deck VDB introuvable.",
-  422: () => "Cet identifiant de deck VDB n'a pas la forme attendue.",
+  401: () => t("decks.vdbSignInAgain"),
+  404: (detail) => detail ?? t("decks.vdbNotFound"),
+  422: () => t("decks.vdbBadId"),
   429: (_detail, retryAfter) =>
-    `Trop de lectures chez VDB d'affilée : réessayez${retryAfter ? ` dans ${retryAfter} s` : " dans un instant"}.`,
-  502: (detail) => `Lecture chez VDB impossible${detail ? ` : ${detail}` : "."}`,
+    retryAfter ? t("decks.vdbTooManySeconds", { seconds: retryAfter }) : t("decks.vdbTooMany"),
+  502: (detail) => (detail ? t("decks.vdbReadFailedDetail", { detail }) : t("decks.vdbReadFailed")),
 };
 
 /** Message d'un refus de `GET /vdb/decks/{id}` (A7), selon le statut ; `status` nul : serveur injoignable. */
 export function vdbReadError(status: number | null, detail: string | null, retryAfter: string | null): string {
   if (status === null) {
-    return "Le serveur est injoignable. Collez plutôt le texte exporté depuis VDB (Exporter, puis Texte).";
+    return t("decks.vdbUnreachable");
   }
   const message = VDB_READ_ERRORS[status];
-  return message ? message(detail, retryAfter) : `Réponse inattendue du serveur (${status}).`;
+  return message ? message(detail, retryAfter) : t("decks.vdbUnexpected", { status });
 }

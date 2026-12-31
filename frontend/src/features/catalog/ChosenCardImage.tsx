@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CardImage } from "../../components/CardImage";
 import { useConnectivity } from "../../offline/react";
 import { printingImage, useCardOnline } from "./useCardOnline";
+import { t } from "../../i18n";
 
 /**
  * Image de la carte choisie dans le picker du deckbuilder (lot Chercher, D3,
@@ -38,12 +39,12 @@ export function ChosenCardImage({
         className="picker-image__button"
         onClick={() => setLarge((value) => !value)}
         aria-pressed={large}
-        aria-label={large ? `Réduire l'image de ${card.label}` : `Agrandir l'image de ${card.label}`}
+        aria-label={large ? t("catalog.shrinkImage", { name: card.label }) : t("catalog.enlargeImage", { name: card.label })}
         data-testid="deck-card-form-image"
       >
         <CardImage src={src} fallbackSrc={card.imageUrl} alt={card.label} size={large ? "lg" : "picker"} explain />
       </button>
-      <span className="hint">Touchez l'image pour {large ? "la réduire" : "l'agrandir"}</span>
+      <span className="hint">{large ? t("catalog.tapToShrink") : t("catalog.tapToEnlarge")}</span>
     </div>
   );
 }

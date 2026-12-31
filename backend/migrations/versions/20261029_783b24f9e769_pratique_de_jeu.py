@@ -1,71 +1,64 @@
-"""Pratique de jeu
+"""Play
 
-Dixième révision, seule du Lot 7 (`docs/lot7-plan-parties.md`, « R10 »). Les
-tables de la pratique existent depuis le Lot 1 et portent leur propriétaire
-depuis R9 ; elle les complète pour les règles du lot, élargit le journal de
-synchronisation aux quatre nouveaux genres de ressource, et donne un « Moi » à
-chaque compte.
+Tenth revision, only one of Lot 7 (`docs/lot7-plan-parties.md`, "R10"). The play
+tables have existed since Lot 1 and carry their owner since R9; it completes them for
+the lot's rules, widens the sync journal to the four new kinds of resource, and gives
+a "Moi" to each account.
 
-* `tournament` — `player_count` (nullable, au moins 2 : P6), `event_tier`
-  (non nul, `standard` pour toute ligne existante) et `final_deck_rule`
-  (nullable), avec deux contraintes croisées : la règle du deck de finale n'a
-  de sens qu'en multi-deck (`ck_tournament_final_deck_rule_only_multi`), et le
-  multi-deck n'existe qu'au niveau standard
-  (`ck_tournament_multi_only_standard_tier`, VEKN 3.1.5) (A11) ;
-* `game` — une amicale n'a pas de tournoi et une partie de tournoi en a un
-  (`ck_game_casual_iff_no_tournament`), seule une préliminaire porte un numéro
-  de ronde (`ck_game_round_number_iff_preliminary`), une préliminaire par
-  numéro et par tournoi (`ux_game_preliminary_round`), une finale par tournoi
-  (`ux_game_final`) (A6) ;
-* `sync_operation` — `player_id`, `venue_id`, `tournament_id`, `game_id`,
-  nullables et sans clé étrangère, comme `deck_id` (A10) ; les CHECK de
-  `sync_operation_type` et `sync_resource_kind` gagnent les douze types et les
-  quatre genres du Lot 7 ;
-* `player` — aucune colonne ne change, mais chaque compte qui n'en a pas reçoit
-  son « Moi » (`name` = `username`, `is_me` = 1) (A1).
+* `tournament`: `player_count` (nullable, at least 2: P6), `event_tier` (not null,
+  `standard` for every existing row) and `final_deck_rule` (nullable), with two cross
+  constraints: the final deck rule only makes sense in multi-deck
+  (`ck_tournament_final_deck_rule_only_multi`), and multi-deck only exists at the
+  standard level (`ck_tournament_multi_only_standard_tier`, VEKN 3.1.5) (A11);
+* `game`: a casual game has no tournament and a tournament game has one
+  (`ck_game_casual_iff_no_tournament`), only a preliminary carries a round number
+  (`ck_game_round_number_iff_preliminary`), one preliminary per number and per
+  tournament (`ux_game_preliminary_round`), one final per tournament
+  (`ux_game_final`) (A6);
+* `sync_operation`: `player_id`, `venue_id`, `tournament_id`, `game_id`, nullable and
+  without a foreign key, like `deck_id` (A10); the CHECKs of `sync_operation_type`
+  and `sync_resource_kind` gain the twelve types and four kinds of Lot 7;
+* `player`: no column changes, but each account that has none receives its "Moi"
+  (`name` = `username`, `is_me` = 1) (A1).
 
-`participation` ne change pas : un adversaire n'a ni VP ni GW, ce qui dépend de
-`player.is_me` et reste au service (A13, P7).
+`participation` does not change: an opponent has neither VP nor GW, which depends on
+`player.is_me` and stays in the service (A13, P7).
 
-**Recréation à la main, pas de mode batch**, comme R9 et `f3a91c47b2de`, pour
-que l'ordre des contraintes soit stable d'un processus à l'autre : supprimer
-les index nommés, renommer la table (`<table>_avant_783b24f9e769`), créer la
-nouvelle avec un DDL fixe, recopier les lignes (`INSERT … SELECT`), supprimer
-l'ancienne. `PRAGMA legacy_alter_table = ON` le temps de la révision, pour que
-renommer `tournament` ou `game` ne réécrive pas les clés étrangères de `game`
-et `participation` (cf. R9).
+**Recreation by hand, no batch mode**, like R9 and `f3a91c47b2de`, so that the order
+of constraints is stable from one process to another: drop the named indexes, rename
+the table (`<table>_avant_783b24f9e769`), create the new one with a fixed DDL, copy
+the rows (`INSERT … SELECT`), drop the old one. `PRAGMA legacy_alter_table = ON` for
+the duration of the revision, so that renaming `tournament` or `game` does not
+rewrite the foreign keys of `game` and `participation` (see R9).
 
-**Le journal est la seule table peuplée du lot.** Ses lignes sont recopiées à
-l'identique, nouvelles colonnes à NULL : même identifiant, même empreinte, même
-verdict, même `client_ref`. Une opération déjà tranchée qui attend encore dans
-une file reste un rejeu.
+**The journal is the only populated table of the lot.** Its rows are copied
+identically, new columns NULL: same identifier, same hash, same verdict, same
+`client_ref`. An operation already decided that still waits in a queue remains a
+replay.
 
-**Insertion des « Moi ».** Deuxième conversion de données du projet après R9,
-aussi simple : une ligne par compte qui n'a pas encore de « Moi », sans choix à
-faire. Le code qui crée le « Moi » à l'inscription part avec cette révision ;
-un compte créé entre les deux n'en aurait pas.
+**Insertion of the "Moi".** Second data conversion of the project after R9, just as
+simple: one row per account that does not yet have a "Moi", with no choice to make.
+The code that creates the "Moi" at sign-up ships with this revision; an account
+created between the two would have none.
 
-**Gardes de montée**, avant toute modification, sautées hors ligne : une partie
-déjà en base qui contredirait les nouvelles contraintes de `game`, ou un compte
-sans « Moi » qui aurait déjà un joueur du nom de son `username`, arrêtent la
-révision avec un message plutôt qu'avec une erreur de contrainte. Les tables de
-la pratique n'ayant jamais eu de route, aucune base en service n'est concernée.
-Sans réflexion de schéma par ailleurs, la **montée se rend hors ligne**
-(`upgrade 89695b77ef45:783b24f9e769 --sql`).
+**Upgrade guards**, before any change, skipped offline: a game already in the
+database that would contradict the new constraints of `game`, or an account without
+"Moi" that already had a player named after its `username`, stop the revision with a
+message rather than with a constraint error. The play tables never having had a
+route, no database in service is concerned. Without schema reflection otherwise, the
+**upgrade renders offline** (`upgrade 89695b77ef45:783b24f9e769 --sql`).
 
-**Descente** : refusée (`RuntimeError`, avant toute modification, avec le
-nombre de lignes par table) dès qu'il existe un tournoi, une partie, une
-participation ou une opération du journal qui relève du Lot 7. On ne redescend
-pas sous le Lot 7 une fois des parties saisies. Les lieux et les adversaires,
-dont la forme ne change pas, ne bloquent rien et restent en place. Sinon, elle
-retire les « Moi » (qu'aucune participation ne peut plus désigner), les
-colonnes, les contraintes et les index. Elle ne se rend pas hors ligne : sa
-garde lit les données.
+**Downgrade**: refused (`RuntimeError`, before any change, with the number of rows
+per table) as soon as there is a tournament, a game, a participation or a journal
+operation that belongs to Lot 7. One does not go back below Lot 7 once games have
+been entered. Venues and opponents, whose shape does not change, block nothing and
+stay in place. Otherwise, it removes the "Moi" (which no participation can designate
+any more), the columns, constraints and indexes. It does not render offline: its
+guard reads the data.
 
 Revision ID: 783b24f9e769
 Revises: 89695b77ef45
 Create Date: 2026-10-29 14:00:00.000000
-
 """
 
 from collections.abc import Callable, Sequence
@@ -73,7 +66,7 @@ from collections.abc import Callable, Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = '783b24f9e769'
 down_revision: str | Sequence[str] | None = '89695b77ef45'
 branch_labels: str | Sequence[str] | None = None
@@ -85,8 +78,8 @@ APPLIED_CLIENT_REF = sa.text("client_ref IS NOT NULL AND status = 'applied'")
 PRELIMINARY = sa.text("round_type = 'preliminary'")
 FINAL = sa.text("round_type = 'final'")
 
-# Valeurs d'énumération avant et après la révision. L'ordre est celui des
-# `StrEnum` de `app.models.enums`, que reproduit le texte des CHECK.
+# Enumeration values before and after the revision. The order is that of the `StrEnum`s
+# of `app.models.enums`, which the text of the CHECKs reproduces.
 SYNC_OPERATION_TYPES_LOT6 = (
     'stock.upsert',
     'stock.delete',
@@ -483,11 +476,11 @@ def _drop_sync_operation_indexes(*, lot7: bool) -> None:
 
 
 # --------------------------------------------------------------------------
-# Recréation
+# Recreation
 # --------------------------------------------------------------------------
 
-# table -> (colonnes communes recopiées, colonnes posées à la montée avec leur
-#           valeur, suppression des index, création)
+# table -> (common columns copied, columns set on upgrade with their value, index drops,
+# creation)
 STEPS: dict[
     str,
     tuple[
@@ -515,12 +508,12 @@ REBUILT_TABLES = ('tournament', 'game', 'sync_operation')
 
 
 def _rebuild(table: str, *, to_lot7: bool) -> None:
-    """Recrée `table` sous sa forme d'arrivée, lignes comprises.
+    """Recreates `table` in its target shape, rows included.
 
-    Les index nommés partent d'abord : ils suivraient la table renommée et leur
-    nom serait pris quand la nouvelle table voudrait les recréer. Les colonnes
-    propres au Lot 7 reçoivent leur valeur de départ à la montée (NULL sauf
-    mention), et sont simplement abandonnées à la descente.
+    The named indexes go first: they would follow the renamed table and their name
+    would be taken when the new table wanted to recreate them. The columns specific
+    to Lot 7 receive their starting value on upgrade (NULL unless stated), and are
+    simply abandoned on downgrade.
     """
     common, set_on_upgrade, drop_indexes, create = STEPS[table]
     old = f'{table}{OLD_SUFFIX}'
@@ -542,7 +535,7 @@ def _rebuild(table: str, *, to_lot7: bool) -> None:
 
 
 def _insert_the_missing_mes() -> None:
-    """Un « Moi » par compte qui n'en a pas, nommé d'après son `username`."""
+    """One "Moi" per account that has none, named after its `username`."""
     op.execute(
         'INSERT INTO player (user_id, name, is_me)'
         ' SELECT a.id, a.username, 1 FROM user_account a'
@@ -557,22 +550,22 @@ def _insert_the_missing_mes() -> None:
 # Gardes
 # --------------------------------------------------------------------------
 
-# Parties qui contrediraient une contrainte posée par cette révision.
+# Games that would contradict a constraint set by this revision.
 GAME_VIOLATIONS = {
-    'amicale avec tournoi ou partie de tournoi sans tournoi': (
+    'casual game with a tournament or tournament game without one': (
         "SELECT COUNT(*) FROM game"
         " WHERE (round_type = 'casual') <> (tournament_id IS NULL)"
     ),
-    'numéro de ronde hors préliminaire, ou préliminaire sans numéro': (
+    'round number outside a preliminary, or preliminary without number': (
         "SELECT COUNT(*) FROM game"
         " WHERE (round_type = 'preliminary') <> (round_number IS NOT NULL)"
     ),
-    'même ronde préliminaire saisie deux fois': (
+    'same preliminary round entered twice': (
         "SELECT COALESCE(SUM(n - 1), 0) FROM ("
         " SELECT COUNT(*) AS n FROM game WHERE round_type = 'preliminary'"
         " GROUP BY user_id, tournament_id, round_number)"
     ),
-    'plusieurs finales pour un tournoi': (
+    'several finals for one tournament': (
         "SELECT COALESCE(SUM(n - 1), 0) FROM ("
         " SELECT COUNT(*) AS n FROM game WHERE round_type = 'final'"
         " GROUP BY user_id, tournament_id)"
@@ -591,8 +584,8 @@ MES_NAME_TAKEN = (
 LOT7_OPERATION_TYPES_SQL = ', '.join(f"'{value}'" for value in SYNC_OPERATION_TYPES_LOT7)
 LOT7_RESOURCE_KINDS_SQL = ', '.join(f"'{value}'" for value in SYNC_RESOURCE_KINDS_LOT7)
 
-# Données de pratique qui interdisent la descente. `venue` et `player` n'y
-# sont pas : leur forme ne change pas, et leurs lignes survivent à la descente.
+# Play data that forbids the downgrade. `venue` and `player` are not in it: their shape
+# does not change, and their rows survive the downgrade.
 PRACTICE_DATA = {
     'tournament': 'SELECT COUNT(*) FROM tournament',
     'game': 'SELECT COUNT(*) FROM game',
@@ -608,11 +601,11 @@ PRACTICE_DATA = {
 
 
 def _require_a_consistent_starting_point() -> None:
-    """Refuse la montée si une ligne existante contredit la forme d'arrivée.
+    """Refuses the upgrade if an existing row contradicts the target shape.
 
-    Les tables de la pratique n'ont jamais eu de route : seule une ligne posée
-    à la main peut déclencher cette garde. Elle précède toute modification, et
-    elle est sautée hors ligne, où la base n'est pas lisible.
+    The play tables never had a route: only a hand-inserted row can trigger this
+    guard. It precedes any change, and is skipped offline, where the database is not
+    readable.
     """
     if context.is_offline_mode():
         return
@@ -621,39 +614,38 @@ def _require_a_consistent_starting_point() -> None:
     for label, sql in GAME_VIOLATIONS.items():
         count = bind.execute(sa.text(sql)).scalar_one()
         if count:
-            problems.append(f'game, {label} : {count}')
+            problems.append(f'game, {label}: {count}')
     taken = [name for (name,) in bind.execute(sa.text(MES_NAME_TAKEN))]
     if taken:
         problems.append(
-            'player, nom du futur « Moi » déjà pris par un autre joueur du même '
-            f'compte : {", ".join(taken)}'
+            'player, name of the future "Moi" already taken by another player of the same '
+            f'account: {", ".join(taken)}'
         )
     if not problems:
         return
     raise RuntimeError(
-        'Migration 783b24f9e769 (upgrade) interrompue avant toute modification : '
+        'Migration 783b24f9e769 (upgrade) aborted before any change: '
         + ' ; '.join(problems)
-        + '. Corrigez ou supprimez ces lignes, puis relancez la montée.'
+        + '. Fix or delete these rows, then run the upgrade again.'
     )
 
 
 def _require_no_practice_data() -> None:
-    """Refuse la descente dès qu'un tournoi, une partie ou une opération du
-    Lot 7 existe.
+    """Refuses the downgrade as soon as a tournament, a game or an operation of Lot 7
+    exists.
 
-    Le schéma d'avant ne sait pas porter le niveau d'un tournoi, sa règle de
-    deck de finale, son nombre de joueurs, ni une opération du journal d'un
-    genre du Lot 7 ; plutôt que de trier ce qui se perdrait, on ne redescend
-    pas sous le Lot 7 une fois des parties saisies. Une participation bloque
-    aussi : elle peut désigner un « Moi », que la descente supprime. La garde
-    précède toute modification.
+    The previous schema cannot carry the level of a tournament, its final deck rule,
+    its number of players, or a journal operation of a Lot 7 kind; rather than
+    sorting out what would be lost, one does not go back below Lot 7 once games have
+    been entered. A participation also blocks: it may designate a "Moi", which the
+    downgrade deletes. The guard precedes any change.
     """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration 783b24f9e769 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il doit d'abord vérifier qu'aucune donnée de "
-            'pratique n\'existe. Redescendez sur une connexion réelle. La '
-            'montée, elle, se rend hors ligne.'
+            'Migration 783b24f9e769 (downgrade): this direction does not render '
+            "offline (`--sql`). It must first check that no play data "
+            'exists. Downgrade on a real connection. The '
+            'upgrade does render offline.'
         )
     bind = op.get_bind()
     found = {}
@@ -663,12 +655,12 @@ def _require_no_practice_data() -> None:
             found[label] = count
     if not found:
         return
-    detail = ', '.join(f'{label} : {count}' for label, count in found.items())
+    detail = ', '.join(f'{label}: {count}' for label, count in found.items())
     raise RuntimeError(
-        'Migration 783b24f9e769 (downgrade) interrompue : la base contient des '
-        f'données de pratique ({detail}). Le schéma d\'avant le Lot 7 ne sait pas '
-        'toutes les représenter ; on ne redescend pas sous le Lot 7 une fois des '
-        'parties saisies.'
+        'Migration 783b24f9e769 (downgrade) aborted: the database contains '
+        f'play data ({detail}). The schema from before Lot 7 cannot '
+        'represent all of it; one does not go back below Lot 7 once '
+        'games have been entered.'
     )
 
 

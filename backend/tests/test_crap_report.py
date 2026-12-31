@@ -1,8 +1,9 @@
-"""Règles de comptage du score CRAP (`scripts/crap_report.py`,
+"""Counting rules of the CRAP score (`scripts/crap_report.py`,
 `docs/reference/qa-crap.md`).
 
-Les mêmes cas figurent côté front (`frontend/tests/unit/crapReport.test.ts`) :
-les deux analyseurs doivent compter de la même façon.
+The same cases appear on the front end side
+(`frontend/tests/unit/crapReport.test.ts`): the two analysers must count the same
+way.
 """
 
 import ast
@@ -43,7 +44,7 @@ def _complexity(source: str) -> int:
         ),
         ("def f(a, b, c):\n    return a and b or c\n", 3),
         ("def f(a):\n    return 1 if a else 2\n", 2),
-        # Décorateurs et valeurs par défaut sont hors du corps.
+        # Decorators and default values are outside the body.
         ("@cache(a or b)\ndef f(x=c and d):\n    return x\n", 1),
         ("def f(xs):\n    return [x for x in xs if x if x > 1]\n", 4),
         (
@@ -80,7 +81,7 @@ def _complexity(source: str) -> int:
             """,
             3,
         ),
-        # Une fonction imbriquée est mesurée à part, une lambda reste comptée.
+        # A nested function is measured separately, a lambda stays counted.
         (
             """
             def f(x):
@@ -129,8 +130,8 @@ def test_score_file_counts_body_lines_only(tmp_path: Path) -> None:
         ),
         encoding="utf-8",
     )
-    # Lignes d'instruction : 1 (def), 3, 4, 6 (def inner), 7, 9, 12 (class),
-    # 13 (def), 14. Le module a été importé, les `def` sont donc exécutés.
+    # Statement lines: 1 (def), 3, 4, 6 (def inner), 7, 9, 12 (class), 13 (def), 14. The
+    # module was imported, so the `def`s are executed.
     executed = {1, 3, 6, 9, 12, 13}
     missing = {4, 7, 14}
 
@@ -140,9 +141,9 @@ def test_score_file_counts_body_lines_only(tmp_path: Path) -> None:
 
     assert set(scores) == {"m.py::outer", "m.py::outer.inner", "m.py::Service.method"}
     outer = scores["m.py::outer"]
-    # Corps de outer : 3, 4, 6, 9 ; la ligne 7 appartient à inner.
+    # Body of outer: 3, 4, 6, 9; line 7 belongs to inner.
     assert (outer.covered, outer.statements, outer.complexity) == (3, 4, 2)
-    # La ligne `def` exécutée à l'import ne compte pas comme couverture.
+    # The `def` line executed at import does not count as coverage.
     assert scores["m.py::outer.inner"].coverage == 0.0
     assert scores["m.py::Service.method"].crap == 2.0
 
@@ -177,11 +178,11 @@ def _score(key: str, complexity: int, coverage: float):
 
 def test_compare_to_baseline() -> None:
     scores = [
-        _score("a.py::nouvelle", 6, 0.0),  # 42, absente de la référence
-        _score("a.py::en_hausse", 6, 0.0),  # 42, contre 35 retenu
-        _score("a.py::stable", 6, 0.0),  # 42, comme retenu
-        _score("a.py::en_baisse", 5, 1.0),  # 5, contre 40 retenu
-        _score("a.py::sous_le_seuil", 5, 0.0),  # 30 : pas au-dessus
+        _score("a.py::nouvelle", 6, 0.0),  # 42, absent from the baseline
+        _score("a.py::en_hausse", 6, 0.0),  # 42, against 35 retained
+        _score("a.py::stable", 6, 0.0),  # 42, as retained
+        _score("a.py::en_baisse", 5, 1.0),  # 5, against 40 retained
+        _score("a.py::sous_le_seuil", 5, 0.0),  # 30: not above
     ]
     baseline = {
         "a.py::en_hausse": 35.0,

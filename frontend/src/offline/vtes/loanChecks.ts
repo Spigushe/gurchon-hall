@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { findByKey, type Projection } from "./overlay";
 import { lentDeckIssues, type LentCopies } from "./loanRules";
 import { proxyDeckIssues, tournamentIsOver, type BorrowedCopies, type DeckProxyLine } from "./proxyRules";
@@ -31,7 +32,7 @@ import { deckKeyOf, type DeckKey, type EventTier, type InventoryKey, type Resour
 
 /**
  * Écriture de prêt refusée localement : rien n'a été mis en file. Les raisons sont
- * en français, prêtes à afficher ; le message les sépare par un saut de ligne
+ * dans la langue de l'interface, prêtes à afficher ; le message les sépare par un saut de ligne
  * (C49), comme ceux des deux classes suivantes (`refusalLines` le découpe).
  */
 export class LoanRefusedError extends Error {
@@ -99,17 +100,17 @@ const outstanding = (line: LoanWriteLine) =>
 function checkDates(input: { lentOn: string; dueOn?: string | null; lines: readonly LoanWriteLine[] }): string[] {
   const reasons: string[] = [];
   if (input.dueOn != null && input.dueOn < input.lentOn) {
-    reasons.push("La date de retour prévue précède le jour du prêt.");
+    reasons.push(t("offline.dueBeforeLoan"));
   }
   if (input.lines.some((line) => (line.returns ?? []).some((item) => item.returnedOn < input.lentOn))) {
-    reasons.push("Un retour précède le jour du prêt.");
+    reasons.push(t("offline.returnBeforeLoan"));
   }
   return reasons;
 }
 
 function checkPerson(projection: Pick<Projection, "players">, player: ResourceKey): string[] {
   const found = findByKey(projection.players, player);
-  return found?.isMe ? ["On ne prête pas à « Moi » : choisir une autre personne du carnet."] : [];
+  return found?.isMe ? [t("offline.noLoanToMe")] : [];
 }
 
 /** Le prélèvement d'une ligne : libres du rangement source, ou réels non prêtés de la ligne du deck. */
@@ -124,7 +125,7 @@ function checkDraw(
   const impression = impressionOf(line);
   if (line.deck != null) {
     const deckKey = canonicalDeck(projection.decks, line.deck);
-    if (deckKey === undefined) return ["Ce deck n'est pas sur cet appareil : il ne peut pas prêter de cartes."];
+    if (deckKey === undefined) return [t("offline.lendingDeckMissing")];
     const real = (projection.deckCards.get(deckKey) ?? [])
       .filter((item) => item.cardId === line.cardId && item.languageCode === line.languageCode && item.cardSetId === line.cardSetId)
       .reduce((total, item) => total + item.quantity - item.proxyQuantity, 0);
@@ -132,18 +133,16 @@ function checkDraw(
     const possessed = real - borrowedInDeck(projection.loans, deckKey, impression);
     const already = lentFromDeck(projection.loans, deckKey, impression, excludeLoanKey);
     if (wanted + already > possessed) {
-      return [
-        `Le deck n'a que ${Math.max(possessed - already, 0)} exemplaire(s) réel(s) possédé(s) non prêté(s) de cette carte (une carte empruntée ne se prête pas) : ${wanted} demandé(s).`,
-      ];
+      return [t("offline.notEnoughInDeck", { count: Math.max(possessed - already, 0), wanted })];
     }
     return [];
   }
   const inventory: InventoryKey | undefined =
     line.inventory == null ? projection.unsortedKey : canonicalInventory(projection.inventories, line.inventory);
-  if (inventory === undefined) return ["Ce rangement n'existe pas sur cet appareil."];
+  if (inventory === undefined) return [t("offline.storageMissing")];
   const free = availableStock(projection, impression, undefined, inventory, excludeLoanKey);
   if (wanted > free) {
-    return [`Exemplaires libres insuffisants : ${wanted} à prêter, ${free} libre(s) dans ce rangement.`];
+    return [t("offline.notEnoughAvailable", { wanted, free })];
   }
   return [];
 }
@@ -151,7 +150,7 @@ function checkDraw(
 /** Le nom d'un deck dans un message : `nom#discriminant`, « Ce deck » s'il n'est pas connu. */
 export function deckLabel(decks: Projection["decks"], deckKey: DeckKey): string {
   const deck = decks.find((item) => item.key === deckKey);
-  return deck ? `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}` : "Ce deck";
+  return deck ? `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}` : t("offline.thisDeck");
 }
 
 /**
@@ -172,7 +171,7 @@ function checkBorrowing(
   if (direction !== "in") return [];
   const reasons: string[] = [];
   if (lines.some((line) => line.inventory != null)) {
-    reasons.push("Un emprunt ne se range dans aucun rangement : il peut seulement servir un deck.");
+    reasons.push(t("offline.borrowedHasNoStorage"));
   }
   const changes = new Map<string, { deckKey: DeckKey; line: LoanWriteLine; change: number }>();
   const note = (deckKey: DeckKey, line: Pick<LoanWriteLine, "cardId" | "languageCode" | "cardSetId">, count: number) => {
@@ -185,7 +184,7 @@ function checkBorrowing(
     if (line.deck == null || outstanding(line) <= 0) continue;
     const deckKey = canonicalDeck(projection.decks, line.deck);
     if (deckKey === undefined) {
-      reasons.push("Ce deck n'est pas sur cet appareil (supprimé ?) : il ne peut pas recevoir de carte empruntée.");
+      reasons.push(t("offline.borrowingDeckGone"));
       continue;
     }
     note(deckKey, line, outstanding(line));
@@ -197,16 +196,14 @@ function checkBorrowing(
     const deck = projection.decks.find((item) => item.key === deckKey)!;
     const name = deckLabel(projection.decks, deckKey);
     if (deck.archivedAt !== null) {
-      reasons.push(`Le deck ${name} est archivé : le désarchiver avant d'y mettre une carte empruntée.`);
+      reasons.push(t("offline.borrowingDeckArchived", { name }));
       continue;
     }
     const proxies = (projection.deckCards.get(deckKey) ?? [])
       .filter((item) => item.cardId === line.cardId && item.languageCode === line.languageCode && item.cardSetId === line.cardSetId)
       .reduce((total, item) => total + item.proxyQuantity, 0);
     if (change > proxies) {
-      reasons.push(
-        `Le deck ${name} n'a que ${proxies} proxy(s) de cette impression à remplacer : ${change} carte(s) empruntée(s) demandée(s).`,
-      );
+      reasons.push(t("offline.notEnoughProxies", { name, count: proxies, wanted: change }));
     }
   }
   return reasons;
@@ -265,7 +262,7 @@ function checkRecordedGames(
     const label = deckLabel(projection.decks, deckKey);
     for (const tournament of tournamentsPlayed(projection, deckKey)) {
       for (const issue of lentDeckIssues(tournament.eventTier, tournament.startDate, tournament.endDate, copies, label)) {
-        reasons.push(`Tournoi « ${tournament.name} » : ${issue}`);
+        reasons.push(t("offline.tournamentIssue", { name: tournament.name, issue }));
       }
     }
   }
@@ -311,9 +308,9 @@ export function checkLoanReturn(
   input: LoanReturnInput,
 ): void {
   const loan = findByKey(projection.loans, loanKey);
-  if (!loan) throw new LoanRefusedError(["Ce prêt n'est pas sur cet appareil."]);
+  if (!loan) throw new LoanRefusedError([t("offline.loanMissing")]);
   const reasons: string[] = [];
-  if (input.returnedOn < loan.lentOn) reasons.push("Un retour précède le jour du prêt.");
+  if (input.returnedOn < loan.lentOn) reasons.push(t("offline.returnBeforeLoan"));
   for (const given of input.lines) {
     const deckKey = given.deck == null ? null : canonicalDeck(projection.decks, given.deck);
     const inventoryKey =
@@ -331,9 +328,9 @@ export function checkLoanReturn(
         item.deckKey === deckKey &&
         (loan.direction === "in" || item.inventoryKey === inventoryKey),
     );
-    if (!line) reasons.push("Cette ligne n'est pas dans le prêt.");
+    if (!line) reasons.push(t("offline.lineNotInLoan"));
     else if (given.quantity > line.outstanding) {
-      reasons.push(`${given.quantity} exemplaire(s) rendu(s) pour ${line.outstanding} encore prêté(s).`);
+      reasons.push(t("offline.returnExceeds", { count: given.quantity, outstanding: line.outstanding }));
     }
   }
   if (reasons.length > 0) throw new LoanRefusedError(reasons);

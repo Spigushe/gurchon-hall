@@ -1,4 +1,4 @@
-"""Endpoint de santé : `GET /health` (sans préfixe `/api`, cf. CLAUDE.md §7)."""
+"""Health endpoint: `GET /health` (without an `/api` prefix, see CLAUDE.md §7)."""
 
 from fastapi import APIRouter
 
@@ -12,10 +12,10 @@ router = APIRouter(tags=["health"])
     "/health",
     response_model=HealthResponse,
     operation_id="getHealth",
-    summary="Vérifie la disponibilité de l'API",
+    summary="Check that the API is available",
     description=(
-        "Sonde de connectivité : sert de test de bout en bout du squelette "
-        "(Lot 0) et, plus tard, de vérification réseau côté PWA offline-first."
+        "Connectivity probe: serves as an end-to-end test of the skeleton (Lot 0) "
+        "and, later, as a network check on the offline-first PWA side."
     ),
 )
 def get_health() -> HealthResponse:

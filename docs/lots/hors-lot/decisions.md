@@ -1,261 +1,251 @@
-# Décisions : Corrections et décisions hors lot
+# Decisions: Off-lot fixes and decisions
 
-> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Corrections et décisions hors lot
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed, text copied on 2026-11-28 from the “Décisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation touched up on 2026-11-29
+> Lot: Off-lot fixes and decisions
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+The substance of this text is frozen: only its punctuation (em dashes, bold in
+bullets) was touched up on 2026-11-29. A decision replaced since then stays here, with its
+“*Amended*” or “*Settled*” note from the time. What holds today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it stood at commit `5376a8c`.
 
-Tranchées en correction, hors lot (2026-09-29) : **la ligne de deck se détache de la
-collection**. Diagnostic, pistes écartées et conception dans
-`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md` (piste « A1 ») ; l'essentiel
-tient en quelques points :
+Settled as a fix, outside any lot (2026-09-29): **the deck line is detached from the
+collection**. Diagnosis, rejected leads and design in
+`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md` (lead “A1”); the
+essentials fit in a few points:
 
-- **Le défaut.** Une ligne de deck entièrement jouée en proxy, pour une carte absente de
-  la collection, était **impossible à écrire** : sans `acquired_quantity`, le serveur
-  répondait « la carte n'est pas en collection » ; avec, la valeur dépassait la borne des
-  exemplaires réels ajoutés, qui vaut zéro pour une telle ligne. Aucune valeur du champ ne
-  passait. Constaté sur 19 opérations refusées du deck « Banu Princes ».
-- La correction. `deck_card` ne pointe plus `card_copy` : ses clés étrangères visent
-  `card_printing` (carte + extension, la même contrainte que porte `card_copy`, D2) et
-  `language`. Une ligne qui ne consomme aucun exemplaire réel ne crée et n'exige donc
-  aucune entrée de collection. `DeletedDeckCard` faisait déjà exactement cela depuis le
-  Lot 2 ; le patron était écrit, il restait à l'appliquer aux lignes vivantes.
-- Piste écartée : l'entrée fantôme à `quantity_owned = 0`. Elle aurait fait
-  apparaître en collection une carte qu'on ne possède pas, du seul fait qu'un deck la
-  joue en proxy. Écartée aussi l'idée de deux triggers SQLite reproduisant une clé
-  étrangère conditionnelle : du DDL invisible à SQLAlchemy et à l'autogénération
-  Alembic, donc une dette de portage vers Barrin pour un risque déjà couvert.
-- Ce que la comptabilité du stock y perd, et ce qu'elle n'y perd pas. L'invariant du
-  §6 tient sans modification : une ligne tout-proxy compte pour 0, et les sommes traitent
-  déjà une clé absente comme une somme vide. En revanche la base ne garantit plus qu'une
-  ligne de deck référence un exemplaire existant : ce sont les services qui le font. La
-  course « suppression d'une entrée pendant l'ajout d'une ligne réelle » devient possible
-  en écriture directe, ce qui élargit une brèche déjà documentée (`docs/lots/03-sync/decisions.md`, avec son
-  `xfail`) plutôt que d'en ouvrir une nouvelle ; elle reste fermée pour les lots `/sync`
-  par le verrou d'écriture.
-- Deux conséquences à connaître. `deck_card` devient un second endroit où vivent des
-  triplets carte × langue × extension sans entrée de collection, à côté de
-  `deleted_deck_card`. Et il n'existe plus de vue transversale « les cartes que je joue en
-  proxy » : plus aucune ligne de collection à filtrer pour ça, il faudrait une lecture
-  dérivée si le besoin se confirme.
-- **Migration.** Septième révision, `f3a91c47b2de`, sur `deck_card` seule : aucune
-  conversion, aucune garde de vacuité, applicable sur une base peuplée (§6). La table est
-  renommée puis recréée à la main plutôt que passée au mode batch d'Alembic : celui-ci
-  recopie les contraintes dans un ordre qui change d'un processus à l'autre, ce qui
-  rendrait un aller-retour comparé au texte près vert une fois sur deux (mesuré). Effet
-  de bord bienvenu : la montée se rend hors ligne, ce qu'aucune révision depuis la
-  première ne savait faire.
+- **The defect.** A deck line played entirely in proxy, for a card absent from the
+  collection, was **impossible to write**: without `acquired_quantity`, the server
+  answered “the card is not in the collection”; with it, the value exceeded the bound of
+  real copies added, which is zero for such a line. No value of the field went through.
+  Observed on 19 refused operations of the “Banu Princes” deck.
+- The fix. `deck_card` no longer points to `card_copy`: its foreign keys target
+  `card_printing` (card + set, the same constraint that `card_copy` carries, D2) and
+  `language`. A line that consumes no real copy therefore neither creates nor requires
+  any collection entry. `DeletedDeckCard` had already been doing exactly that since
+  Lot 2; the pattern was written, it only remained to apply it to live lines.
+- Rejected lead: the ghost entry with `quantity_owned = 0`. It would have made a card
+  one does not own appear in the collection, merely because a deck plays it in proxy.
+  Also rejected, the idea of two SQLite triggers reproducing a conditional foreign key:
+  DDL invisible to SQLAlchemy and to Alembic autogeneration, hence a porting debt
+  towards Barrin for a risk already covered.
+- What stock accounting loses, and what it does not. The invariant of §6 holds without
+  change: an all-proxy line counts for 0, and the sums already treat an absent key as an
+  empty sum. On the other hand the database no longer guarantees that a deck line
+  references an existing copy: the services do. The race “deletion of an entry during
+  the addition of a real line” becomes possible in direct writing, which widens an
+  already documented breach (`docs/lots/03-sync/decisions.md`, with its `xfail`) rather
+  than opening a new one; it remains closed for `/sync` batches by the write lock.
+- Two consequences to know. `deck_card` becomes a second place where card × language ×
+  set triplets without a collection entry live, alongside `deleted_deck_card`. And there
+  is no longer a cross-cutting view “the cards I play in proxy”: no collection row left
+  to filter for that, a derived read would be needed if the need is confirmed.
+- **Migration.** Seventh revision, `f3a91c47b2de`, on `deck_card` alone: no
+  conversion, no emptiness guard, applicable on a populated database (§6). The table is
+  renamed then recreated by hand rather than passed through Alembic's batch mode: the
+  latter copies the constraints in an order that changes from one process to the next,
+  which would make a round trip compared to the exact text green one time in two
+  (measured). A welcome side effect: the upgrade can be rendered offline, which no
+  revision since the first could do.
 
-Tranchées en correction, hors lot (2026-10-01) : **un refus visant un deck supprimé
-depuis**. Diagnostic et scénario dans
-`docs/incidents/2026-10-01-deck-inconnu-apres-suppression.md` :
+Settled as a fix, outside any lot (2026-10-01): **a refusal aimed at a deck deleted
+since**. Diagnosis and scenario in
+`docs/incidents/2026-10-01-deck-inconnu-apres-suppression.md`:
 
-- Le refus était légitime, le libellé fautif. La ligne avait été refusée pour une
-  raison sans lien avec la suppression (exemplaires insuffisants, un autre appareil
-  ayant réservé l'exemplaire pendant la coupure). Le lot part dans l'ordre de saisie,
-  sans réordonnancement ni fusion : les lignes valides passent avant la suppression. Un
-  renvoi après la suppression est refusé en `conflict`, comme `POST /decks/{id}/cartes`
-  sur un deck supprimé l'aurait été en ligne (409). Aucun changement de contrat ni de
-  backend.
-- **« Deck deck inconnu » était un défaut d'assemblage côté client**
-  (`frontend/src/features/sync/useOperationLabels.ts`) : un deck créé hors ligne, puis
-  supprimé, n'est plus dans le miroir et sa création, appliquée, n'est plus en file ; il
-  ne reste qu'une `client_ref`, et le repli « deck inconnu » était préfixé par « Deck ».
-  Le libellé devient « Deck introuvable localement (supprimé ?) : … ». Le miroir ne
-  garde pas les decks supprimés, donc le nom exact n'est pas retrouvable.
-- Pas de purge de la file à la suppression d'un deck. Retirer les lignes d'un deck
-  qu'on supprime réécrirait la file et contredirait « la file fait foi » ; c'est inutile
-  de surcroît, puisque l'ordre de saisie fait déjà passer les lignes valides. Une ligne
-  refusée se règle par « Abandonner » sur l'écran Synchronisation.
-- **Piste non retenue, possible plus tard** : masquer « Renvoyer tel quel » quand le deck
-  visé est connu comme supprimé. Le renvoi est inoffensif (refus de même nature), donc
-  pas prioritaire.
+- The refusal was legitimate, the wording at fault. The line had been refused for a
+  reason unrelated to the deletion (not enough copies, another device having reserved
+  the copy during the outage). The batch goes out in entry order, without reordering or
+  merging: valid lines go through before the deletion. A resend after the deletion is
+  refused as `conflict`, as `POST /decks/{id}/cartes` on a deleted deck would have been
+  online (409). No change to the contract or to the backend.
+- **“Deck unknown deck” («Deck deck inconnu») was an assembly defect on the client
+  side** (`frontend/src/features/sync/useOperationLabels.ts`): a deck created offline,
+  then deleted, is no longer in the mirror and its creation, applied, is no longer in
+  the queue; only a `client_ref` remains, and the fallback “unknown deck” was prefixed
+  with “Deck”. The wording becomes “Deck not found locally (deleted?): …” [«Deck
+  introuvable localement (supprimé ?) : …»]. The mirror does not keep deleted decks, so
+  the exact name cannot be recovered.
+- No purge of the queue when a deck is deleted. Removing the lines of a deck being
+  deleted would rewrite the queue and contradict “the queue is authoritative”; it is
+  pointless besides, since entry order already lets the valid lines through. A refused
+  line is settled with “Discard” on the Synchronisation screen.
+- **Lead not adopted, possible later**: hide “Resend as is” when the targeted deck is
+  known to be deleted. Resending is harmless (refusal of the same kind), so not a
+  priority.
 
-Tranchées hors lot (2026-11-02, pendant le Lot 7) : **score CRAP**. Règles complètes dans
-`docs/reference/qa-crap.md` :
+Settled outside any lot (2026-11-02, during Lot 7): **CRAP score**. Full rules in
+`docs/reference/qa-crap.md`:
 
-- Métrique et seuil. CRAP = comp² × (1 − cov)³ + comp, par fonction, seuil 30
-  (strictement au-dessus = en défaut), celui de crap4j. Une fonction de complexité 31
-  reste en défaut même couverte à 100 % : seul un découpage la corrige.
-- Deux analyseurs écrits dans le dépôt, pas d'outil tiers. `backend/scripts/crap_report.py`
-  (module `ast`) et `frontend/scripts/crap-report.mjs` (compilateur TypeScript déjà
-  installé) appliquent le même barème McCabe, testé par deux suites miroirs
-  (`backend/tests/test_crap_report.py`, `frontend/tests/unit/crapReport.test.ts`). radon,
-  lizard ou la règle `complexity` d'ESLint auraient compté différemment d'une couche à
-  l'autre (ESLint compte `?.` et les valeurs par défaut), et aucun ne croise la
-  couverture. Ne comptent pas : `?.`, valeurs par défaut, décorateurs ; une fonction
-  imbriquée est mesurée à part.
-- Couverture en lignes, vitest seul côté front. Deux dépendances de développement
-  ajoutées : `coverage` (7.17, `[tool.coverage.run] source = ["app"]`) et
-  `@vitest/coverage-v8` (5.0.3, même version que vitest, qu'il exige). La ligne `def` est
-  retirée de la couverture d'une fonction Python, coverage.py la marquant exécutée à
-  l'import. Les e2e Playwright n'entrent pas dans la mesure.
-- Cliquet plutôt que seuil sec. Les références `docs/qa-baselines/crap/backend.json`
-  et `frontend.json` listent les fonctions déjà au-dessus de 30 : le contrôle échoue
-  sur une fonction nouvelle ou un score en hausse, et signale une entrée qui a baissé
-  pour qu'on resserre la référence. Désignation par fichier et nom qualifié, jamais par
-  ligne. État de départ : back, 305 fonctions et aucune au-dessus de 30 (pire 21), donc
-  une référence vide ; front, 1439 fonctions dont 13 au-dessus de 30 (pire 159,5,
-  `describeOperation`), deux seulement corrigibles par des tests, les onze autres
-  dépassant 30 en complexité seule. Les 13 ont été résorbées le même jour, par
-  découpage (tables par type d'opération, sous-composants au DOM inchangé) et par des
-  tests (`collectionCorrection.ts`) : les deux références sont vides.
-- **Intégration.** pytest et vitest passent sous couverture dans `run.ps1 test` /
-  `run.sh test` et dans les deux jobs de la CI, chacun suivi du contrôle ; une
-  sous-commande `crap` ne fait que cela. L'agent `qa-tests` est propriétaire du score,
-  des références et des deux analyseurs ; les découpages reviennent aux agents de
-  couche.
-- **Durée.** Surcoût mesuré sur le poste de développement le 2026-11-02, coûts Argon2
-  abaissés comme en CI : pytest 712 s sans couverture contre 701 s avec (écart dans le
-  bruit, coverage.py passant par `sys.monitoring` sous Python 3.14) ; vitest 179 s
-  contre 191 s (+7 %). Deux passages successifs de vitest sous couverture donnent les
-  mêmes scores, donc pas de contrôle instable à craindre de ce côté.
+- Metric and threshold. CRAP = comp² × (1 − cov)³ + comp, per function, threshold 30
+  (strictly above = failing), that of crap4j. A function of complexity 31 stays failing
+  even when 100% covered: only splitting it fixes it.
+- Two analysers written in the repository, no third-party tool.
+  `backend/scripts/crap_report.py` (`ast` module) and
+  `frontend/scripts/crap-report.mjs` (the TypeScript compiler already installed) apply
+  the same McCabe scale, tested by two mirror suites
+  (`backend/tests/test_crap_report.py`, `frontend/tests/unit/crapReport.test.ts`).
+  radon, lizard or ESLint's `complexity` rule would have counted differently from one
+  layer to the other (ESLint counts `?.` and default values), and none of them crosses
+  coverage. Not counted: `?.`, default values, decorators; a nested function is measured
+  separately.
+- Line coverage, vitest only on the front side. Two development dependencies added:
+  `coverage` (7.17, `[tool.coverage.run] source = ["app"]`) and `@vitest/coverage-v8`
+  (5.0.3, same version as vitest, which it requires). The `def` line is removed from the
+  coverage of a Python function, coverage.py marking it as executed at import. The
+  Playwright e2e tests do not enter the measure.
+- Ratchet rather than hard threshold. The references
+  `docs/qa-baselines/crap/backend.json` and `frontend.json` list the functions already
+  above 30: the check fails on a new function or a rising score, and flags an entry that
+  has gone down so that the reference gets tightened. Designation by file and qualified
+  name, never by line. Starting state: back end, 305 functions and none above 30 (worst
+  21), hence an empty reference; front end, 1439 functions of which 13 above 30 (worst
+  159.5, `describeOperation`), only two fixable by tests, the other eleven exceeding 30
+  on complexity alone. All 13 were cleared the same day, by splitting (tables per
+  operation type, sub-components with unchanged DOM) and by tests
+  (`collectionCorrection.ts`): both references are empty.
+- **Integration.** pytest and vitest run under coverage in `run.ps1 test` /
+  `run.sh test` and in both CI jobs, each followed by the check; a `crap` subcommand
+  does only that. The `qa-tests` agent owns the score, the references and the two
+  analysers; the splits fall to the layer agents.
+- **Duration.** Overhead measured on the development workstation on 2026-11-02, Argon2
+  costs lowered as in CI: pytest 712 s without coverage against 701 s with it
+  (difference within the noise, coverage.py going through `sys.monitoring` under Python
+  3.14); vitest 179 s against 191 s (+7%). Two successive vitest runs under coverage
+  give the same scores, so no unstable check to fear on that side.
 
-Tranchées en correction, hors lot (2026-11-21, branche `fix/mot-de-passe-saisie`,
-partie de `main` après la v1.1.0), **saisie du mot de passe et connexion par le
-nom** :
+Settled as a fix, outside any lot (2026-11-21, branch `fix/mot-de-passe-saisie`,
+branched from `main` after v1.1.0), **password entry and sign-in by name**:
 
-- **Bouton « Afficher le mot de passe »** sur chaque champ de mot de passe
-  (connexion, inscription, changement), un par champ (`PasswordInput`,
-  `aria-pressed`, type `button`).
-- **Règles cochées à l'inscription**, comme au changement de mot de passe
-  (`PasswordRulesList`, sur `passwordRules.ts`) ; « Créer un compte » attend
-  qu'elles soient toutes remplies, le serveur restant juge. Revient sur le
-  Lot 6, qui affichait la règle en aide sans l'appliquer côté client.
-- **Connexion par l'adresse ou le nom d'utilisateur**, dans un seul champ :
-  `UserLogIn.identifier`, `email` gardé et marqué obsolète, si bien qu'une
-  coquille v1.1.0 en cache se connecte encore. Une saisie avec « @ » est une
-  adresse (même normalisation que l'inscription), sinon un nom : à la casse
-  près, puis sans la casse s'il ne désigne qu'un compte (« Alice » et « alice »
-  pouvant coexister, seule la forme exacte connecte alors). Une forme invalide
-  rend le 401 commun, pas un 422, et passe par `dummy_verify`. Contrat toujours à
-  57 opérations ; tests dans `backend/tests/test_login_identifier.py` et
+- **“Show password” button** on each password field (sign-in, registration, change), one
+  per field (`PasswordInput`, `aria-pressed`, type `button`).
+- **Rules ticked at registration**, as when changing password (`PasswordRulesList`, on
+  `passwordRules.ts`); “Create an account” waits until they are all met, the server
+  remaining the judge. Reverses Lot 6, which displayed the rule as help without applying
+  it on the client side.
+- **Sign-in by address or username**, in a single field: `UserLogIn.identifier`,
+  `email` kept and marked deprecated, so that a cached v1.1.0 shell still signs in. An
+  entry with “@” is an address (same normalisation as at registration), otherwise a
+  name: exact case first, then case-insensitive if it designates only one account
+  (“Alice” and “alice” being able to coexist, only the exact form then signs in). An
+  invalid form returns the common 401, not a 422, and goes through `dummy_verify`.
+  Contract still at 57 operations; tests in
+  `backend/tests/test_login_identifier.py` and
   `frontend/tests/unit/features/auth/authForms.test.tsx`.
-- **En production depuis le 2026-11-21**, release complète v1.1.1 sur `c954d51`.
-  Les versions n'avaient pas été montées : `/health` et le pied de l'écran Compte
-  disent encore 1.1.0. La v1.2.0 remet tag et version d'accord (*fait le
-  2026-11-22* : « Application 1.2.0 · Serveur 1.2.0 » en production).
+- **In production since 2026-11-21**, full release v1.1.1 on `c954d51`. The versions
+  had not been bumped: `/health` and the footer of the Account screen still say 1.1.0.
+  v1.2.0 brings tag and version back in line (*done on 2026-11-22*: “Application 1.2.0 ·
+  Server 1.2.0” in production).
 
-Tranchées hors lot (2026-12-08 et 2026-12-09, PR #85 et #87, puis la mise en
-service), **v2.0.1 : nom de l'application, popup de mise à jour et fragments
-gardés** :
+Settled outside any lot (2026-12-08 and 2026-12-09, PR #85 and #87, then the release),
+**v2.0.1: application name, update popup and kept chunks**:
 
-- **Nom complet** : « Gurchon Hall: VTES collection, decks and results », dans
-  le `name` du manifeste et le `<title>` de la page. En anglais, exception voulue
-  à la convention des libellés en français, qui ne vaut que pour ce nom. Restent
-  « Gurchon Hall » : le `short_name`, la marque de l'en-tête et les pages
-  publiques. La `description` du manifeste n'a pas été tranchée.
-- **« Atelier » devient « Accueil »** : titre de la page, onglet du bas, entrée
-  de la barre du haut et légende des raccourcis (`g a` inchangé). Les documents
-  de lots clos qui disent « Atelier » décrivent leur époque.
-- **Popup « nouvelle version »** à la place du bandeau du Lot 12 : elle montre
-  le corps de la release GitHub déployée, écrit dans `release-notes.json` par
-  `react_frontend` au déploiement de production, hors precache, et garde la
-  règle P5 (« Mettre à jour » attend la file vide). Fonctionnement et limites
-  dans `docs/reference/deploiement.md`, « Notes de release dans l'application ».
-- **Fragments des builds précédents gardés** (2026-12-09, commit `36e9a85`) :
-  page blanche vue sur le staging après « Mettre à jour » de 2.0.0 à 2.0.1,
-  l'ancienne page ayant demandé un fragment que le build avait effacé et nginx
-  ayant répondu la page d'accueil. `react_frontend` garde 90 jours les fichiers
-  de `assets/` des builds précédents et rend une 404 pour un fichier absent.
-  Corrigé côté déploiement seulement, donc valable aussi pour les appareils
-  encore en v2.0.0 ; vérifié sur le staging par un aller-retour 2.0.0 → 2.0.1,
-  puis en production, où le fragment d'entrée de la v2.0.0 reste servi et où un
-  appareil en v2.0.0 est passé à la v2.0.1 sans page blanche.
-- **En production depuis le 2026-12-09**, release v2.0.1 sur `1ec0318`.
+- **Full name**: “Gurchon Hall: VTES collection, decks and results”, in the manifest's
+  `name` and the page's `<title>`. In English, a deliberate exception to the convention
+  of labels in French, which applies only to this name. These remain “Gurchon Hall”: the
+  `short_name`, the header brand and the public pages. The manifest's `description` was
+  not settled.
+- **“Workshop” («Atelier») becomes “Home” («Accueil»)**: page title, bottom tab, top bar
+  entry and shortcut legend (`g a` unchanged). The documents of closed lots that say
+  “Atelier” describe their time.
+- **“New version” popup** in place of the Lot 12 banner: it shows the body of the
+  deployed GitHub release, written into `release-notes.json` by `react_frontend` at the
+  production deployment, outside the precache, and keeps rule P5 (“Update” waits for an
+  empty queue). Operation and limits in `docs/reference/deploiement.md`, “Notes de
+  release dans l'application” (release notes in the application).
+- **Chunks of previous builds kept** (2026-12-09, commit `36e9a85`): blank page seen on
+  staging after “Update” from 2.0.0 to 2.0.1, the old page having requested a chunk that
+  the build had erased and nginx having answered with the home page. `react_frontend`
+  keeps the `assets/` files of previous builds for 90 days and returns a 404 for a
+  missing file. Fixed on the deployment side only, so also valid for devices still on
+  v2.0.0; checked on staging with a round trip 2.0.0 → 2.0.1, then in production, where
+  the v2.0.0 entry chunk is still served and where a device on v2.0.0 moved to v2.0.1
+  without a blank page.
+- **In production since 2026-12-09**, release v2.0.1 on `1ec0318`.
 
-Tranchée hors lot (2026-12-09, après la v2.0.1, branche `multi-delete-collection`),
-**v2.1.0 : suppression groupée dans la Collection** (V12 de `docs/roadmap.md`, qui
-repousse d'une mineure les lots prévus), sur un retour d'usage : un précon versé
-dans la mauvaise langue ne se retirait que ligne par ligne.
+Settled outside any lot (2026-12-09, after v2.0.1, branch `multi-delete-collection`),
+**v2.1.0: bulk deletion in the Collection** (V12 of `docs/roadmap.md`, which pushes the
+planned lots back by one minor version), following user feedback: a precon added in the
+wrong language could only be removed line by line.
 
-- **Deux entrées.** « Sélectionner » met une case devant chaque ligne (mobile et
-  bureau) ; toucher le nom coche la ligne au lieu d'ouvrir sa feuille, et la
-  sélection survit à un changement de recherche ou de filtre. « Supprimer les N
-  lignes affichées… » prend d'un coup ce qu'affichent la recherche, les filtres
-  ou le rangement filtré ; il n'est proposé que sous l'un d'eux, pour qu'un seul
-  geste ne puisse pas vider toute la collection.
-- **Combien retirer se choisit dans la ligne** : en mode « Sélectionner », une
-  ligne cochée qui a au moins un exemplaire montre « − 1/3 + à supprimer » (de 1
-  à tout, tous par défaut), à la place de son pas d'exemplaires au mobile, dans
-  la colonne « Ex. », élargie le temps de la sélection, au bureau ; décochée,
-  elle repart sur « tous ». Depuis les lignes
-  affichées, tout est retiré.
-- **Une feuille commune** récapitule les lignes, toutes cochées et décochables,
-  puis confirme en deux temps. Tout retirer supprime les
-  entrées (`stock.delete`) ; en retirer une partie les baisse (`stock.upsert`,
-  notes gardées), dans l'ordre des rangements de la ligne, une entrée vidée en
-  chemin étant supprimée. Sous un rangement filtré, seule son entrée est touchée.
-- **Seuls les exemplaires libres partent.** Le serveur refuse de descendre une
-  entrée sous ce que les decks en jouent (409), et de supprimer une entrée jouée :
-  une entrée en partie jouée descend donc jusqu'au nombre joué (`stock.upsert`),
-  et une ligne dont tous les exemplaires sont joués ne peut pas être cochée. La
-  feuille dit combien d'exemplaires restent et dans quel deck (« 1 exemplaire
-  joué dans « Recette R20 » reste en collection »). Les proxies ne retiennent
-  rien. *Corrigé à la recette sur le staging, le 2026-12-09* : la première
-  version gardait toute entrée qu'un deck jouait, même en partie, si bien que
-  l'exemplaire libre d'une .44 Magnum (2 possédés, 1 joué) ne pouvait pas partir.
-- **Hors ligne et d'un bloc** : les écritures partent en file dans une seule
-  transaction (`actions.writeStockEntries`, `Outbox.enqueueAll`). Aucun type
-  d'opération nouveau, `/sync` et le contrat sont inchangés.
-- **Tag déplacé avant la production.** La recette sur le staging a trouvé le
-  défaut des exemplaires libres (ci-dessus) après la publication de la release
-  sur `8b1cb5b` (`chore(release): v2.1.0`). La v2.1.0 n'étant pas encore en
-  production, son tag a été déplacé sur le correctif `bae18e4` plutôt que de
-  sortir une v2.1.1 ; la correction a été reproduite puis vérifiée sur la base
-  de développement avant.
-- **En production depuis le 2026-12-09**, release v2.1.0 sur `bae18e4`.
+- **Two entry points.** “Select” puts a checkbox in front of each line (mobile and
+  desktop); touching the name ticks the line instead of opening its sheet, and the
+  selection survives a change of search or filter. “Delete the N displayed lines…” takes
+  in one go what the search, the filters or the filtered storage place display; it is
+  only offered under one of them, so that a single gesture cannot empty the whole
+  collection.
+- **How many to remove is chosen in the line**: in “Select” mode, a ticked line with at
+  least one copy shows “− 1/3 + to delete” (from 1 to all, all by default), in place of
+  its copy stepper on mobile, in the “Copies” column («Ex.»), widened while selecting,
+  on desktop; unticked, it goes back to “all”. From the displayed lines, everything is
+  removed.
+- **A common sheet** summarises the lines, all ticked and untickable, then confirms in
+  two steps. Removing everything deletes the entries (`stock.delete`); removing part of
+  them lowers them (`stock.upsert`, notes kept), in the order of the line's storage
+  places, an entry emptied along the way being deleted. Under a filtered storage place,
+  only its entry is affected.
+- **Only available copies leave.** The server refuses to lower an entry below what the
+  decks play of it (409), and to delete a played entry: a partly played entry therefore
+  goes down to the number played (`stock.upsert`), and a line whose copies are all
+  played cannot be ticked. The sheet says how many copies remain and in which deck
+  (“1 copy played in « Recette R20 » remains in the collection”). Proxies hold nothing
+  back. *Corrected during acceptance testing on staging, on 2026-12-09*: the first
+  version kept any entry that a deck played, even partly, so that the available copy of
+  a .44 Magnum (2 owned, 1 played) could not leave.
+- **Offline and in one block**: the writes go into the queue in a single transaction
+  (`actions.writeStockEntries`, `Outbox.enqueueAll`). No new operation type, `/sync` and
+  the contract are unchanged.
+- **Tag moved before production.** Acceptance testing on staging found the available
+  copies defect (above) after the release had been published on `8b1cb5b`
+  (`chore(release): v2.1.0`). As v2.1.0 was not yet in production, its tag was moved to
+  the fix `bae18e4` rather than shipping a v2.1.1; the fix was reproduced and then
+  checked on the development database beforehand.
+- **In production since 2026-12-09**, release v2.1.0 on `bae18e4`.
 
-Tranchée hors lot (2026-12-12) : **mention du Dark Pack**.
+Settled outside any lot (2026-12-12): **Dark Pack notice**.
 
-- En pied de l'Accueil et du Compte, aux deux largeurs, sous les colonnes du
-  bureau, ainsi que des deux pages publiques (liste partagée, compte-rendu), sous
-  leur lien « Ouvrir l'application » : le logo du Dark Pack et le texte de
-  l'accord, laissé en anglais et tel quel. La version imprimée du compte-rendu ne
-  le porte pas. C'est la seconde exception aux libellés en français, après le nom de
-  l'application. Le lien ouvre www.worldofdarkness.com dans un nouvel onglet.
-- Le logo est une copie de `https://static.krcg.org/dark-pack.png` (182 × 118,
-  affiché en 91 × 59), rangée dans `frontend/src/assets/images/`. Le precache le
-  garde hors ligne, et la page ne demande rien à un autre domaine.
-- Rouge sombre sur fond transparent, il se perdait sur le fond de l'application :
-  il est posé sur une pastille claire et garde ses couleurs d'origine.
+- In the footer of Home and Account, at both widths, under the desktop columns, as well
+  as of the two public pages (shared list, tournament report), under their “Open the
+  application” link: the Dark Pack logo and the text of the agreement, left in English
+  and as is. The printed version of the report does not carry it. It is the second
+  exception to labels in French, after the application name. The link opens
+  www.worldofdarkness.com in a new tab.
+- The logo is a copy of `https://static.krcg.org/dark-pack.png` (182 × 118, displayed at
+  91 × 59), stored in `frontend/src/assets/images/`. The precache keeps it offline, and
+  the page requests nothing from another domain.
+- Dark red on a transparent background, it got lost on the application's background: it
+  is placed on a light patch and keeps its original colours.
 
-Tranchée hors lot (2026-12-30) : **les actions d'un deck regroupées en trois menus**.
+Settled outside any lot (2026-12-30): **a deck's actions grouped into three menus**.
 
-- **Éditer** : « Modifier » (nom, archétype, notes, proxies), « Mettre à jour depuis
-  VDB » pour un deck lié, « Archiver » ou « Désarchiver », et « Supprimer » pour un deck
-  archivé. Sa confirmation se déplie sur place, sous le bouton, sans autre feuille.
-- **Collection** : « Prendre au stock » et « Checklist d'assemblage ». Le menu est
-  absent sans proxy ou sur un deck archivé, comme ses deux actions jusque-là.
-- **Partager** : le lien de partage, « Copier pour Master of the Night » (Lot 20), qui
-  sort de la feuille d'export, et l'export aux formats existants.
-- L'ordre des boutons est Éditer, Collection, Partager, aux deux largeurs.
-- Sur téléphone, les trois menus passent en haut de la page, sous le titre et la
-  légalité, au lieu de suivre la composition. « Ajouter des cartes » ne bouge pas.
-- Une action indisponible reste visible, grisée, avec sa raison.
+- **Edit** («Éditer»): “Modify” («Modifier»: name, archetype, notes, proxies), “Update
+  from VDB” for a linked deck, “Archive” or “Unarchive”, and “Delete” for an archived
+  deck. Its confirmation unfolds in place, under the button, with no other sheet.
+- **Collection**: “Take from stock” and “Assembly checklist”. The menu is absent without
+  a proxy or on an archived deck, like its two actions until then.
+- **Share**: the share link, “Copy for Master of the Night” (Lot 20), which moves out of
+  the export sheet, and export in the existing formats.
+- The order of the buttons is Edit, Collection, Share, at both widths.
+- On phones, the three menus move to the top of the page, under the title and the
+  legality, instead of following the composition. “Add cards” does not move.
+- An unavailable action stays visible, greyed out, with its reason.
 
-Tranchée hors lot (2026-12-31) : **la barre haute du bureau tient sur une ligne quand la
-synchronisation échoue**.
+Settled outside any lot (2026-12-31): **the desktop top bar fits on one line when sync
+fails**.
 
-- Sur Chercher, « sur cette page » s'efface quand l'alerte (« serveur injoignable »,
-  « hors ligne ») rétrécit le champ, au lieu de passer sur trois lignes.
-- Sous 1200 px de large, les puces `G A`, `G C`, `G D` et `G P` ne s'affichent plus et les
-  espaces se resserrent : l'alerte poussait le menu du compte hors de l'écran. Les
-  raccourcis marchent toujours.
-- Le contrôle de débordement du bureau le vérifie à 1440, 1280 et 1024 px.
+- On Search, “on this page” disappears when the alert (“server unreachable”,
+  “offline”) narrows the field, instead of wrapping onto three lines.
+- Below 1200 px wide, the `G A`, `G C`, `G D` and `G P` chips are no longer displayed and
+  the gaps tighten: the alert pushed the account menu off the screen. The shortcuts still
+  work.
+- The desktop overflow check verifies it at 1440, 1280 and 1024 px.
 
-Tranchée hors lot (2026-12-31) : **le symbole du clan Hecata**, que `vtes-clans.otf`
-n'a pas.
+Settled outside any lot (2026-12-31): **the symbol of the Hecata clan**, which
+`vtes-clans.otf` does not have.
 
-- `src/assets/icons/hecata.svg` reprend le dessin de VDB (`smeea/vdb`, commit
-  `3a7f13b`), passé en une seule couleur : ses aplats noirs sont percés par un masque.
-- L'application l'emploie en masque CSS coloré par `currentColor`, aux tailles et aux
-  couleurs des autres clans, impression comprise. Une lettre ajoutée à la police a été
-  écartée : binaire sans licence déclarée, écrasé à la prochaine reprise de krcg.
-- C'est une icône du jeu (Paradox Interactive, Dark Pack), que la licence MIT de VDB ne
-  couvre pas. Même correction sur l'en-tête de `master.svg`.
+- `src/assets/icons/hecata.svg` takes up VDB's drawing (`smeea/vdb`, commit
+  `3a7f13b`), reduced to a single colour: its black areas are cut out by a mask.
+- The application uses it as a CSS mask coloured by `currentColor`, in the sizes and
+  colours of the other clans, printing included. Adding a letter to the font was ruled
+  out: a binary with no declared licence, overwritten the next time krcg's is taken.
+- It is a game icon (Paradox Interactive, Dark Pack), not covered by VDB's MIT
+  licence. Same correction in the header of `master.svg`.

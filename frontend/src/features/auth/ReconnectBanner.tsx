@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSyncStatus } from "../../offline/react";
 import { ReconnectSheet } from "./ReconnectSheet";
+import { t } from "../../i18n";
 
 /**
  * Bandeau de reconnexion (Lot 6, § « D — écrans ») : visible, pas bloquant.
@@ -19,14 +20,14 @@ export function ReconnectBanner() {
   return (
     <>
       <div className="sync-alert reconnect-banner" role="alert" data-testid="reconnect-banner">
-        <p className="sync-alert__title">Reconnexion nécessaire pour reprendre l'envoi</p>
+        <p className="sync-alert__title">{t("auth.reconnectBanner")}</p>
         <button
           type="button"
           className="btn-ghost"
           data-testid="reconnect-banner-link"
           onClick={() => setOpen(true)}
         >
-          Se reconnecter →
+          {t("auth.signInAgainLink")}
         </button>
       </div>
       {open && <ReconnectSheet onClose={() => setOpen(false)} />}

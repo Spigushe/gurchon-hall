@@ -1,5 +1,5 @@
 ---
-- name: Déployer gurchon-hall (API et PWA)
+- name: Deploy gurchon-hall (API and PWA)
   hosts: spigushe
   become: true
   gather_facts: false
@@ -25,13 +25,13 @@
     backup_dir: "/home/{{ username }}/backups/gurchon-hall{{ env_suffix }}"
 
   pre_tasks:
-    - name: Vérifier l'environnement demandé
+    - name: Check the requested environment
       ansible.builtin.assert:
         that: deploy_env in ['production', 'staging']
-        fail_msg: "deploy_env vaut production (défaut) ou staging, pas « {{ deploy_env }} »."
+        fail_msg: "deploy_env is production (default) or staging, not '{{ deploy_env }}'."
       tags: [always]
 
-    - name: Chercher les certificats déjà émis
+    - name: Look for the certificates already issued
       ansible.builtin.stat:
         path: "/etc/letsencrypt/live/{{ item }}/fullchain.pem"
       loop:
@@ -40,18 +40,18 @@
       register: gurchon_certificates
       tags: [backend, frontend, certs]
 
-    - name: Exiger une adresse de contact pour Let's Encrypt si un certificat manque
+    - name: Require a Let's Encrypt contact address if a certificate is missing
       ansible.builtin.assert:
         that: letsencrypt_contact | length > 0
         fail_msg: >-
-          Un certificat reste à émettre pour {{ gurchon_certificates.results
+          A certificate is still to be issued for {{ gurchon_certificates.results
           | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}.
-          Passer l'adresse de contact de Let's Encrypt par LETSENCRYPT_CONTACT=<adresse>
-          ou -e letsencrypt_contact=<adresse>.
+          Pass the Let's Encrypt contact address with LETSENCRYPT_CONTACT=<address>
+          or -e letsencrypt_contact=<address>.
       when: gurchon_certificates.results | rejectattr('stat.exists') | list | length > 0
       tags: [backend, frontend, certs]
 
-    - name: Préparer le dossier des sauvegardes
+    - name: Prepare the backup directory
       ansible.builtin.file:
         path: "{{ backup_dir }}"
         state: directory
@@ -59,13 +59,13 @@
         mode: "0700"
       tags: [backend, deploy]
 
-    - name: Chercher une base déjà en service
+    - name: Look for a database already in service
       ansible.builtin.stat:
         path: "{{ database_path }}"
       register: gurchon_database_before
       tags: [backend, deploy]
 
-    - name: Sauvegarder la base avant de déployer
+    - name: Back up the database before deploying
       become: false
       ansible.builtin.command:
         argv:
@@ -99,10 +99,10 @@
       fastapi_backend_release_tag: "{{ gurchon_release_tag }}"
       fastapi_backend_git_branch: "{{ gurchon_git_branch }}"
       fastapi_backend_entrypoint: "app.main:app"
-      # UVICORN_ACCESS_LOG=false vaut --no-access-log (uvicorn lit ses options
-      # dans UVICORN_*) : l'API écrit déjà une ligne JSON par requête
-      # (http.request, Lot 12), le journal d'accès d'uvicorn la doublerait.
-      # Passé par l'environnement pour ne pas toucher le gabarit du rôle copié.
+      # UVICORN_ACCESS_LOG=false is --no-access-log (uvicorn reads its options from
+      # UVICORN_*): the API already writes one JSON line per request (http.request,
+      # Lot 12), uvicorn's access log would double it. Passed through the
+      # environment so as not to touch the template of the copied role.
       fastapi_backend_env:
         BACKEND_CORS_ORIGINS: "https://{{ frontend_domain }}"
         FORWARDED_ALLOW_IPS: "127.0.0.1"
@@ -139,27 +139,27 @@
       react_frontend_release_tag: "{{ gurchon_release_tag }}"
       react_frontend_git_branch: "{{ gurchon_git_branch }}"
       react_frontend_node_version: "22"
-      # Notes de la release déployée, lues par la popup « nouvelle version »
-      # (frontend/src/offline/releaseNotes.ts) ; hors precache, en production seulement.
+      # Notes of the deployed release, read by the "new version" popup
+      # (frontend/src/offline/releaseNotes.ts); outside the precache, in production only.
       react_frontend_release_notes_file: public/release-notes.json
-      # Les fragments JS des builds précédents restent servis 90 jours : une page
-      # restée sur l'ancienne version les demande encore pendant une mise à jour
-      # (page blanche vue sur le staging en passant de 2.0.0 à 2.0.1).
+      # The JS chunks of earlier builds stay served for 90 days: a page still on the
+      # old version asks for them during an update (blank page seen on staging when
+      # going from 2.0.0 to 2.0.1).
       react_frontend_keep_assets_days: 90
       react_frontend_build_env:
         VITE_API_BASE_URL: "https://{{ backend_domain }}"
-        # « staging » donne à la PWA son propre nom et ses icônes (frontend/stagingBuild.ts).
+        # "staging" gives the PWA its own name and icons (frontend/stagingBuild.ts).
         VITE_APP_ENV: "{{ deploy_env }}"
 
   post_tasks:
-    - name: Réserver la base au compte de service
+    - name: Restrict the database to the service account
       ansible.builtin.file:
         path: "{{ database_path }}"
         owner: "{{ username }}"
         mode: "0600"
       tags: [backend, deploy]
 
-    - name: Importer ou mettre à jour le catalogue krcg
+    - name: Import or update the krcg catalogue
       become: false
       ansible.builtin.command:
         argv:
@@ -172,11 +172,11 @@
       changed_when: true
       tags: [backend, deploy, catalog]
 
-    - name: Rappel, premier compte
+    - name: Reminder, first account
       ansible.builtin.debug:
         msg:
-          - "Sur une base neuve, le compte historique (id 1, admin) existe sans mot de passe."
-          - "Pour le réclamer, en SSH depuis {{ backend_work_dir }} :"
-          - "uv run python scripts/manage_accounts.py claim-legacy --email <adresse> --username <nom>"
-          - "(saisie du mot de passe au clavier, il faut un terminal)."
+          - "On a new database, the historical account (id 1, admin) exists without a password."
+          - "To claim it, over SSH from {{ backend_work_dir }}:"
+          - "uv run python scripts/manage_accounts.py claim-legacy --email <address> --username <name>"
+          - "(the password is typed at the keyboard, a terminal is needed)."
       tags: [backend, deploy]

@@ -7,6 +7,7 @@ import { pairKey } from "./overlayStock";
 import { Registry, type LocalResource } from "./overlayPlay";
 import { bindingsOfKind } from "./references";
 import type {
+  LoanOperation,
   CardCategory,
   DeckKey,
   InventoryKey,
@@ -240,6 +241,10 @@ function newestFirst(a: LocalLoan, b: LocalLoan): number {
   if (idA !== idB) return idB - idA;
   return a.key < b.key ? 1 : a.key > b.key ? -1 : 0;
 }
+
+/** The operations of the loan family (`loan.`). */
+export const isLoanOp = (operation: { type: string }): operation is LoanOperation =>
+  operation.type.startsWith("loan.");
 
 export function createLoanProjector(
   rows: readonly LoanRow[],

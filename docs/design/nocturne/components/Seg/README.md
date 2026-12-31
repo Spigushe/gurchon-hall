@@ -1,7 +1,7 @@
 # Seg
 
-Choix exclusif à deux options, en grille de deux colonnes bordée `color-divider`, 42px de haut.
+Exclusive two-option choice, as a two-column grid bordered `color-divider`, 42px high.
 
-L'option cochée prend un contour intérieur et le texte en accent, en 500. Natif : des `input type="radio"` masqués dans des `label.seg__option`, le tout dans un `fieldset.seg-field` avec sa `legend`.
+The checked option takes an inner outline and the text in accent, in 500. Native: hidden `input type="radio"` inside `label.seg__option`, the whole in a `fieldset.seg-field` with its `legend`.
 
-Source : `frontend/src/index.css` (`.seg-field`, `.seg`, `.seg__option`).
+Source: `frontend/src/index.css` (`.seg-field`, `.seg`, `.seg__option`).

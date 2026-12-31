@@ -1,61 +1,67 @@
-# Routes de l'API
+# API routes
 
-> Statut : référence, à mettre à jour à chaque changement de `contracts/openapi.json`
-> Lot : tous, depuis le Lot 0
-> Voir aussi : [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
+> Status: reference, to be updated at each change of `contracts/openapi.json`
+> Lot: all, since Lot 0
+> See also: [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
 
-Suivi global des routes, tiré de `contracts/openapi.json` (contrat 1.2.2)
-le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0), au Lot 18 (v2.4.0), à l'étape A1 du Lot 14b (v2.5.0) et au Lot 19 (v2.6.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
-existe, qui y accède et depuis quand. Le comportement de chaque route (règles,
-messages, en-têtes) est décrit dans [contrat-api.md](contrat-api.md) et, pour
-`POST /sync`, dans [sync.md](sync.md).
+Overall tracking of the routes, taken from `contracts/openapi.json` (contract 1.2.2)
+on 2026-11-28, then completed at Lot 14 (contract 2.0.0), at Lot 18 (v2.4.0), at step A1 of Lot 14b (v2.5.0) and at Lot 19 (v2.6.0). The contract is authoritative; this file serves to see at a glance what
+exists, who can access it and since when. The behaviour of each route (rules,
+messages, headers) is described in [contrat-api.md](contrat-api.md) and, for
+`POST /sync`, in [sync.md](sync.md).
 
-**78 opérations sur 49 chemins** en v2.4.0 : 12 publiques, 1 à session
-facultative (`POST /deconnexion`, qui répond 204 même sans session valide) et
-65 sous session, dont `POST /langues`, réservée au rôle `admin`. Le Lot 14 a
-ajouté les six opérations de `/inventaires`, `/inventaires/{inventory_id}` et
-`POST /stock/transferts` (71 opérations sur 45 chemins en v1.2.2, 77 sur 48 en
-v2.0.0) ; le Lot 18, `reprintDeckCard` sur un chemin neuf.
+**78 operations on 49 paths** in v2.4.0: 12 public, 1 with an optional
+session (`POST /deconnexion`, which answers 204 even without a valid session) and
+65 behind a session, including `POST /langues`, reserved for the `admin` role. Lot 14
+added the six operations of `/inventaires`, `/inventaires/{inventory_id}` and
+`POST /stock/transferts` (71 operations on 45 paths in v1.2.2, 77 on 48 in
+v2.0.0); Lot 18, `reprintDeckCard` on a new path.
 
-Au Lot 14b (v2.5.0, en production depuis le 2026-12-28), le contrat
-passe à **84 opérations sur 52 chemins**, 71 sous session : les six opérations
-des prêts, sous le préfixe neuf `/prets` (section « Prêts »). L'étape A2
-(2026-12-21, D19 et D20) n'ajoute ni route ni code de réponse : elle change
-des descriptions.
+At Lot 14b (v2.5.0, in production since 2026-12-28), the contract
+goes to **84 operations on 52 paths**, 71 behind a session: the six loan
+operations, under the new `/prets` prefix (section “Loans”). Step A2
+(2026-12-21, D19 and D20) adds neither route nor response code: it changes
+descriptions.
 
-Au Lot 19 (v2.6.0, en production depuis le 2026-12-30) : **86 opérations
-sur 54 chemins**, 73 sous session, avec `listTutorialProgress` et
-`recordTutorialProgress` sur deux chemins neufs sous `/moi`.
+At Lot 19 (v2.6.0, in production since 2026-12-30): **86 operations
+on 54 paths**, 73 behind a session, with `listTutorialProgress` and
+`recordTutorialProgress` on two new paths under `/moi`.
 
-Colonnes :
+With the interface languages (Lot 21, v2.8.0, R24): **88 operations on 56
+paths**, 75 behind a session, with `setAccountLocale` and `setAccountCardLanguage`
+on two new paths under `/moi`.
 
-- **Accès** : « publique » se lit sans session ni cookie ; « session » rend 401
-  sans session valide, et 404 (jamais 403) pour la ressource d'un autre compte.
-- **Codes** : codes de réponse déclarés au contrat. Un 403 sur une écriture
-  vient du contrôle d'origine (`Origin` hors de `BACKEND_CORS_ORIGINS`), sauf
-  pour `POST /langues`, où il dit aussi un rôle insuffisant.
-- **Depuis** : lot ou version qui a créé la route ; les évolutions de forme
-  sont notées sous le tableau du domaine.
+Columns:
 
-Tout préfixe de chemin de l'API figure aussi dans `API_ROUTE_PREFIXES`
-(`frontend/src/offline/apiRoutes.ts`), pour que le service worker ne serve pas la
-coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajouter.
+- **Access**: “public” is read without session or cookie; “session” gives 401
+  without a valid session, and 404 (never 403) for another account's resource.
+- **Codes**: response codes declared in the contract. A 403 on a write
+  comes from the origin check (`Origin` outside `BACKEND_CORS_ORIGINS`), except
+  for `POST /langues`, where it also means an insufficient role.
+- **Since**: lot or version that created the route; changes of shape
+  are noted under the table of the domain.
 
-## Santé
+Every path prefix of the API is also listed in `API_ROUTE_PREFIXES`
+(`frontend/src/offline/apiRoutes.ts`), so that the service worker does not serve the
+shell in its place. A new route under a new prefix must add it there.
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+## Health
+
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/health` | `getHealth` | publique | 200 | Lot 0 |
+| GET | `/health` | `getHealth` | public | 200 | Lot 0 |
 
-## Compte et session
+## Account and session
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
-| POST | `/inscription` | `signUp` | publique | 201, 403, 409, 422, 429 | Lot 6 |
-| POST | `/connexion` | `logIn` | publique | 200, 401, 403, 422, 429 | Lot 6 |
-| POST | `/deconnexion` | `logOut` | session facultative | 204, 403 | Lot 6 |
+| POST | `/inscription` | `signUp` | public | 201, 403, 409, 422, 429 | Lot 6 |
+| POST | `/connexion` | `logIn` | public | 200, 401, 403, 422, 429 | Lot 6 |
+| POST | `/deconnexion` | `logOut` | optional session | 204, 403 | Lot 6 |
 | GET | `/moi` | `readCurrentUser` | session | 200, 401 | Lot 6 |
 | PATCH | `/moi` | `updateCurrentUser` | session | 200, 401, 403, 422 | v1.2.2 |
+| PUT | `/moi/langue` | `setAccountLocale` | session | 200, 401, 403, 422 | R24 |
+| PUT | `/moi/langue-cartes` | `setAccountCardLanguage` | session | 200, 401, 403, 404, 422 | R24 |
 | POST | `/moi/mot-de-passe` | `changePassword` | session | 204, 401, 403, 422, 429 | Lot 12 |
 | GET | `/moi/sessions` | `listSessions` | session | 200, 401 | Lot 12 |
 | DELETE | `/moi/sessions` | `revokeOtherSessions` | session | 204, 401, 403 | Lot 12 |
@@ -65,27 +71,27 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | PUT | `/moi/tutoriels/{tutorial_key}` | `recordTutorialProgress` | session | 200, 401, 403, 409, 422 | Lot 19 |
 
 
-Évolutions : `POST /connexion` accepte `identifier` (adresse ou nom d'utilisateur) depuis la v1.1.1, `email` restant accepté et marqué obsolète ; `GET /moi/export` est en `format_version` 3 depuis la v1.2.1 (comptes-rendus), et contient `display_name` depuis la v1.2.2 sans changement de `format_version`.
+Changes: `POST /connexion` accepts `identifier` (email address or username) since v1.1.1, `email` still being accepted and marked obsolete; `GET /moi/export` has been at `format_version` 3 since v1.2.1 (reports), and has contained `display_name` since v1.2.2 without a change of `format_version`. R24: `POST /inscription` accepts an optional `locale`, and `locale` and `card_language` are in `UserRead` and in the export, again without changing `format_version`.
 
 ## Catalogue
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/cartes` | `listCards` | publique | 200, 422 | Lot 2 |
-| GET | `/cartes/{card_id}` | `getCard` | publique | 200, 404, 422 | Lot 2 |
-| GET | `/extensions` | `listCardSets` | publique | 200 | Lot 4 |
-| GET | `/bundles` | `listBundles` | publique | 200, 422 | Lot 2 |
-| GET | `/bundles/{bundle_id}` | `getBundle` | publique | 200, 404, 422 | Lot 2 |
+| GET | `/cartes` | `listCards` | public | 200, 422 | Lot 2 |
+| GET | `/cartes/{card_id}` | `getCard` | public | 200, 404, 422 | Lot 2 |
+| GET | `/extensions` | `listCardSets` | public | 200 | Lot 4 |
+| GET | `/bundles` | `listBundles` | public | 200, 422 | Lot 2 |
+| GET | `/bundles/{bundle_id}` | `getBundle` | public | 200, 404, 422 | Lot 2 |
 | POST | `/bundles/{bundle_id}/stock` | `depositBundle` | session | 200, 401, 403, 404, 409, 422 | Lot 2 |
-| GET | `/langues` | `listLanguages` | publique | 200 | Lot 2 |
-| POST | `/langues` | `createLanguage` | session, rôle `admin` | 201, 401, 403, 409, 422 | Lot 2 |
+| GET | `/langues` | `listLanguages` | public | 200 | Lot 2 |
+| POST | `/langues` | `createLanguage` | session, `admin` role | 201, 401, 403, 409, 422 | Lot 2 |
 
 
-Évolutions : `GET /cartes` rend `CardSearchItem` depuis le lot Chercher et accepte le filtre `ids` depuis le Lot 13.
+Changes: `GET /cartes` returns `CardSearchItem` since the Search lot and has accepted the `ids` filter since Lot 13.
 
 ## Collection
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/stock` | `listStock` | session | 200, 401, 422 | Lot 2 |
 | POST | `/stock` | `createStockEntry` | session | 201, 401, 403, 404, 409, 422 | Lot 2 |
@@ -99,17 +105,17 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | PATCH | `/inventaires/{inventory_id}` | `updateInventory` | session | 200, 401, 403, 404, 409, 422 | Lot 14 |
 | DELETE | `/inventaires/{inventory_id}` | `deleteInventory` | session | 200, 401, 403, 404, 409, 422 | Lot 14 |
 
-Évolutions (Lot 14, étapes A1 et B1) : les entrées portent `inventory_id` en lecture ;
-`GET /stock` accepte un filtre `inventory_id` et les trois routes par clé un
-paramètre de requête `inventory_id` facultatif, « Non rangé » par défaut ;
-`POST /stock` et `POST /bundles/{bundle_id}/stock` acceptent une `inventory`
-facultative. Un rangement inconnu ou d'un autre compte rend 404 ; une
-référence client en ligne rend 422 avant tout chargement. `DELETE /inventaires/{inventory_id}`
-rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
+Changes (Lot 14, steps A1 and B1): entries carry `inventory_id` on read;
+`GET /stock` accepts an `inventory_id` filter and the three keyed routes an
+optional `inventory_id` query parameter, “Unsorted” by default;
+`POST /stock` and `POST /bundles/{bundle_id}/stock` accept an optional
+`inventory`. An unknown storage place or one of another account gives 404; a
+client reference online gives 422 before any loading. `DELETE /inventaires/{inventory_id}`
+returns 200 with what it moved into “Unsorted”, not 204.
 
-## Prêts
+## Loans
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/prets` | `listLoans` | session | 200, 401 | Lot 14b |
 | POST | `/prets` | `createLoan` | session | 201, 401, 403, 404, 409, 422 | Lot 14b |
@@ -118,17 +124,17 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 | DELETE | `/prets/{loan_id}` | `deleteLoan` | session | 204, 401, 403, 404, 422 | Lot 14b |
 | POST | `/prets/{loan_id}/retours` | `returnLoan` | session | 200, 401, 403, 404, 409, 422 | Lot 14b |
 
-Contrat posé à l'étape A1 du Lot 14b (2026-12-17), service livré à l'étape B1
-(`backend/app/services/loans.py`). `DELETE` ne déclare pas de 409 :
-un prêt se supprime toujours (D11). `/prets` est dans `API_ROUTE_PREFIXES`.
-Depuis l'étape A2 (D19, servie à l'étape B2), une ligne d'emprunt de
-`createLoan` ou `updateLoan` peut nommer le deck qu'elle sert (409 si le deck
-est archivé, supprimé ou sans assez de proxies de l'impression), et
-`returnLoan` désigne une telle ligne par ce deck.
+Contract laid down at step A1 of Lot 14b (2026-12-17), service delivered at step B1
+(`backend/app/services/loans.py`). `DELETE` declares no 409:
+a loan can always be deleted (D11). `/prets` is in `API_ROUTE_PREFIXES`.
+Since step A2 (D19, served at step B2), a borrowing line of
+`createLoan` or `updateLoan` can name the deck it serves (409 if the deck
+is archived, deleted or has not enough proxies of the printing), and
+`returnLoan` designates such a line by that deck.
 
 ## Decks
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/decks` | `listDecks` | session | 200, 401, 422 | Lot 2 |
 | POST | `/decks` | `createDeck` | session | 201, 401, 403, 409, 422 | Lot 2 |
@@ -143,9 +149,9 @@ est archivé, supprimé ou sans assez de proxies de l'impression), et
 | DELETE | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}` | `removeDeckCard` | session | 204, 401, 403, 404, 409, 422 | Lot 2 |
 | POST | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression` | `reprintDeckCard` | session | 200, 401, 403, 404, 409, 422 | Lot 18 |
 
-## Pratique
+## Play
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/joueurs` | `listPlayers` | session | 200, 401, 422 | Lot 7 |
 | POST | `/joueurs` | `createPlayer` | session | 201, 401, 403, 409, 422 | Lot 7 |
@@ -170,49 +176,50 @@ est archivé, supprimé ou sans assez de proxies de l'impression), et
 | PUT | `/parties/{game_id}/participations` | `replaceGameParticipations` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
 
 
-Évolutions : champs de deck adverse, versions jouées et `refreeze_decklists` depuis le Lot 8 ; champ `report` de `PATCH /tournois/{tournament_id}` depuis la v1.2.1, `include_my_notes` depuis la v1.2.2. Au Lot 14b (A1), `PlayerRead.loan_count`, et la suppression d'une personne qui a un prêt rend 409 (étape B1) ; une partie ou un tournoi de championnat qui joue un deck à carte prêtée rend 409 (D12, étape B1). À l'étape A2 (servi à l'étape B2), une partie de championnat dont le deck de ma ligne joue un proxy, ou un tournoi qui passe à un niveau de championnat avec un tel deck déjà joué, rend 409 aussi (D20, VEKN 4.5), sans code nouveau, sauf pour un tournoi déjà terminé (D22 : dernier jour strictement avant le jour UTC du serveur). Au Lot 20, champ facultatif `played_decklist` de `POST /parties`.
+Changes: opposing deck fields, played versions and `refreeze_decklists` since Lot 8; `report` field of `PATCH /tournois/{tournament_id}` since v1.2.1, `include_my_notes` since v1.2.2. At Lot 14b (A1), `PlayerRead.loan_count`, and deleting a person who has a loan gives 409 (step B1); a championship game or tournament that plays a deck with a lent card gives 409 (D12, step B1). At step A2 (served at step B2), a championship game in which the deck of my row plays a proxy, or a tournament that moves to a championship level with such a deck already played, also gives 409 (D20, VEKN 4.5), with no new code, except for a tournament already over (D22: last day strictly before the server's UTC day). At Lot 20, optional `played_decklist` field of `POST /parties`.
 
-## Synchronisation
+## Sync
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
 | POST | `/sync` | `syncOperations` | session | 200, 401, 403, 422, 503 | Lot 3 |
 
-Évolutions (Lot 14) : quatre types de plus au contrat
+Changes (Lot 14): four more types in the contract
 (`inventory.create`, `inventory.update`, `inventory.delete`, `stock.transfer`),
-24 en tout, appliqués depuis l'étape B2 ([sync.md](sync.md), « Lot 14 »).
-Lot 18 : `deck_card.reprint`, 25 en tout ([sync.md](sync.md), « Lot 18 »).
-Lot 14b (A1, v2.5.0) : `loan.create`, `loan.update`, `loan.return`,
-`loan.delete`, 29 en tout ([sync.md](sync.md), « Lot 14b ») ; aucun de plus à
-l'étape A2.
+24 in all, applied since step B2 ([sync.md](sync.md), “Lot 14”).
+Lot 18: `deck_card.reprint`, 25 in all ([sync.md](sync.md), “Lot 18”).
+Lot 14b (A1, v2.5.0): `loan.create`, `loan.update`, `loan.return`,
+`loan.delete`, 29 in all ([sync.md](sync.md), “Lot 14b”); none more at
+step A2.
 
-Lot 19 : `tutorial.record`, 30 en tout ([sync.md](sync.md), « Lot 19 »).
+Lot 19: `tutorial.record`, 30 in all ([sync.md](sync.md), “Lot 19”).
+R24: `account.set_locale` and `account.set_card_language`, 32 in all ([sync.md](sync.md), "Account language").
 
 ## VDB
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/vdb/decks/{vdb_deck_id}` | `readVdbDeck` | session | 200, 401, 404, 422, 429, 502 | Lot 9 |
 
 
-Limite `VDB_RATE_LIMIT`, 20 par minute et par IP par défaut. Premier appel sortant du serveur (`https://vdb.im/api/deck/<id>`).
+`VDB_RATE_LIMIT` limit, 20 per minute per IP by default. First outbound call of the server (`https://vdb.im/api/deck/<id>`).
 
-## Partage
+## Sharing
 
-| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/decks/{deck_id}/partages` | `listDeckShares` | session | 200, 401, 404, 422 | Lot 13 |
 | POST | `/decks/{deck_id}/partages` | `createDeckShare` | session | 201, 401, 403, 404, 409, 422 | Lot 13 |
 | GET | `/moi/partages` | `listMyShares` | session | 200, 401 | Lot 13 |
 | DELETE | `/moi/partages` | `purgeShares` | session | 200, 401, 403, 404, 409, 422 | Lot 13 |
-| GET | `/listes/{token}` | `readSharedDecklist` | publique | 200, 404, 422, 429 | Lot 13 |
-| GET | `/tournois/{tournament_id}/compte-rendu` | `readTournamentReport` | session | 200, 401, 404, 422 | Compte-rendu (v1.2.1) |
-| PATCH | `/tournois/{tournament_id}/compte-rendu` | `updateTournamentReportSettings` | session | 200, 401, 403, 404, 409, 422 | Compte-rendu (v1.2.1) |
-| GET | `/tournois/{tournament_id}/compte-rendu/versions/{number}` | `readTournamentReportVersion` | session | 200, 401, 404, 422 | Compte-rendu (v1.2.1) |
-| POST | `/tournois/{tournament_id}/compte-rendu/lien` | `shareTournamentReport` | session | 200, 401, 403, 404, 409, 422 | Compte-rendu (v1.2.1) |
-| DELETE | `/tournois/{tournament_id}/compte-rendu/lien` | `revokeTournamentReportLink` | session | 200, 401, 403, 404, 409, 422 | Compte-rendu (v1.2.1) |
-| GET | `/moi/comptes-rendus` | `listMyTournamentReports` | session | 200, 401 | Compte-rendu (v1.2.1) |
-| GET | `/comptes-rendus/{token}` | `readPublicTournamentReport` | publique | 200, 404, 422, 429 | Compte-rendu (v1.2.1) |
-| GET | `/comptes-rendus/{token}/versions/{number}` | `readPublicTournamentReportVersion` | publique | 200, 404, 422, 429 | Compte-rendu (v1.2.1) |
+| GET | `/listes/{token}` | `readSharedDecklist` | public | 200, 404, 422, 429 | Lot 13 |
+| GET | `/tournois/{tournament_id}/compte-rendu` | `readTournamentReport` | session | 200, 401, 404, 422 | Report (v1.2.1) |
+| PATCH | `/tournois/{tournament_id}/compte-rendu` | `updateTournamentReportSettings` | session | 200, 401, 403, 404, 409, 422 | Report (v1.2.1) |
+| GET | `/tournois/{tournament_id}/compte-rendu/versions/{number}` | `readTournamentReportVersion` | session | 200, 401, 404, 422 | Report (v1.2.1) |
+| POST | `/tournois/{tournament_id}/compte-rendu/lien` | `shareTournamentReport` | session | 200, 401, 403, 404, 409, 422 | Report (v1.2.1) |
+| DELETE | `/tournois/{tournament_id}/compte-rendu/lien` | `revokeTournamentReportLink` | session | 200, 401, 403, 404, 409, 422 | Report (v1.2.1) |
+| GET | `/moi/comptes-rendus` | `listMyTournamentReports` | session | 200, 401 | Report (v1.2.1) |
+| GET | `/comptes-rendus/{token}` | `readPublicTournamentReport` | public | 200, 404, 422, 429 | Report (v1.2.1) |
+| GET | `/comptes-rendus/{token}/versions/{number}` | `readPublicTournamentReportVersion` | public | 200, 404, 422, 429 | Report (v1.2.1) |
 
-Limites de débit par IP sur les routes publiques : `SHARED_LIST_RATE_LIMIT` (`/listes`) et `REPORT_RATE_LIMIT` (`/comptes-rendus`), 60 par minute par défaut. Réponses publiques en `Cache-Control: public, max-age=60` et `X-Robots-Tag: noindex`.
+Per-IP rate limits on the public routes: `SHARED_LIST_RATE_LIMIT` (`/listes`) and `REPORT_RATE_LIMIT` (`/comptes-rendus`), 60 per minute by default. Public responses with `Cache-Control: public, max-age=60` and `X-Robots-Tag: noindex`.

@@ -1,6 +1,7 @@
 import { ArrowRightIcon, FunnelSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import type { LocalDeck } from "../../offline/vtes";
+import { t } from "../../i18n/translate";
 
 /**
  * Lien vers Chercher avec ce deck pour cible (lot Chercher, D3, P12 ; handoff
@@ -14,7 +15,7 @@ export function SearchForDeckLink({ deck, desktop = false }: { deck: LocalDeck; 
   return (
     <Link to={{ name: "search", deck: deck.key }} className="search-from-deck" data-testid="search-from-deck">
       <Icon size={18} aria-hidden="true" />
-      <span>{desktop ? "Chercher une carte pour ce deck, avec filtres" : "Chercher une carte pour ce deck"}</span>
+      <span>{desktop ? t("decks.searchForDeckFilters") : t("decks.searchForDeck")}</span>
       <ArrowRightIcon size={16} aria-hidden="true" />
     </Link>
   );

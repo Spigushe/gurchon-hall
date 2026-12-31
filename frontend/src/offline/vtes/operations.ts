@@ -1,4 +1,5 @@
 import type { components } from "../../api-client/schema.d.ts";
+import type { Locale } from "../../i18n/locales";
 import { newUuid, toLocalIso } from "../core/ids";
 import {
   toDeckRef,
@@ -553,6 +554,32 @@ export function tutorialRecord(
     recorded_at: clock.now(),
     tutorial_key: tutorialKey,
     data: { status },
+  };
+}
+
+/** Interface language of the account: a state, the last operation received wins. */
+export function accountSetLocale(
+  clock: OperationClock,
+  locale: Locale,
+): OperationOf<"account.set_locale"> {
+  return {
+    type: "account.set_locale",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    data: { locale },
+  };
+}
+
+/** Default card language of the account: a state, like the interface language. */
+export function accountSetCardLanguage(
+  clock: OperationClock,
+  languageCode: string,
+): OperationOf<"account.set_card_language"> {
+  return {
+    type: "account.set_card_language",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    data: { language_code: languageCode },
   };
 }
 

@@ -1,8 +1,8 @@
-"""Joueurs : `/joueurs` (Lot 7, B1).
+"""Players: `/joueurs` (Lot 7, B1).
 
-Sous session et scopé au compte : le joueur d'un autre compte rend 404, avec le
-message d'un identifiant inconnu. Le « Moi » est créé par le serveur (A1) :
-aucune route ne le crée ni ne le supprime, `is_me` n'est jamais accepté.
+With a session and scoped to the account: the player of another account returns 404,
+with the message of an unknown identifier. “Moi” is created by the server (A1): no route
+creates or deletes it, `is_me` is never accepted.
 """
 
 from fastapi import APIRouter, Query, Response
@@ -27,11 +27,11 @@ router = APIRouter(prefix="/joueurs", tags=["joueurs"], responses=UNAUTHENTICATE
     "",
     response_model=list[PlayerRead],
     operation_id="listPlayers",
-    summary="Liste les joueurs",
+    summary="List the players",
     description=(
-        "Le « Moi » en tête, puis les adversaires par nom (sans tenir compte de la "
-        "casse ni des accents). `q` cherche une sous-chaîne du nom, de la même "
-        "façon. `game_count` compte les tables où le joueur figure."
+        "“Moi” first, then the opponents by name (ignoring case and accents). `q` "
+        "searches for a substring of the name, the same way. `game_count` counts the "
+        "tables where the player appears."
     ),
 )
 def list_players(
@@ -47,11 +47,11 @@ def list_players(
     response_model=PlayerRead,
     status_code=201,
     operation_id="createPlayer",
-    summary="Crée un adversaire",
+    summary="Create an opponent",
     description=(
-        "409 si un joueur du compte porte déjà ce nom, casse et accents ignorés "
-        "(« Marc » et « marc » sont le même joueur), ou si c'est celui du « Moi ». "
-        "Le « Moi » n'est pas créable : il existe déjà."
+        "409 if a player of the account already has this name, ignoring case and "
+        "accents (“Marc” and “marc” are the same player), or if it is that of “Moi”. "
+        "“Moi” cannot be created: it already exists."
     ),
     responses={**CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -63,7 +63,7 @@ def create_player(payload: PlayerCreate, db: DbSession, user: CurrentUser):
     "/{player_id}",
     response_model=PlayerRead,
     operation_id="getPlayer",
-    summary="Lit un joueur",
+    summary="Read a player",
     responses={**NOT_FOUND},
 )
 def get_player(player_id: PathId, db: DbSession, user: CurrentUser):
@@ -74,10 +74,10 @@ def get_player(player_id: PathId, db: DbSession, user: CurrentUser):
     "/{player_id}",
     response_model=PlayerRead,
     operation_id="updatePlayer",
-    summary="Renomme un joueur",
+    summary="Rename a player",
     description=(
-        "Le « Moi » se renomme aussi. 409 si le nouveau nom, casse et accents "
-        "ignorés, est celui d'un autre joueur du compte."
+        "“Moi” can be renamed too. 409 if the new name, ignoring case and accents, is "
+        "that of another player of the account."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -91,11 +91,11 @@ def update_player(
     "/{player_id}",
     status_code=204,
     operation_id="deletePlayer",
-    summary="Supprime un adversaire",
+    summary="Delete an opponent",
     description=(
-        "409 pour le « Moi » (jamais supprimé), pour un joueur qui figure encore "
-        "à une table (on le retire d'abord de ces parties) et, depuis le Lot 14b, "
-        "pour un joueur qui a un prêt (`loan_count`)."
+        "409 for “Moi” (never deleted), for a player who still appears at a table "
+        "(remove them from those games first) and, since Lot 14b, for a player who "
+        "has a loan (`loan_count`)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

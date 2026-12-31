@@ -10,6 +10,8 @@
  * **rapportée** (`unreadable`), jamais devinée ni fatale.
  */
 
+import { t } from "../../../i18n/translate";
+
 export type DecklistSection = "crypt" | "library";
 
 /** `text` : export `TEXT` de VDB ; `twd` : `TWD` ou `TWD_HINTS` ; `vdb-url` : adresse qui porte la liste ; `vdb-api` : deck lu par le serveur. */
@@ -299,7 +301,7 @@ function listFromUrl(url: URL): VdbUrl {
 function deckFromUrl(segment: string): VdbUrl {
   const id = decodeSafely(segment);
   if (!VDB_DECK_ID_PATTERN.test(id)) {
-    return { kind: "invalid", reason: "Cet identifiant de deck VDB n'a pas la forme attendue." };
+    return { kind: "invalid", reason: t("decks.vdbBadId") };
   }
   return { kind: "deck", vdbDeckId: id };
 }
@@ -317,7 +319,7 @@ export function parseVdbUrl(text: string): VdbUrl | null {
   if (path === "/decks/deck") return listFromUrl(url);
   const match = /^\/decks\/([^/]+)$/.exec(path);
   if (match) return deckFromUrl(match[1]);
-  return { kind: "invalid", reason: "Cette adresse de VDB ne désigne pas un deck." };
+  return { kind: "invalid", reason: t("decks.notADeckAddress") };
 }
 
 // --- Deck lu par le serveur ---------------------------------------------------
