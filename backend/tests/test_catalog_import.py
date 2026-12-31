@@ -1,12 +1,11 @@
-"""Import du catalogue krcg, contre un fixture de vraies cartes.
+"""Import of the krcg catalogue, against a fixture of real cards.
 
-`tests/fixtures/` contient un échantillon figé de `vtes.json` /
-`expansions.json` (neuf cartes choisies pour couvrir les cas limites : crypt,
-imbued, coût « X », prérequis combo/choix, carte bannie, traductions fr/es,
-précons, promos — plus une dixième, synthétique, sans aucune impression, pour
-exercer l'extension tampon du Lot 4, D2b). Le schéma krcg est versionné par un
-mainteneur unique (`docs/lots/00-02-socle/decisions.md`) : ce test est ce qui alerte
-quand il dérive.
+`tests/fixtures/` contains a frozen sample of `vtes.json` / `expansions.json` (nine
+cards chosen to cover the edge cases: crypt, imbued, "X" cost, combo/choice
+prerequisites, banned card, fr/es translations, precons, promos, plus a tenth,
+synthetic one without any printing, to exercise the placeholder set of Lot 4, D2b).
+The krcg schema is versioned by a single maintainer
+(`docs/lots/00-02-socle/decisions.md`): this test is what warns when it drifts.
 """
 
 import copy
@@ -73,7 +72,7 @@ def test_report_counts_what_was_imported(imported, krcg):
     assert imported.cards_created == len(vtes) == 10
     assert imported.cards_updated == 0
     assert imported.card_sets == len(expansions)
-    assert imported.translations == 2  # Aidan Lyle en fr et es
+    assert imported.translations == 2  # Aidan Lyle in fr and es
 
 
 def test_crypt_card_fields(db, imported):
@@ -87,8 +86,8 @@ def test_crypt_card_fields(db, imported):
     assert card.image_url == "https://static.krcg.org/card/aabbtkindredg2.jpg"
     assert card.artist == "Lawrence Snelly"
     assert card.title is None and card.path is None
-    # krcg ne fournit pas la secte : dérivée du texte depuis le lot Chercher
-    # (P13, détail dans `test_catalog_import_chercher.py`).
+    # krcg does not provide the sect: derived from the text since the Chercher lot (P13,
+    # details in `test_catalog_import_chercher.py`).
     assert card.sect.name == "Independent"
     assert card.cost_type is None and card.discipline_requirement is None
 
@@ -124,7 +123,7 @@ def test_library_card_with_clan_requirement_and_no_discipline(db, imported):
     assert card.clan_requirement == "Osebo"
     assert card.clan is None
     assert card.cost_type is None and card.cost_value is None
-    # « Mono » sans discipline listée = pas de prérequis.
+    # "Mono" without a listed discipline = no prerequisite.
     assert card.discipline_requirement is None
     assert card.discipline_links == []
 
@@ -183,7 +182,7 @@ def test_translations_use_normalized_language_codes(db, imported):
     assert codes == ["ES", "FR"]
     fr = next(t for t in aidan.translations if t.language_code == "FR")
     assert fr.card_text.startswith("Camarilla")
-    assert fr.image_url is None  # url vide chez krcg = pas de scan localisé
+    assert fr.image_url is None  # empty url at krcg = no localised scan
     assert db.get(Language, "FR") is not None
 
 
@@ -212,7 +211,7 @@ def test_precon_occurrences_point_to_their_bundle_with_copies(db, imported):
     by_set = {occ.printing.card_set.abbrev: occ for occ in precons}
     assert by_set["FB"].bundle.code == "PTr"
     assert by_set["FB"].copies == 1
-    # Un précon sans code propre : `code` vide, jamais nul.
+    # A precon without its own code: `code` empty, never null.
     assert by_set["KoTR"].bundle.code == "B"
 
 
@@ -250,9 +249,10 @@ def test_replay_creates_no_duplicates(db, krcg):
 
 
 def test_replay_keeps_card_set_and_card_printing_identifiers(db, krcg):
-    """Lot 4 : le stock référence ces identifiants, un rejeu ne doit pas les
-    faire bouger (§ « Les identifiants du catalogue deviennent des
-    références », docs/lots/04-inventaire/plan.md)."""
+    """Lot 4: the stock references these identifiers, a replay must not make them move
+    (the section on catalogue identifiers becoming references,
+    docs/lots/04-inventaire/plan.md).
+    """
     import_catalog(db, *krcg)
     card_sets_before = dict(db.execute(select(CardSet.abbrev, CardSet.id)).all())
     printing_key = func.printf(
@@ -275,11 +275,11 @@ def test_replay_keeps_card_set_and_card_printing_identifiers(db, krcg):
     )
     assert card_sets_after == card_sets_before
     assert printings_after == printings_before
-    assert len(printings_before) > 0  # le figement porte sur des lignes réelles
+    assert len(printings_before) > 0  # the freezing bears on real rows
 
 
 def _give_ghost_a_real_printing(vtes: list[dict]) -> list[dict]:
-    """Le fixture reçoit un vrai `prints`, comme si krcg avait corrigé la carte."""
+    """The fixture receives a real `prints`, as if krcg had corrected the card."""
     updated = copy.deepcopy(vtes)
     ghost = next(c for c in updated if c["id"] == 100999)
     ghost["prints"] = [
@@ -302,9 +302,9 @@ def _give_ghost_a_real_printing(vtes: list[dict]) -> list[dict]:
 
 
 def test_placeholder_card_is_signalled_then_dropped_once_reprinted(db, krcg):
-    """D2b/D2c, cycle complet : tampon posé, signalé, puis retiré au rejeu
-    quand une impression réelle apparaît et qu'aucune entrée de stock ne
-    retient plus le tampon."""
+    """D2b/D2c, full cycle: placeholder set, reported, then removed at replay when a
+    real printing appears and no stock entry holds the placeholder any more.
+    """
     vtes, expansions = krcg
     first = import_catalog(db, vtes, expansions)
     assert [c.vekn_id for c in first.placeholder_cards] == [100999]
@@ -325,9 +325,9 @@ def test_placeholder_card_is_signalled_then_dropped_once_reprinted(db, krcg):
 def test_placeholder_card_is_kept_and_flagged_to_reassign_when_stock_uses_it(
     db, krcg
 ):
-    """La seule suppression que l'import s'autorise reste limitée à ce qu'il
-    a lui-même fabriqué et que rien d'autre ne référence
-    (`docs/lots/00-02-socle/decisions.md`)."""
+    """The only deletion the import allows itself stays limited to what it made itself
+    and that nothing else references (`docs/lots/00-02-socle/decisions.md`).
+    """
     vtes, expansions = krcg
     import_catalog(db, vtes, expansions)
     ghost = card_by_name(db, "Fantome Sans Extension")
@@ -354,21 +354,21 @@ def test_placeholder_card_is_kept_and_flagged_to_reassign_when_stock_uses_it(
         p.card_set.is_placeholder: p.card_set.abbrev for p in ghost.printings
     }
     assert abbrevs_by_placeholder[False] == "EK"
-    assert abbrevs_by_placeholder[True]  # le tampon existe toujours, référencé
+    assert abbrevs_by_placeholder[True]  # the placeholder still exists, referenced
 
 
 def test_placeholder_card_is_kept_when_an_all_proxy_deck_line_uses_it(db, krcg):
-    """Lot 4b, piste A1 : une ligne de deck peut référencer une impression sans
-    passer par une entrée de collection (ligne intégralement en proxy). Le
-    garde-fou D2c doit la compter comme il compte déjà `card_copy`
-    (`still_used_deck_cards`, `catalog_import.py`), sinon l'import supprimerait
-    un tampon encore référencé par `deck_card` et échouerait par
-    `IntegrityError` sur la FK `deck_card` -> `card_printing`
+    """Lot 4b, track A1: a deck line can reference a printing without going through a
+    collection entry (line entirely proxy). The D2c safeguard must count it as it
+    already counts `card_copy` (`still_used_deck_cards`, `catalog_import.py`),
+    otherwise the import would delete a placeholder still referenced by `deck_card`
+    and fail with an `IntegrityError` on the `deck_card` -> `card_printing` FK
     (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
 
-    À la différence de `test_placeholder_card_is_kept_and_flagged_to_reassign_
-    when_stock_uses_it`, aucune `CardCopy` n'existe : c'est bien la ligne de
-    deck seule qui doit retenir le tampon.
+    Unlike
+    `test_placeholder_card_is_kept_and_flagged_to_reassign_when_stock_uses_it`, no
+    `CardCopy` exists: it is indeed the deck line alone that must hold the
+    placeholder.
     """
     vtes, expansions = krcg
     import_catalog(db, vtes, expansions)
@@ -408,7 +408,7 @@ def test_placeholder_card_is_kept_when_an_all_proxy_deck_line_uses_it(db, krcg):
         p.card_set.is_placeholder: p.card_set.abbrev for p in ghost.printings
     }
     assert abbrevs_by_placeholder[False] == "EK"
-    assert abbrevs_by_placeholder[True]  # le tampon existe toujours, référencé
+    assert abbrevs_by_placeholder[True]  # the placeholder still exists, referenced
 
 
 def test_replay_updates_changed_cards_and_realigns_links(db, krcg):
@@ -420,7 +420,7 @@ def test_replay_updates_changed_cards_and_realigns_links(db, krcg):
     aabbt = next(c for c in changed if c["printed_name"] == "Aabbt Kindred")
     aabbt["text"] = "Nouveau texte."
     aabbt["capacity"] = 5
-    aabbt["disciplines"] = ["FOR", "cel"]  # pre/ser retirées, cel ajoutée, FOR sup.
+    aabbt["disciplines"] = ["FOR", "cel"]  # pre/ser removed, cel added, FOR sup.
     aabbt["prints"] = [p for p in aabbt["prints"] if p["set"]["code"] == "FN"]
     import_catalog(db, changed, expansions)
 
@@ -441,7 +441,7 @@ def test_replay_keeps_translations_absent_from_the_new_source(db, krcg):
     report = import_catalog(db, trimmed, expansions)
 
     assert report.translations == 0
-    assert count(db, CardTranslation) == 2  # jamais supprimées par l'import
+    assert count(db, CardTranslation) == 2  # never deleted by the import
 
 
 def test_replay_upserts_translations_and_falls_back_on_new_languages(db, krcg):
@@ -458,7 +458,7 @@ def test_replay_upserts_translations_and_falls_back_on_new_languages(db, krcg):
     translations = {t.language_code: t for t in card.translations}
     assert translations["FR"].card_text == "Texte corrigé."
     assert translations["DE"].card_text == "Deutsch"
-    assert db.get(Language, "DE") is not None  # table de langues ouverte
+    assert db.get(Language, "DE") is not None  # open language table
 
 
 def test_cards_missing_from_the_source_are_kept(db, krcg):
@@ -491,7 +491,7 @@ def test_expansion_cited_by_a_card_but_absent_from_the_source_is_created(db, krc
     assert fn.full_name is None and fn.release_date is None and fn.company is None
     aabbt = card_by_name(db, "Aabbt Kindred")
     assert {p.card_set.abbrev for p in aabbt.printings} == {"FN", "POD"}
-    # Le précon d'une extension elle-même absente est créé à la volée aussi.
+    # The precon of a set itself absent is created on the fly too.
     aidan = card_by_name(db, "Aidan Lyle")
     codes = {
         occ.bundle.code
@@ -508,10 +508,9 @@ def test_replay_with_a_missing_expansion_does_not_duplicate_it(db, krcg):
     import_catalog(db, vtes, known)
     import_catalog(db, vtes, known)
 
-    # +1 : "FN", citée par une impression mais absente de `known`, créée à la
-    # volée (§ ancien comportement). +1 : l'extension tampon (D2b), pour la
-    # carte du fixture sans aucune impression — une seule, elle aussi rejouée
-    # sans duplication.
+    # +1: "FN", quoted by a printing but absent from `known`, created on the fly (old
+    # behaviour). +1: the placeholder set (D2b), for the fixture card without any
+    # printing: only one, also replayed without duplication.
     assert count(db, CardSet) == len(known) + 2
     assert db.scalars(select(CardSet).where(CardSet.abbrev == "FN")).one()
 
@@ -548,7 +547,7 @@ def test_import_survives_partial_dates_everywhere(db, krcg):
     assert report.cards_created == len(vtes)
     card = card_by_name(db, "Aabbt Kindred")
     assert card.banned_on is None
-    assert card.legal_from is None  # date partielle : carte tenue pour légale
+    assert card.legal_from is None  # partial date: card held as legal
     fn = db.scalars(select(CardSet).where(CardSet.abbrev == "FN")).one()
     assert fn.release_date is None
     pod = next(p for p in card.printings if p.card_set.abbrev == "POD")
@@ -560,7 +559,7 @@ def test_ban_and_legal_dates_land_in_their_own_columns(db, imported):
 
     assert tarbaby.banned_on == date(2020, 8, 1)
     assert tarbaby.legal_from == date(2003, 12, 17)
-    # Une carte non bannie n'hérite jamais d'une date de ban.
+    # A card not banned never inherits a ban date.
     assert card_by_name(db, "Aabbt Kindred").banned_on is None
 
 
@@ -571,7 +570,7 @@ def test_a_missing_legal_key_reads_as_unknown_and_a_replay_clears_the_date(db, k
 
     changed = copy.deepcopy(vtes)
     for raw in changed:
-        raw.pop("legal", None)  # clé absente, et non `null`
+        raw.pop("legal", None)  # key absent, and not `null`
     import_catalog(db, changed, expansions)
 
     assert card_by_name(db, "Aabbt Kindred").legal_from is None
@@ -589,7 +588,7 @@ def test_replaying_the_same_source_keeps_every_legal_date(db, krcg):
 
 
 def test_an_imported_legal_date_drives_the_deck_legality(api, db, krcg):
-    """La chaîne complète : krcg `legal` -> `legal_from` -> verdict de légalité."""
+    """The full chain: krcg `legal` -> `legal_from` -> legality verdict."""
     vtes, expansions = krcg
     vtes = copy.deepcopy(vtes)
     next(c for c in vtes if c["printed_name"] == "Aabbt Kindred")["legal"] = (

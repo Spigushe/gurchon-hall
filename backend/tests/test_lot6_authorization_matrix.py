@@ -1,42 +1,39 @@
-"""Matrice d'autorisation complète, route par route (Lot 6, étape E, QA).
+"""Complete authorisation matrix, route by route (Lot 6, step E, QA).
 
-`test_lot6_isolation.py` documente lui-même son périmètre réduit : « les
-trois scénarios que l'étape A3 doit garantir elle-même », pas la matrice
-complète. Celui-ci la complète, en énumérant systématiquement, pour chaque
-route protégée du contrat (§7 et §11 du plan `docs/lots/06-comptes/plan.md`) :
+`test_lot6_isolation.py` itself documents its reduced scope: "the three scenarios
+step A3 must guarantee itself", not the complete matrix. This one completes it,
+enumerating systematically, for each protected route of the contract (§7 and §11 of
+the plan `docs/lots/06-comptes/plan.md`):
 
-* **401** sans aucune session, sur chaque route protégée, avec le même
-  message (« Authentification requise. »), jamais un autre code — y compris
-  sur un identifiant qui ne désigne la ressource de personne
-  (`docs/lots/06-comptes/decisions.md`, « l'ordre
-  des contrôles ») ;
-* **404**, jamais 403, pour toute ressource d'un autre compte, avec le même
-  message qu'un identifiant inconnu ;
-* une **liste** d'un compte qui ignore totalement l'autre ;
-* les points de la section « Tests attendus (E) » non couverts ailleurs :
-  rôles (`POST /langues`, cumulé avec `tests/test_auth_routes.py`),
-  comptabilité du stock côté 404/liste, `/sync` au complet (idempotence et
-  références client par compte, `mismatched_replay` seulement intra-compte,
-  401 qui n'applique ni ne journalise rien).
+* **401** without any session, on every protected route, with the same message
+  ("Authentication required."), never another code, including on an identifier that
+  designates nobody's resource (`docs/lots/06-comptes/decisions.md`, the order of
+  checks);
+* **404**, never 403, for any resource of another account, with the same message as
+  an unknown identifier;
+* a **list** of one account that ignores the other entirely;
+* the points of the expected tests section (E) not covered elsewhere: roles (`POST
+  /langues`, together with `tests/test_auth_routes.py`), stock accounting on the
+  404/list side, `/sync` in full (idempotence and client references per account,
+  `mismatched_replay` only within an account, 401 that neither applies nor journals
+  anything).
 
-Ce que ce fichier ne refait pas, parce que c'est déjà testé ailleurs et que
-dupliquer n'ajoute rien :
+What this file does not redo, because it is already tested elsewhere and duplicating
+adds nothing:
 
-* le discriminant par compte (D2) — `test_deck_discriminator_service.py`,
-  `test_two_accounts_can_share_the_same_name_and_discriminator` et
-  `test_saturating_one_accounts_discriminators_does_not_affect_another` ;
-* les FK composites du Lot 7 — `test_models_constraints.py`,
-  `test_participation_deck_fk_rejects_deck_of_another_account` et les tests
-  voisins, plus leur pendant migration dans `test_migrations.py`
-  (`test_a_participation_cannot_point_at_another_accounts_deck`) ;
-* les rôles de `POST /langues` (401 sans session, 403 pour `user`, 201 pour
-  `admin`) — `test_auth_routes.py` ; ce fichier n'ajoute que le rappel dans la
-  liste de balayage 401 et une vérification explicite que la comparaison se
-  fait par niveau, pas par nom. Le compte historique `admin` après migration
-  (D6) est vérifié par lecture directe dans
-  `test_migrations.py::test_head_creates_the_legacy_account` ; aucune fixture
-  de base migrée n'est disponible ici pour le refaire de bout en bout par
-  l'API.
+* the discriminator per account (D2): `test_deck_discriminator_service.py`,
+  `test_two_accounts_can_share_the_same_name_and_discriminator` and
+  `test_saturating_one_accounts_discriminators_does_not_affect_another`;
+* the composite FKs of Lot 7: `test_models_constraints.py`,
+  `test_participation_deck_fk_rejects_deck_of_another_account` and the neighbouring
+  tests, plus their migration counterpart in `test_migrations.py`
+  (`test_a_participation_cannot_point_at_another_accounts_deck`);
+* the roles of `POST /langues` (401 without session, 403 for `user`, 201 for
+  `admin`): `test_auth_routes.py`; this file only adds the reminder in the 401 sweep
+  list and an explicit check that the comparison is made by level, not by name. The
+  legacy `admin` account after migration (D6) is checked by direct read in
+  `test_migrations.py::test_head_creates_the_legacy_account`; no fixture of a
+  migrated database is available here to redo it end to end through the API.
 """
 
 from uuid import uuid4
@@ -51,13 +48,18 @@ from tests.auth_helpers import DEFAULT_PASSWORD, log_in, make_account
 from tests.helpers import add_languages, make_card, make_deck, make_printing
 
 RECORDED_AT = "2026-09-20T20:00:00+02:00"
-UNAUTHENTICATED_BODY = {"detail": "Authentification requise."}
+UNAUTHENTICATED_BODY = {
+    "detail": "Authentication required.",
+    "code": "session_required",
+    "params": {},
+}
 
 
 @pytest.fixture
 def two_accounts(api_client_factory, db):
-    """Deux `TestClient` authentifiés, sous deux comptes distincts, sur la
-    même base jetable (même patron que `test_lot6_isolation.py`)."""
+    """Two authenticated `TestClient`s, under two distinct accounts, on the same
+    throwaway database (same pattern as `test_lot6_isolation.py`).
+    """
     make_account(db, email="matrice-a@example.com", username="matrice-a")
     make_account(db, email="matrice-b@example.com", username="matrice-b")
     db.commit()
@@ -80,15 +82,14 @@ def _deck_create_operation(name: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 401 : balayage de toutes les routes protégées, sans aucune session
+# 401: sweep of all protected routes, without any session
 # ---------------------------------------------------------------------------
 
-# Une route par entrée du contrat qui exige une session (§7, tableau « Ce qui
-# est public, ce qui est protégé »). Les corps sont des formes valides du
-# schéma d'écriture : l'authentification doit être tranchée avant toute
-# validation de corps ou de chemin (`docs/lots/06-comptes/decisions.md`, « l'ordre des
-# contrôles »), donc un
-# 401 doit sortir même d'une requête par ailleurs recevable.
+# One route per contract entry that requires a session (§7, the table of what is public
+# and what is protected). The bodies are valid shapes of the write schema:
+# authentication must be decided before any validation of body or path
+# (`docs/lots/06-comptes/decisions.md`, the order of checks), so a 401 must come out
+# even of an otherwise admissible request.
 _PROTECTED_ROUTES = [
     ("GET", "/stock", None),
     (
@@ -110,9 +111,9 @@ _PROTECTED_ROUTES = [
     ("PATCH", "/decks/1", {"notes": "x"}),
     ("DELETE", "/decks/1", None),
     ("GET", "/decks/1/legalite", None),
-    # Lot 8, étape B1 : les versions jouées d'un deck.
+    # Lot 8, step B1: the played versions of a deck.
     ("GET", "/decks/1/versions", None),
-    # Lot 8, étape B3 : légalité d'une version à une date (P11).
+    # Lot 8, step B3: legality of a version on a date (P11).
     ("GET", "/decks/1/versions/1/legalite?on=2026-11-01", None),
     (
         "POST",
@@ -121,7 +122,7 @@ _PROTECTED_ROUTES = [
     ),
     ("PATCH", "/decks/1/cartes/1/EN/1", {"quantity": 2}),
     ("DELETE", "/decks/1/cartes/1/EN/1", None),
-    # Lot 18 : changer l'impression d'une part d'une ligne.
+    # Lot 18: changing the printing of a share of a line.
     (
         "POST",
         "/decks/1/cartes/1/EN/1/impression",
@@ -130,10 +131,10 @@ _PROTECTED_ROUTES = [
     ("POST", "/bundles/1/stock", {"language_code": "EN", "count": 1}),
     ("POST", "/sync", {"operations": [_deck_create_operation("Deck sans session")]}),
     ("GET", "/moi", None),
-    # v1.2.2 (A10) : nom à afficher dans les comptes-rendus.
+    # v1.2.2 (A10): display name in the reports.
     ("PATCH", "/moi", {"display_name": "Martin"}),
     ("POST", "/langues", {"code": "DE", "label": "Allemand"}),
-    # Lot 7, étape B1 : le Carnet.
+    # Lot 7, step B1: the address book.
     ("GET", "/joueurs", None),
     ("POST", "/joueurs", {"name": "Marc"}),
     ("GET", "/joueurs/1", None),
@@ -144,7 +145,7 @@ _PROTECTED_ROUTES = [
     ("GET", "/lieux/1", None),
     ("PATCH", "/lieux/1", {"city": "Lyon"}),
     ("DELETE", "/lieux/1", None),
-    # Lot 7, étape B2 : tournois et parties.
+    # Lot 7, step B2: tournaments and games.
     ("GET", "/tournois", None),
     ("POST", "/tournois", {"name": "Open", "start_date": "2026-10-24"}),
     ("GET", "/tournois/1", None),
@@ -168,9 +169,9 @@ _PROTECTED_ROUTES = [
         {"participations": [{"player": {"me": True}}]},
     ),
     ("DELETE", "/parties/1", None),
-    # Lot 9, étape A1 : lecture d'un deck VDB par le serveur (A7).
+    # Lot 9, step A1: reading a VDB deck through the server (A7).
     ("GET", "/vdb/decks/4fc0ee5e9", None),
-    # Lot 12, étape A1 : mot de passe, sessions et export du compte (A1).
+    # Lot 12, step A1: password, sessions and account export (A1).
     (
         "POST",
         "/moi/mot-de-passe",
@@ -180,21 +181,21 @@ _PROTECTED_ROUTES = [
     ("DELETE", "/moi/sessions", None),
     ("DELETE", "/moi/sessions/1", None),
     ("GET", "/moi/export", None),
-    # Lot 13, étape A1 : liens publics vers une decklist (A1). La lecture
-    # publique, `GET /listes/{token}`, n'exige aucune session.
+    # Lot 13, step A1: public links to a decklist (A1). The public read, `GET
+    # /listes/{token}`, requires no session.
     ("GET", "/decks/1/partages", None),
     ("POST", "/decks/1/partages", {"kind": "frozen", "show_notes": True}),
     ("GET", "/moi/partages", None),
     ("DELETE", "/moi/partages?scope=selected&share_id=1", None),
-    # Lot Compte-rendu (A1) : la lecture publique, `GET /comptes-rendus/{token}`
-    # et sa variante par version, n'exige aucune session.
+    # Tournament report lot (A1): the public read, `GET /comptes-rendus/{token}` and its
+    # per-version variant, requires no session.
     ("GET", "/tournois/1/compte-rendu", None),
     ("GET", "/tournois/1/compte-rendu/versions/1", None),
     ("PATCH", "/tournois/1/compte-rendu", {"show_previous_versions": True}),
     ("POST", "/tournois/1/compte-rendu/lien", None),
     ("DELETE", "/tournois/1/compte-rendu/lien", None),
     ("GET", "/moi/comptes-rendus", None),
-    # Lot 14, étape A1 : rangements et transfert (A6).
+    # Lot 14, step A1: storages and transfer (A6).
     ("GET", "/inventaires", None),
     ("POST", "/inventaires", {"name": "Échanges", "kind": "binder"}),
     ("GET", "/inventaires/1", None),
@@ -212,7 +213,7 @@ _PROTECTED_ROUTES = [
             "quantity": 1,
         },
     ),
-    # Lot 14b, étape A1 : prêts de cartes (C11).
+    # Lot 14b, step A1: card loans (C11).
     ("GET", "/prets", None),
     (
         "POST",
@@ -239,7 +240,7 @@ _PROTECTED_ROUTES = [
             ],
         },
     ),
-    # Lot 19 (A7, A8) : progression des tutoriels, par compte.
+    # Lot 19 (A7, A8): tutorial progress, per account.
     ("GET", "/moi/tutoriels", None),
     ("PUT", "/moi/tutoriels/decouvrir-l-application", {"status": "completed"}),
     # R24: interface language of the account.
@@ -255,17 +256,19 @@ _PROTECTED_ROUTES = [
 def test_every_protected_route_rejects_an_unauthenticated_request(
     api, method, path, body
 ):
-    """Sans session, chaque route protégée rend 401 avec le même message —
-    jamais 404 pour un identifiant inconnu, jamais 403, jamais 422 : le
-    contrôle de session précède toute autre validation."""
+    """Without a session, every protected route returns 401 with the same message: never
+    404 for an unknown identifier, never 403, never 422: the session check precedes
+    any other validation.
+    """
     response = api.request(method, path, json=body)
     assert response.status_code == 401, f"{method} {path} -> {response.status_code}"
     assert response.json() == UNAUTHENTICATED_BODY
 
 
 def test_public_routes_need_no_session_at_all(api):
-    """Contrepoint du balayage ci-dessus : le catalogue partagé reste
-    accessible sans aucune session (§7, P5)."""
+    """Counterpoint of the sweep above: the shared catalogue stays accessible without
+    any session (§7, P5).
+    """
     assert api.get("/cartes").status_code == 200
     assert api.get("/extensions").status_code == 200
     assert api.get("/bundles").status_code == 200
@@ -276,10 +279,11 @@ def test_public_routes_need_no_session_at_all(api):
 def test_the_shared_list_route_is_public_and_ignores_a_session_cookie(
     api, api_client_factory, db
 ):
-    """Lot 13 (A4) : `GET /listes/{token}` est la seule route à lire une
-    donnée privée sans session. Même réponse sans cookie, avec la session d'un
-    compte valide et avec un cookie de session bidon : la session n'est jamais
-    lue, ni pour ouvrir l'accès ni pour le refuser."""
+    """Lot 13 (A4): `GET /listes/{token}` is the only route to read private data without
+    a session. Same response without cookie, with a valid account's session and with
+    a bogus session cookie: the session is never read, neither to open access nor to
+    refuse it.
+    """
     owner = make_account(db, email="liste@example.com", username="liste-pub")
     deck = make_deck(db, "Liste publique", user_id=owner.id)
     db.add(
@@ -310,26 +314,28 @@ def test_the_shared_list_route_is_public_and_ignores_a_session_cookie(
 
 
 # ---------------------------------------------------------------------------
-# 404, jamais 403 : chaque route de deck sur une ressource d'un autre compte
+# 404, never 403: each deck route on another account's resource
 # ---------------------------------------------------------------------------
 
 
 def _not_found_message(deck_id: int) -> str:
-    return f"Deck {deck_id} introuvable."
+    return f"Deck {deck_id} not found."
 
 
 def test_the_report_routes_are_public_and_answer_the_same_404(api):
-    """Lot Compte-rendu (P8) : la lecture d'un compte-rendu partagé n'exige
-    aucune session ; un jeton inconnu rend 404, jamais 401."""
+    """Tournament report lot (P8): reading a shared report requires no session; an
+    unknown token returns 404, never 401.
+    """
     for path in ("/comptes-rendus/aB3x_9pQ", "/comptes-rendus/aB3x_9pQ/versions/1"):
         response = api.get(path)
         assert response.status_code == 404, path
-        assert response.json() == {"detail": "Compte-rendu introuvable."}
+        assert response.json()["detail"] == "Report not found."
 
 
 def test_deck_routes_all_render_a_plain_404_for_another_accounts_deck(two_accounts):
-    """Étend `test_lot6_isolation.py` (qui ne couvre que `GET` et `PATCH`) à
-    **toutes** les routes de `/decks/{id}` : légalité, composition comprise."""
+    """Extends `test_lot6_isolation.py` (which only covers `GET` and `PATCH`) to **all**
+    routes of `/decks/{id}`: legality, composition included.
+    """
     api_a, api_b = two_accounts
     deck_a = api_a.post("/decks", json={"name": "Deck privé A"}).json()
     deck_id = deck_a["id"]
@@ -369,13 +375,14 @@ def test_deck_routes_all_render_a_plain_404_for_another_accounts_deck(two_accoun
 def test_player_and_venue_routes_render_a_plain_404_for_another_accounts_row(
     two_accounts,
 ):
-    """Lot 7, B1 : mêmes garanties que pour les decks, sur le Carnet. Le détail
-    complet (listes, compteurs) est dans `test_players_venues_routes.py`."""
+    """Lot 7, B1: same guarantees as for decks, on the address book. The full detail
+    (lists, counters) is in `test_players_venues_routes.py`.
+    """
     api_a, api_b = two_accounts
     player = api_a.post("/joueurs", json={"name": "Marc"}).json()
     venue = api_a.post("/lieux", json={"name": "Club"}).json()
     for base, row, message in (
-        ("/joueurs", player, f"Joueur {player['id']} introuvable."),
+        ("/joueurs", player, f"Player {player['id']} not found."),
         ("/lieux", venue, f"Venue {venue['id']} not found."),
     ):
         for response in (
@@ -390,9 +397,10 @@ def test_player_and_venue_routes_render_a_plain_404_for_another_accounts_row(
 def test_tournament_and_game_routes_render_a_plain_404_for_another_accounts_row(
     two_accounts,
 ):
-    """Lot 7, B2 : tournois et parties, y compris par une référence imbriquée
-    (une partie de B qui vise le deck, le tournoi, le lieu ou le joueur de A).
-    Le détail des refus est dans `test_play_routes.py`."""
+    """Lot 7, B2: tournaments and games, including through a nested reference (a game of
+    B that targets A's deck, tournament, venue or player). The detail of the refusals
+    is in `test_play_routes.py`.
+    """
     api_a, api_b = two_accounts
     tournament = api_a.post(
         "/tournois", json={"name": "Open", "start_date": "2026-10-24"}
@@ -410,17 +418,17 @@ def test_tournament_and_game_routes_render_a_plain_404_for_another_accounts_row(
     ).json()
     table = {"participations": [{"player": {"me": True}}]}
     for response, noun, ident in (
-        (api_b.get(f"/tournois/{tournament['id']}"), "Tournoi", tournament["id"]),
-        (api_b.get(f"/parties/{game['id']}"), "Partie", game["id"]),
+        (api_b.get(f"/tournois/{tournament['id']}"), "Tournament", tournament["id"]),
+        (api_b.get(f"/parties/{game['id']}"), "Game", game["id"]),
         (
             api_b.put(f"/parties/{game['id']}/participations", json=table),
-            "Partie",
+            "Game",
             game["id"],
         ),
-        (api_b.delete(f"/parties/{game['id']}"), "Partie", game["id"]),
+        (api_b.delete(f"/parties/{game['id']}"), "Game", game["id"]),
     ):
         assert response.status_code == 404, response.request.url
-        assert response.json()["detail"] == f"{noun} {ident} introuvable."
+        assert response.json()["detail"] == f"{noun} {ident} not found."
     base = {
         "played_at": "2026-10-24T20:00:00+02:00",
         "player_count": 5,
@@ -429,9 +437,9 @@ def test_tournament_and_game_routes_render_a_plain_404_for_another_accounts_row(
     nested = [
         (
             {"tournament": {"tournament_id": tournament["id"]}, "round_type": "final"},
-            "Tournoi",
+            "Tournament",
         ),
-        ({"venue": {"venue_id": venue["id"]}}, "Lieu"),
+        ({"venue": {"venue_id": venue["id"]}}, "Venue"),
         (
             {
                 "participations": [
@@ -447,7 +455,7 @@ def test_tournament_and_game_routes_render_a_plain_404_for_another_accounts_row(
                     {"player": {"player_id": marc["id"]}},
                 ]
             },
-            "Joueur",
+            "Player",
         ),
     ]
     for extra, noun in nested:
@@ -470,17 +478,16 @@ def test_deck_list_of_b_never_shows_a_s_deck(two_accounts):
 
 
 # ---------------------------------------------------------------------------
-# Stock : une clé (carte, langue, extension) possédée par A n'existe pas
-# chez B, et le message ne distingue pas ce cas d'une clé réellement
-# inconnue.
+# Stock: a (card, language, set) key owned by A does not exist for B, and the message
+# does not distinguish this case from a really unknown key.
 # ---------------------------------------------------------------------------
 
 
 def test_stock_entry_of_a_is_a_plain_404_for_b(two_accounts, db):
-    """`GET`/`PATCH`/`DELETE` d'une entrée que seul A possède : B reçoit le
-    même 404, au même message, qu'une clé qui n'existe pour personne — rien
-    ne doit distinguer « cette clé est à quelqu'un d'autre » de « cette clé
-    n'existe pas »."""
+    """`GET`/`PATCH`/`DELETE` of an entry only A owns: B receives the same 404, with the
+    same message, as a key that exists for nobody: nothing must distinguish "this key
+    belongs to someone else" from "this key does not exist".
+    """
     api_a, api_b = two_accounts
     add_languages(db, "EN")
     card = make_card(db, "Nefertiti")
@@ -535,8 +542,9 @@ def test_stock_list_of_b_never_shows_a_s_entries(two_accounts, db):
 
 
 def named(client) -> set[str]:
-    """Les noms de rangements d'un compte, sans le « Non rangé » réservé (créé à
-    la première écriture, hors de ces fixtures)."""
+    """The storage names of an account, without the reserved "Non rangé" (created at the
+    first write, outside these fixtures).
+    """
     listed = client.get("/inventaires").json()
     return {i["name"] for i in listed if i["kind"] != "unsorted"}
 
@@ -544,11 +552,11 @@ def named(client) -> set[str]:
 def test_inventory_routes_render_a_plain_404_for_another_accounts_inventory(
     two_accounts, db
 ):
-    """Lot 14, étape E : les six opérations nouvelles (`/inventaires` et
-    `/stock/transferts`) rendent le même 404, au même message qu'un identifiant
-    inconnu, pour le rangement d'un autre compte, jamais 403 ; et un rangement
-    d'un autre compte ne se désigne ni en paramètre de requête, ni dans
-    l'`InventoryRef` d'une écriture de collection."""
+    """Lot 14, step E: the six new operations (`/inventaires` and `/stock/transferts`)
+    return the same 404, with the same message as an unknown identifier, for another
+    account's storage, never 403; and another account's storage is designated neither
+    as a query parameter nor in the `InventoryRef` of a collection write.
+    """
     api_a, api_b = two_accounts
     add_languages(db, "EN")
     card = make_card(db, "Nefertiti")
@@ -608,7 +616,7 @@ def test_inventory_routes_render_a_plain_404_for_another_accounts_inventory(
         assert response.status_code == 404, response.request.url
         assert response.json()["detail"] == expected, response.request.url
 
-    # Rien n'a bougé chez A, et B n'a rien reçu.
+    # Nothing moved for A, and B received nothing.
     assert api_a.get(f"/inventaires/{theirs_id}").json()["copy_count"] == 2
     assert named(api_a) == {"Chez A"}
     assert named(api_b) == {"Chez B"}
@@ -637,7 +645,7 @@ def test_the_inventory_list_and_stock_of_b_never_show_a_s_inventories(
     assert named(api_b) == set()
     assert named(api_a) == {"Chez A"}
     assert api_b.get("/stock").json() == []
-    # Le « Non rangé » de A (créé par une écriture sans rangement) reste invisible à B.
+    # A's "Non rangé" (created by a write without storage) stays invisible to B.
     api_a.post(
         "/stock",
         json={
@@ -656,8 +664,9 @@ def test_the_inventory_list_and_stock_of_b_never_show_a_s_inventories(
 def test_sync_inventory_operations_never_reach_another_accounts_inventory(
     two_accounts, db
 ):
-    """Lot 14 : `/sync` rend `not_found` pour le rangement d'un autre compte
-    (écriture, transfert, suppression, modification), sans effet chez A."""
+    """Lot 14: `/sync` returns `not_found` for another account's storage (write,
+    transfer, deletion, update), without effect for A.
+    """
     api_a, api_b = two_accounts
     add_languages(db, "EN")
     card = make_card(db, "Nefertiti")
@@ -727,14 +736,15 @@ def test_sync_inventory_operations_never_reach_another_accounts_inventory(
 
 
 # ---------------------------------------------------------------------------
-# Rôles : `POST /langues` (cumulé avec `test_auth_routes.py`)
+# Roles: `POST /langues` (together with `test_auth_routes.py`)
 # ---------------------------------------------------------------------------
 
 
 def test_create_language_by_role_level_not_by_name(api_client_factory, db):
-    """401 sans session, 403 pour `user`, 201 pour `admin` : la comparaison se
-    fait par niveau (`role.level`), jamais par le nom du rôle
-    (`docs/lots/06-comptes/decisions.md`, P4)."""
+    """401 without session, 403 for `user`, 201 for `admin`: the comparison is made by
+    level (`role.level`), never by the role's name
+    (`docs/lots/06-comptes/decisions.md`, P4).
+    """
     make_account(
         db, email="role-user@example.com", username="role-user", role=UserRole.USER
     )
@@ -756,21 +766,22 @@ def test_create_language_by_role_level_not_by_name(api_client_factory, db):
 
 
 # ---------------------------------------------------------------------------
-# `/sync` au complet : idempotence et références par compte
+# `/sync` in full: idempotence and references per account
 # ---------------------------------------------------------------------------
 
 
 def test_sync_mismatched_replay_is_only_detected_within_an_account(two_accounts):
-    """Même `operation_id`, corps différents, envoyés par deux comptes
-    différents : chacun est neuf pour son compte, ce n'est jamais un
-    `mismatched_replay` — ce verdict ne doit comparer qu'au sein d'un même
-    compte (`docs/lots/06-comptes/decisions.md`, « Les oracles d'existence »)."""
+    """Same `operation_id`, different bodies, sent by two different accounts: each is
+    new for its account, it is never a `mismatched_replay`; that verdict must only
+    compare within a same account (`docs/lots/06-comptes/decisions.md`, the section
+    on existence oracles).
+    """
     api_a, api_b = two_accounts
     shared_operation_id = str(uuid4())
 
-    # Corps fixes (y compris leur `client_ref`) : la clé d'idempotence porte
-    # sur le corps entier, un `client_ref` régénéré à chaque appel aurait fait
-    # paraître A « différent de lui-même » au rejeu et faussé le test.
+    # Fixed bodies (including their `client_ref`): the idempotency key bears on the
+    # whole body, a `client_ref` regenerated at each call would have made A look
+    # "different from itself" at replay and skewed the test.
     body_a = {
         "operations": [
             {
@@ -795,9 +806,9 @@ def test_sync_mismatched_replay_is_only_detected_within_an_account(two_accounts)
     }
 
     result_a = api_a.post("/sync", json=body_a)
-    # Même clé, corps différent (nom et `client_ref` différents), chez un
-    # autre compte : un `mismatched_replay` serait une fuite (il révélerait
-    # que la clé existe déjà ailleurs). Ça doit être une application neuve.
+    # Same key, different body (different name and `client_ref`), for another account: a
+    # `mismatched_replay` would be a leak (it would reveal that the key already exists
+    # elsewhere). It must be a new application.
     result_b = api_b.post("/sync", json=body_b)
 
     outcome_a = result_a.json()["results"][0]
@@ -806,22 +817,22 @@ def test_sync_mismatched_replay_is_only_detected_within_an_account(two_accounts)
     assert outcome_b["outcome"] == "applied"
     assert outcome_a["resource"]["deck_id"] != outcome_b["resource"]["deck_id"]
 
-    # Rejouer chez A, à l'identique, reste un rejeu ordinaire (même compte,
-    # même corps) : la clé de B ne l'a pas perturbée.
+    # Replaying for A, identically, stays an ordinary replay (same account, same body):
+    # B's key did not disturb it.
     replay_a = api_a.post("/sync", json=body_a)
     assert replay_a.json()["results"][0]["outcome"] == "replayed"
 
-    # Rejouer chez A avec le corps de B (même clé, compte de A, corps
-    # différent du sien) : cette fois c'est bien un `mismatched_replay`, intra
-    # compte.
+    # Replaying for A with B's body (same key, A's account, body different from its
+    # own): this time it is indeed a `mismatched_replay`, within the account.
     conflicting = api_a.post("/sync", json=body_b)
     assert conflicting.json()["results"][0]["outcome"] == "rejected"
     assert conflicting.json()["results"][0]["error"]["code"] == "mismatched_replay"
 
 
 def test_sync_client_ref_shared_by_both_accounts_resolves_separately(two_accounts):
-    """La même `client_ref`, utilisée par A et par B, désigne un deck chez
-    chacun — jamais le même, jamais celui de l'autre."""
+    """The same `client_ref`, used by A and by B, designates a deck for each, never the
+    same, never the other's.
+    """
     api_a, api_b = two_accounts
     shared_ref = str(uuid4())
 
@@ -868,8 +879,9 @@ def test_sync_client_ref_shared_by_both_accounts_resolves_separately(two_account
 
 
 def test_sync_operation_id_applied_by_a_then_by_b_counts_twice(two_accounts):
-    """Même `operation_id`, même corps, envoyé par A puis par B : s'applique
-    deux fois, une fois par compte — jamais un rejeu emprunté à l'autre."""
+    """Same `operation_id`, same body, sent by A then by B: applies twice, once per
+    account, never a replay borrowed from the other.
+    """
     api_a, api_b = two_accounts
     shared_operation_id = str(uuid4())
 
@@ -899,9 +911,10 @@ def test_sync_operation_id_applied_by_a_then_by_b_counts_twice(two_accounts):
 def test_unauthenticated_sync_never_touches_the_journal_even_with_a_full_batch(
     api, db
 ):
-    """Variante de `test_lot6_isolation.py` (qui n'envoie qu'une opération) :
-    un lot de plusieurs opérations, toutes différentes, ne laisse rien non
-    plus dans le journal sans session — pas d'application partielle."""
+    """Variant of `test_lot6_isolation.py` (which only sends one operation): a batch of
+    several operations, all different, leaves nothing in the journal either without a
+    session: no partial application.
+    """
     response = api.post(
         "/sync",
         json={

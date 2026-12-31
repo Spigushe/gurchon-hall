@@ -1,73 +1,66 @@
-"""Ligne de deck sans entrée de collection
+"""Deck line without a collection entry
 
-Septième révision. Une ligne de deck ne pointe plus l'entrée de collection
-qu'elle consomme : elle pointe l'impression du catalogue et la langue.
+Seventh revision. A deck line no longer points to the collection entry it consumes:
+it points to the catalogue printing and the language.
 
-Pourquoi : tant que `deck_card` portait une clé étrangère composite vers
-`card_copy`, une ligne entièrement jouée en proxy était **impossible à
-écrire**. Elle ne consomme aucun exemplaire réel, donc aucune valeur du champ
-`acquired_quantity` ne la faisait passer : 0 butait sur « la carte n'est pas en
-collection », et toute valeur supérieure dépassait la borne des exemplaires
-réels ajoutés. Le diagnostic complet et la conception retenue (piste A1) sont
-dans `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`.
+Why: as long as `deck_card` carried a composite foreign key to `card_copy`, a line
+entirely played as proxy was **impossible to write**. It consumes no real copy, so no
+value of the `acquired_quantity` field got it through: 0 stumbled on "the card is not
+in the collection", and any higher value exceeded the bound of real copies added. The
+full diagnosis and the design adopted (track A1) are in
+`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`.
 
-Ce que la révision change, sur `deck_card` et rien d'autre :
+What the revision changes, on `deck_card` and nothing else:
 
-* la clé étrangère `(card_id, language_code, card_set_id)` vers `card_copy`
-  disparaît ;
-* `(card_id, card_set_id)` pointe `card_printing` — la même contrainte que
-  `card_copy` porte déjà, adossée à l'unicité
-  `uq_card_printing_card_id_card_set_id` : une ligne de deck reste rangée sous
-  une impression réelle du catalogue (décision D2 du Lot 4) ;
-* `language_code` pointe `language.code`.
+* the foreign key `(card_id, language_code, card_set_id)` to `card_copy` disappears;
+* `(card_id, card_set_id)` points to `card_printing`, the same constraint `card_copy`
+  already carries, backed by the uniqueness `uq_card_printing_card_id_card_set_id`: a
+  deck line stays filed under a real printing of the catalogue (decision D2 of Lot
+  4);
+* `language_code` points to `language.code`.
 
-Sans `ondelete`, comme pour `card_copy` : une impression ou une langue jouée
-dans un deck ne se supprime pas. La clé primaire, les deux `CHECK` et l'index
-`ix_deck_card_card_id_language_code_card_set_id` ne bougent pas — l'index reste
-le chemin par lequel le service retrouve les lignes adossées à une entrée de
-collection, maintenant que la base ne les relie plus.
+Without `ondelete`, as for `card_copy`: a printing or a language played in a deck is
+not deleted. The primary key, the two `CHECK`s and the index
+`ix_deck_card_card_id_language_code_card_set_id` do not move: the index remains the
+path by which the service finds the lines backed by a collection entry, now that the
+database no longer links them.
 
-**Aucune conversion de données, et aucune garde de vacuité** — contrairement
-aux deux révisions du Lot 4, celle-ci s'exécute sur une base peuplée. Toute
-ligne de `deck_card` en place référence aujourd'hui une `card_copy`, qui
-référence elle-même une `card_printing` et une `language` : les nouvelles
-contraintes sont donc satisfaites d'office, sans rien réécrire. La table est
-recopiée, pas vidée, et les deux sens le vérifient.
+**No data conversion, and no emptiness guard**: unlike the two revisions of Lot 4,
+this one runs on a populated database. Every `deck_card` row in place today
+references a `card_copy`, which itself references a `card_printing` and a `language`:
+the new constraints are therefore satisfied from the start, without rewriting
+anything. The table is copied, not emptied, and both directions check it.
 
-Le `downgrade`, lui, remonte une contrainte plus stricte que les données
-peuvent ne plus respecter : une ligne tout-proxy née après cette révision n'a
-pas d'entrée de collection en face. Il **refuse** alors de tourner, avec les
-coordonnées des lignes fautives, plutôt que de laisser le
-`PRAGMA foreign_key_check` de `migrations/env.py` interrompre la migration sur
-un message qui ne dit pas quoi corriger. Même choix que les gardes du Lot 4 :
-une `RuntimeError` levée avant toute modification, la transaction annulée, la
-base laissée à sa révision de départ.
+The `downgrade`, however, brings back a stricter constraint that the data may no
+longer satisfy: an all-proxy line born after this revision has no collection entry
+facing it. It then **refuses** to run, with the coordinates of the offending lines,
+rather than letting the `PRAGMA foreign_key_check` of `migrations/env.py` abort the
+migration with a message that does not say what to fix. Same choice as the Lot 4
+guards: a `RuntimeError` raised before any change, the transaction rolled back, the
+database left at its starting revision.
 
-**Recréation explicite plutôt que mode batch.** SQLite ne sait pas modifier une
-clé étrangère en place : il faut recréer la table, dans un sens comme dans
-l'autre. Le mode batch d'Alembic le ferait, mais il recopie les contraintes
-dans l'ordre où il les sort d'un ensemble Python, qui change d'un processus à
-l'autre : trois `upgrade head` successifs sur une base neuve donnent bien le
-même schéma, mais deux textes de DDL différents (mesuré, et déjà constaté par
-la révision `6c9a178b7a1d`, qui l'avait contourné par un `recreate='never'`).
-Un aller-retour comparé au texte près ne serait donc vert qu'une fois sur deux.
-D'où la séquence écrite à la main ci-dessous : l'ancienne table est renommée,
-la nouvelle créée avec un DDL fixe, les lignes recopiées, l'ancienne
-supprimée. C'est ce que fait le mode batch, à l'ordre des contraintes près.
+**Explicit recreation rather than batch mode.** SQLite cannot modify a foreign key in
+place: the table must be recreated, in one direction as in the other. Alembic's batch
+mode would do it, but it copies the constraints in the order it takes them out of a
+Python set, which changes from one process to another: three successive `upgrade
+head`s on a new database do give the same schema, but two different DDL texts
+(measured, and already noted by revision `6c9a178b7a1d`, which had worked around it
+with `recreate='never'`). A round trip compared to the letter would therefore be
+green only one time in two. Hence the hand-written sequence below: the old table is
+renamed, the new one created with a fixed DDL, the rows copied, the old one dropped.
+It is what batch mode does, except for the order of constraints.
 
-Effet secondaire de cette écriture à la main : la **montée se rend hors ligne**
-(`upgrade b7e41d0c9a52:f3a91c47b2de --sql`), là où les révisions du Lot 2 et du
-Lot 4 ne le peuvent pas. Elle ne réfléchit rien et ne lit aucune donnée : le
-`INSERT ... SELECT` recopie les lignes sans les regarder. La **descente**, elle,
-ne se rend pas hors ligne, et c'est structurel : sa garde doit lire la table
-pour savoir si la contrainte restaurée passe. Elle le dit plutôt que d'échouer
-sur une erreur interne. `upgrade head --sql` reste hors de portée à cause des
-révisions antérieures, pas de celle-ci.
+Side effect of this hand writing: the **upgrade renders offline** (`upgrade
+b7e41d0c9a52:f3a91c47b2de --sql`), where the revisions of Lot 2 and Lot 4 cannot. It
+reflects nothing and reads no data: the `INSERT ... SELECT` copies the rows without
+looking at them. The **downgrade**, however, does not render offline, and this is
+structural: its guard must read the table to know whether the restored constraint
+passes. It says so rather than failing on an internal error. `upgrade head --sql`
+remains out of reach because of earlier revisions, not this one.
 
 Revision ID: f3a91c47b2de
 Revises: b7e41d0c9a52
 Create Date: 2026-09-29 17:30:00.000000
-
 """
 
 from collections.abc import Callable, Sequence
@@ -75,7 +68,7 @@ from collections.abc import Callable, Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'f3a91c47b2de'
 down_revision: str | Sequence[str] | None = 'b7e41d0c9a52'
 branch_labels: str | Sequence[str] | None = None
@@ -108,65 +101,63 @@ ORPHAN_LINES = sa.text(
 
 
 def _require_every_line_backed_by_a_collection_entry() -> None:
-    """Refuse la descente si une ligne de deck n'a pas d'entrée en face.
+    """Refuses the downgrade if a deck line has no entry facing it.
 
-    C'est exactement ce que la clé étrangère restaurée exigerait. La vérifier
-    ici permet de nommer les lignes à corriger ; laissée au
-    `foreign_key_check` de `migrations/env.py`, l'erreur arriverait après coup
-    et sans ces coordonnées. La `RuntimeError` précède toute modification : la
-    transaction est annulée et la base reste à sa révision de départ.
+    This is exactly what the restored foreign key would require. Checking it here
+    allows naming the lines to fix; left to the `foreign_key_check` of
+    `migrations/env.py`, the error would come after the fact and without these
+    coordinates. The `RuntimeError` precedes any change: the transaction is rolled
+    back and the database stays at its starting revision.
     """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration f3a91c47b2de (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il ne peut pas s'écrire sans lire les données, "
-            'puisque la clé étrangère qu\'il restaure interdit des lignes que '
-            'la révision montante autorise. Redescendez sur une connexion '
-            'réelle, la vérification vous dira quoi corriger. La montée, elle, '
-            'se rend hors ligne.'
+            'Migration f3a91c47b2de (downgrade): this direction does not render '
+            "offline (`--sql`). It cannot be written without reading the data, "
+            'since the foreign key it restores forbids lines that the upgrade '
+            'revision allows. Downgrade on a real connection, the check will '
+            'tell you what to fix. The upgrade does render offline.'
         )
     bind = op.get_bind()
     orphans = bind.execute(ORPHAN_LINES).fetchall()
     if not orphans:
         return
     sample = ', '.join(
-        f'deck {deck_id} / carte {card_id} ({language_code}, extension {card_set_id})'
+        f'deck {deck_id} / card {card_id} ({language_code}, set {card_set_id})'
         for deck_id, card_id, language_code, card_set_id in orphans[:5]
     )
     raise RuntimeError(
-        'Migration f3a91c47b2de (downgrade) interrompue : elle restaure la clé '
-        'étrangère de deck_card vers card_copy, or '
-        f'{len(orphans)} ligne(s) de deck ne correspondent à aucune entrée de '
-        'collection — des lignes entièrement jouées en proxy, que la révision '
-        'montante rend justement possibles '
+        'Migration f3a91c47b2de (downgrade) aborted: it restores the foreign '
+        'key from deck_card to card_copy, but '
+        f'{len(orphans)} deck line(s) match no collection '
+        'entry: lines entirely played as proxy, which the upgrade revision '
+        'precisely makes possible '
         '(docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md). '
-        f'Par exemple : {sample}. Supprimez ces lignes (ou déclarez les '
-        'exemplaires en collection) avant de redescendre.'
+        f'For example: {sample}. Delete these lines (or declare the copies '
+        'in the collection) before downgrading.'
     )
 
 
 def _recreate_deck_card(
     collection_keys: Callable[[], list[sa.ForeignKeyConstraint]],
 ) -> None:
-    """Recrée `deck_card` avec les clés étrangères données, lignes comprises.
+    """Recreates `deck_card` with the given foreign keys, rows included.
 
-    Le reste de la table est identique dans les deux sens : mêmes colonnes,
-    même clé primaire, mêmes `CHECK`, même index, mêmes noms de contraintes
-    qu'à la révision `b7e41d0c9a52`. Seule change la façon dont une ligne
-    s'adosse à la collection ou au catalogue, d'où le paramètre.
+    The rest of the table is identical in both directions: same columns, same primary
+    key, same `CHECK`s, same index, same constraint names as at revision
+    `b7e41d0c9a52`. Only the way a line is backed by the collection or the catalogue
+    changes, hence the parameter.
 
-    Il est passé sous forme de fonction, et non de contraintes déjà
-    construites, pour une raison précise : SQLAlchemy écrit les contraintes
-    d'une table dans leur ordre de **création**, pas dans l'ordre des arguments.
-    Des contraintes construites à l'appel passeraient donc devant les `CHECK`
-    créés ici, et la descente rendrait un DDL équivalent mais écrit autrement
-    que celui de `b7e41d0c9a52`. Créées au bon endroit, elles reproduisent le
-    texte de la révision précédente à l'octet près.
+    It is passed as a function, not as already built constraints, for a precise
+    reason: SQLAlchemy writes the constraints of a table in their order of
+    **creation**, not in the order of the arguments. Constraints built at the call
+    would therefore come before the `CHECK`s created here, and the downgrade would
+    render an equivalent DDL but written differently from that of `b7e41d0c9a52`.
+    Created in the right place, they reproduce the text of the previous revision to
+    the byte.
 
-    L'ancienne table est renommée avant que la nouvelle ne prenne son nom :
-    rien ne référence `deck_card`, donc le renommage ne réécrit aucune clé
-    étrangère ailleurs. L'index porte le même nom des deux côtés, il est donc
-    supprimé d'abord.
+    The old table is renamed before the new one takes its name: nothing references
+    `deck_card`, so the renaming rewrites no foreign key elsewhere. The index has the
+    same name on both sides, so it is dropped first.
     """
     op.drop_index(DECK_CARD_INDEX, table_name='deck_card')
     op.rename_table('deck_card', OLD_TABLE)
@@ -212,7 +203,7 @@ def _recreate_deck_card(
 
 
 def _catalogue_keys() -> list[sa.ForeignKeyConstraint]:
-    """L'impression et la langue : ce qu'une ligne de deck référence désormais."""
+    """The printing and the language: what a deck line references from now on."""
     return [
         sa.ForeignKeyConstraint(
             ['card_id', 'card_set_id'],
@@ -228,7 +219,7 @@ def _catalogue_keys() -> list[sa.ForeignKeyConstraint]:
 
 
 def _collection_key() -> list[sa.ForeignKeyConstraint]:
-    """L'entrée de collection : ce qu'une ligne de deck référençait avant."""
+    """The collection entry: what a deck line referenced before."""
     return [
         sa.ForeignKeyConstraint(
             ['card_id', 'language_code', 'card_set_id'],

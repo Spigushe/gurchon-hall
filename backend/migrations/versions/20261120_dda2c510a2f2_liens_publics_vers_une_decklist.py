@@ -1,46 +1,43 @@
-"""Liens publics vers une decklist
+"""Public links to a decklist
 
-Seizième révision, seule du Lot 13 (`docs/lot13-plan-partage.md`, P1, P3, A2,
-étape A1). Elle crée deux tables, sans toucher aux tables existantes :
+Sixteenth revision, only one of Lot 13 (`docs/lot13-plan-partage.md`, P1, P3, A2,
+step A1). It creates two tables, without touching the existing ones:
 
-* `deck_share` — un lien public vers la liste d'un deck, lu sans session par
-  son jeton (`GET /listes/{token}`). `id` en `AUTOINCREMENT` (un lien se purge
-  physiquement, et un identifiant purgé n'est jamais réattribué, cf. R11) ;
-  `user_id` et `deck_id`, sous la clé composite (`deck_id`, `user_id`) vers
-  `deck` ; `token`, huit caractères de `[A-Za-z0-9_]` en clair, unique, sous le
-  CHECK `ck_deck_share_token_format` ; `kind` (`live` ou `frozen`, CHECK
-  `ck_deck_share_deck_share_kind`) ; `show_notes` ; `created_at` ; pour un
-  figé, `frozen_name`, `frozen_archetype` (les six archétypes, CHECK
-  `ck_deck_share_deck_archetype`), `frozen_notes` et `deck_version_id`, sous
-  la clé composite (`deck_version_id`, `deck_id`, `user_id`) vers
-  `deck_version`, comme `participation`. Le CHECK
-  `ck_deck_share_frozen_fields_match_kind` interdit ces quatre champs à un
-  vivant et exige le nom copié d'un figé. Index (`user_id`, `deck_id`) pour
-  les liens d'un compte et ceux d'un deck ;
-* `deck_share_card` — carte × quantité (≥ 1) de la liste copiée d'un figé,
-  clé primaire (`deck_share_id`, `card_id`), clé étrangère vers `card`
-  seulement (une liste figée ne réserve rien, comme `deck_version_card`),
-  supprimée avec son lien (`ON DELETE CASCADE`).
+* `deck_share`: a public link to the list of a deck, read without a session through
+  its token (`GET /listes/{token}`). `id` with `AUTOINCREMENT` (a link is physically
+  purged, and a purged identifier is never reassigned, see R11); `user_id` and
+  `deck_id`, under the composite key (`deck_id`, `user_id`) to `deck`; `token`, eight
+  characters of `[A-Za-z0-9_]` in clear, unique, under the CHECK
+  `ck_deck_share_token_format`; `kind` (`live` or `frozen`, CHECK
+  `ck_deck_share_deck_share_kind`); `show_notes`; `created_at`; for a frozen one,
+  `frozen_name`, `frozen_archetype` (the six archetypes, CHECK
+  `ck_deck_share_deck_archetype`), `frozen_notes` and `deck_version_id`, under the
+  composite key (`deck_version_id`, `deck_id`, `user_id`) to `deck_version`, like
+  `participation`. The CHECK `ck_deck_share_frozen_fields_match_kind` forbids these
+  four fields on a live link and requires the copied name of a frozen one. Index
+  (`user_id`, `deck_id`) for the links of an account and those of a deck;
+* `deck_share_card`: card × quantity (≥ 1) of the copied list of a frozen link,
+  primary key (`deck_share_id`, `card_id`), foreign key to `card` only (a frozen list
+  reserves nothing, like `deck_version_card`), deleted with its link (`ON DELETE
+  CASCADE`).
 
-Le modèle passe à 30 tables et seize révisions.
+The model goes to 30 tables and sixteen revisions.
 
-**Aucune conversion** : deux tables neuves, nées vides. La montée n'a pas de
-garde et **se rend hors ligne** (`upgrade c4e8a1f2d7b3:dda2c510a2f2 --sql`).
+**No conversion**: two new tables, born empty. The upgrade has no guard and **renders
+offline** (`upgrade c4e8a1f2d7b3:dda2c510a2f2 --sql`).
 
-**Descente** : refusée (`RuntimeError`, avant toute modification, nombre de
-liens cité) dès qu'un lien existe : un lien est une saisie de l'utilisateur,
-déjà envoyé à des tiers, que rien ne reconstruirait (patron de R14). Sinon,
-elle supprime les deux tables. Elle ne se rend donc pas hors ligne, comme
-celles de R10, R13 et R14 : sa garde lit la base (écart à A2, qui la voulait
-hors ligne aussi).
+**Downgrade**: refused (`RuntimeError`, before any change, number of links quoted) as
+soon as a link exists: a link is a user entry, already sent to third parties, that
+nothing would rebuild (pattern of R14). Otherwise, it drops the two tables. It
+therefore does not render offline, like those of R10, R13 and R14: its guard reads
+the database (departure from A2, which wanted it offline too).
 
-Seconde révision appliquée à la base de production, après un essai sur une
-copie de la base servie, comme R15 (étape F).
+Second revision applied to the production database, after a trial on a copy of the
+served database, like R15 (step F).
 
 Revision ID: dda2c510a2f2
 Revises: c4e8a1f2d7b3
 Create Date: 2026-11-20 10:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -48,14 +45,14 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'dda2c510a2f2'
 down_revision: str | Sequence[str] | None = 'c4e8a1f2d7b3'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# Ordre de `app.models.enums.DeckArchetype` et `DeckShareKind`, que reproduit
-# le texte des CHECK.
+# Order of `app.models.enums.DeckArchetype` and `DeckShareKind`, which the text of the
+# CHECKs reproduces.
 ARCHETYPES = ('bleed', 'vote', 'wall', 'toolbox', 'rush', 'combo')
 SHARE_KINDS = ('live', 'frozen')
 
@@ -148,36 +145,37 @@ def _create_deck_share_card() -> None:
 
 
 def _require_no_share() -> None:
-    """Refuse la descente dès qu'un lien existe. Précède toute modification ;
-    ne se rend pas hors ligne, puisqu'elle lit la base."""
+    """Refuses the downgrade as soon as a link exists. Precedes any change; does not
+    render offline, since it reads the database.
+    """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration dda2c510a2f2 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il doit d'abord vérifier qu'aucun lien public "
-            "n'existe. Redescendez sur une connexion réelle. La montée, elle, "
-            'se rend hors ligne.'
+            'Migration dda2c510a2f2 (downgrade): this direction does not render '
+            "offline (`--sql`). It must first check that no public link "
+            "exists. Downgrade on a real connection. The upgrade does "
+            'render offline.'
         )
     bind = op.get_bind()
     count = bind.execute(sa.text('SELECT COUNT(*) FROM deck_share')).scalar_one()
     if not count:
         return
     raise RuntimeError(
-        'Migration dda2c510a2f2 (downgrade) interrompue avant toute '
-        f'modification : {count} lien(s) public(s) vers une decklist. Un lien '
-        "est une saisie de l'utilisateur, peut-être déjà envoyé, que rien ne "
-        'reconstruirait après une nouvelle montée ; purgez les liens '
-        '(`DELETE /moi/partages`) avant de redescendre sous le Lot 13.'
+        'Migration dda2c510a2f2 (downgrade) aborted before any '
+        f'change: {count} public link(s) to a decklist. A link '
+        "is a user entry, perhaps already sent, that nothing would "
+        'rebuild after a new upgrade; purge the links '
+        '(`DELETE /moi/partages`) before going back below Lot 13.'
     )
 
 
 def upgrade() -> None:
-    """Crée `deck_share` puis `deck_share_card`, vides."""
+    """Creates `deck_share` then `deck_share_card`, empty."""
     _create_deck_share()
     _create_deck_share_card()
 
 
 def downgrade() -> None:
-    """Supprime les deux tables, refusé s'il existe un lien."""
+    """Drops the two tables, refused if a link exists."""
     _require_no_share()
     op.drop_table('deck_share_card')
     op.drop_index(op.f(SHARE_INDEX), table_name='deck_share')

@@ -1,11 +1,11 @@
-"""Lot 7, étape E (back) : cas que l'audit de couverture n'a pas trouvés.
+"""Lot 7, step E (back end): cases the coverage audit did not find.
 
-Complète `test_play_routes.py` et `test_sync_lot7.py` (dont les assistants sont
-réemployés) sur : VP au quart de point par la route, niveaux de championnat
-sous `PATCH`, deck prêté face au mono-deck et à la finale, table réduite à ma
-seule ligne, résultat d'un adversaire par `PUT` et par `/sync`, deck de finale
-refusé par `/sync`, conversion « dernière ronde -> finale puis baisse de
-`round_count` » par `/sync` (D2), « Moi » à travers `POST /inscription`.
+Completes `test_play_routes.py` and `test_sync_lot7.py` (whose helpers are reused)
+on: quarter-point VP through the route, championship levels under `PATCH`, lent deck
+against single-deck and final, table reduced to my line only, result of an opponent
+by `PUT` and by `/sync`, final deck refused by `/sync`, conversion "last round ->
+final then lowering of `round_count`" by `/sync` (D2), "Moi" through `POST
+/inscription`.
 """
 
 import pytest
@@ -23,7 +23,7 @@ def me_api(api, db):
 
 
 # --------------------------------------------------------------------------
-# VP et niveaux, par la route
+# VP and levels, through the route
 # --------------------------------------------------------------------------
 
 
@@ -31,7 +31,7 @@ def me_api(api, db):
 def test_victory_points_off_the_half_point_grid_are_refused_by_the_route(me_api, vp):
     response = R._game(me_api, table=R._table(vp=vp))
     assert response.status_code == 422
-    assert "multiple of 0.5" in response.text  # refusé dès le schéma
+    assert "multiple of 0.5" in response.text  # refused from the schema on
 
 
 @pytest.mark.parametrize(
@@ -47,15 +47,15 @@ def test_every_championship_tier_refuses_multi_deck_on_create_and_patch(me_api, 
             "event_tier": tier,
         },
     )
-    assert created.status_code == 422 and "Multi-deck interdit" in created.text
+    assert created.status_code == 422 and "Multi-deck is forbidden" in created.text
     multi = R._tournament(me_api, deck_policy="multi", name="Multi")
     patched = me_api.patch(f"/tournois/{multi['id']}", json={"event_tier": tier})
-    assert patched.status_code == 422 and "Multi-deck interdit" in patched.text
+    assert patched.status_code == 422 and "Multi-deck is forbidden" in patched.text
     assert me_api.get(f"/tournois/{multi['id']}").json()["event_tier"] == "standard"
 
 
 # --------------------------------------------------------------------------
-# Decks prêtés : sans effet sur le mono-deck ni sur la finale
+# Lent decks: no effect on single-deck nor on the final
 # --------------------------------------------------------------------------
 
 
@@ -77,10 +77,10 @@ def test_a_lent_deck_does_not_enter_the_admissible_final_decks(me_api):
     assert first.status_code == 201, first.text
     detail = me_api.get(f"/tournois/{tournament['id']}").json()
     assert detail["admissible_final_decks"] == [mine]
-    # Jouer le deck que Marc m'a prêté en finale reste refusé : il n'est pas à moi
-    # parmi les préliminaires.
+    # Playing the deck Marc lent me in the final stays refused: it is not mine among the
+    # preliminaries.
     assert R._final(me_api, tournament, deck=lent).status_code == 409
-    # Et le deck prêté à un adversaire de la finale ne compte pas comme le mien.
+    # And the deck lent to an opponent of the final does not count as mine.
     final = R._game(
         me_api,
         tournament={"tournament_id": tournament["id"]},
@@ -122,7 +122,7 @@ def test_a_lent_deck_in_a_final_does_not_trip_the_mono_deck(me_api):
 
 
 # --------------------------------------------------------------------------
-# Table : réduite à ma seule ligne, résultat d'un adversaire
+# Table: reduced to my line only, result of an opponent
 # --------------------------------------------------------------------------
 
 
@@ -140,7 +140,7 @@ def test_replacing_a_table_by_my_line_alone_keeps_the_opponent_in_the_carnet(me_
     assert [p["is_me"] for p in body["participations"]] == [True]
     assert body["me"]["victory_points"] == 1
     assert me_api.get(f"/joueurs/{marc}").json()["game_count"] == 0
-    # Marc n'est plus à aucune table : il peut être supprimé.
+    # Marc is no longer at any table: he can be deleted.
     assert me_api.delete(f"/joueurs/{marc}").status_code == 204
 
 
@@ -174,7 +174,7 @@ def test_an_opponent_result_is_invalid_by_sync(me_api):
 
 
 # --------------------------------------------------------------------------
-# /sync : deck de finale refusé, conversion dernière ronde -> finale
+# /sync: final deck refused, conversion last round -> final
 # --------------------------------------------------------------------------
 
 
@@ -219,7 +219,7 @@ LOWER = S.op(
 
 
 def test_last_round_turned_final_then_round_count_lowered_is_applied_by_sync(me_api):
-    """Ordre nominal de D2 : la conversion d'abord, la baisse ensuite."""
+    """Nominal order of D2: the conversion first, the lowering then."""
     results = S.send(me_api, *_three_rounds_then(CONVERT, LOWER))
     assert [r["outcome"] for r in results] == ["applied"] * 7, results
     (tournament,) = me_api.get("/tournois").json()
@@ -233,8 +233,9 @@ def test_last_round_turned_final_then_round_count_lowered_is_applied_by_sync(me_
 
 
 def test_lowering_round_count_before_the_conversion_is_refused_by_sync(me_api):
-    """Ordre inverse : la baisse est refusée tant que la ronde 3 existe ; la
-    conversion qui suit s'applique seule, et rien n'est appliqué à moitié."""
+    """Reverse order: the lowering is refused as long as round 3 exists; the conversion
+    that follows applies alone, and nothing is half applied.
+    """
     inverse_lower = S.op(
         "tournament.update", tournament={"client_ref": "t1"}, data={"round_count": 2}
     )
@@ -247,7 +248,7 @@ def test_lowering_round_count_before_the_conversion_is_refused_by_sync(me_api):
     for result in results[:5]:
         S.applied(result)
     S.rejected(results[5], "conflict")
-    assert "ronde 3" in results[5]["error"]["message"]
+    assert "Round 3" in results[5]["error"]["message"]
     S.applied(results[6])
     (tournament,) = me_api.get("/tournois").json()
     assert tournament["round_count"] == 3
@@ -266,7 +267,7 @@ def test_the_nominal_conversion_replays_as_replayed(me_api):
 
 
 # --------------------------------------------------------------------------
-# « Moi » : un seul, à l'inscription
+# "Moi": only one, at sign-up
 # --------------------------------------------------------------------------
 
 
@@ -282,7 +283,7 @@ def test_sign_up_by_the_route_creates_exactly_one_me(api):
     assert response.status_code == 201, response.text
     players = api.get("/joueurs").json()
     assert [(p["name"], p["is_me"]) for p in players] == [("nouveau", True)]
-    # Se reconnecter n'en crée pas un second.
+    # Signing in again does not create a second one.
     api.post("/deconnexion")
     again = api.post(
         "/connexion",

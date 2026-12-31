@@ -1,9 +1,9 @@
-"""Routes `/tournois` et `/parties` (Lot 7, étape B2).
+"""`/tournois` and `/parties` routes (Lot 7, step B2).
 
-Couvre : la création d'une partie et sa table, le remplacement de table, chaque
-refus du plan (A2 à A13) avec son code et son message, les contrôles rejoués par
-une écriture voisine (mono-deck, deck de finale, classement), les bilans, les
-tris et les filtres, l'isolation entre comptes.
+Covers: creating a game and its table, replacing the table, each refusal of the plan
+(A2 to A13) with its code and message, the checks replayed by a neighbouring write
+(single-deck, final deck, ranking), the records, the sorts and filters, isolation
+between accounts.
 """
 
 from datetime import UTC, datetime
@@ -102,7 +102,7 @@ def _final(api, tournament, *, deck=None, vp=None, gw=None):
 
 
 # ---------------------------------------------------------------------------
-# Création d'une partie et lecture
+# Creating a game and reading it
 # ---------------------------------------------------------------------------
 
 
@@ -118,18 +118,18 @@ def test_create_an_amicable_game_with_only_my_line(me_api):
         "deck_version_number": None,
         "seat": 3,
         "victory_points": 2.5,
-        "game_win": True,  # 2,5 VP à cinq : GW certain, posé par le serveur
+        "game_win": True,  # 2.5 VP at five: certain GW, set by the server
     }
     assert [p["is_me"] for p in game["participations"]] == [True]
     assert game["played_at"] == "2026-10-24T18:00:00Z"
 
 
 def test_a_certain_game_win_is_set_by_the_server_when_left_empty(me_api):
-    # 3 VP à cinq joueurs : plus de la moitié de la table et au moins 2.
+    # 3 VP at five players: more than half the table and at least 2.
     game = _game(me_api, table=_table(vp=3)).json()
     assert game["me"]["game_win"] is True
-    # 2,5 VP à cinq (correction du 2026-11-02) : avec une demi-VP, la table
-    # distribue au plus 4,5 VP, les autres en ont donc 2 au plus.
+    # 2.5 VP at five (correction of 2026-11-02): with a half VP, the table distributes
+    # at most 4.5 VP, so the others have 2 at most.
     game = _game(me_api, table=_table(vp=2.5)).json()
     assert game["me"]["game_win"] is True
     game = _game(me_api, player_count=6, table=_table(vp=3.5)).json()
@@ -138,7 +138,7 @@ def test_a_certain_game_win_is_set_by_the_server_when_left_empty(me_api):
 
 def test_an_uncertain_game_win_stays_as_declared(me_api):
     assert _game(me_api, table=_table(vp=2)).json()["me"]["game_win"] is None
-    # À six, deux joueurs peuvent finir à 2,5 VP chacun.
+    # At six, two players can finish at 2.5 VP each.
     six = _game(me_api, player_count=6, table=_table(vp=2.5)).json()
     assert six["me"]["game_win"] is None
     six = _game(me_api, player_count=6, table=_table(vp=2.5, gw=False)).json()
@@ -176,7 +176,7 @@ def test_me_designated_by_id_is_the_same_line_as_me(me_api):
     table = [{"player": ME}, {"player": {"player_id": my_id}}]
     response = _game(me_api, table=table)
     assert response.status_code == 422
-    assert "plusieurs fois" in response.text
+    assert "more than once" in response.text
 
 
 def test_get_game_and_unknown_game(me_api):
@@ -184,7 +184,7 @@ def test_get_game_and_unknown_game(me_api):
     assert me_api.get(f"/parties/{created['id']}").json() == created
     missing = me_api.get("/parties/999999")
     assert missing.status_code == 404
-    assert missing.json()["detail"] == "Partie 999999 introuvable."
+    assert missing.json()["detail"] == "Game 999999 not found."
 
 
 def test_responses_are_not_cacheable(me_api):
@@ -194,7 +194,7 @@ def test_responses_are_not_cacheable(me_api):
 
 
 # ---------------------------------------------------------------------------
-# Refus de forme (422)
+# Shape refusals (422)
 # ---------------------------------------------------------------------------
 
 
@@ -202,7 +202,7 @@ def test_a_table_without_me_is_refused(me_api):
     marc = _opponent(me_api, "Marc")
     response = _game(me_api, table=[{"player": {"player_id": marc}}])
     assert response.status_code == 422
-    assert "ne contient pas ma participation" in response.text
+    assert "does not include my seat" in response.text
 
 
 def test_an_opponent_cannot_carry_a_result(me_api):
@@ -217,33 +217,33 @@ def test_an_opponent_cannot_carry_a_result(me_api):
 def test_the_same_opponent_twice_and_the_same_seat_twice_are_refused(me_api):
     marc = _opponent(me_api, "Marc")
     twice = [{"player": {"player_id": marc}}, {"player": {"player_id": marc}}]
-    assert "même joueur" in _game(me_api, table=_table(others=twice)).text
+    assert "same player" in _game(me_api, table=_table(others=twice)).text
     zoe = _opponent(me_api, "Zoé")
     seats = [{"player": {"player_id": zoe}, "seat": 2}]
     response = _game(me_api, table=_table(seat=2, others=seats))
-    assert response.status_code == 422 and "même siège" in response.text
+    assert response.status_code == 422 and "same seat" in response.text
 
 
 def test_more_lines_than_players_and_a_seat_beyond_the_table(me_api):
     ids = [_opponent(me_api, f"Adversaire {n}") for n in range(2)]
     others = [{"player": {"player_id": i}} for i in ids]
     response = _game(me_api, player_count=2, table=_table(others=others))
-    assert response.status_code == 422 and "3 lignes" in response.text
+    assert response.status_code == 422 and "3 lines" in response.text
     response = _game(me_api, player_count=4, table=_table(seat=5))
-    assert response.status_code == 422 and "Siège au-delà" in response.text
+    assert response.status_code == 422 and "Seat beyond" in response.text
 
 
 @pytest.mark.parametrize(
     ("kwargs", "fragment"),
     [
-        ({"player_count": 4, "table": _table(vp=4.5)}, "4 au plus"),
-        ({"table": _table(vp=1.5, gw=True)}, "Game Win avec 1,5 VP"),
-        ({"table": _table(gw=True)}, "sans VP saisis"),
-        ({"table": _table(vp=3, gw=False)}, "le Game Win est acquis"),
-        ({"table": _table(vp=2.5, gw=False)}, "le Game Win est acquis"),
+        ({"player_count": 4, "table": _table(vp=4.5)}, "4 at most"),
+        ({"table": _table(vp=1.5, gw=True)}, "Game Win with 1.5 VP"),
+        ({"table": _table(gw=True)}, "with no VP recorded"),
+        ({"table": _table(vp=3, gw=False)}, "the Game Win is certain"),
+        ({"table": _table(vp=2.5, gw=False)}, "the Game Win is certain"),
         (
             {"player_count": 4, "table": _table(vp=2.5, gw=False)},
-            "le Game Win est acquis",
+            "the Game Win is certain",
         ),
     ],
 )
@@ -262,7 +262,7 @@ def test_a_client_ref_is_refused_online_wherever_it_appears(me_api):
     opponent = _table(others=[{"player": {"client_ref": "p-1"}}])
     response = _game(me_api, table=opponent)
     assert response.status_code == 422
-    assert "synchronisation" in response.text
+    assert "by sync" in response.text
     assert me_api.post(
         "/tournois",
         json={"name": "T", "start_date": "2026-10-24", "venue": {"client_ref": "v"}},
@@ -273,11 +273,11 @@ def test_round_and_tournament_must_agree(me_api):
     tournament = _tournament(me_api)
     ref = {"tournament_id": tournament["id"]}
     cases = [
-        {"tournament": ref},  # amicale dans un tournoi
-        {"round_type": "preliminary", "round_number": 1},  # sans tournoi
-        {"tournament": ref, "round_type": "preliminary"},  # sans numéro
+        {"tournament": ref},  # casual in a tournament
+        {"round_type": "preliminary", "round_number": 1},  # without tournament
+        {"tournament": ref, "round_type": "preliminary"},  # without number
         {"tournament": ref, "round_type": "final", "round_number": 1},
-        {"round_number": 2},  # numéro sur une amicale
+        {"round_number": 2},  # number on a casual game
     ]
     for extra in cases:
         assert _game(me_api, **extra).status_code == 422, extra
@@ -292,7 +292,7 @@ def test_round_number_cannot_exceed_the_planned_round_count(me_api):
         round_number=4,
     )
     assert response.status_code == 422
-    assert "Ronde 4 d'un tournoi en 3" in response.text
+    assert "Round 4 of a tournament with 3" in response.text
 
 
 def test_bounds_of_the_schema(me_api):
@@ -302,7 +302,7 @@ def test_bounds_of_the_schema(me_api):
 
 
 # ---------------------------------------------------------------------------
-# 404 sur les références imbriquées, 409 de rondes et de decks
+# 404 on nested references, 409 on rounds and decks
 # ---------------------------------------------------------------------------
 
 
@@ -327,16 +327,16 @@ def test_another_accounts_resources_are_404_never_409(two_accounts):
     venue_a = api_a.post("/lieux", json={"name": "Bar"}).json()["id"]
     marc_a = _opponent(api_a, "Marc")
     cases = [
-        ({"venue": {"venue_id": venue_a}}, "Lieu"),
+        ({"venue": {"venue_id": venue_a}}, "Venue"),
         (
             {
                 "tournament": {"tournament_id": tournament_a["id"]},
                 "round_type": "final",
             },
-            "Tournoi",
+            "Tournament",
         ),
         ({"table": [{"player": ME, "deck": {"deck_id": deck_a}}]}, "Deck"),
-        ({"table": _table(others=[{"player": {"player_id": marc_a}}])}, "Joueur"),
+        ({"table": _table(others=[{"player": {"player_id": marc_a}}])}, "Player"),
     ]
     for extra, noun in cases:
         response = _game(api_b, **extra)
@@ -359,12 +359,13 @@ def test_a_round_or_a_final_already_entered_is_a_conflict_with_the_message(me_ap
     )
     assert again.status_code == 409
     assert again.json()["detail"] == (
-        "La ronde 2 est déjà saisie pour ce tournoi (sur un autre appareil ?)."
+        "Round 2 is already recorded for this tournament (on another device?)."
     )
     assert _final(me_api, tournament).status_code == 201
     second = _final(me_api, tournament)
     assert second.status_code == 409
-    assert second.json()["detail"] == "La finale est déjà saisie pour ce tournoi."
+    final_taken = "The final is already recorded for this tournament."
+    assert second.json()["detail"] == final_taken
 
 
 def test_a_deleted_deck_is_refused_for_a_new_line_but_kept_on_an_old_one(me_api):
@@ -374,19 +375,19 @@ def test_a_deleted_deck_is_refused_for_a_new_line_but_kept_on_an_old_one(me_api)
     assert me_api.delete(f"/decks/{deck}").status_code == 204
 
     refused = _game(me_api, table=_table(deck=deck))
-    assert refused.status_code == 409 and "supprimé" in refused.text
+    assert refused.status_code == 409 and "deleted" in refused.text
     lent = _table(others=[{"player": {"player_id": _opponent(me_api, "Marc")},
                            "deck": {"deck_id": deck}}])
     assert _game(me_api, table=lent).status_code == 409
 
-    # La table existante garde son deck supprimé quand on la corrige.
+    # The existing table keeps its deleted deck when corrected.
     kept = me_api.put(
         f"/parties/{game['id']}/participations",
         json={"participations": _table(deck=deck, vp=1)},
     )
     assert kept.status_code == 200, kept.text
     assert kept.json()["me"]["deck_id"] == deck
-    # Mais ne peut pas le reprendre une fois changé.
+    # But cannot take it back once changed.
     switched = me_api.put(
         f"/parties/{game['id']}/participations",
         json={"participations": _table(deck=other)},
@@ -408,7 +409,7 @@ def test_a_draft_or_archived_deck_can_be_played(me_api):
 
 
 # ---------------------------------------------------------------------------
-# Remplacement de table
+# Replacing the table
 # ---------------------------------------------------------------------------
 
 
@@ -422,8 +423,8 @@ def test_replace_table_swaps_all_lines_and_reuses_players_and_seats(me_api, db):
     ).json()
     before = game["updated_at"]
 
-    # Mêmes joueurs, mêmes sièges, autre répartition : les INSERT ne doivent pas
-    # précéder les DELETE (unicités partie/joueur et partie/siège).
+    # Same players, same seats, another split: the INSERTs must not precede the DELETEs
+    # (game/player and game/seat uniqueness).
     replaced = me_api.put(
         f"/parties/{game['id']}/participations",
         json={
@@ -470,7 +471,7 @@ def test_patch_player_count_rechecks_the_existing_table(me_api):
     game = _game(me_api, table=_table(vp=4.5, seat=5), player_count=5).json()
     shrunk = me_api.patch(f"/parties/{game['id']}", json={"player_count": 4})
     assert shrunk.status_code == 422
-    assert "4 au plus" in shrunk.text or "Siège au-delà" in shrunk.text
+    assert "4 at most" in shrunk.text or "Seat beyond" in shrunk.text
     assert me_api.get(f"/parties/{game['id']}").json()["player_count"] == 5
 
 
@@ -497,7 +498,7 @@ def test_patch_moves_a_game_in_and_out_of_a_tournament(me_api):
     tournament = _tournament(me_api, round_count=3)
     game = _game(me_api).json()
     ref = {"tournament_id": tournament["id"]}
-    # Entrer dans un tournoi exige de dire quelle ronde.
+    # Entering a tournament requires saying which round.
     assert (
         me_api.patch(f"/parties/{game['id']}", json={"tournament": ref}).status_code
         == 422
@@ -528,7 +529,7 @@ def test_delete_game_removes_its_table(me_api, db):
 
 
 # ---------------------------------------------------------------------------
-# Listes : tri et filtres
+# Lists: sort and filters
 # ---------------------------------------------------------------------------
 
 
@@ -544,7 +545,7 @@ def test_games_list_sorted_by_played_at_descending_and_filtered(me_api):
         me_api,
         played_at="2026-10-10T20:00:00+00:00",
         venue={"venue_id": venue},
-        # deck_b prêté à Marc : ne compte pas pour le filtre `deck_id`.
+        # deck_b lent to Marc: does not count for the `deck_id` filter.
         table=_table(
             deck=deck_a,
             others=[{"player": {"player_id": marc}, "deck": {"deck_id": deck_b}}],
@@ -594,13 +595,13 @@ def test_a_games_list_does_not_query_per_game(me_api, db_engine):
     )
     assert len(me_api.get("/parties").json()) == 6
     selects = [s for s in statements if s.lstrip().upper().startswith("SELECT")]
-    # Session, partie (+ tournoi joint), participations (+ joueurs joints) :
-    # une poignée de requêtes, quel que soit le nombre de parties.
+    # Session, game (+ joined tournament), participations (+ joined players): a handful
+    # of queries, whatever the number of games.
     assert len(selects) <= 5, selects
 
 
 # ---------------------------------------------------------------------------
-# Tournois : création, bilan, détail
+# Tournaments: creation, record, detail
 # ---------------------------------------------------------------------------
 
 
@@ -622,14 +623,17 @@ def test_create_tournament_defaults_and_empty_summary(me_api):
 @pytest.mark.parametrize(
     ("fields", "fragment"),
     [
-        ({"deck_policy": "multi", "event_tier": "grand_prix"}, "Multi-deck interdit"),
+        (
+            {"deck_policy": "multi", "event_tier": "grand_prix"},
+            "Multi-deck is forbidden",
+        ),
         (
             {"deck_policy": "multi", "event_tier": "national_championship"},
-            "Multi-deck interdit",
+            "Multi-deck is forbidden",
         ),
-        ({"final_deck_rule": "free_choice"}, "mono-deck"),
-        ({"end_date": "2026-10-23"}, "avant son début"),
-        ({"player_count": 8, "my_ranking": 9}, "9e d'un tournoi de 8"),
+        ({"final_deck_rule": "free_choice"}, "single-deck"),
+        ({"end_date": "2026-10-23"}, "before it starts"),
+        ({"player_count": 8, "my_ranking": 9}, "Ranked 9 in a tournament of 8"),
     ],
 )
 def test_create_tournament_refusals(me_api, fields, fragment):
@@ -643,20 +647,20 @@ def test_create_tournament_refusals(me_api, fields, fragment):
 def test_tournament_summary_and_detail_order(me_api):
     deck = _deck(me_api)
     tournament = _tournament(me_api, deck_policy="mono")
-    # Saisies dans le désordre : le détail les range par ronde, finale en dernier.
+    # Entered out of order: the detail files them by round, final last.
     final = _final(me_api, tournament, deck=deck, vp=1.5).json()
     r2 = _round(me_api, tournament, 2, deck=deck, vp=3)
     r1 = _round(me_api, tournament, 1, deck=deck, vp=2.5)
     detail = me_api.get(f"/tournois/{tournament['id']}").json()
     assert [g["id"] for g in detail["games"]] == [r1["id"], r2["id"], final["id"]]
     assert detail["my_summary"] == {
-        "preliminary_game_wins": 2,  # 3 VP puis 2,5 VP à cinq : deux GW certains
+        "preliminary_game_wins": 2,  # 3 VP then 2.5 VP at five: two certain GW
         "preliminary_victory_points": 5.5,
         "rounds_played": 2,
         "final_victory_points": 1.5,
         "final_game_win": False,
     }
-    assert detail["admissible_final_decks"] is None  # mono : rien à contrôler
+    assert detail["admissible_final_decks"] is None  # single-deck: nothing to check
     listed = me_api.get("/tournois").json()
     assert listed[0]["my_summary"] == detail["my_summary"]
     assert "games" not in listed[0]
@@ -692,11 +696,11 @@ def test_unknown_tournament_is_404(me_api):
         me_api.delete("/tournois/999999"),
     ):
         assert response.status_code == 404
-        assert response.json()["detail"] == "Tournoi 999999 introuvable."
+        assert response.json()["detail"] == "Tournament 999999 not found."
 
 
 # ---------------------------------------------------------------------------
-# Mono-deck (A7)
+# Single-deck (A7)
 # ---------------------------------------------------------------------------
 
 
@@ -760,7 +764,7 @@ def test_switching_to_mono_with_one_deck_works(me_api):
     deck = _deck(me_api)
     tournament = _tournament(me_api, deck_policy="multi", final_deck_rule="free_choice")
     _round(me_api, tournament, 1, deck=deck)
-    # La règle de finale ne vaut qu'en multi : la retirer est un 422 si on l'oublie.
+    # The final rule only holds in multi: removing it is a 422 if forgotten.
     assert (
         me_api.patch(
             f"/tournois/{tournament['id']}", json={"deck_policy": "mono"}
@@ -775,7 +779,7 @@ def test_switching_to_mono_with_one_deck_works(me_api):
 
 
 # ---------------------------------------------------------------------------
-# Multi-deck et deck de finale (A11)
+# Multi-deck and final deck (A11)
 # ---------------------------------------------------------------------------
 
 
@@ -788,13 +792,13 @@ def test_a_final_won_on_seeding_keeps_its_game_win_only_as_a_final(me_api):
     final = _final(me_api, tournament, vp=1.5, gw=True)
     assert final.status_code == 201, final.text
     assert final.json()["me"]["game_win"] is True
-    # Redevenue une ronde, la partie retrouve le seuil de 2 VP (3.7.1).
+    # Turned back into a round, the game recovers the 2 VP threshold (3.7.1).
     refused = me_api.patch(
         f"/parties/{final.json()['id']}",
         json={"round_type": "preliminary", "round_number": 1},
     )
     assert refused.status_code == 422
-    assert "au moins 2" in refused.text
+    assert "at least 2" in refused.text
 
 
 def test_free_choice_final_must_use_a_preliminary_deck(me_api):
@@ -821,7 +825,7 @@ def test_best_performing_final_must_use_the_best_round_deck(me_api):
     )
     refused = _final(me_api, tournament, deck=weak)
     assert refused.status_code == 409
-    assert "meilleur deck" in refused.text and "Fort#" in refused.text
+    assert "best deck" in refused.text and "Fort#" in refused.text
     assert _final(me_api, tournament, deck=strong).status_code == 201
 
 
@@ -840,7 +844,7 @@ def test_an_unknown_rule_or_missing_decks_never_refuse_a_final(me_api):
     assert _final(me_api, no_rule, deck=b).status_code == 201
     free = _multi(me_api, "free_choice")
     _round(me_api, free, 1, deck=a)
-    _round(me_api, free, 2)  # ronde sans deck : rien n'est contrôlable
+    _round(me_api, free, 2)  # round without deck: nothing can be checked
     assert _final(me_api, free, deck=b).status_code == 201
 
 
@@ -850,14 +854,14 @@ def test_editing_a_preliminary_is_refused_when_it_breaks_the_final(me_api):
     _round(me_api, tournament, 1, deck=weak, vp=1)
     r2 = _round(me_api, tournament, 2, deck=strong, vp=3)
     assert _final(me_api, tournament, deck=strong).status_code == 201
-    # Passer la ronde 2 à 0 VP rendrait `weak` le meilleur deck.
+    # Moving round 2 to 0 VP would make `weak` the best deck.
     response = me_api.put(
         f"/parties/{r2['id']}/participations",
         json={"participations": _table(deck=strong, vp=0)},
     )
     assert response.status_code == 409
     assert "Faible#" in response.text
-    # Retirer la préliminaire qui portait le deck de la finale est refusé aussi.
+    # Removing the preliminary that carried the final's deck is refused too.
     assert me_api.delete(f"/parties/{r2['id']}").status_code == 409
 
 
@@ -883,14 +887,14 @@ def test_moving_a_game_between_tournaments_checks_both(me_api):
     assert _final(me_api, source, deck=b).status_code == 201
     target = _tournament(me_api, name="Mono", deck_policy="mono")
     _round(me_api, target, 1, deck=a)
-    # Vers un mono-deck qui joue autre chose : refusé côté destination.
+    # Towards a single-deck that plays something else: refused on the destination side.
     into = me_api.patch(
         f"/parties/{r2['id']}", json={"tournament": {"tournament_id": target["id"]},
                                        "round_number": 2},
     )
     assert into.status_code == 409
-    # Hors de la source : le deck B n'y est plus joué en préliminaires, la finale
-    # le jouait.
+    # Out of the source: deck B is no longer played in preliminaries there, the final
+    # played it.
     out = me_api.patch(
         f"/parties/{r2['id']}",
         json={"tournament": None, "round_type": "casual", "round_number": None},
@@ -903,7 +907,7 @@ def test_a_multi_deck_tier_can_no_longer_be_reached_by_patch(me_api):
     response = me_api.patch(
         f"/tournois/{tournament['id']}", json={"event_tier": "continental_championship"}
     )
-    assert response.status_code == 422 and "Multi-deck interdit" in response.text
+    assert response.status_code == 422 and "Multi-deck is forbidden" in response.text
     mono = _tournament(me_api, name="Mono")
     ok = me_api.patch(f"/tournois/{mono['id']}", json={"event_tier": "grand_prix"})
     assert ok.status_code == 200 and ok.json()["event_tier"] == "grand_prix"
@@ -912,7 +916,7 @@ def test_a_multi_deck_tier_can_no_longer_be_reached_by_patch(me_api):
 
 
 # ---------------------------------------------------------------------------
-# Classement (A12), nombre de rondes, suppression (A9)
+# Ranking (A12), number of rounds, deletion (A9)
 # ---------------------------------------------------------------------------
 
 
@@ -921,9 +925,9 @@ def test_my_ranking_is_bounded_by_player_count_and_by_my_final(me_api):
     url = f"/tournois/{tournament['id']}"
     assert me_api.patch(url, json={"my_ranking": 9}).status_code == 422
     assert me_api.patch(url, json={"my_ranking": 7}).status_code == 200
-    # Une finale jouée : le classement d'un finaliste va de 1 à 5.
+    # A final played: a finalist's ranking goes from 1 to 5.
     refused = _final(me_api, tournament, vp=1)
-    assert refused.status_code == 409 and "7e" in refused.text
+    assert refused.status_code == 409 and "Ranked 7" in refused.text
     assert me_api.patch(url, json={"my_ranking": 3}).status_code == 200
     assert _final(me_api, tournament, vp=1).status_code == 201
     assert me_api.patch(url, json={"my_ranking": 6}).status_code == 422
@@ -931,14 +935,14 @@ def test_my_ranking_is_bounded_by_player_count_and_by_my_final(me_api):
 
 def test_a_final_game_win_implies_first_place(me_api):
     tournament = _tournament(me_api, player_count=20, my_ranking=2)
-    refused = _final(me_api, tournament, vp=3)  # GW certain posé par le serveur
+    refused = _final(me_api, tournament, vp=3)  # certain GW set by the server
     assert refused.status_code == 409 and "Game Win" in refused.text
     url = f"/tournois/{tournament['id']}"
     assert me_api.patch(url, json={"my_ranking": 1}).status_code == 200
     final = _final(me_api, tournament, vp=3)
     assert final.status_code == 201
     assert me_api.patch(url, json={"my_ranking": 2}).status_code == 422
-    # Gagner sans GW reste possible : le contrôle ne vaut que dans un sens.
+    # Winning without GW stays possible: the check only holds one way.
     other = _tournament(me_api, name="Autre", player_count=20, my_ranking=1)
     assert _final(me_api, other, vp=1.5).status_code == 201
 
@@ -948,7 +952,7 @@ def test_editing_the_final_rechecks_the_ranking_and_deleting_it_frees_it(me_api)
     final = _final(me_api, tournament, vp=1).json()
     url = f"/tournois/{tournament['id']}"
     assert me_api.patch(url, json={"my_ranking": 1}).status_code == 200
-    # Corriger la finale en victoire certaine est cohérent avec la place 1.
+    # Correcting the final into a certain win is consistent with place 1.
     assert me_api.put(
         f"/parties/{final['id']}/participations",
         json={"participations": _table(vp=3)},
@@ -962,7 +966,7 @@ def test_round_count_cannot_drop_below_a_round_already_entered(me_api):
     _round(me_api, tournament, 3)
     url = f"/tournois/{tournament['id']}"
     refused = me_api.patch(url, json={"round_count": 2})
-    assert refused.status_code == 409 and "ronde 3" in refused.text
+    assert refused.status_code == 409 and "Round 3" in refused.text
     assert me_api.patch(url, json={"round_count": 3}).status_code == 200
     assert me_api.patch(url, json={"round_count": None}).status_code == 200
 
@@ -974,12 +978,12 @@ def test_delete_tournament_is_refused_while_it_has_games(me_api):
     refused = me_api.delete(f"/tournois/{tournament['id']}")
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
-        "Ce tournoi contient 2 parties : supprimez-les ou détachez-les du "
-        "tournoi d'abord."
+        "This tournament contains 2 games: delete them or detach them from the "
+        "tournament first."
     )
     me_api.delete(f"/parties/{game['id']}")
     one = me_api.delete(f"/tournois/{tournament['id']}")
-    assert one.status_code == 409 and "1 partie :" in one.json()["detail"]
+    assert one.status_code == 409 and "1 game:" in one.json()["detail"]
 
 
 def test_patch_tournament_fields_and_venue(me_api):
@@ -998,7 +1002,7 @@ def test_patch_tournament_fields_and_venue(me_api):
 
 
 # ---------------------------------------------------------------------------
-# Compteurs du Carnet et suppression d'un joueur après remplacement de table
+# Address book counters and deleting a player after replacing a table
 # ---------------------------------------------------------------------------
 
 
@@ -1023,7 +1027,7 @@ def test_carnet_counters_follow_games_and_tables(me_api):
 
 
 # ---------------------------------------------------------------------------
-# Isolation entre comptes
+# Isolation between accounts
 # ---------------------------------------------------------------------------
 
 
@@ -1032,10 +1036,10 @@ def test_every_route_renders_a_plain_404_for_another_accounts_rows(two_accounts)
     tournament = _tournament(api_a)
     game = _game(api_a).json()
     for response, noun, ident in (
-        (api_b.get(f"/parties/{game['id']}"), "Partie", game["id"]),
+        (api_b.get(f"/parties/{game['id']}"), "Game", game["id"]),
         (
             api_b.patch(f"/parties/{game['id']}", json={"notes": "x"}),
-            "Partie",
+            "Game",
             game["id"],
         ),
         (
@@ -1043,20 +1047,20 @@ def test_every_route_renders_a_plain_404_for_another_accounts_rows(two_accounts)
                 f"/parties/{game['id']}/participations",
                 json={"participations": _table()},
             ),
-            "Partie",
+            "Game",
             game["id"],
         ),
-        (api_b.delete(f"/parties/{game['id']}"), "Partie", game["id"]),
-        (api_b.get(f"/tournois/{tournament['id']}"), "Tournoi", tournament["id"]),
+        (api_b.delete(f"/parties/{game['id']}"), "Game", game["id"]),
+        (api_b.get(f"/tournois/{tournament['id']}"), "Tournament", tournament["id"]),
         (
             api_b.patch(f"/tournois/{tournament['id']}", json={"notes": "x"}),
-            "Tournoi",
+            "Tournament",
             tournament["id"],
         ),
-        (api_b.delete(f"/tournois/{tournament['id']}"), "Tournoi", tournament["id"]),
+        (api_b.delete(f"/tournois/{tournament['id']}"), "Tournament", tournament["id"]),
     ):
         assert response.status_code == 404, response.request.url
-        assert response.json()["detail"] == f"{noun} {ident} introuvable."
+        assert response.json()["detail"] == f"{noun} {ident} not found."
 
 
 def test_lists_never_show_the_other_accounts_rows_and_each_has_its_own_me(
@@ -1096,7 +1100,7 @@ def test_played_at_is_stored_as_the_same_instant(me_api, db):
 
 
 # ---------------------------------------------------------------------------
-# Corrections de la relecture de B2
+# Fixes from the B2 review
 # ---------------------------------------------------------------------------
 
 EXTREME_LOW = "0001-01-01T00:00:00+14:00"
@@ -1142,7 +1146,7 @@ def test_a_client_ref_is_refused_online_on_every_write_route(me_api):
     ]
     for response in responses:
         assert response.status_code == 422, response.text
-        assert "synchronisation" in response.text
+        assert "by sync" in response.text
 
 
 def test_another_accounts_resource_in_a_body_is_404_on_updates(two_accounts):
@@ -1183,8 +1187,8 @@ def test_round_already_entered_is_refused_on_patch_and_on_a_move(me_api):
     r2 = _round(me_api, tournament, 2)
     taken = me_api.patch(f"/parties/{r2['id']}", json={"round_number": 1})
     assert taken.status_code == 409
-    assert "La ronde 1 est déjà saisie" in taken.json()["detail"]
-    # Échanger deux numéros passe par un numéro intermédiaire libre.
+    assert "Round 1 is already recorded" in taken.json()["detail"]
+    # Swapping two numbers goes through a free intermediate number.
     free = me_api.patch(f"/parties/{r2['id']}", json={"round_number": 3})
     assert free.status_code == 200
     _round(me_api, other, 3)
@@ -1192,7 +1196,7 @@ def test_round_already_entered_is_refused_on_patch_and_on_a_move(me_api):
         f"/parties/{r2['id']}", json={"tournament": {"tournament_id": other["id"]}}
     )
     assert moved.status_code == 409
-    assert "La ronde 3 est déjà saisie" in moved.json()["detail"]
+    assert "Round 3 is already recorded" in moved.json()["detail"]
 
 
 def test_leaving_a_tournament_names_the_context_of_the_final_deck(me_api):
@@ -1201,7 +1205,7 @@ def test_leaving_a_tournament_names_the_context_of_the_final_deck(me_api):
     _round(me_api, tournament, 1, deck=weak, vp=1)
     r2 = _round(me_api, tournament, 2, deck=strong, vp=3)
     assert _final(me_api, tournament, deck=strong).status_code == 201
-    prefix = "Retirer cette ronde changerait le deck attendu en finale : "
+    prefix = "Removing this round would change the deck expected in the final: "
     detach = me_api.patch(
         f"/parties/{r2['id']}",
         json={"tournament": None, "round_type": "casual", "round_number": None},
@@ -1270,9 +1274,10 @@ def test_a_kept_deleted_deck_on_an_unchanged_opponent_line_is_still_accepted(me_
 
 
 def test_a_game_without_my_line_raises_an_explicit_error(me_api, db):
-    """Limite connue, gardée par l'utilisateur : l'invariant « une partie a ma
-    ligne » (A2) est tenu par les services ; une partie qui y échapperait (SQL
-    direct) lève une `RuntimeError` claire, pas une erreur de validation."""
+    """Known limit, kept by the user: the invariant "a game has my line" (A2) is held by
+    the services; a game that would escape it (direct SQL) raises a clear
+    `RuntimeError`, not a validation error.
+    """
     from app.models import Game, UserAccount
 
     user_id = db.scalar(
@@ -1281,5 +1286,5 @@ def test_a_game_without_my_line_raises_an_explicit_error(me_api, db):
     game = Game(user_id=user_id, played_at=datetime(2026, 10, 1, 20), player_count=4)
     db.add(game)
     db.commit()
-    with pytest.raises(RuntimeError, match="n'a pas de ligne « Moi »"):
+    with pytest.raises(RuntimeError, match="has no “Moi” line"):
         me_api.get(f"/parties/{game.id}")

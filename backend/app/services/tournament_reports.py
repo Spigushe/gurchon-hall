@@ -1,23 +1,22 @@
-"""Comptes-rendus de tournoi (lot Compte-rendu, `docs/lots/13b-compte-rendu/plan.md`).
+"""Tournament reports (Compte-rendu lot, `docs/lots/13b-compte-rendu/plan.md`).
 
-Un compte-rendu par tournoi, généré dans une trame fixe (P1, P2) : ce module ne
-connaît aucun texte, seulement l'**instantané** de ce que la trame affiche.
+One report per tournament, generated in a fixed template (P1, P2): this module knows no
+text, only the **snapshot** of what the template displays.
 
-* **Couper une version** (`apply_request`, P5) : appelé par
-  `tournaments.update_tournament` quand l'écriture porte `report`, donc aussi par
-  `/sync` dans l'ordre de la file. L'instantané se construit depuis la base seule
-  (`build_snapshot`) ; il devient une version nouvelle s'il diffère, en JSON
-  canonique, de la dernière. Sinon, rien.
-* **Lien public** (P8) : un jeton par compte-rendu, au format du Lot 13, créé en
-  ligne une fois une version coupée, révoqué par la purge.
-* **Lecture publique** (P9) : la dernière version, ou une antérieure si le
-  propriétaire l'autorise ; le même 404 pour tout le reste.
+* **Cut a version** (`apply_request`, P5): called by `tournaments.update_tournament`
+  when the write carries `report`, hence also by `/sync` in the order of the queue. The
+  snapshot is built from the database alone (`build_snapshot`); it becomes a new version
+  if it differs, in canonical JSON, from the latest. Otherwise, nothing.
+* **Public link** (P8): one token per report, in the format of Lot 13, created online
+  once a version is cut, revoked by purge.
+* **Public read** (P9): the latest version, or an earlier one if the owner allows it;
+  the same 404 for everything else.
 
-**Portée par compte.** Toute fonction du propriétaire prend `user_id`, sans
-valeur par défaut ; un tournoi d'un autre compte rend le 404 d'un identifiant
-inconnu. Seule la lecture publique n'en prend pas.
+**Scope by account.** Every owner function takes `user_id`, without a default value; a
+tournament of another account returns the 404 of an unknown identifier. Only the public
+read does not take it.
 
-Ce module n'importe pas `app.services.tournaments`, qui l'importe.
+This module does not import `app.services.tournaments`, which imports it.
 """
 
 import json
@@ -65,15 +64,20 @@ from app.services.persistence import commit_or_conflict
 from app.services.play_checks import load_rounds, split
 from app.services.shares import SHARE_TOKEN_ATTEMPTS, pick_token
 
-REPORT_NOT_FOUND = "Compte-rendu introuvable."
-"""Message unique de la lecture publique : jeton inconnu, purgé, ou version que
-le lien ne montre pas ne se distinguent pas."""
+REPORT_NOT_FOUND = "Report not found."
+"""Single message of the public read: unknown token, purged, or version the link does
+not show are not told apart.
+"""
 
 type TokenPicker = Callable[[], str]
 
 
 def _report_missing(tournament_id: int) -> NotFoundError:
-    return NotFoundError(f"Compte-rendu du tournoi {tournament_id} introuvable.")
+    return NotFoundError(
+        f"Report of tournament {tournament_id} not found.",
+        code="report_not_found",
+        tournament_id=tournament_id,
+    )
 
 
 def _load_tournament(db: Session, user_id: int, tournament_id: int) -> Tournament:
@@ -83,14 +87,18 @@ def _load_tournament(db: Session, user_id: int, tournament_id: int) -> Tournamen
         )
     )
     if tournament is None:
-        raise NotFoundError(f"Tournoi {tournament_id} introuvable.")
+        raise NotFoundError(
+            f"Tournament {tournament_id} not found.",
+            code="tournament_not_found",
+            tournament_id=tournament_id,
+        )
     return tournament
 
 
 def find_report(
     db: Session, user_id: int, tournament_id: int
 ) -> TournamentReport | None:
-    """Le compte-rendu d'un tournoi du compte, ou rien."""
+    """The report of a tournament of the account, or nothing."""
     return db.scalar(
         select(TournamentReport)
         .where(
@@ -111,7 +119,7 @@ def _load_report(db: Session, user_id: int, tournament_id: int) -> TournamentRep
 
 
 # --------------------------------------------------------------------------
-# Instantané
+# Snapshot
 # --------------------------------------------------------------------------
 
 
@@ -152,16 +160,17 @@ def _game_order(game: Game) -> tuple[bool, int, int]:
 
 
 def _seat_order(line: Participation) -> tuple[bool, int, int]:
-    # Sièges dans l'ordre ; une ligne sans siège après, dans l'ordre de saisie.
+    # Seats in order; a line without a seat afterwards, in entry order.
     return (line.seat is None, line.seat or 0, line.id)
 
 
 def _seat(
     line: Participation, *, include_my_notes: bool, include_opponent_notes: bool
 ) -> ReportSeat:
-    """Une ligne de la table. Sa note n'y entre que si le réglage de son camp
-    l'inclut : ma ligne selon `include_my_notes` (A8 de la v1.2.2, vrai par
-    défaut), une ligne d'adversaire selon `include_opponent_notes` (P4)."""
+    """A line of the table. Its note only enters if the setting of its side includes it:
+    my line according to `include_my_notes` (A8 of v1.2.2, true by default), an
+    opponent's line according to `include_opponent_notes` (P4).
+    """
     is_me = line.player is not None and line.player.is_me
     deck: Deck | None = line.deck
     keep_notes = include_my_notes if is_me else include_opponent_notes
@@ -208,8 +217,9 @@ def _round(
 def _decks(
     db: Session, user_id: int, tournament_id: int, games: list[Game]
 ) -> list[ReportDeck]:
-    """Mes decks joués, dans l'ordre de leur première ronde, chacun avec la liste
-    de sa version dans le tournoi (Lot 8, une par deck), copiée."""
+    """My played decks, in the order of their first round, each with the list of its
+    version in the tournament (Lot 8, one per deck), copied.
+    """
     order: list[Deck] = []
     for game in games:
         for line in game.participations:
@@ -261,8 +271,9 @@ def build_snapshot(
     include_my_notes: bool,
     include_opponent_notes: bool,
 ) -> ReportSnapshot:
-    """L'instantané du tournoi, depuis la base seule (A3), avec les notes de
-    table que les deux réglages du compte-rendu incluent."""
+    """The snapshot of the tournament, from the database alone (A3), with the table
+    notes the two settings of the report include.
+    """
     games = sorted(
         db.scalars(
             select(Game)
@@ -298,13 +309,14 @@ def build_snapshot(
 
 
 def canonical(snapshot: ReportSnapshot) -> str:
-    """JSON canonique : clés triées, sans espaces. Deux versions sont égales si
-    et seulement si leurs textes le sont.
+    """Canonical JSON: sorted keys, no spaces. Two versions are equal if and only if
+    their texts are.
 
-    `my_display_name` nul est omis (v1.2.2, A11) : une version figée avant le
-    champ ne le porte pas, et un compte toujours sans nom doit produire le même
-    texte qu'elle, sans quoi la v1.2.2 couperait une version d'elle-même. Un
-    nom posé, lui, change le texte et fait couper la version suivante."""
+    A null `my_display_name` is omitted (v1.2.2, A11): a version frozen before the field
+    does not carry it, and an account still without a name must produce the same text as
+    it, without which v1.2.2 would cut a version by itself. A name that is set does
+    change the text and causes the next version to be cut.
+    """
     data = snapshot.model_dump(mode="json")
     if data.get("my_display_name") is None:
         data.pop("my_display_name", None)
@@ -317,14 +329,14 @@ def canonical(snapshot: ReportSnapshot) -> str:
 
 
 # --------------------------------------------------------------------------
-# Demande portée par `tournament.update`
+# Request carried by `tournament.update`
 # --------------------------------------------------------------------------
 
 
 def _touch(tournament: Tournament) -> None:
-    """Avance `updated_at` du tournoi : le miroir relit le tournoi, donc son
-    compte-rendu, sur ce seul signal (comme le regel du Lot 8 pour les
-    parties)."""
+    """Advances `updated_at` of the tournament: the mirror rereads the tournament, hence
+    its report, on this signal alone (like the refreeze of Lot 8 for games).
+    """
     tournament.updated_at = utcnow()
 
 
@@ -351,15 +363,15 @@ def _cut_version(
     return True
 
 
-# Réglages du compte-rendu que porte une demande `update` : omis (None), un
-# réglage ne change pas.
+# Report settings carried by an `update` request: omitted (None), a setting does not
+# change.
 _REQUEST_SETTINGS = ("include_opponent_notes", "include_my_notes")
 
 
 def _apply_settings(
     report: TournamentReport, request: TournamentReportRequest
 ) -> bool:
-    """Pose sur le compte-rendu les réglages fournis ; dit si l'un a changé."""
+    """Sets the supplied settings on the report; says whether one changed."""
     changed = False
     for name in _REQUEST_SETTINGS:
         value = getattr(request, name)
@@ -372,9 +384,10 @@ def _apply_settings(
 def apply_request(
     db: Session, user_id: int, tournament: Tournament, request: TournamentReportRequest
 ) -> None:
-    """Applique `report` d'une écriture du tournoi, sans commit : l'appelant
-    commite le tout dans sa transaction. Les autres champs du tournoi sont déjà
-    posés (et envoyés à la base par un `flush`)."""
+    """Applies `report` of a tournament write, without commit: the caller commits the
+    whole in its transaction. The other fields of the tournament are already set (and
+    sent to the database by a `flush`).
+    """
     report = find_report(db, user_id, tournament.id)
     if request.action == "delete":
         if report is not None:
@@ -383,8 +396,8 @@ def apply_request(
         return
     created = report is None
     if report is None:
-        # Réglages posés explicitement : `_cut_version` lit l'objet avant tout
-        # `flush`, donc avant que la base n'applique ses valeurs par défaut.
+        # Settings set explicitly: `_cut_version` reads the object before any `flush`,
+        # hence before the database applies its default values.
         report = TournamentReport(
             user_id=user_id,
             tournament_id=tournament.id,
@@ -402,7 +415,7 @@ def has_report(db: Session, user_id: int, tournament_id: int) -> bool:
 
 
 # --------------------------------------------------------------------------
-# Lectures du propriétaire
+# Owner reads
 # --------------------------------------------------------------------------
 
 
@@ -428,7 +441,7 @@ def to_read(report: TournamentReport) -> TournamentReportRead:
 def read_for_tournament(
     db: Session, user_id: int, tournament_id: int
 ) -> TournamentReportRead | None:
-    """Le compte-rendu d'un tournoi pour `TournamentDetailRead.report`."""
+    """The report of a tournament for `TournamentDetailRead.report`."""
     report = find_report(db, user_id, tournament_id)
     return None if report is None else to_read(report)
 
@@ -450,7 +463,10 @@ def get_version(
     version = _version_of(report, number)
     if version is None:
         raise NotFoundError(
-            f"Version {number} du compte-rendu du tournoi {tournament_id} introuvable."
+            f"Version {number} of the report of tournament {tournament_id} not found.",
+            code="report_version_not_found",
+            tournament_id=tournament_id,
+            version_number=number,
         )
     return TournamentReportVersionRead(
         number=version.number,
@@ -466,22 +482,26 @@ def update_settings(
     if report.show_previous_versions != payload.show_previous_versions:
         report.show_previous_versions = payload.show_previous_versions
         _touch(report.tournament)
-    commit_or_conflict(db, "Le réglage n'a pas pu être enregistré.")
+    refusal = ConflictError(
+        "The setting could not be saved.", code="report_settings_write_conflict"
+    )
+    commit_or_conflict(db, refusal)
     return get_report(db, user_id, tournament_id)
 
 
 def create_link(
     db: Session, user_id: int, tournament_id: int, *, pick: TokenPicker | None = None
 ) -> TournamentReportRead:
-    """Tire le jeton du lien (P8) ; rend le lien existant s'il y en a un. 409
-    tant qu'aucune version n'est coupée : le lien montrerait une page vide."""
+    """Draws the token of the link (P8); returns the existing link if there is one. 409
+    as long as no version is cut: the link would show an empty page.
+    """
     report = _load_report(db, user_id, tournament_id)
     if report.token is not None:
         return to_read(report)
     if not report.versions:
         raise ConflictError(
-            "Le compte-rendu n'a pas encore de version : mettez-le à jour avant de "
-            "le partager."
+            "The report has no version yet: update it before sharing it.",
+            code="report_without_version",
         )
     draw = pick or pick_token
     for _ in range(SHARE_TOKEN_ATTEMPTS):
@@ -490,30 +510,40 @@ def create_link(
         try:
             db.flush()
         except IntegrityError:
-            db.rollback()  # jeton déjà pris : un autre tirage
+            db.rollback()  # token already taken: another draw
             report = _load_report(db, user_id, tournament_id)
             continue
-        commit_or_conflict(db, "Le lien n'a pas pu être enregistré.")
+        refusal = ConflictError(
+            "The link could not be saved.", code="report_link_write_conflict"
+        )
+        commit_or_conflict(db, refusal)
         return get_report(db, user_id, tournament_id)
     raise ConflictError(
-        f"Aucun jeton libre n'a pu être tiré après {SHARE_TOKEN_ATTEMPTS} essais : "
-        "réessayer."
+        f"No free token could be drawn after {SHARE_TOKEN_ATTEMPTS} attempts: "
+        "try again.",
+        code="share_token_unavailable",
+        attempts_count=SHARE_TOKEN_ATTEMPTS,
     )
 
 
 def revoke_link(db: Session, user_id: int, tournament_id: int) -> TournamentReportRead:
-    """Purge le lien (P8) ; sans effet s'il n'y en a pas. Un nouveau partage
-    tirera un jeton neuf."""
+    """Purges the link (P8); no effect if there is none. A new share will draw a fresh
+    token.
+    """
     report = _load_report(db, user_id, tournament_id)
     if report.token is not None:
         report.token = None
         _touch(report.tournament)
-        commit_or_conflict(db, "La purge n'a pas pu être enregistrée.")
+        refusal = ConflictError(
+            "The revocation could not be saved.",
+            code="report_revocation_write_conflict",
+        )
+        commit_or_conflict(db, refusal)
     return get_report(db, user_id, tournament_id)
 
 
 def list_my_reports(db: Session, user_id: int) -> list[MyTournamentReportRead]:
-    """Les comptes-rendus du compte, du tournoi le plus récent au plus ancien."""
+    """The account's reports, from the most recent tournament to the oldest."""
     reports = db.scalars(
         select(TournamentReport)
         .join(
@@ -561,20 +591,21 @@ def _snapshot_cards(db: Session, snapshot: ReportSnapshot):
 def read_public(
     db: Session, token: str, number: int | None = None
 ) -> PublicTournamentReportRead:
-    """Une version par le lien, sans session (P8, P9). La dernière si `number`
-    est omis ; une antérieure seulement si le propriétaire l'autorise. Jeton
-    inconnu, purgé, compte-rendu sans version ou version cachée : le même 404."""
+    """A version through the link, without a session (P8, P9). The latest if `number` is
+    omitted; an earlier one only if the owner allows it. Unknown or purged token,
+    report without a version or hidden version: the same 404.
+    """
     report = db.scalar(
         select(TournamentReport)
         .where(TournamentReport.token == token)
         .options(selectinload(TournamentReport.versions))
     )
     if report is None or not report.versions:
-        raise NotFoundError(REPORT_NOT_FOUND)
+        raise NotFoundError(REPORT_NOT_FOUND, code="shared_report_not_found")
     latest = report.versions[-1]
     wanted = latest if number is None else _version_of(report, number)
     if wanted is None or (wanted is not latest and not report.show_previous_versions):
-        raise NotFoundError(REPORT_NOT_FOUND)
+        raise NotFoundError(REPORT_NOT_FOUND, code="shared_report_not_found")
     visible = report.versions if report.show_previous_versions else [latest]
     snapshot = ReportSnapshot.model_validate_json(wanted.snapshot)
     author = db.scalar(

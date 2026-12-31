@@ -1,12 +1,11 @@
-"""Lot 12, étape B4 : tris repliés côté API (A7).
+"""Lot 12, step B4: folded sorts on the API side (A7).
 
-`GET /cartes`, `GET /stock` et `GET /decks` rangeaient les noms dans la
-collation binaire de SQLite : majuscules avant minuscules, « Élan » après
-« Zoé ». Ils trient désormais par nom replié (`fold_text`), puis par nom brut,
-puis par leurs clés propres. L'ordre attendu vient d'une table de cas commune
-avec le miroir local (`tests/fixtures/folded_sort_cases.json`, reprise par
-`compareFolded` côté client à l'étape C1) ; l'export du compte (B2) suit la
-même règle.
+`GET /cartes`, `GET /stock` and `GET /decks` ordered names in SQLite's binary
+collation: uppercase before lowercase, "Élan" after "Zoé". They now sort by folded
+name (`fold_text`), then by raw name, then by their own keys. The expected order
+comes from a case table common with the local mirror
+(`tests/fixtures/folded_sort_cases.json`, taken up by `compareFolded` on the client
+side at step C1); the account export (B2) follows the same rule.
 """
 
 import json
@@ -34,7 +33,7 @@ def _ids(case):
 
 
 def _printed_card(db, name, **fields):
-    """Une carte et son impression : `GET /cartes` exige une impression (D2b)."""
+    """A card and its printing: `GET /cartes` requires a printing (D2b)."""
     card = make_card(db, name=name, **fields)
     make_printing(db, card)
     return card
@@ -42,11 +41,11 @@ def _printed_card(db, name, **fields):
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié : `/stock` et `/decks` exigent une session (Lot 6)."""
+    """`api` authenticated: `/stock` and `/decks` require a session (Lot 6)."""
     return login_default_account(api, db)
 
 
-# --- La table elle-même ------------------------------------------------------
+# --- The table itself --------------------------------------------------------
 
 
 def test_the_table_has_cases_and_each_has_its_three_keys():
@@ -58,12 +57,14 @@ def test_the_table_has_cases_and_each_has_its_three_keys():
 
 
 def test_the_table_differs_from_the_binary_order_somewhere():
-    """Sans un cas où l'ordre binaire se trompe, la table ne prouverait rien."""
+    """Without a case where the binary order gets it wrong, the table would prove
+    nothing.
+    """
     assert any(sorted(case["names"]) != case["expected"] for case in CASES)
 
 
 def test_the_table_keeps_to_the_basic_multilingual_plane():
-    """Au-delà, JavaScript (UTF-16) et SQLite (UTF-8) ne rangent plus pareil."""
+    """Beyond, JavaScript (UTF-16) and SQLite (UTF-8) no longer order alike."""
     for case in CASES:
         for name in case["names"]:
             assert all(ord(char) <= 0xFFFF for char in name), name
@@ -71,12 +72,12 @@ def test_the_table_keeps_to_the_basic_multilingual_plane():
 
 @pytest.mark.parametrize("case", CASES, ids=_ids)
 def test_the_rule_in_python_gives_the_expected_order(case):
-    """Clé de la règle, écrite une fois en Python : repli, puis nom brut."""
+    """Key of the rule, written once in Python: folding, then raw name."""
     ordered = sorted(case["names"], key=lambda name: (fold_text(name), name))
     assert ordered == case["expected"]
 
 
-# --- Les trois listes de l'API ----------------------------------------------
+# --- The three lists of the API ---------------------------------------------
 
 
 @pytest.mark.parametrize("case", CASES, ids=_ids)
@@ -116,7 +117,7 @@ def test_decks_are_listed_in_folded_order(api, db, case):
     assert [deck["name"] for deck in response.json()] == case["expected"]
 
 
-# --- Les clés suivantes restent en place -------------------------------------
+# --- The following keys stay in place ----------------------------------------
 
 
 def test_a_same_name_still_falls_back_on_the_group_then_the_id(api, db):
@@ -137,8 +138,8 @@ def test_a_same_deck_name_still_falls_back_on_the_discriminator(api, db):
 
     listed = api.get("/decks").json()
 
-    # Nom brut avant le discriminant : « Banu » (B majuscule) passe devant
-    # « banu », puis les deux « Banu Princes » par discriminant.
+    # Raw name before the discriminator: "Banu" (capital B) comes before "banu", then
+    # the two "Banu Princes" by discriminator.
     assert [deck["id"] for deck in listed] == [same.id, late.id, early.id]
 
 
@@ -171,7 +172,7 @@ def test_the_search_still_filters_before_the_sort(api, db):
     assert [card["name"] for card in found] == ["Élan", "élan"]
 
 
-# --- L'export du compte -------------------------------------------------------
+# --- The account export -------------------------------------------------------
 
 
 def test_the_account_export_lists_the_collection_in_folded_order(api, db):

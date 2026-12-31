@@ -1,21 +1,20 @@
-"""Schémas de la collection et des decks.
+"""Schemas of the collection and decks.
 
-Le vocabulaire du contrat suit celui du modèle : une *copie* (`CardCopy`) est
-l'ensemble des exemplaires d'une carte dans une langue, pour une impression
-(extension) donnée — c'est ce que la ressource `/stock` du §7 manipule. Une
-ligne de deck (`DeckCard`) est une *allocation* prise sur ces exemplaires.
+The vocabulary of the contract follows that of the model: a *copy* (`CardCopy`) is
+all the copies of a card in one language, for one printing (set), which is what the
+`/stock` resource of §7 handles. A deck line (`DeckCard`) is an *allocation* taken
+from these copies.
 
-Lot 4 : l'extension (`card_set_id`) complète la clé partout où figure la
-langue, en lecture comme en écriture, et elle est **obligatoire** (décisions
-D1 et D4 de `docs/lots/04-inventaire/plan.md`). Le couple (carte, extension) doit
-être une impression du catalogue (`CardRead.card_set_ids`) ; sinon 404.
+Lot 4: the set (`card_set_id`) completes the key everywhere the language appears, on
+read and on write, and it is **mandatory** (decisions D1 and D4 of
+`docs/lots/04-inventaire/plan.md`). The (card, set) pair must be a printing of the
+catalogue (`CardRead.card_set_ids`); otherwise 404.
 
-Lot 14 : une entrée appartient à un rangement (`inventory_id`, lu dans
-`CardCopyRead`). En écriture, le rangement est **facultatif** partout
-(`InventoryRef`, paramètre de requête `inventory_id`) : omis, c'est « Non
-rangé », où se trouvait toute la collection avant le lot. Un deck expose le
-rangement d'où il puise (`DeckRead.inventory_id`) sans encore le recevoir en
-écriture : le choisir vient au Lot 15.
+Lot 14: an entry belongs to a storage (`inventory_id`, read in `CardCopyRead`). On
+write, the storage is **optional** everywhere (`InventoryRef`, query parameter
+`inventory_id`): omitted, it is "Non rangé", where the whole collection was before
+the lot. A deck exposes the storage it draws from (`DeckRead.inventory_id`) without
+receiving it on write yet: choosing it comes in Lot 15.
 """
 
 from datetime import date, datetime
@@ -33,6 +32,7 @@ from app.schemas.base import (
     WriteModel,
 )
 from app.schemas.catalog import CardSummary
+from app.schemas.errors import ErrorCause
 from app.schemas.refs import InventoryRef
 from app.schemas.vdb import VDB_DECK_ID_DESCRIPTION, VdbDeckId
 
@@ -42,20 +42,20 @@ CardSetId = Annotated[
         ge=1,
         le=MAX_DB_INT,
         description=(
-            "Extension de l'impression (`GET /extensions`). Le couple carte × "
-            "extension doit être une impression du catalogue "
-            "(`CardRead.card_set_ids`), sinon 404."
+            "Set of the printing (`GET /extensions`). The card × set "
+            "pair must be a printing of the catalogue "
+            "(`CardRead.card_set_ids`), otherwise 404."
         ),
     ),
 ]
-"""Extension d'une entrée de collection ou d'une ligne de deck, en écriture."""
+"""Set of a collection entry or a deck line, on write."""
 
 
 class DeckListState(StrEnum):
-    """Quels decks une liste renvoie.
+    """Which decks a list returns.
 
-    Purement contractuel (pas de colonne en face) : l'archivage est une date,
-    pas un statut. Les decks supprimés ne sont dans aucun de ces trois cas.
+    Purely contractual (no matching column): archiving is a date, not a status.
+    Deleted decks are in none of these three cases.
     """
 
     ACTIVE = "active"
@@ -64,32 +64,31 @@ class DeckListState(StrEnum):
 
 
 INVENTORY_REF_DESCRIPTION = (
-    "Rangement visé (Lot 14), par identifiant, ou par référence client par "
-    "`/sync` seulement (422 en ligne). Omis : « Non rangé »."
+    "Targeted storage (Lot 14), by identifier, or by client reference through "
+    "`/sync` only (422 online). Omitted: \"Non rangé\"."
 )
 
 
 class CardCopyRead(ReadModel):
-    """Exemplaires possédés d'une carte, dans une langue, pour une impression,
-    dans un rangement."""
+    """Owned copies of a card, in one language, for one printing, in one storage."""
 
     inventory_id: int = Field(
         description=(
-            "Rangement de l'entrée (Lot 14, `GET /inventaires`). Une même carte "
-            "× langue × extension a une entrée par rangement qui en contient."
+            "Storage of the entry (Lot 14, `GET /inventaires`). The same card "
+            "× language × set has one entry per storage that holds some."
         )
     )
     card_id: int
     language_code: str
     card_set_id: int = Field(
-        description="Extension de l'impression possédée (`GET /extensions`)."
+        description="Set of the owned printing (`GET /extensions`)."
     )
     quantity_owned: int = Field(
         description=(
-            "Nombre d'exemplaires réellement possédés. Une entrée à 0 reste "
-            "valide — on garde la trace d'une carte vendue ou perdue —, mais "
-            "jouer une carte en proxy n'en crée aucune : une ligne de deck qui "
-            "ne consomme aucun exemplaire réel ne passe pas par la collection."
+            "Number of copies really owned. An entry at 0 stays "
+            "valid, keeping track of a card sold or lost, but "
+            "playing a card as proxy creates none: a deck line that "
+            "consumes no real copy does not go through the collection."
         )
     )
     notes: str | None = None
@@ -97,13 +96,13 @@ class CardCopyRead(ReadModel):
 
 
 class CardCopyCreate(WriteModel):
-    """Déclaration d'une entrée de collection."""
+    """Declaration of a collection entry."""
 
     card_id: int = Field(ge=1, le=MAX_DB_INT)
-    # Rogné puis non vide (cf. `RequiredText`) : un exemplaire a toujours une
-    # langue d'impression. Sans rognage, « " " » passait la validation puis
-    # ressortait en 404 « langue inconnue », là où la saisie est simplement
-    # vide — donc 422. La normalisation en majuscules reste au service.
+    # Trimmed then non-empty (see `RequiredText`): a copy always has a printed language.
+    # Without trimming, "  " passed validation then came out as a 404 "unknown
+    # language", where the input is simply empty, hence 422. Normalisation to upper case
+    # stays in the service.
     language_code: RequiredText = Field(max_length=8)
     card_set_id: CardSetId
     quantity_owned: int = Field(default=0, ge=0, le=MAX_DB_INT)
@@ -114,14 +113,13 @@ class CardCopyCreate(WriteModel):
 
 
 class CardCopyUpdate(WriteModel):
-    """Modification d'une entrée de collection.
+    """Change of a collection entry.
 
-    Le rangement, la carte, la langue et l'extension forment la clé : ils ne se
-    modifient pas, on crée une autre entrée (ou on transfère des exemplaires
-    d'un rangement à l'autre, `POST /stock/transferts`). `quantity_owned` est
-    facultatif mais non nullable (colonne NOT NULL) ; `notes`, lui, accepte
-    `null` pour effacer la note.
-    L'autorisation de proxy n'est plus ici : elle appartient au deck.
+    Storage, card, language and set form the key: they are not modified, another
+    entry is created (or copies are transferred from one storage to another, `POST
+    /stock/transferts`). `quantity_owned` is optional but not nullable (NOT NULL
+    column); `notes`, however, accepts `null` to clear the note. The proxy permission
+    is no longer here: it belongs to the deck.
     """
 
     quantity_owned: int = Field(default=UNSET, ge=0, le=MAX_DB_INT)
@@ -129,13 +127,12 @@ class CardCopyUpdate(WriteModel):
 
 
 class BundleDeposit(WriteModel):
-    """Versement du contenu d'un produit dans la collection.
+    """Adding the content of a product to the collection.
 
-    Le produit fixe les cartes et leurs exemplaires ; il ne manque que la
-    langue de ce qui a été acheté, et le nombre de produits identiques.
-    L'extension n'y figure pas (Lot 4) : chaque carte est rangée sous
-    l'extension du produit (`BundleRead.card_set_id`), dont elle est toujours
-    une impression.
+    The product sets the cards and their copies; only the language of what was bought
+    is missing, and the number of identical products. The set does not appear (Lot
+    4): each card is filed under the product's set (`BundleRead.card_set_id`), of
+    which it is always a printing.
     """
 
     language_code: RequiredText = Field(max_length=8)
@@ -143,7 +140,7 @@ class BundleDeposit(WriteModel):
         default=1,
         ge=1,
         le=MAX_DB_INT,
-        description="Nombre de produits identiques versés d'un coup.",
+        description="Number of identical products added at once.",
     )
     inventory: InventoryRef | None = Field(
         default=None, description=INVENTORY_REF_DESCRIPTION
@@ -151,81 +148,80 @@ class BundleDeposit(WriteModel):
 
 
 class StockTransfer(WriteModel):
-    """Transfert d'exemplaires d'un rangement à un autre (Lot 14, A5).
+    """Transfer of copies from one storage to another (Lot 14, A5).
 
-    Un **delta**, comme le versement d'un produit, et non un état : `quantity`
-    exemplaires de la carte × langue × extension quittent `source` et arrivent
-    dans `destination`. L'entrée de destination est créée au besoin ; celle de
-    la source, vidée, est supprimée et sa note rapprochée de la destination
-    (P5). 409 si `quantity` dépasse ce qui est disponible à la source (une
-    carte jouée dans un deck ne se transfère pas) ; 422 si source et
-    destination désignent le même rangement.
+    A **delta**, like adding a product, and not a state: `quantity` copies of the
+    card × language × set leave `source` and arrive in `destination`. The destination
+    entry is created as needed; that of the source, if emptied, is deleted and its
+    note brought over to the destination (P5). 409 if `quantity` exceeds what is
+    available at the source (a card played in a deck is not transferred); 422 if
+    source and destination designate the same storage.
     """
 
-    source: InventoryRef = Field(description="Rangement d'où partent les exemplaires.")
+    source: InventoryRef = Field(description="Storage the copies leave from.")
     destination: InventoryRef = Field(
-        description="Rangement où ils arrivent, entrée créée au besoin."
+        description="Storage they arrive in, entry created as needed."
     )
     card_id: int = Field(ge=1, le=MAX_DB_INT)
     language_code: RequiredText = Field(max_length=8)
     card_set_id: CardSetId
-    quantity: int = Field(ge=1, le=MAX_DB_INT, description="Exemplaires transférés.")
+    quantity: int = Field(ge=1, le=MAX_DB_INT, description="Copies transferred.")
 
     @model_validator(mode="after")
     def _two_distinct_inventories(self) -> StockTransfer:
         if self.source == self.destination:
             raise ValueError(
-                "source et destination désignent le même rangement : rien à "
-                "transférer."
+                "source and destination designate the same storage: nothing to "
+                "transfer."
             )
         return self
 
 
 class StockTransferResult(ReadModel):
-    """Les deux entrées après un transfert."""
+    """The two entries after a transfer."""
 
     source: CardCopyRead | None = Field(
-        description="L'entrée d'origine, nulle si le transfert l'a vidée (supprimée)."
+        description="The original entry, null if the transfer emptied it (deleted)."
     )
     destination: CardCopyRead
 
 
 class DeckCardRead(ReadModel):
-    """Une ligne de decklist."""
+    """One decklist line."""
 
     card_id: int
     language_code: str
     card_set_id: int = Field(
         description=(
-            "Extension de l'impression jouée — celle de l'entrée de collection "
-            "allouée, quand la ligne consomme des exemplaires réels."
+            "Set of the printing played, that of the allocated collection "
+            "entry when the line consumes real copies."
         )
     )
     quantity: int
     proxy_quantity: int = Field(
-        description="Part des exemplaires ci-dessus jouée en proxy."
+        description="Share of the copies above played as proxy."
     )
     card: CardSummary | None = None
 
 
 ACQUIRED_QUANTITY_DESCRIPTION = (
-    "Exemplaires physiques que cette écriture **ajoute à la collection** "
-    "(entrée carte × langue × extension, créée si elle manque), et que la ligne "
-    "consomme aussitôt. Sert à monter un deck déjà construit à la main, ou à "
-    "déclarer qu'un proxy est remplacé par une vraie carte (baisser "
-    "`proxy_quantity` d'autant). Au plus le nombre d'exemplaires réels que "
-    "l'écriture ajoute à la ligne (`quantity - proxy_quantity`, moins ce que la "
-    "ligne consommait déjà), sinon 422. 0 par défaut : l'écriture prend alors "
-    "dans la collection les exemplaires réels qu'elle consomme, qui doivent y "
-    "être (sinon 409). Une ligne entièrement jouée en proxy "
-    "(`quantity == proxy_quantity`) n'en consomme aucun : elle n'a besoin ni "
-    "d'acquisition ni d'entrée de collection, seulement de `proxy_allowed` sur "
-    "le deck."
+    "Physical copies that this write **adds to the collection** "
+    "(entry card × language × set, created if missing), and that the line "
+    "consumes at once. Serves to enter a deck already built by hand, or to "
+    "declare that a proxy is replaced by a real card (lower "
+    "`proxy_quantity` accordingly). At most the number of real copies that "
+    "the write adds to the line (`quantity - proxy_quantity`, minus what the "
+    "line already consumed), otherwise 422. 0 by default: the write then takes "
+    "from the collection the real copies it consumes, which must be "
+    "there (otherwise 409). A line entirely played as proxy "
+    "(`quantity == proxy_quantity`) consumes none: it needs neither "
+    "acquisition nor collection entry, only `proxy_allowed` on "
+    "the deck."
 )
 
 
 class DeckCardWrite(WriteModel):
-    """Base commune aux écritures de ligne de decklist."""
+    """Common base of decklist line writes."""
 
     quantity: int = Field(ge=1, le=MAX_DB_INT)
     proxy_quantity: int = Field(default=0, ge=0, le=MAX_DB_INT)
@@ -237,31 +233,30 @@ class DeckCardWrite(WriteModel):
     def _proxy_within_quantity(self) -> DeckCardWrite:
         if self.proxy_quantity > self.quantity:
             raise ValueError(
-                "proxy_quantity ne peut pas dépasser quantity : on ne joue pas "
-                "plus de proxies que d'exemplaires dans le deck."
+                "proxy_quantity cannot exceed quantity: one does not play "
+                "more proxies than copies in the deck."
             )
-        # Borne d'une ligne neuve (elle ne consommait rien) ; sur une ligne
-        # existante (`deck_card.upsert` qui remplace), le service resserre la
-        # borne à ce que l'écriture ajoute réellement.
+        # Bound of a new line (it consumed nothing); on an existing line
+        # (`deck_card.upsert` that replaces), the service tightens the bound to what the
+        # write really adds.
         if self.acquired_quantity > self.quantity - self.proxy_quantity:
             raise ValueError(
-                "acquired_quantity ne peut pas dépasser quantity - proxy_quantity : "
-                "un exemplaire acquis depuis un deck est consommé par sa ligne."
+                "acquired_quantity cannot exceed quantity - proxy_quantity: "
+                "a copy acquired from a deck is consumed by its line."
             )
         return self
 
 
 class DeckCardCreate(DeckCardWrite):
-    """Ajout d'une carte à un deck.
+    """Adding a card to a deck.
 
-    Les exemplaires réels que la ligne consomme (`quantity - proxy_quantity`)
-    doivent être dans la collection pour la langue et l'extension demandées,
-    **ou y entrer par cette écriture** : `acquired_quantity` crée ou incrémente
-    l'entrée de collection dans la même transaction que la ligne (Lot 4b,
-    `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). Une ligne
-    entièrement jouée en proxy ne consomme rien et n'a donc pas besoin d'entrée
-    du tout ; le deck doit en revanche autoriser les proxies. La vérification de
-    disponibilité relève du service.
+    The real copies the line consumes (`quantity - proxy_quantity`) must be in the
+    collection for the requested language and set, **or enter it through this
+    write**: `acquired_quantity` creates or increments the collection entry in the
+    same transaction as the line (Lot 4b,
+    `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). A line entirely played
+    as proxy consumes nothing and therefore needs no entry at all; the deck must
+    however allow proxies. Checking availability is the service's job.
     """
 
     card_id: int = Field(ge=1, le=MAX_DB_INT)
@@ -270,19 +265,19 @@ class DeckCardCreate(DeckCardWrite):
 
 
 class DeckCardUpdate(WriteModel):
-    """Modification d'une ligne de decklist.
+    """Change of a decklist line.
 
-    Le contrôle `proxy_quantity <= quantity` n'est complet que si les deux
-    valeurs sont fournies. Sinon la comparaison porterait sur une valeur que
-    seule la base connaît : **le service du Lot 2 doit refaire la vérification**
-    après fusion avec la ligne existante (la contrainte `CHECK` de `deck_card`
-    reste le dernier filet, mais elle produirait un 500 plutôt qu'un 422).
+    The check `proxy_quantity <= quantity` is only complete if both values are
+    provided. Otherwise the comparison would bear on a value only the database knows:
+    **the Lot 2 service must redo the check** after merging with the existing line
+    (the `CHECK` constraint of `deck_card` remains the last net, but it would produce
+    a 500 rather than a 422).
 
-    `acquired_quantity` n'est pas un état de la ligne mais un effet de bord sur
-    la collection, borné par ce que la modification ajoute d'exemplaires réels
-    à la ligne : c'est au service de le vérifier, lui seul connaît la ligne
-    d'avant. Convertir un proxy en vraie carte s'écrit donc
-    `{"proxy_quantity": p - n, "acquired_quantity": n}`.
+    `acquired_quantity` is not a state of the line but a side effect on the
+    collection, bounded by what the change adds in real copies to the line: it is up
+    to the service to check, as it alone knows the previous line. Turning a proxy
+    into a real card is therefore written `{"proxy_quantity": p - n,
+    "acquired_quantity": n}`.
     """
 
     quantity: int = Field(default=UNSET, ge=1, le=MAX_DB_INT)
@@ -298,35 +293,35 @@ class DeckCardUpdate(WriteModel):
             self.proxy_quantity > self.quantity
         ):
             raise ValueError(
-                "proxy_quantity ne peut pas dépasser quantity : on ne joue pas "
-                "plus de proxies que d'exemplaires dans le deck."
+                "proxy_quantity cannot exceed quantity: one does not play "
+                "more proxies than copies in the deck."
             )
         return self
 
 
 class DeckCardReprint(WriteModel):
-    """Changement d'impression d'une part d'une ligne de deck (Lot 18, v2.4).
+    """Change of printing of part of a deck line (Lot 18, v2.4).
 
-    La ligne d'origine est désignée à part (chemin de la route, champs à plat de
-    `deck_card.reprint`) ; ce corps porte la **nouvelle impression** (langue ×
-    extension) et ce qui y passe : `proxy_quantity` proxies et `real_quantity`
-    exemplaires réels, pris sur la part correspondante de la ligne d'origine.
+    The original line is designated separately (route path, flat fields of
+    `deck_card.reprint`); this body carries the **new printing** (language × set) and
+    what moves to it: `proxy_quantity` proxies and `real_quantity` real copies, taken
+    from the matching share of the original line.
 
-    Un **delta**, comme `StockTransfer`, et non l'état des deux lignes : le
-    serveur vérifie que la ligne d'origine tient encore ces parts, sinon il
-    refuse tout (409) et ne touche à rien. La clé d'idempotence de `/sync`
-    empêche de compter deux fois le même changement.
+    A **delta**, like `StockTransfer`, and not the state of both lines: the server
+    checks that the original line still holds these shares, otherwise it refuses
+    everything (409) and touches nothing. The idempotency key of `/sync` prevents
+    counting the same change twice.
 
-    Effet, appliqué d'un bloc : la ligne d'origine perd `proxy_quantity +
-    real_quantity` exemplaires, dont `proxy_quantity` proxies, et disparaît si
-    elle tombe à zéro ; la ligne de la nouvelle impression est créée ou reçoit
-    ces exemplaires, possédés et proxies gardés séparés (fusion). Les
-    exemplaires réels se prennent dans le rangement d'où le deck puise, comme
-    toute ligne ; ceux que la ligne d'origine libère y redeviennent libres.
+    Effect, applied as a block: the original line loses `proxy_quantity +
+    real_quantity` copies, of which `proxy_quantity` proxies, and disappears if it
+    drops to zero; the line of the new printing is created or receives these copies,
+    owned and proxies kept apart (merge). The real copies are taken from the storage
+    the deck draws from, like any line; those the original line releases become free
+    there again.
     """
 
     language_code: RequiredText = Field(
-        max_length=8, description="Langue de la nouvelle impression."
+        max_length=8, description="Language of the new printing."
     )
     card_set_id: CardSetId
     proxy_quantity: int = Field(
@@ -334,8 +329,8 @@ class DeckCardReprint(WriteModel):
         ge=0,
         le=MAX_DB_INT,
         description=(
-            "Proxies de la ligne d'origine qui passent sous la nouvelle "
-            "impression. Ils ne demandent rien à la collection."
+            "Proxies of the original line that move under the new "
+            "printing. They ask nothing of the collection."
         ),
     )
     real_quantity: int = Field(
@@ -343,10 +338,10 @@ class DeckCardReprint(WriteModel):
         ge=0,
         le=MAX_DB_INT,
         description=(
-            "Exemplaires réels de la ligne d'origine qui passent sous la nouvelle "
-            "impression. Ceux de la nouvelle impression doivent être libres dans "
-            "le rangement d'où le deck puise (409 sinon) ; ceux de l'ancienne y "
-            "redeviennent libres."
+            "Real copies of the original line that move under the new "
+            "printing. Those of the new printing must be free in "
+            "the storage the deck draws from (409 otherwise); those of the old one "
+            "become free there again."
         ),
     )
 
@@ -354,53 +349,54 @@ class DeckCardReprint(WriteModel):
     def _moves_something(self) -> DeckCardReprint:
         if self.proxy_quantity + self.real_quantity < 1:
             raise ValueError(
-                "proxy_quantity et real_quantity valent 0 : rien ne change "
-                "d'impression."
+                "proxy_quantity and real_quantity are 0: nothing changes "
+                "printing."
             )
         return self
 
 
 class DeckCardReprintResult(ReadModel):
-    """Les deux lignes après un changement d'impression."""
+    """The two lines after a change of printing."""
 
     source: DeckCardRead | None = Field(
-        description="La ligne d'origine, nulle si le changement l'a vidée (retirée)."
+        description="The original line, null if the change emptied it (removed)."
     )
     target: DeckCardRead = Field(
-        description="La ligne de la nouvelle impression, créée ou fusionnée."
+        description="The line of the new printing, created or merged."
     )
 
 
 ARCHETYPE_DESCRIPTION = (
-    "Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, "
-    "`combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client."
+    "One of the six archetypes (Lot 8): `bleed`, `vote`, `wall`, `toolbox`, `rush`, "
+    "`combo`, or nothing. The displayed labels (Bleed, Vote…) live on the client side."
 )
 
 
 STATUS_READ_DESCRIPTION = (
-    "Calculé par le serveur à chaque lecture (Lot 17, P11) : `active` (complet) "
-    "si le deck est légal au jour UTC (cf. `/decks/{id}/legalite`) et qu'aucune "
-    "ligne ne porte de proxy, `draft` (en préparation) sinon. Un deck archivé ou "
-    "supprimé suit la même règle, sur sa liste vivante ou figée."
+    "Computed by the server on each read (Lot 17, P11): `active` (complete) "
+    "if the deck is legal on the UTC day (see `/decks/{id}/legalite`) and no "
+    "line carries a proxy, `draft` (in preparation) otherwise. An archived or "
+    "deleted deck follows the same rule, on its live or frozen list."
 )
 
 STATUS_WRITE_DESCRIPTION = (
-    "Déprécié depuis la v2.3 (Lot 17, P11) : accepté et sans effet, le statut "
-    "étant calculé par le serveur. Gardé pour que les opérations écrites avant "
-    "la v2.3 et encore en file se rejouent sans refus ni changement d'empreinte. "
-    "Ne plus l'envoyer."
+    "Deprecated since v2.3 (Lot 17, P11): accepted and without effect, the status "
+    "being computed by the server. Kept so that operations written before "
+    "v2.3 and still queued replay without refusal or change of fingerprint. "
+    "Do not send it any more."
 )
 
 
 class DeckRead(ReadModel):
-    """Un deck, sans sa composition."""
+    """A deck, without its composition."""
 
     id: int
     name: str
     discriminator: str = Field(
         description=(
-            "Quatre chiffres tirés par le serveur, qui distinguent deux decks "
-            "de même nom. À afficher collé au nom : « Malkavien 2022#8561 »."
+            "Four digits drawn by the server, which distinguish two decks "
+            "with the same name. To be displayed next to the name: \"Malkavien "
+            "2022#8561\"."
         )
     )
     created_on: date | None = None
@@ -411,40 +407,40 @@ class DeckRead(ReadModel):
     notes: str | None = None
     proxy_allowed: bool = Field(
         description=(
-            "Autorise à jouer des proxies dans ce deck, selon le tournoi visé "
-            "(certains les refusent, d'autres les acceptent). Le nombre de "
-            "proxies est porté par chaque ligne (`proxy_quantity`)."
+            "Allows playing proxies in this deck, according to the targeted tournament "
+            "(some refuse them, others accept them). The number of "
+            "proxies is carried by each line (`proxy_quantity`)."
         )
     )
     archived_at: datetime | None = Field(
         default=None,
         description=(
-            "Instant d'archivage (UTC), nul si le deck n'est pas archivé. Un deck "
-            "archivé sort des listes par défaut et n'est plus modifiable."
+            "Instant of archiving (UTC), null if the deck is not archived. An "
+            "archived deck leaves the default lists and can no longer be modified."
         ),
     )
     deleted_at: datetime | None = Field(
         default=None,
         description=(
-            "Instant de suppression logique (UTC), nul si le deck n'est pas "
-            "supprimé. Un deck supprimé n'apparaît dans aucune liste, reste "
-            "lisible par identifiant et n'est plus modifiable."
+            "Instant of soft deletion (UTC), null if the deck is not "
+            "deleted. A deleted deck appears in no list, stays "
+            "readable by identifier and can no longer be modified."
         ),
     )
     vdb_deck_id: str | None = Field(
         default=None,
         description=(
-            "Deck VDB dont ce deck a été importé par son adresse (Lot 9), nul "
-            "sinon. Posé à la création, jamais modifié : il permet de mettre le "
-            "deck à jour depuis VDB. " + VDB_DECK_ID_DESCRIPTION
+            "VDB deck this deck was imported from by its address (Lot 9), null "
+            "otherwise. Set at creation, never modified: it allows updating the "
+            "deck from VDB. " + VDB_DECK_ID_DESCRIPTION
         ),
     )
     inventory_id: int | None = Field(
         default=None,
         description=(
-            "Rangement d'où le deck puise ses exemplaires réels (Lot 14), nul "
-            "pour un deck supprimé. Toujours « Non rangé » au Lot 14 ; il se "
-            "choisit au Lot 15 et ne s'écrit pas encore."
+            "Storage the deck draws its real copies from (Lot 14), null "
+            "for a deleted deck. Always \"Non rangé\" in Lot 14; it is "
+            "chosen in Lot 15 and is not written yet."
         ),
     )
     created_at: datetime
@@ -452,17 +448,17 @@ class DeckRead(ReadModel):
 
 
 class DeckDetailRead(DeckRead):
-    """Un deck avec sa composition."""
+    """A deck with its composition."""
 
     cards: list[DeckCardRead] = []
 
 
 class DeckCreate(WriteModel):
-    """Création d'un deck.
+    """Creation of a deck.
 
-    Pas de discriminant : il est tiré par le serveur, qui garantit son unicité
-    au sein du nom. Un client qui l'imposerait entrerait en course avec un
-    autre, pour un gain nul.
+    No discriminator: it is drawn by the server, which guarantees its uniqueness
+    within the name. A client imposing it would enter a race with another, for no
+    gain.
     """
 
     name: RequiredText = Field(max_length=120)
@@ -479,32 +475,32 @@ class DeckCreate(WriteModel):
     proxy_allowed: bool = Field(
         default=False,
         description=(
-            "Autorise à jouer des proxies dans ce deck, selon le tournoi visé "
-            "(certains les refusent, d'autres les acceptent). Le nombre de "
-            "proxies est porté par chaque ligne (`proxy_quantity`)."
-            " Interdit par défaut."
+            "Allows playing proxies in this deck, according to the targeted tournament "
+            "(some refuse them, others accept them). The number of "
+            "proxies is carried by each line (`proxy_quantity`)."
+            " Forbidden by default."
         ),
     )
     vdb_deck_id: VdbDeckId | None = Field(
         default=None,
         description=(
-            "Deck VDB dont ce deck est importé par son adresse (Lot 9, P7), à "
-            "reprendre de `VdbDeckRead.vdb_deck_id` ; omis ou nul pour un deck "
-            "créé autrement, ou importé d'une liste. Ne se modifie plus ensuite "
-            "(absent de `DeckUpdate`). " + VDB_DECK_ID_DESCRIPTION
+            "VDB deck this deck is imported from by its address (Lot 9, P7), to "
+            "be taken from `VdbDeckRead.vdb_deck_id`; omitted or null for a deck "
+            "created otherwise, or imported from a list. Not modified afterwards "
+            "(absent from `DeckUpdate`). " + VDB_DECK_ID_DESCRIPTION
         ),
     )
 
 
 class DeckUpdate(WriteModel):
-    """Modification partielle d'un deck.
+    """Partial change of a deck.
 
-    `name`, `proxy_allowed` et `archived` sont facultatifs mais non nullables ;
-    `created_on`, `archetype` et `notes` acceptent `null` pour effacer la
-    valeur. `status` est déprécié depuis la v2.3 : accepté, sans effet, le
-    statut étant calculé par le serveur (Lot 17, P11). Le discriminant ne se
-    modifie pas : renommer un deck ne change pas son identité (le serveur n'en
-    retire un autre que si le nouveau couple est déjà pris).
+    `name`, `proxy_allowed` and `archived` are optional but not nullable;
+    `created_on`, `archetype` and `notes` accept `null` to clear the value. `status`
+    has been deprecated since v2.3: accepted, without effect, the status being
+    computed by the server (Lot 17, P11). The discriminator is not modified: renaming
+    a deck does not change its identity (the server only draws another if the new
+    pair is already taken).
     """
 
     name: RequiredText = Field(default=UNSET, max_length=120)
@@ -519,35 +515,35 @@ class DeckUpdate(WriteModel):
     proxy_allowed: bool = Field(
         default=UNSET,
         description=(
-            "Autorise (`true`) ou interdit (`false`) les proxies dans ce deck. "
-            "Interdire est refusé tant qu'une ligne du deck en joue."
+            "Allows (`true`) or forbids (`false`) proxies in this deck. "
+            "Forbidding is refused while a line of the deck plays one."
         ),
     )
     archived: bool = Field(
         default=UNSET,
         description=(
-            "Range le deck (`true`) ou le sort de l'archive (`false`). Pose ou "
-            "efface `archived_at` ; un deck archivé n'est plus modifiable."
+            "Puts the deck away (`true`) or takes it out of the archive (`false`). "
+            "Sets or "
+            "clears `archived_at`; an archived deck can no longer be modified."
         ),
     )
 
 
 class DeckLegality(ReadModel):
-    """Verdict de légalité d'un deck (CLAUDE.md §5).
+    """Legality verdict of a deck (CLAUDE.md §5).
 
-    Règles vérifiées : crypt ≥ 12 ; crypt sur deux groupes adjacents au plus
-    (« Any » neutre) ; library entre 60 et 90 ; aucune carte bannie ; aucune
-    carte pas encore légale. Les seuils voyagent dans la réponse pour que le
-    front affiche « 58 / 60 » sans les redéfinir de son côté ; `issues` dit, en
-    clair, chaque règle enfreinte.
+    Rules checked: crypt ≥ 12; crypt on at most two adjacent groups ("Any" neutral);
+    library between 60 and 90; no banned card; no card not yet legal. The thresholds
+    travel in the response so that the front end can show "58 / 60" without
+    redefining them on its side; `issues` says, in plain words, each rule broken.
 
-    Le verdict est daté (`evaluated_on`) : bannissements et entrées en légalité
-    dépendent du jour où l'on regarde.
+    The verdict is dated (`evaluated_on`): bans and legality dates depend on the day
+    one looks.
     """
 
     deck_id: int
     evaluated_on: date = Field(
-        description="Date à laquelle le verdict a été rendu (bans, légalité)."
+        description="Date on which the verdict was given (bans, legality)."
     )
     crypt_count: int
     library_count: int
@@ -557,47 +553,55 @@ class DeckLegality(ReadModel):
     crypt_groups: list[str] = Field(
         default=[],
         description=(
-            "Groupes présents dans la crypt, au format des cartes (« G2 »), "
-            "sans doublon, triés par numéro, « Any » exclu."
+            "Groups present in the crypt, in the format of the cards (\"G2\"), "
+            "without duplicates, sorted by number, \"Any\" excluded."
         ),
     )
     banned_cards: list[CardSummary] = Field(
         default=[],
         description=(
-            "Cartes du deck bannies à la date d'évaluation. Des cartes entières "
-            "et non des noms : « Theo Bell » ne désigne rien sans son groupe."
+            "Cards of the deck banned on the evaluation date. Whole cards "
+            "and not names: \"Theo Bell\" designates nothing without its group."
         ),
     )
     not_yet_legal_cards: list[CardSummary] = Field(
         default=[],
         description=(
-            "Cartes dont la date d'entrée en légalité est postérieure à la date "
-            "d'évaluation : imprimées, mais pas encore jouables."
+            "Cards whose legality date is after the evaluation date: "
+            "printed, but not yet playable."
         ),
     )
     is_legal: bool
     issues: list[str] = []
+    issue_details: list[ErrorCause] = Field(
+        default=[],
+        description=(
+            "The same reasons as `issues`, in the same order, each with its "
+            "`code` and `params` (`contracts/error-codes.json`) and its English "
+            "sentence."
+        ),
+    )
 
 
 class DeckVersionLegality(DeckLegality):
-    """Verdict de légalité d'une version jouée, à une date choisie (Lot 8, P11).
+    """Legality verdict of a played version, on a chosen date (Lot 8, P11).
 
-    Mêmes règles et mêmes champs que `DeckLegality`, évaluées sur la liste figée
-    et non sur la composition vivante : « la liste jouée était-elle légale le jour
-    du tournoi ? ». Une version ne retient ni langue ni proxy, les proxies
-    comptant de toute façon dans les effectifs.
+    Same rules and same fields as `DeckLegality`, evaluated on the frozen list and
+    not on the live composition: "was the list played legal on the day of the
+    tournament?". A version keeps neither language nor proxy, proxies counting in the
+    numbers anyway.
     """
 
     deck_version_id: int
-    number: int = Field(description="Numéro de la version évaluée (« v3 »).")
+    number: int = Field(description="Number of the evaluated version (\"v3\").")
 
 
 class DeckVersionCardRead(ReadModel):
-    """Une carte d'une version figée, avec sa quantité totale (Lot 8, P2).
+    """A card of a frozen version, with its total quantity (Lot 8, P2).
 
-    Ni langue, ni extension, ni proxy : deux versions ne se distinguent que par
-    carte × quantité, et c'est tout ce qu'une liste de tournoi demande. Le
-    client lit le reste de la carte dans son miroir du catalogue.
+    Neither language, set nor proxy: two versions are only distinguished by card ×
+    quantity, and that is all a tournament list asks. The client reads the rest of
+    the card in its catalogue mirror.
     """
 
     card_id: int
@@ -605,30 +609,30 @@ class DeckVersionCardRead(ReadModel):
 
 
 class DeckVersionRead(ReadModel):
-    """Une liste d'un deck telle qu'elle a été jouée (Lot 8, P1).
+    """A list of a deck as it was played (Lot 8, P1).
 
-    Coupée par le serveur quand une partie désigne le deck et que sa liste
-    diffère de la dernière version, ou quand la partie apporte une liste jouée
-    nouvelle (Lot 20). Sa liste ne change jamais ; son numéro peut avancer d'un,
-    `id` la désigne donc seul durablement. Un deck jamais joué n'a aucune version.
+    Cut by the server when a game designates the deck and its list differs from the
+    last version, or when the game brings a new played list (Lot 20). Its list never
+    changes; its number may move up by one, so only `id` designates it durably. A
+    deck never played has no version.
     """
 
     id: int
     deck_id: int
     number: int = Field(
-        description="Numéro de la version dans son deck, à partir de 1 (« v3 »)."
+        description="Number of the version within its deck, from 1 (\"v3\")."
     )
     created_at: datetime = Field(
-        description="Instant où la version a été figée (UTC)."
+        description="Instant the version was frozen (UTC)."
     )
-    crypt_count: int = Field(description="Cartes de crypte, quantités comprises.")
+    crypt_count: int = Field(description="Crypt cards, quantities included.")
     library_count: int = Field(
-        description="Cartes de bibliothèque, quantités comprises."
+        description="Library cards, quantities included."
     )
     cards: list[DeckVersionCardRead] = Field(
         default=[],
         description=(
-            "Les cartes de la version, par identifiant de carte croissant ; "
-            "vide pour un deck joué sans aucune ligne."
+            "The cards of the version, by increasing card identifier; "
+            "empty for a deck played without any line."
         ),
     )

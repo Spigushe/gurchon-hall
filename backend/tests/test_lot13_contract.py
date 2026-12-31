@@ -1,20 +1,20 @@
-"""Lot 13, étape A1 : le contrat des liens publics (`docs/lots/13-partage/plan.md`).
+"""Lot 13, step A1: the contract of public links (`docs/lots/13-partage/plan.md`).
 
-Ce que ce fichier fige (A1, A2) :
+What this file freezes (A1, A2):
 
-* les cinq opérations, quatre sous session et une publique, avec les réponses
-  que le client doit typer ;
-* les schémas d'entrée (`DeckShareCreate`) et de sortie (`DeckShareRead`,
-  `SharedDecklistRead`, `SharePurgeResult`), sans `user_id` nulle part, et
-  sans jeton dans la lecture publique ;
-* le motif du jeton (huit caractères de `[A-Za-z0-9_]`) et le contrôle croisé
-  de `scope` et `share_id`, tranchés avant toute lecture ;
-* le filtre `ids` de `GET /cartes`, implémenté dès A1 ;
-* les deux tables de R16 au modèle (la migration est éprouvée dans la section
-  « Lot 13 » de `test_migrations.py`).
+* the five operations, four under session and one public, with the responses the
+  client must type;
+* the input schema (`DeckShareCreate`) and output schemas (`DeckShareRead`,
+  `SharedDecklistRead`, `SharePurgeResult`), without `user_id` anywhere, and without
+  a token in the public read;
+* the token pattern (eight characters of `[A-Za-z0-9_]`) and the cross-check of
+  `scope` and `share_id`, decided before any read;
+* the `ids` filter of `GET /cartes`, implemented from A1;
+* the two R16 tables in the model (the migration is exercised in the "Lot 13" section
+  of `test_migrations.py`).
 
-Les corps des cinq routes rendent 501 jusqu'aux étapes B1 et B2, qui
-retireront les tests `..._is_not_delivered_yet` avec leurs gardes.
+The bodies of the five routes return 501 until steps B1 and B2, which will remove the
+`..._is_not_delivered_yet` tests with their guards.
 """
 
 import pytest
@@ -160,7 +160,7 @@ def test_list_cards_gains_an_ids_filter_of_one_to_200(schema):
     assert array["items"]["minimum"] == 1
 
 
-# --- Schémas -----------------------------------------------------------------
+# --- Schemas -----------------------------------------------------------------
 
 
 def test_the_public_decklist_shows_no_owner_nor_token(schema):
@@ -251,7 +251,7 @@ def test_a_share_creation_is_refused_by_its_shape(payload):
         DeckShareCreate.model_validate(payload)
 
 
-# --- Ordre des contrôles (le comportement est dans test_lot13_shares) --------
+# --- Order of checks (the behaviour is in test_lot13_shares) --------
 
 
 @pytest.mark.parametrize(
@@ -298,7 +298,7 @@ def test_a_live_share_with_a_version_is_refused_in_422(me_api):
     assert response.status_code == 422
 
 
-# --- Filtre `ids` de `GET /cartes` -------------------------------------------
+# --- `ids` filter of `GET /cartes` -------------------------------------------
 
 
 def test_list_cards_reads_only_the_requested_identifiers(api, db):
@@ -326,7 +326,7 @@ def test_list_cards_refuses_ids_out_of_bounds(api, params):
     assert api.get("/cartes", params=params).status_code == 422
 
 
-# --- Modèle ------------------------------------------------------------------
+# --- Model -------------------------------------------------------------------
 
 
 def test_the_two_share_tables_are_in_the_model(db_engine):

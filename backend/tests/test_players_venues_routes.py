@@ -1,8 +1,8 @@
-"""Routes `/joueurs` et `/lieux` (Lot 7, étape B1) et « Moi » à l'inscription.
+"""`/joueurs` and `/lieux` routes (Lot 7, step B1) and "Moi" at sign-up.
 
-Couvre : le « Moi » créé avec le compte (route et service), jamais dupliqué ni
-supprimable, la comparaison des noms repliés (P5), les compteurs du Carnet, les
-refus de suppression avec leurs messages, l'isolation entre comptes.
+Covers: the "Moi" created with the account (route and service), never duplicated nor
+deletable, the comparison of folded names (P5), the address book counters, the
+deletion refusals with their messages, isolation between accounts.
 """
 
 import subprocess
@@ -46,7 +46,7 @@ def two_accounts(api_client_factory, db):
 
 @pytest.fixture
 def api_me(api, db):
-    """Un client connecté, dont le compte a son « Moi »."""
+    """A signed-in client, whose account has its "Moi"."""
     account = _account_with_me(db, "moi@example.com", "moi-meme")
     log_in(api, "moi@example.com")
     return api, account
@@ -70,7 +70,7 @@ def _game(db, user_id, *, venue=None, tournament=None, players_=()):
 
 
 # ---------------------------------------------------------------------------
-# « Moi » à la création du compte (A1)
+# "Moi" at account creation (A1)
 # ---------------------------------------------------------------------------
 
 
@@ -114,7 +114,7 @@ def test_get_or_create_me_avoids_a_name_taken_by_an_opponent(db):
 
 
 def test_manage_accounts_create_makes_the_me_player(db_engine, monkeypatch):
-    """`manage_accounts.py create` passe par `create_account` : même « Moi »."""
+    """`manage_accounts.py create` goes through `create_account`: same "Moi"."""
     from sqlalchemy.orm import Session
 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -185,7 +185,7 @@ def test_claim_legacy_renames_the_me_player_posed_by_the_migration(
 
 
 def test_manage_accounts_script_runs_as_a_program():
-    """Le nouveau sous-commande est câblée : `--help` la liste."""
+    """The new subcommand is wired: `--help` lists it."""
     script = Path(__file__).resolve().parent.parent / "scripts" / "manage_accounts.py"
     result = subprocess.run(
         [sys.executable, "-I", str(script), "check-me", "--help"],
@@ -303,7 +303,7 @@ def test_get_player_and_unknown_id(api_me):
     assert api.get(f"/joueurs/{marc['id']}").json() == marc
     missing = api.get("/joueurs/999999")
     assert missing.status_code == 404
-    assert missing.json()["detail"] == "Joueur 999999 introuvable."
+    assert missing.json()["detail"] == "Player 999999 not found."
 
 
 def test_delete_player_free_then_gone(api_me):
@@ -319,7 +319,7 @@ def test_delete_me_is_refused(api_me):
     me = api.get("/joueurs").json()[0]
     response = api.delete(f"/joueurs/{me['id']}")
     assert response.status_code == 409
-    assert "jamais supprimé" in response.json()["detail"]
+    assert "never deleted" in response.json()["detail"]
     assert api.get(f"/joueurs/{me['id']}").status_code == 200
 
 
@@ -339,8 +339,8 @@ def test_game_count_and_delete_refused_when_seated(api_me, db):
     refused = api.delete(f"/joueurs/{marc['id']}")
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
-        "Marc F. figure à 6 tables : retirez-le d'abord de ces parties pour le "
-        "supprimer."
+        "Marc F. appears at 6 tables: remove them from those games first to delete "
+        "them."
     )
 
 
@@ -350,7 +350,7 @@ def test_delete_player_message_in_the_singular(api_me, db):
     _game(db, account.id, players_=(db.get(Player, marc["id"]),))
     db.commit()
     detail = api.delete(f"/joueurs/{marc['id']}").json()["detail"]
-    assert detail.startswith("Marc figure à 1 table :")
+    assert detail.startswith("Marc appears at 1 table:")
 
 
 # ---------------------------------------------------------------------------
@@ -445,7 +445,7 @@ def test_venue_referenced_by_a_tournament_only(api_me, db):
 
 
 # ---------------------------------------------------------------------------
-# Isolation entre comptes
+# Isolation between accounts
 # ---------------------------------------------------------------------------
 
 
@@ -460,10 +460,10 @@ def test_players_are_isolated_between_accounts(two_accounts):
         api_b.delete(f"/joueurs/{marc['id']}"),
     ):
         assert response.status_code == 404
-        assert response.json()["detail"] == f"Joueur {marc['id']} introuvable."
-    assert unknown.json()["detail"] == "Joueur 999999 introuvable."
+        assert response.json()["detail"] == f"Player {marc['id']} not found."
+    assert unknown.json()["detail"] == "Player 999999 not found."
     assert [p["name"] for p in api_b.get("/joueurs").json()] == ["carnet-b"]
-    # B peut créer son propre « Marc » : le nom est unique par compte.
+    # B can create their own "Marc": the name is unique per account.
     assert api_b.post("/joueurs", json={"name": "Marc"}).status_code == 201
     assert api_a.get(f"/joueurs/{marc['id']}").json()["name"] == "Marc"
 

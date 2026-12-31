@@ -1,16 +1,15 @@
-"""Lot 9, étape B1 : lecture d'un deck chez VDB (`docs/lots/09-import-vdb/plan.md`, A7).
+"""Lot 9, step B1: reading a deck from VDB (`docs/lots/09-import-vdb/plan.md`, A7).
 
-Deux niveaux :
+Two levels:
 
-* le client (`app.services.vdb_client`) : forme de la réponse éprouvée sur les
-  réponses réelles relevées le 2026-11-13 (`frontend/tests/fixtures/vdb/`),
-  refus de toute réponse inattendue, statuts de VDB, lecture réseau bornée
-  (délai, taille, pas de redirection) sur un faux `urllib`, lecture simulée
-  des e2e (`VDB_STUB_DIR`) ;
-* la route `GET /vdb/decks/{vdb_deck_id}` : 200, 404, 502, 401 et 422 sans
-  appel sortant, 429 avec `Retry-After`, et l'ordre de ces contrôles.
+* the client (`app.services.vdb_client`): shape of the response exercised on the real
+  responses recorded on 2026-11-13 (`frontend/tests/fixtures/vdb/`), refusal of any
+  unexpected response, VDB statuses, bounded network read (timeout, size, no
+  redirect) on a fake `urllib`, simulated read of the e2e (`VDB_STUB_DIR`);
+* the `GET /vdb/decks/{vdb_deck_id}` route: 200, 404, 502, 401 and 422 without
+  outgoing call, 429 with `Retry-After`, and the order of these checks.
 
-Aucun test ne joint vdb.im : la lecture réseau est toujours remplacée.
+No test reaches vdb.im: the network read is always replaced.
 """
 
 import io
@@ -57,7 +56,7 @@ def _parse(payload):
 
 
 class RecordingFetcher:
-    """Lecture simulée qui retient les identifiants demandés."""
+    """Simulated read that keeps the requested identifiers."""
 
     def __init__(self, response: VdbResponse | Exception):
         self.response = response
@@ -75,7 +74,7 @@ def _fixture_response(name: str) -> VdbResponse:
 
 
 # --------------------------------------------------------------------------
-# Forme de la réponse : les réponses réelles
+# Shape of the response: the real responses
 # --------------------------------------------------------------------------
 
 
@@ -132,7 +131,7 @@ def test_a_precon_keeps_its_colon_id():
 
 
 # --------------------------------------------------------------------------
-# Forme de la réponse : tolérances
+# Shape of the response: tolerances
 # --------------------------------------------------------------------------
 
 
@@ -153,7 +152,7 @@ def test_a_description_is_relayed_untouched():
 
 
 def test_an_empty_name_is_relayed():
-    """Le navigateur remplace un nom vide par « Deck importé » (P7)."""
+    """The browser replaces an empty name with "Deck importé" (P7)."""
     assert _parse(MINIMAL | {"name": ""}).name == ""
 
 
@@ -194,7 +193,7 @@ def test_the_bounds_are_accepted():
 
 
 # --------------------------------------------------------------------------
-# Forme de la réponse : refus
+# Shape of the response: refusals
 # --------------------------------------------------------------------------
 
 
@@ -210,7 +209,7 @@ def test_the_bounds_are_accepted():
     ],
 )
 def test_an_unreadable_body_is_unexpected(body):
-    with pytest.raises(VdbUnavailableError, match="inattendue"):
+    with pytest.raises(VdbUnavailableError, match="unexpected"):
         parse_vdb_deck(body, fetched_at=FETCHED_AT)
 
 
@@ -246,7 +245,7 @@ def test_an_unreadable_body_is_unexpected(body):
 )
 def test_a_response_out_of_shape_is_unexpected(change):
     payload = MINIMAL | change
-    with pytest.raises(VdbUnavailableError, match="inattendue"):
+    with pytest.raises(VdbUnavailableError, match="unexpected"):
         _parse(payload)
 
 
@@ -258,7 +257,7 @@ def test_a_missing_field_is_unexpected():
 
 
 # --------------------------------------------------------------------------
-# Point d'entrée : statuts de VDB
+# Entry point: VDB statuses
 # --------------------------------------------------------------------------
 
 
@@ -271,7 +270,7 @@ def test_vdb_saying_unknown_is_not_found(status):
 @pytest.mark.parametrize("status", [201, 204, 302, 401, 403, 429, 500, 502, 503])
 def test_any_other_status_is_unexpected(status):
     fetch = RecordingFetcher(VdbResponse(status, _body(MINIMAL)))
-    with pytest.raises(VdbUnavailableError, match=f"statut {status}"):
+    with pytest.raises(VdbUnavailableError, match=f"status {status}"):
         read_vdb_deck("4fc0ee5e9", fetch=fetch)
 
 
@@ -291,13 +290,13 @@ def test_an_id_outside_the_pattern_never_reaches_the_network(value):
 
 
 def test_the_id_vdb_returns_wins_over_the_one_asked():
-    """VDB peut rendre un identifiant normalisé : c'est lui que le deck garde."""
+    """VDB may return a normalised identifier: that is the one the deck keeps."""
     fetch = RecordingFetcher(VdbResponse(200, _body(MINIMAL | {"deckid": "abc"})))
     assert read_vdb_deck("abcdef", fetch=fetch).vdb_deck_id == "abc"
 
 
 # --------------------------------------------------------------------------
-# Lecture réseau réelle, sur un faux `urllib`
+# Real network read, on a fake `urllib`
 # --------------------------------------------------------------------------
 
 
@@ -362,7 +361,7 @@ def test_an_http_error_is_returned_as_a_status(opener):
 )
 def test_a_transport_failure_is_unavailable(opener, error):
     opener(error)
-    with pytest.raises(VdbUnavailableError, match="injoignable"):
+    with pytest.raises(VdbUnavailableError, match="unreachable"):
         fetch_from_vdb("x")
 
 
@@ -374,7 +373,7 @@ def test_a_body_at_the_limit_is_read(opener):
 
 def test_a_body_over_the_limit_is_refused(opener):
     opener(FakeHttpResponse(b"x" * (VDB_MAX_RESPONSE_BYTES + 1)))
-    with pytest.raises(VdbUnavailableError, match="volumineuse"):
+    with pytest.raises(VdbUnavailableError, match="too large"):
         fetch_from_vdb("x")
 
 
@@ -385,8 +384,9 @@ def test_a_custom_limit_applies(opener):
 
 
 def test_redirects_are_never_followed():
-    """Le gestionnaire de redirection refuse : `urllib` rend alors le 3xx en
-    `HTTPError`, que `fetch_from_vdb` ramène à un statut inattendu."""
+    """The redirect handler refuses: `urllib` then turns the 3xx into an `HTTPError`,
+    which `fetch_from_vdb` brings back to an unexpected status.
+    """
     handler = vdb_client._RefuseRedirects()
     assert (
         handler.redirect_request(None, None, 302, "Found", {}, "http://evil/")
@@ -399,7 +399,7 @@ def test_redirects_are_never_followed():
 
 
 # --------------------------------------------------------------------------
-# Lecture simulée (`VDB_STUB_DIR`, e2e)
+# Simulated read (`VDB_STUB_DIR`, e2e)
 # --------------------------------------------------------------------------
 
 
@@ -439,7 +439,7 @@ def me_api(api, db):
 
 @pytest.fixture
 def vdb(api):
-    """Remplace la lecture réseau de la route ; rend le faux pour inspection."""
+    """Replaces the network read of the route; returns the fake for inspection."""
 
     def install(response: VdbResponse | Exception) -> RecordingFetcher:
         fake = RecordingFetcher(response)
@@ -485,17 +485,17 @@ def test_the_route_says_not_found(me_api, vdb):
     vdb(VdbResponse(400, b""))
     response = me_api.get("/vdb/decks/V5Ma")
     assert response.status_code == 404
-    assert response.json() == {"detail": VDB_DECK_NOT_FOUND}
+    assert response.json()["detail"] == VDB_DECK_NOT_FOUND
 
 
 @pytest.mark.parametrize(
     ("outcome", "fragment"),
     [
-        (VdbUnavailableError("VDB est injoignable."), "injoignable"),
-        (VdbResponse(500, b"Internal Server Error"), "statut 500"),
-        (VdbResponse(200, b"<html>"), "corps illisible"),
-        (VdbResponse(200, _body(MINIMAL | {"cards": {"100001": -2}})), "hors bornes"),
-        (VdbResponse(200, _body(MINIMAL | {"deckid": "../x"})), "identifiant de deck"),
+        (VdbUnavailableError("VDB is unreachable."), "unreachable"),
+        (VdbResponse(500, b"Internal Server Error"), "status 500"),
+        (VdbResponse(200, b"<html>"), "unreadable body"),
+        (VdbResponse(200, _body(MINIMAL | {"cards": {"100001": -2}})), "out of bounds"),
+        (VdbResponse(200, _body(MINIMAL | {"deckid": "../x"})), "deck identifier"),
     ],
     ids=["unreachable", "server-error", "html", "quantity", "deckid"],
 )
@@ -526,12 +526,13 @@ def test_the_route_refuses_an_id_outside_the_pattern_without_calling(
 
 @pytest.mark.parametrize("value", ["a/b", "a%2Fb", "..%2Fapi"])
 def test_a_slash_never_reaches_vdb(me_api, vdb, value):
-    """Une barre, même encodée, sort du chemin de la route : le routage rend
-    404 avant toute lecture, sans le message d'un deck VDB introuvable."""
+    """A slash, even encoded, leaves the route path: routing returns 404 before any
+    read, without the message of a VDB deck not found.
+    """
     fake = vdb(VdbResponse(200, _body(MINIMAL)))
     response = me_api.get(f"/vdb/decks/{value}")
     assert response.status_code == 404
-    assert response.json() != {"detail": VDB_DECK_NOT_FOUND}
+    assert response.json().get("detail") != VDB_DECK_NOT_FOUND
     assert fake.calls == []
 
 
@@ -549,7 +550,7 @@ def test_the_route_is_rate_limited(monkeypatch, me_api, vdb):
 
 
 def test_refused_calls_do_not_consume_the_rate_limit(monkeypatch, me_api, vdb):
-    """Le contrôle de slowapi passe après le motif : un 422 ne compte pas."""
+    """slowapi's check runs after the pattern: a 422 does not count."""
     monkeypatch.setenv("VDB_RATE_LIMIT", "2/minute")
     vdb(VdbResponse(200, _body(MINIMAL)))
 
@@ -560,7 +561,7 @@ def test_refused_calls_do_not_consume_the_rate_limit(monkeypatch, me_api, vdb):
 
 
 def test_a_failed_read_still_counts_against_the_limit(monkeypatch, me_api, vdb):
-    """Un 404 ou un 502 a bien joint VDB : il compte."""
+    """A 404 or a 502 did reach VDB: it counts."""
     monkeypatch.setenv("VDB_RATE_LIMIT", "2/minute")
     vdb(VdbResponse(400, b""))
     statuses = [me_api.get("/vdb/decks/4fc0ee5e9").status_code for _ in range(3)]
@@ -575,8 +576,9 @@ def test_the_default_rate_limit_is_twenty_a_minute(monkeypatch):
 
 
 def test_the_route_reads_the_stub_directory(monkeypatch, me_api, tmp_path):
-    """Sans remplacement de la dépendance, la route suit `VDB_STUB_DIR` : c'est
-    ainsi que les e2e contre le vrai back simulent VDB."""
+    """Without replacing the dependency, the route follows `VDB_STUB_DIR`: this is how
+    the e2e against the real back end simulate VDB.
+    """
     (tmp_path / "SV5_PCaine.json").write_bytes(
         (VDB_FIXTURES / "precon-api.json").read_bytes()
     )

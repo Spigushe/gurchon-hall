@@ -1,7 +1,7 @@
-"""Contrôle de la révision de la base au démarrage (`app.db.schema_check`).
+"""Check of the database revision at startup (`app.db.schema_check`).
 
-Bases éphémères uniquement : copies du schéma de test, auxquelles on pose à la
-main la ligne `alembic_version` voulue (rapide, et sans exécuter `env.py`).
+Ephemeral databases only: copies of the test schema, on which the wanted
+`alembic_version` row is set by hand (fast, and without running `env.py`).
 """
 
 import logging
@@ -35,8 +35,9 @@ def _parent_of_head() -> str:
 
 @pytest.fixture
 def make_engine(tmp_path, schema_template):
-    """Fabrique un moteur sur une copie du schéma, avec ces révisions en base
-    (`None` : pas de table `alembic_version` ; `[]` : table vide)."""
+    """Builds an engine on a copy of the schema, with these revisions in the database
+    (`None`: no `alembic_version` table; `[]`: empty table).
+    """
     engines = []
 
     def _make(revisions):
@@ -79,7 +80,7 @@ def test_base_en_retard_cite_les_deux_revisions_et_la_commande(make_engine):
     message = str(info.value)
     assert _parent_of_head() in message
     assert _head() in message
-    assert "en retard" in message
+    assert "is behind" in message
     assert "uv run alembic upgrade head" in message
     assert "DATABASE_URL" in message
     assert "CLAUDE.md" in message
@@ -92,36 +93,36 @@ def test_base_en_avance_ou_inconnue_bloque(make_engine):
     message = str(info.value)
     assert "ffffffffffff" in message
     assert _head() in message
-    assert "inconnue" in message
+    assert "unknown" in message
     assert "upgrade head" not in message
 
 
 def test_sans_table_alembic_version_bloque(make_engine):
-    with pytest.raises(SchemaRevisionError, match="aucune révision Alembic"):
+    with pytest.raises(SchemaRevisionError, match="no Alembic revision"):
         check_schema_revision(make_engine(None))
 
 
 def test_table_alembic_version_vide_bloque(make_engine):
-    with pytest.raises(SchemaRevisionError, match="aucune révision Alembic"):
+    with pytest.raises(SchemaRevisionError, match="no Alembic revision"):
         check_schema_revision(make_engine([]))
 
 
 def test_plusieurs_revisions_en_base_bloque(make_engine):
-    with pytest.raises(SchemaRevisionError, match="plusieurs révisions"):
+    with pytest.raises(SchemaRevisionError, match="several Alembic revisions"):
         check_schema_revision(make_engine([_head(), _parent_of_head()]))
 
 
 def test_plusieurs_tetes_de_scripts_bloque(make_engine, monkeypatch):
     script, _ = schema_check._script_heads()
     monkeypatch.setattr(schema_check, "_script_heads", lambda: (script, ["aaa", "bbb"]))
-    with pytest.raises(SchemaRevisionError, match="2 têtes"):
+    with pytest.raises(SchemaRevisionError, match="2 heads"):
         check_schema_revision(make_engine([_head()]))
 
 
 def test_fichier_sqlite_absent_n_est_pas_cree(tmp_path):
     path = tmp_path / "absente.db"
     engine = db_session.create_app_engine(f"sqlite+pysqlite:///{path.as_posix()}")
-    with pytest.raises(SchemaRevisionError, match="aucune révision Alembic"):
+    with pytest.raises(SchemaRevisionError, match="no Alembic revision"):
         check_schema_revision(engine)
     assert not path.exists()
 

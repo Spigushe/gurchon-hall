@@ -1,5 +1,5 @@
 {
-  "description": "Légalité d'un deck (cinq règles, docs/reference/regles-vtes.md), table commune au serveur (`_legality_fields` de app/services/decks.py, qui appelle `deck_issues` de app/services/vtes_rules.py ; tests/test_vtes_rules_deck_legality.py) et à sa jumelle TypeScript (`deckLegality`, frontend/src/offline/vtes/deckLegality.ts ; frontend/tests/unit/offline/vtesDeckLegality.test.ts), Lot 15, D2. Chaque cas donne son catalogue (`cards`, dates ISO ou null ; `details_missing: true` pour une carte dont le miroir n'a pas les détails), les lignes du deck (`lines`, une carte peut y figurer sous deux langues) et la date d'évaluation (`on`). `expected.available: false` : verdict indisponible côté client faute de détails ou de carte au miroir ; le serveur, qui a toujours son catalogue, ne lit pas ces cas. `banned_cards` et `not_yet_legal_cards` donnent les identifiants dans l'ordre du serveur (nom, groupe, advanced, identifiant).",
+  "description": "Deck legality (five rules, docs/reference/regles-vtes.md), a table shared by the server (`_legality_fields` of app/services/decks.py, which calls `deck_issues` of app/services/vtes_rules.py; tests/test_vtes_rules_deck_legality.py) and its TypeScript twin (`deckLegality`, frontend/src/offline/vtes/deckLegality.ts; frontend/tests/unit/offline/vtesDeckLegality.test.ts), Lot 15, D2. Each case gives its catalogue (`cards`, ISO dates or null; `details_missing: true` for a card whose details the mirror does not have), the lines of the deck (`lines`, a card may appear there in two languages) and the evaluation date (`on`). `expected.available: false`: verdict unavailable on the client for lack of details or of a card in the mirror; the server, which always has its catalogue, does not read these cases. `banned_cards` and `not_yet_legal_cards` give the identifiers in the order of the server (name, group, advanced, identifier). `expected.issues`: one {code, params, message} per broken rule, in order; the client compares `code` and `params`, the server also the English `message`.",
   "cases": [
     {
       "description": "deck minimal légal : 12 cartes de crypte G2, 60 de bibliothèque",
@@ -25,7 +25,7 @@
         {"card_id": 1, "language_code": "EN", "quantity": 11},
         {"card_id": 10, "language_code": "EN", "quantity": 60}
       ],
-      "expected": {"available": true, "crypt_count": 11, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Crypt trop petite : 11 carte(s), 12 minimum."]}
+      "expected": {"available": true, "crypt_count": 11, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": [{"code": "crypt_too_small", "params": {"cards_count": 11, "minimum": 12}, "message": "Crypt too small: 11 cards, 12 minimum."}]}
     },
     {
       "description": "59 cartes de bibliothèque : trop petite",
@@ -38,7 +38,7 @@
         {"card_id": 1, "language_code": "EN", "quantity": 12},
         {"card_id": 10, "language_code": "EN", "quantity": 59}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 59, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Library trop petite : 59 carte(s), 60 minimum."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 59, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": [{"code": "library_too_small", "params": {"cards_count": 59, "minimum": 60}, "message": "Library too small: 59 cards, 60 minimum."}]}
     },
     {
       "description": "90 cartes de bibliothèque : borne haute incluse",
@@ -66,7 +66,7 @@
         {"card_id": 1, "language_code": "EN", "quantity": 12},
         {"card_id": 10, "language_code": "EN", "quantity": 91}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 91, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Library trop grande : 91 carte(s), 90 maximum."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 91, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": [{"code": "library_too_large", "params": {"cards_count": 91, "maximum": 90}, "message": "Library too large: 91 cards, 90 maximum."}]}
     },
     {
       "description": "deux groupes adjacents, G2 et G3 : permis",
@@ -96,7 +96,7 @@
         {"card_id": 3, "language_code": "EN", "quantity": 6},
         {"card_id": 10, "language_code": "EN", "quantity": 60}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2", "G4"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Groupes de crypt incompatibles : G2, G4. Deux groupes adjacents au plus (G1+G2, G2+G3…), « Any » mis à part."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2", "G4"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": [{"code": "crypt_groups_incompatible", "params": {"groups": "G2, G4"}, "message": "Incompatible crypt groups: G2, G4. At most two adjacent groups (G1+G2, G2+G3…), “Any” aside."}]}
     },
     {
       "description": "trois groupes consécutifs, G2, G3 et G4 : refusé",
@@ -113,7 +113,7 @@
         {"card_id": 3, "language_code": "EN", "quantity": 4},
         {"card_id": 10, "language_code": "EN", "quantity": 60}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2", "G3", "G4"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Groupes de crypt incompatibles : G2, G3, G4. Deux groupes adjacents au plus (G1+G2, G2+G3…), « Any » mis à part."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2", "G3", "G4"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": [{"code": "crypt_groups_incompatible", "params": {"groups": "G2, G3, G4"}, "message": "Incompatible crypt groups: G2, G3, G4. At most two adjacent groups (G1+G2, G2+G3…), “Any” aside."}]}
     },
     {
       "description": "« Any » neutre : G2, G3 et un vampire de groupe Any restent permis",
@@ -158,7 +158,7 @@
         {"card_id": 10, "language_code": "EN", "quantity": 59},
         {"card_id": 20, "language_code": "EN", "quantity": 1}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [20], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Carte(s) bannie(s) : Banned Card."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [20], "not_yet_legal_cards": [], "is_legal": false, "issues": [{"code": "deck_cards_banned", "params": {"cards_count": 1, "cards": "Banned Card"}, "message": "Banned card: Banned Card."}]}
     },
     {
       "description": "bannissement annoncé pour le lendemain : pas encore bannie",
@@ -203,7 +203,7 @@
         {"card_id": 10, "language_code": "EN", "quantity": 57},
         {"card_id": 21, "language_code": "EN", "quantity": 3}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [21], "is_legal": false, "issues": ["Carte(s) pas encore légale(s) : Future Card."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [21], "is_legal": false, "issues": [{"code": "deck_cards_not_yet_legal", "params": {"cards_count": 1, "cards": "Future Card"}, "message": "Card not yet legal: Future Card."}]}
     },
     {
       "description": "une carte de crypte sous deux langues : effectifs additionnés, groupe compté une fois",
@@ -237,7 +237,7 @@
         {"card_id": 21, "language_code": "EN", "quantity": 2},
         {"card_id": 21, "language_code": "ES", "quantity": 1}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [20], "not_yet_legal_cards": [21], "is_legal": false, "issues": ["Carte(s) bannie(s) : Banned Card.", "Carte(s) pas encore légale(s) : Future Card."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [20], "not_yet_legal_cards": [21], "is_legal": false, "issues": [{"code": "deck_cards_banned", "params": {"cards_count": 1, "cards": "Banned Card"}, "message": "Banned card: Banned Card."}, {"code": "deck_cards_not_yet_legal", "params": {"cards_count": 1, "cards": "Future Card"}, "message": "Card not yet legal: Future Card."}]}
     },
     {
       "description": "cartes bannies triées par libellé ; un vampire nommé avec son groupe et « Adv », un « Any » avancé avec « Adv » seul",
@@ -258,7 +258,7 @@
         {"card_id": 31, "language_code": "EN", "quantity": 1},
         {"card_id": 10, "language_code": "EN", "quantity": 58}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [31, 6, 5, 30], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Carte(s) bannie(s) : Alpha Banned, Ghost Elder (Adv), Theo Bell (G2, Adv), Zeta Banned."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [31, 6, 5, 30], "not_yet_legal_cards": [], "is_legal": false, "issues": [{"code": "deck_cards_banned", "params": {"cards_count": 4, "cards": "Alpha Banned, Ghost Elder (Adv), Theo Bell (G2, Adv), Zeta Banned"}, "message": "Banned cards: Alpha Banned, Ghost Elder (Adv), Theo Bell (G2, Adv), Zeta Banned."}]}
     },
     {
       "description": "Playing for Keeps entre ses deux dates : bannie et pas encore légale à la fois",
@@ -273,14 +273,14 @@
         {"card_id": 10, "language_code": "EN", "quantity": 59},
         {"card_id": 40, "language_code": "EN", "quantity": 1}
       ],
-      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [40], "not_yet_legal_cards": [40], "is_legal": false, "issues": ["Carte(s) bannie(s) : Playing for Keeps.", "Carte(s) pas encore légale(s) : Playing for Keeps."]}
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [40], "not_yet_legal_cards": [40], "is_legal": false, "issues": [{"code": "deck_cards_banned", "params": {"cards_count": 1, "cards": "Playing for Keeps"}, "message": "Banned card: Playing for Keeps."}, {"code": "deck_cards_not_yet_legal", "params": {"cards_count": 1, "cards": "Playing for Keeps"}, "message": "Card not yet legal: Playing for Keeps."}]}
     },
     {
       "description": "deck vide : crypte et bibliothèque trop petites",
       "on": "2026-12-15",
       "cards": [],
       "lines": [],
-      "expected": {"available": true, "crypt_count": 0, "library_count": 0, "crypt_groups": [], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Crypt trop petite : 0 carte(s), 12 minimum.", "Library trop petite : 0 carte(s), 60 minimum."]}
+      "expected": {"available": true, "crypt_count": 0, "library_count": 0, "crypt_groups": [], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": [{"code": "crypt_too_small", "params": {"cards_count": 0, "minimum": 12}, "message": "Crypt too small: 0 cards, 12 minimum."}, {"code": "library_too_small", "params": {"cards_count": 0, "minimum": 60}, "message": "Library too small: 0 cards, 60 minimum."}]}
     },
     {
       "description": "les cinq règles en faute à la fois : raisons dans l'ordre du serveur",
@@ -297,7 +297,7 @@
         {"card_id": 10, "language_code": "EN", "quantity": 90},
         {"card_id": 20, "language_code": "EN", "quantity": 2}
       ],
-      "expected": {"available": true, "crypt_count": 5, "library_count": 92, "crypt_groups": ["G2", "G7"], "banned_cards": [20], "not_yet_legal_cards": [7], "is_legal": false, "issues": ["Crypt trop petite : 5 carte(s), 12 minimum.", "Groupes de crypt incompatibles : G2, G7. Deux groupes adjacents au plus (G1+G2, G2+G3…), « Any » mis à part.", "Library trop grande : 92 carte(s), 90 maximum.", "Carte(s) bannie(s) : Banned Card.", "Carte(s) pas encore légale(s) : Vampire Late (G7)."]}
+      "expected": {"available": true, "crypt_count": 5, "library_count": 92, "crypt_groups": ["G2", "G7"], "banned_cards": [20], "not_yet_legal_cards": [7], "is_legal": false, "issues": [{"code": "crypt_too_small", "params": {"cards_count": 5, "minimum": 12}, "message": "Crypt too small: 5 cards, 12 minimum."}, {"code": "crypt_groups_incompatible", "params": {"groups": "G2, G7"}, "message": "Incompatible crypt groups: G2, G7. At most two adjacent groups (G1+G2, G2+G3…), “Any” aside."}, {"code": "library_too_large", "params": {"cards_count": 92, "maximum": 90}, "message": "Library too large: 92 cards, 90 maximum."}, {"code": "deck_cards_banned", "params": {"cards_count": 1, "cards": "Banned Card"}, "message": "Banned card: Banned Card."}, {"code": "deck_cards_not_yet_legal", "params": {"cards_count": 1, "cards": "Vampire Late (G7)"}, "message": "Card not yet legal: Vampire Late (G7)."}]}
     },
     {
       "description": "indisponible : une carte du deck n'a pas ses détails au miroir",

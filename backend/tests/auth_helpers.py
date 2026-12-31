@@ -1,19 +1,17 @@
-"""Aides de test pour l'authentification (Lot 6), réutilisables par l'étape A3.
+"""Test helpers for authentication (Lot 6), reusable by step A3.
 
-Deux niveaux :
+Two levels:
 
-* `make_account` — un compte écrit directement en base, pour un test qui n'a
-  besoin que d'un compte existant (pas de passage par `POST /inscription`) ;
-* `log_in` / `authenticated_api` — ouvrent une session par l'API, pour qu'un
-  test passe par le même chemin qu'un client réel : le cookie posé par
-  `POST /connexion` atterrit dans le pot de cookies du `TestClient`, qui le
-  renvoie sur chaque requête suivante.
+* `make_account`: an account written directly in the database, for a test that only
+  needs an existing account (no `POST /inscription`);
+* `log_in` / `authenticated_api`: open a session through the API, so that a test
+  takes the same path as a real client: the cookie set by `POST /connexion` lands in
+  the `TestClient`'s cookie jar, which sends it back on every following request.
 
-Pour un test à **deux comptes** (isolation, étape A3), utiliser
-`api_client_factory` (`tests/conftest.py`) pour obtenir deux `TestClient`
-distincts sur la même base jetable, puis appeler `authenticated_api` une fois
-par client : un seul `TestClient` ne peut pas tenir deux sessions à la fois
-(un seul pot de cookies).
+For a **two-account** test (isolation, step A3), use `api_client_factory`
+(`tests/conftest.py`) to get two distinct `TestClient`s on the same throwaway
+database, then call `authenticated_api` once per client: a single `TestClient` cannot
+hold two sessions at once (a single cookie jar).
 """
 
 from fastapi.testclient import TestClient
@@ -33,7 +31,7 @@ def make_account(
     password: str = DEFAULT_PASSWORD,
     role: UserRole = UserRole.USER,
 ) -> UserAccount:
-    """Compte créé directement en base, mot de passe haché comme à l'inscription."""
+    """Account created directly in the database, password hashed as at sign-up."""
     account = UserAccount(
         email=email,
         username=username,
@@ -47,8 +45,9 @@ def make_account(
 
 
 def log_in(api: TestClient, email: str, password: str = DEFAULT_PASSWORD):
-    """Ouvre une session par l'API. Le cookie rendu atterrit dans le pot de
-    cookies de `api`, qui le renverra sur toute requête suivante."""
+    """Opens a session through the API. The returned cookie lands in the cookie jar of
+    `api`, which will send it back on every following request.
+    """
     response = api.post(
         "/connexion", json={"identifier": email, "password": password}
     )
@@ -64,10 +63,10 @@ def authenticated_api(
     password: str = DEFAULT_PASSWORD,
     role: UserRole = UserRole.USER,
 ) -> tuple[TestClient, UserAccount]:
-    """Crée un compte et ouvre sa session sur `api`.
+    """Creates an account and opens its session on `api`.
 
-    Rend `api` (désormais authentifié pour toute requête suivante) et le
-    compte créé, pour les tests qui veulent aussi vérifier son identifiant.
+    Returns `api` (now authenticated for every following request) and the created
+    account, for tests that also want to check its identifier.
     """
     account = make_account(
         db, email=email, username=username, password=password, role=role

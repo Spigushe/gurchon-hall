@@ -1,22 +1,21 @@
-"""Liens publics vers une decklist (Lot 13, `docs/lots/13-partage/plan.md`, A3).
+"""Public links to a decklist (Lot 13, `docs/lots/13-partage/plan.md`, A3).
 
-Un lien désigne un deck par un jeton de huit caractères (P3), vivant (la page
-montre le deck au moment de la lecture) ou figé (la page montre la liste copiée
-à la création, dans `deck_share_card`, avec le nom, l'archétype et, si le lien
-les montre, les notes de ce moment, P1 et P2). Une version jouée du Lot 8 se
-partage en figé : sa liste est copiée, la version elle-même ne bouge jamais.
+A link designates a deck by an eight-character token (P3), live (the page shows the deck
+at the time of reading) or frozen (the page shows the list copied at creation, in
+`deck_share_card`, with the name, the archetype and, if the link shows them, the notes
+of that moment, P1 and P2). A played version of Lot 8 is shared frozen: its list is
+copied, the version itself never moves.
 
-**Portée par compte.** Toute fonction du propriétaire prend `user_id` en
-paramètre obligatoire, sans valeur par défaut. Un deck, un lien d'un autre
-compte n'existe pas pour ce module : même 404, même message qu'un identifiant
-inconnu. La seule fonction sans `user_id` est la lecture publique
-(`read_shared_decklist`), qui ne connaît aucun compte et ne rend du propriétaire
-que son nom d'utilisateur (P2).
+**Scope by account.** Every owner function takes `user_id` as a mandatory parameter,
+without a default value. A deck or a link of another account does not exist for this
+module: same 404, same message as an unknown identifier. The only function without
+`user_id` is the public read (`read_shared_decklist`), which knows no account and only
+returns the username of the owner (P2).
 
-**Cycle de vie (P5).** Un lien se purge, c'est le seul moyen de le révoquer
-(`purge_shares`). Supprimer un deck retire ses liens vivants dans la transaction
-de la suppression (`revoke_live_shares`) et garde ses figés. Ce module n'importe
-pas `app.services.decks`, qui l'importe à son tour pour cette révocation.
+**Life cycle (P5).** A link is purged, which is the only way to revoke it
+(`purge_shares`). Deleting a deck removes its live links in the deletion's transaction
+(`revoke_live_shares`) and keeps its frozen ones. This module does not import
+`app.services.decks`, which imports it in turn for this revocation.
 """
 
 import secrets
@@ -53,36 +52,42 @@ from app.services.errors import ConflictError, NotFoundError
 from app.services.persistence import commit_or_conflict
 
 SHARE_TOKEN_ATTEMPTS = 20
-"""Essais avant de renoncer, quand la base refuse un jeton déjà pris (P3). Avec
-63⁸ jetons, un seul suffit en pratique ; vingt est un plafond, comme pour le
-discriminant d'un deck."""
+"""Attempts before giving up, when the database refuses a token already taken (P3). With
+63⁸ tokens, one is enough in practice; twenty is a ceiling, as for the discriminator
+of a deck.
+"""
 
-SHARED_LIST_NOT_FOUND = "Liste introuvable."
-"""Message unique de la lecture publique : jeton inconnu, purgé, ou lien vivant
-d'un deck supprimé ne se distinguent pas."""
+SHARED_LIST_NOT_FOUND = "List not found."
+"""Single message of the public read: unknown token, purged, or live link of a deleted
+deck are not told apart.
+"""
 
 type TokenPicker = Callable[[], str]
 
 
 def pick_token() -> str:
-    """Un jeton au hasard : `SHARE_TOKEN_LENGTH` tirages de `secrets.choice`
-    sur les 63 caractères de l'alphabet (P3)."""
+    """A random token: `SHARE_TOKEN_LENGTH` draws of `secrets.choice` over the 63
+    characters of the alphabet (P3).
+    """
     return "".join(
         secrets.choice(SHARE_TOKEN_ALPHABET) for _ in range(SHARE_TOKEN_LENGTH)
     )
 
 
 # --------------------------------------------------------------------------
-# Lectures du propriétaire
+# Owner reads
 # --------------------------------------------------------------------------
 
 
 def _get_deck(db: Session, user_id: int, deck_id: int) -> Deck:
-    """Un deck du compte, supprimé compris ; 404 sinon, même message que
-    `decks._get_deck` (`docs/lots/06-comptes/decisions.md`)."""
+    """A deck of the account, deleted included; 404 otherwise, same message as
+    `decks._get_deck` (`docs/lots/06-comptes/decisions.md`).
+    """
     deck = db.get(Deck, deck_id)
     if deck is None or deck.user_id != user_id:
-        raise NotFoundError(f"Deck {deck_id} introuvable.")
+        raise NotFoundError(
+            f"Deck {deck_id} not found.", code="deck_not_found", deck_id=deck_id
+        )
     return deck
 
 
@@ -109,8 +114,9 @@ def _share_read(share: DeckShare) -> DeckShareRead:
 
 
 def _owned_shares(user_id: int, *conditions):
-    """Liens du compte, du plus récent au plus ancien, deck et version
-    préchargés."""
+    """Links of the account, from the most recent to the oldest, deck and version
+    preloaded.
+    """
     return (
         select(DeckShare)
         .where(DeckShare.user_id == user_id, *conditions)
@@ -120,27 +126,29 @@ def _owned_shares(user_id: int, *conditions):
 
 
 def list_deck_shares(db: Session, user_id: int, deck_id: int) -> list[DeckShareRead]:
-    """Les liens d'un deck, lisible même supprimé (il ne garde alors que ses
-    figés)."""
+    """The links of a deck, readable even when deleted (it then only keeps its frozen
+    ones).
+    """
     _get_deck(db, user_id, deck_id)
     shares = db.scalars(_owned_shares(user_id, DeckShare.deck_id == deck_id))
     return [_share_read(share) for share in shares]
 
 
 def list_my_shares(db: Session, user_id: int) -> list[DeckShareRead]:
-    """Tous les liens du compte, decks supprimés compris (écran Compte)."""
+    """All the links of the account, deleted decks included (Account screen)."""
     return [_share_read(share) for share in db.scalars(_owned_shares(user_id))]
 
 
 # --------------------------------------------------------------------------
-# Création
+# Creation
 # --------------------------------------------------------------------------
 
 
 def _current_list(db: Session, deck: Deck) -> dict[int, int]:
-    """`card_id -> quantité totale` de la liste courante, langues et extensions
-    confondues, comme `freeze_decklist` du Lot 8. Un deck supprimé n'a plus de
-    ligne vivante (et ne se partage pas : l'appelant l'a déjà refusé)."""
+    """`card_id -> total quantity` of the current list, languages and sets combined,
+    like `freeze_decklist` of Lot 8. A deleted deck has no live line any more (and is
+    not shared: the caller has already refused it).
+    """
     rows = db.execute(
         select(DeckCard.card_id, func.sum(DeckCard.quantity))
         .where(DeckCard.deck_id == deck.id)
@@ -156,7 +164,12 @@ def _version_list(db: Session, deck: Deck, number: int) -> tuple[DeckVersion, di
         )
     ).first()
     if version is None:
-        raise NotFoundError(f"Version {number} du deck {deck.id} introuvable.")
+        raise NotFoundError(
+            f"Version {number} of deck {deck.id} not found.",
+            code="deck_version_not_found",
+            deck_id=deck.id,
+            version_number=number,
+        )
     lines = db.execute(
         select(DeckVersionCard.card_id, DeckVersionCard.quantity).where(
             DeckVersionCard.deck_version_id == version.id
@@ -183,8 +196,8 @@ def _new_share(
     if payload.kind is DeckShareKind.FROZEN:
         share.frozen_name = deck.name
         share.frozen_archetype = deck.archetype
-        # Des notes que la page ne montrera jamais ne se copient pas : le figé
-        # ne garde rien de privé qu'il n'ait à publier.
+        # Notes the page will never show are not copied: the frozen link keeps nothing
+        # private that it does not have to publish.
         share.frozen_notes = deck.notes if payload.show_notes else None
         share.deck_version_id = version.id if version is not None else None
         share.cards = [
@@ -202,19 +215,21 @@ def create_deck_share(
     *,
     pick: TokenPicker | None = None,
 ) -> DeckShareRead:
-    """Crée un lien. Vivant, il ne copie rien ; figé, il copie la liste courante
-    du deck ou la version jouée `deck_version_number`, avec le nom, l'archétype
-    et (si `show_notes`) les notes du moment.
+    """Creates a link. Live, it copies nothing; frozen, it copies the current list of
+    the deck or the played version `deck_version_number`, with the name, the
+    archetype and (if `show_notes`) the notes of the moment.
 
-    Un deck archivé se partage ; un deck supprimé, non (409). Le jeton se tire
-    au hasard et se retire si la base le refuse (course ou doublon) ; 409 après
-    `SHARE_TOKEN_ATTEMPTS` refus. `pick` est injectable pour tester ce chemin
-    sans dépendre du hasard.
+    An archived deck can be shared; a deleted deck cannot (409). The token is drawn at
+    random and redrawn if the database refuses it (race or duplicate); 409 after
+    `SHARE_TOKEN_ATTEMPTS` refusals. `pick` is injectable to test this path without
+    depending on chance.
     """
     deck = _get_deck(db, user_id, deck_id)
     if deck.deleted_at is not None:
         raise ConflictError(
-            f"Le deck {deck_id} est supprimé : il ne peut plus être partagé."
+            f"Deck {deck_id} is deleted: it can no longer be shared.",
+            code="deck_deleted_not_shareable",
+            deck_id=deck_id,
         )
     version: DeckVersion | None = None
     cards: dict[int, int] = {}
@@ -230,32 +245,37 @@ def create_deck_share(
         try:
             db.flush()
         except IntegrityError:
-            db.rollback()  # jeton déjà pris : un autre tirage
+            db.rollback()  # token already taken: another draw
             deck = _get_deck(db, user_id, deck_id)
             if version is not None:
                 version = db.get(DeckVersion, version.id)
             continue
-        commit_or_conflict(
-            db, "Le lien n'a pas pu être enregistré (écriture concurrente)."
+        refusal = ConflictError(
+            "The link could not be saved (concurrent write).",
+            code="share_write_conflict",
         )
+        commit_or_conflict(db, refusal)
         return _share_read(
             db.scalars(_owned_shares(user_id, DeckShare.id == share.id)).one()
         )
     raise ConflictError(
-        f"Aucun jeton libre n'a pu être tiré après {SHARE_TOKEN_ATTEMPTS} essais : "
-        "réessayer."
+        f"No free token could be drawn after {SHARE_TOKEN_ATTEMPTS} attempts: "
+        "try again.",
+        code="share_token_unavailable",
+        attempts_count=SHARE_TOKEN_ATTEMPTS,
     )
 
 
 # --------------------------------------------------------------------------
-# Purge et révocation
+# Purge and revocation
 # --------------------------------------------------------------------------
 
 
 def revoke_live_shares(db: Session, deck_id: int) -> int:
-    """Supprime les liens **vivants** d'un deck, sans commit : la suppression
-    logique du deck les retire dans sa propre transaction (P5). Les figés
-    restent. Rend le nombre de liens retirés."""
+    """Deletes the **live** links of a deck, without commit: the logical deletion of the
+    deck removes them in its own transaction (P5). The frozen ones stay. Returns the
+    number of links removed.
+    """
     result = db.execute(
         delete(DeckShare).where(
             DeckShare.deck_id == deck_id, DeckShare.kind == DeckShareKind.LIVE
@@ -265,9 +285,10 @@ def revoke_live_shares(db: Session, deck_id: int) -> int:
 
 
 def _purge_selection(db: Session, user_id: int, share_ids: Iterable[int]) -> int:
-    """Une sélection, vérifiée **en entier** avant toute suppression : 404 pour
-    un lien inconnu ou d'un autre compte (même message). Les liens des decks
-    supprimés s'y sélectionnent comme les autres (P5 amendée à F)."""
+    """A selection, checked **in full** before any deletion: 404 for an unknown link or
+    one of another account (same message). The links of deleted decks are selected
+    like the others (P5 amended at F).
+    """
     ids = list(dict.fromkeys(share_ids))
     owned = set(
         db.scalars(
@@ -278,13 +299,17 @@ def _purge_selection(db: Session, user_id: int, share_ids: Iterable[int]) -> int
     )
     for share_id in ids:
         if share_id not in owned:
-            raise NotFoundError(f"Lien {share_id} introuvable.")
+            raise NotFoundError(
+                f"Link {share_id} not found.",
+                code="share_not_found",
+                share_id=share_id,
+            )
     return _delete_shares(db, DeckShare.user_id == user_id, DeckShare.id.in_(ids))
 
 
 def _delete_shares(db: Session, *conditions) -> int:
-    # `ON DELETE CASCADE` emporte `deck_share_card` ; SQLite l'applique parce que
-    # `PRAGMA foreign_keys` est actif sur chaque connexion.
+    # `ON DELETE CASCADE` carries away `deck_share_card`; SQLite applies it because
+    # `PRAGMA foreign_keys` is active on every connection.
     return db.execute(delete(DeckShare).where(*conditions)).rowcount
 
 
@@ -294,11 +319,12 @@ def purge_shares(
     scope: SharePurgeScope,
     share_ids: Iterable[int] = (),
 ) -> int:
-    """Purge des liens du compte, une transaction, et rend leur nombre.
+    """Purge of the account's links, one transaction, and returns their number.
 
-    `selected` : les liens `share_ids`, decks supprimés compris, refusés en
-    entier si l'un est inconnu ; `deleted_decks` : les figés des decks supprimés ;
-    `all` : tous. Les deux dernières sont idempotentes."""
+    `selected`: the links `share_ids`, deleted decks included, refused in full if one is
+    unknown; `deleted_decks`: the frozen ones of deleted decks; `all`: all of them. The
+    last two are idempotent.
+    """
     if scope is SharePurgeScope.SELECTED:
         revoked = _purge_selection(db, user_id, share_ids)
     elif scope is SharePurgeScope.DELETED_DECKS:
@@ -311,7 +337,11 @@ def purge_shares(
     else:
         revoked = _delete_shares(db, DeckShare.user_id == user_id)
     commit_or_conflict(
-        db, "La purge n'a pas pu être enregistrée (écriture concurrente)."
+        db,
+        ConflictError(
+            "The purge could not be saved (concurrent write).",
+            code="share_purge_write_conflict",
+        ),
     )
     return revoked
 
@@ -322,18 +352,20 @@ def purge_shares(
 
 
 def _shared_list(db: Session, share: DeckShare) -> dict[int, int]:
-    """`card_id -> quantité` de la page : le deck au moment de la lecture pour un
-    vivant, la copie du lien pour un figé."""
+    """`card_id -> quantity` of the page: the deck at the time of reading for a live
+    one, the copy of the link for a frozen one.
+    """
     if share.kind is DeckShareKind.FROZEN:
         return {line.card_id: line.quantity for line in share.cards}
     return _current_list(db, share.deck)
 
 
 def _reprinted_card_ids(db: Session, cards: Iterable[Card]) -> list[int]:
-    """Cartes de crypte non *advanced* de la liste dont le nom replié est porté
-    par une autre carte de crypte non *advanced* de plus petit identifiant VEKN
-    (la version récente d'un vampire réimprimé), par identifiant croissant :
-    exactement `reprintedCardIds` du client."""
+    """Non *advanced* crypt cards of the list whose folded name is borne by another non
+    *advanced* crypt card with a smaller VEKN identifier (the recent version of a
+    reprinted vampire), by ascending identifier: exactly `reprintedCardIds` of the
+    client.
+    """
     crypt = [
         c for c in cards if c.category is CardCategory.CRYPT and not c.advanced
     ]
@@ -360,8 +392,9 @@ def _reprinted_card_ids(db: Session, cards: Iterable[Card]) -> list[int]:
 
 
 def _public_cards(db: Session, quantities: dict[int, int]):
-    """Les cartes de la liste sous la forme de `GET /cartes`, par identifiant
-    croissant, avec leur quantité."""
+    """The cards of the list in the shape of `GET /cartes`, by ascending identifier,
+    with their quantity.
+    """
     if not quantities:
         return []
     items = catalog.list_cards(db, ids=sorted(quantities), limit=len(quantities))
@@ -372,20 +405,21 @@ def _public_cards(db: Session, quantities: dict[int, int]):
 
 
 def read_shared_decklist(db: Session, token: str) -> SharedDecklistRead:
-    """La liste d'un jeton, sans session ni compte (P2, A3). Jeton inconnu ou
-    purgé : le même 404. Un lien vivant dont le deck est supprimé n'existe plus
-    (la suppression l'a retiré ; la garde ne sert qu'à ne rien montrer d'un
-    deck supprimé si une écriture directe l'avait laissé)."""
+    """The list of a token, without session or account (P2, A3). Unknown or purged
+    token: the same 404. A live link whose deck is deleted no longer exists (the
+    deletion removed it; the guard only serves to show nothing of a deleted deck if a
+    direct write had left it).
+    """
     share = db.scalars(
         select(DeckShare)
         .where(DeckShare.token == token)
         .options(joinedload(DeckShare.deck))
     ).first()
     if share is None:
-        raise NotFoundError(SHARED_LIST_NOT_FOUND)
+        raise NotFoundError(SHARED_LIST_NOT_FOUND, code="shared_list_not_found")
     frozen = share.kind is DeckShareKind.FROZEN
     if not frozen and share.deck.deleted_at is not None:
-        raise NotFoundError(SHARED_LIST_NOT_FOUND)
+        raise NotFoundError(SHARED_LIST_NOT_FOUND, code="shared_list_not_found")
     author = db.scalar(
         select(UserAccount.username).where(UserAccount.id == share.user_id)
     )

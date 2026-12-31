@@ -1,9 +1,9 @@
-"""Lot 9 : `scripts/vdb_stub.py`, le dossier de la lecture simulée de VDB.
+"""Lot 9: `scripts/vdb_stub.py`, the folder of the simulated VDB reads.
 
-Le script range les réponses réelles de l'API de VDB sous l'identifiant
-qu'elles portent, pour que la route `GET /vdb/decks/{id}` les serve sous
-`VDB_STUB_DIR`, sans réseau ; l'état du deck des cas difficiles bascule entre
-avant et après sa modification chez VDB, back en marche.
+The script stores the real responses of the VDB API under the identifier they carry,
+so that the `GET /vdb/decks/{id}` route serves them under `VDB_STUB_DIR`, without
+network; the state of the deck of the hard cases switches between before and after
+its change on VDB, with the back end running.
 """
 
 import importlib.util
@@ -86,7 +86,7 @@ def test_a_fixture_the_route_would_refuse_fails_the_script(tmp_path):
         (fixtures / name).write_bytes((vdb_stub.FIXTURES_DIR / name).read_bytes())
     (fixtures / "precon-api.json").write_text('{"deckid": "a/b"}', encoding="utf-8")
 
-    with pytest.raises(Exception, match="inattendue"):
+    with pytest.raises(Exception, match="unexpected"):
         vdb_stub.prepare_stub(tmp_path / "stub", fixtures_dir=fixtures)
 
 
@@ -108,7 +108,7 @@ def me_api(api, db):
 def test_the_route_serves_the_stub_and_follows_the_switch(
     monkeypatch, me_api, tmp_path
 ):
-    """Le parcours de la mise à jour, back en marche : avant, bascule, après."""
+    """The update journey, back end running: before, switch, after."""
     monkeypatch.setenv("VDB_STUB_DIR", str(tmp_path))
     vdb_stub.prepare_stub(tmp_path, "avant")
 

@@ -1,6 +1,6 @@
-"""API `/decks` : CRUD, composition, disponibilité du stock, légalité.
+"""`/decks` API: CRUD, composition, stock availability, legality.
 
-Discriminant, archivage et suppression logique : `test_api_deck_lifecycle.py`.
+Discriminator, archiving and soft deletion: `test_api_deck_lifecycle.py`.
 """
 
 import re
@@ -25,19 +25,20 @@ from tests.helpers import (
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste `/decks`, pas
-    l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests `/decks`, not
+    authentication itself.
+    """
     return login_default_account(api, db)
 
 
 def card_set_id_of(db, card_id, language="EN") -> int:
-    """L'extension d'une entrée de collection, pour composer chemin ou corps.
+    """The set of a collection entry, to compose path or body.
 
-    Se rabat sur n'importe quelle impression connue de la carte si la langue
-    demandée n'a pas d'entrée (cas volontaire : « carte pas dans cette langue »
-    doit rester un refus du service, pas un lookup qui échoue côté test), puis
-    sur `1` si la carte elle-même est inconnue de la collection — un refus
-    « carte introuvable » ne dépend de toute façon pas de l'extension fournie.
+    Falls back on any known printing of the card if the requested language has no
+    entry (deliberate case: "card not in this language" must stay a refusal of the
+    service, not a lookup failing on the test side), then on `1` if the card itself
+    is unknown to the collection: a "card not found" refusal does not depend on the
+    set provided anyway.
     """
     exact = db.scalars(
         select(CardCopy.card_set_id).where(
@@ -71,7 +72,7 @@ def line_url(db, deck_id, card_id, language="EN") -> str:
 
 
 def stocked_cards(db, crypt_quantity, library_quantity):
-    """Une carte de crypt et une de library, possédées en quantité voulue."""
+    """A crypt card and a library card, owned in the wanted quantity."""
     add_languages(db, "EN", "FR")
     crypt = make_card(db, "Crypt Card")
     library = make_card(db, "Library Card", category=CardCategory.LIBRARY)
@@ -81,7 +82,7 @@ def stocked_cards(db, crypt_quantity, library_quantity):
     return crypt, library
 
 
-# --- CRUD des decks ---------------------------------------------------------
+# --- Deck CRUD ---------------------------------------------------------------
 
 
 def test_create_deck_defaults_to_draft(api):
@@ -106,13 +107,13 @@ def test_create_deck_validates_input(api):
 def test_list_decks_with_filters(api, db):
     make_deck(db, "Beta")
     make_deck(db, "Alpha")
-    complete = make_legal_deck(api, db)  # légal et sans proxy : « Complet »
+    complete = make_legal_deck(api, db)  # legal and without proxy: "Complet"
     complete_name = complete.name
 
     def listed(**params):
         return [d["name"] for d in api.get("/decks", params=params).json()]
 
-    # Le statut est calculé (Lot 17, P11) : seul le deck légal est actif.
+    # The status is computed (Lot 17, P11): only the legal deck is active.
     assert listed() == ["Alpha", "Beta", complete_name]
     assert listed(status="active") == [complete_name]
     assert listed(status="draft") == ["Alpha", "Beta"]
@@ -139,7 +140,7 @@ def test_get_deck_returns_sorted_composition_with_cards(api, db):
 
     body = api.get(f"/decks/{deck.id}").json()
 
-    # Crypt d'abord, puis par nom, puis par langue ; library à la fin.
+    # Crypt first, then by name, then by language; library at the end.
     assert [(c["card"]["name"], c["language_code"]) for c in body["cards"]] == [
         ("Alice", "EN"),
         ("Alice", "FR"),
@@ -169,7 +170,7 @@ def test_patch_deck(api, world):
         None,
         "À revoir",
     )
-    assert body["status"] == "draft"  # calculé : le deck est vide
+    assert body["status"] == "draft"  # computed: the deck is empty
 
 
 def test_patch_deck_rejects_a_null_name_and_an_unknown_field(api, world):
@@ -180,7 +181,7 @@ def test_patch_deck_rejects_a_null_name_and_an_unknown_field(api, world):
     assert api.patch(url, json={"status": "retired"}).status_code == 422
 
 
-# --- Ajout de cartes --------------------------------------------------------
+# --- Adding cards --------------------------------------------------------
 
 
 def test_add_card_returns_the_line_with_its_card(api, db):
@@ -225,11 +226,12 @@ def test_add_card_to_unknown_deck_is_404(api, db):
 
 
 def test_add_card_in_a_real_but_unrelated_card_set_is_404(api, db, world):
-    """Comme pour `/stock` (`test_api_stock.py::
-    test_create_entry_in_a_real_but_unrelated_card_set_is_404`) : une
-    extension réelle sans impression de la carte visée doit être un 404, et
-    ce contrôle passe avant celui de « pas en collection » (409) — la carte de
-    `world` a bien une entrée FR, mais pas sous cette extension-ci."""
+    """As for `/stock`
+    (`test_api_stock.py::test_create_entry_in_a_real_but_unrelated_card_set_is_404`):
+    a real set without a printing of the targeted card must be a 404, and this check
+    runs before "not in the collection" (409): `world`'s card does have a FR entry,
+    but not under this set.
+    """
     other_card = make_card(db, "Autre carte du deck")
     other_printing = make_printing(db, other_card)
     db.commit()
@@ -254,7 +256,7 @@ def test_add_card_cannot_exceed_owned_copies(api, db):
     response = add_line(api, db, deck.id, crypt.id, quantity=4)
 
     assert response.status_code == 409
-    assert "insuffisants" in response.json()["detail"]
+    assert "Not enough" in response.json()["detail"]
 
 
 def test_copies_are_shared_across_decks(api, db):
@@ -268,7 +270,7 @@ def test_copies_are_shared_across_decks(api, db):
     fits = add_line(api, db, second.id, crypt.id, quantity=1)
 
     assert too_many.status_code == 409
-    assert "1 disponible" in too_many.json()["detail"]
+    assert "1 available" in too_many.json()["detail"]
     assert fits.status_code == 201
 
 
@@ -288,11 +290,11 @@ def test_proxy_needs_the_proxy_status(api, db):
 
 
 def test_disabling_proxy_on_a_deck_that_plays_one_is_refused(api, db):
-    """Lot 4 : le refus se déplace sur le `PATCH` du deck
-    (`docs/lots/04-inventaire/decisions.md`, A2). Couvert
-    par `/sync` dans `test_sync_service.py::
-    test_disabling_proxy_on_a_deck_that_plays_one_is_refused` ; ce test-ci
-    vérifie la même règle en ligne."""
+    """Lot 4: the refusal moves to the deck `PATCH`
+    (`docs/lots/04-inventaire/decisions.md`, A2). Covered through `/sync` in
+    `test_sync_service.py::test_disabling_proxy_on_a_deck_that_plays_one_is_refused`;
+    this test checks the same rule online.
+    """
     crypt, _ = stocked_cards(db, crypt_quantity=1, library_quantity=1)
     deck = make_deck(db)
     db.commit()
@@ -304,10 +306,10 @@ def test_disabling_proxy_on_a_deck_that_plays_one_is_refused(api, db):
 
     assert refused.status_code == 409
     assert "proxy" in refused.json()["detail"]
-    # Refus sans effet : l'autorisation du deck n'a pas bougé.
+    # Refusal without effect: the deck's permission has not moved.
     assert api.get(f"/decks/{deck.id}").json()["proxy_allowed"] is True
 
-    # Une fois le proxy retiré de la ligne, la désactivation passe.
+    # Once the proxy is removed from the line, disabling goes through.
     line = line_url(db, deck.id, crypt.id)
     assert api.patch(line, json={"proxy_quantity": 0}).status_code == 200
     accepted = api.patch(f"/decks/{deck.id}", json={"proxy_allowed": False})
@@ -315,7 +317,7 @@ def test_disabling_proxy_on_a_deck_that_plays_one_is_refused(api, db):
 
 
 def test_a_card_can_be_played_entirely_in_proxy_with_none_owned(api, db, world):
-    # `world` : la carte existe en FR à 0 exemplaire ; le deck autorise le proxy.
+    # `world`: the card exists in FR with 0 copies; the deck allows proxy.
     api.patch(f"/decks/{world.deck.id}", json={"proxy_allowed": True})
     response = add_line(
         api, db, world.deck.id, world.card.id, "FR", quantity=3, proxy=3
@@ -340,7 +342,7 @@ def test_add_card_validates_quantities(api, db):
     assert add_line(api, db, deck.id, crypt.id, quantity=1, proxy=2).status_code == 422
 
 
-# --- Modification et retrait de lignes -------------------------------------
+# --- Updating and removing lines ---------------------------------------------
 
 
 def test_patch_line_quantity(api, db, world):
@@ -351,7 +353,7 @@ def test_patch_line_quantity(api, db, world):
 
 
 def test_patch_line_does_not_count_its_own_allocation(api, db, world):
-    # 4 possédés, 4 déjà dans ce deck : réécrire 4 ne doit pas être refusé.
+    # 4 owned, 4 already in this deck: rewriting 4 must not be refused.
     url = line_url(db, world.deck.id, world.card.id)
     response = api.patch(url, json={"quantity": 4})
     assert response.status_code == 200
@@ -364,8 +366,8 @@ def test_patch_line_cannot_exceed_available_copies(api, db, world):
 
 
 def test_patch_line_checks_the_merged_proxy_rule(api, db, world):
-    # Le schéma ne voit que `quantity` ; la ligne a 4 exemplaires, dont 0 proxy.
-    # Passer `proxy_quantity` à 5 sans toucher `quantity` dépasse la ligne.
+    # The schema only sees `quantity`; the line has 4 copies, of which 0 proxy. Raising
+    # `proxy_quantity` to 5 without touching `quantity` exceeds the line.
     api.patch(f"/decks/{world.deck.id}", json={"proxy_allowed": True})
 
     response = api.patch(
@@ -376,7 +378,7 @@ def test_patch_line_checks_the_merged_proxy_rule(api, db, world):
     assert response.status_code == 422
     (error,) = response.json()["detail"]
     assert error["loc"] == ["body", "proxy_quantity"]
-    assert "ne peut pas dépasser" in error["msg"]
+    assert "cannot exceed" in error["msg"]
 
 
 def test_patch_line_lowering_quantity_below_existing_proxies_is_422(api, db, world):
@@ -425,7 +427,7 @@ def test_composition_changes_touch_the_deck_timestamp(api, db, world):
     assert api.get(f"/decks/{world.deck.id}").json()["updated_at"] > before
 
 
-# --- Légalité et statut -----------------------------------------------------
+# --- Legality and status -----------------------------------------------------
 
 
 def test_legality_of_an_incomplete_deck(api, world):
@@ -478,7 +480,7 @@ def test_legality_upper_bound_of_the_library(api, db):
 
     lines = api.get(f"/decks/{deck.id}").json()["cards"]
     library_line = next(c for c in lines if c["card"]["category"] == "library")
-    # 91 cartes : la possession (90) l'interdit avant même la règle du deck.
+    # 91 cards: possession (90) forbids it even before the deck rule.
     line_path = (
         f"/decks/{deck.id}/cartes/{library_line['card_id']}"
         f"/EN/{library_line['card_set_id']}"
@@ -491,7 +493,7 @@ def test_a_legal_deck_without_proxy_reads_as_active(api, db):
     deck = make_legal_deck(api, db)
 
     assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
-    # `status` est accepté et sans effet (Lot 17, P11).
+    # `status` is accepted and without effect (Lot 17, P11).
     response = api.patch(f"/decks/{deck.id}", json={"status": "draft"})
     assert response.status_code == 200
     assert response.json()["status"] == "active"
@@ -512,7 +514,7 @@ def test_creating_a_deck_with_a_status_ignores_it(api):
     response = api.post("/decks", json={"name": "Vide", "status": "active"})
 
     assert response.status_code == 201
-    assert response.json()["status"] == "draft"  # vide, donc illégal
+    assert response.json()["status"] == "draft"  # empty, hence illegal
     assert len(api.get("/decks").json()) == 1
 
 
@@ -535,7 +537,7 @@ def test_a_deck_with_a_proxy_is_draft_even_when_legal(api, db):
     assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
 
 
-# --- Légalité : groupes de la crypt et cartes bannies -----------------------
+# --- Legality: crypt groups and banned cards ---------------------------------
 
 
 def build_deck(
@@ -545,12 +547,11 @@ def build_deck(
     library_banned_on=None,
     library_legal_from=None,
 ):
-    """Deck aux tailles légales (12 en crypt, 60 en library) et aux cartes réglables.
+    """Deck with legal sizes (12 in crypt, 60 in library) and adjustable cards.
 
-    `crypt` : couples (group_code, banned_on), un par carte de crypt distincte,
-    éventuellement suivis d'un dict de champs de carte (`name`, `advanced`,
-    `legal_from`…) ; les 12 exemplaires se répartissent à parts égales (1, 2, 3
-    ou 4 cartes).
+    `crypt`: pairs (group_code, banned_on), one per distinct crypt card, possibly
+    followed by a dict of card fields (`name`, `advanced`, `legal_from`…); the 12
+    copies are split equally (1, 2, 3 or 4 cards).
     """
     add_languages(db, "EN", "FR")
     per_card = 12 // len(crypt)
@@ -610,7 +611,7 @@ def test_non_adjacent_groups_are_illegal(api, db):
     assert body["is_legal"] is False
     assert body["crypt_groups"] == ["G2", "G4"]
     (issue,) = body["issues"]
-    assert "Groupes de crypt incompatibles" in issue and "G2, G4" in issue
+    assert "Incompatible crypt groups" in issue and "G2, G4" in issue
 
 
 def test_any_group_is_neutral(api, db):
@@ -619,7 +620,7 @@ def test_any_group_is_neutral(api, db):
     body = legality(api, deck)
 
     assert body["is_legal"] is True
-    assert body["crypt_groups"] == ["G2", "G3"]  # « Any » n'y figure pas
+    assert body["crypt_groups"] == ["G2", "G3"]  # "Any" is not in it
 
 
 def test_a_crypt_of_any_only_has_no_group_and_is_legal(api, db):
@@ -668,11 +669,11 @@ def test_crypt_card_banned_in_the_past_makes_the_deck_illegal(api, db):
     assert body["is_legal"] is False
     assert names(body["banned_cards"]) == ["Vampire 0"]
     (issue,) = body["issues"]
-    assert "bannie" in issue and "Vampire 0" in issue
+    assert "Banned" in issue and "Vampire 0" in issue
 
 
 def test_crypt_card_banned_today_is_already_banned(api, db, monkeypatch):
-    # Horloge figée : le test ne bascule pas au passage de minuit UTC.
+    # Frozen clock: the test does not flip at midnight UTC.
     today = date(2026, 6, 15)
     monkeypatch.setattr(decks, "_today", lambda: today)
     deck = build_deck(api, db, crypt=[("G1", today)])
@@ -715,7 +716,7 @@ def test_banned_cards_are_listed_sorted_across_crypt_and_library(api, db):
     body = legality(api, deck)
 
     assert names(body["banned_cards"]) == ["Livre", "Vampire 0", "Vampire 2"]
-    assert len(body["issues"]) == 1  # une seule ligne pour toutes les bannies
+    assert len(body["issues"]) == 1  # a single line for all the banned ones
 
 
 def test_group_and_ban_problems_are_reported_together(api, db):
@@ -726,8 +727,8 @@ def test_group_and_ban_problems_are_reported_together(api, db):
 
     assert body["is_legal"] is False
     assert len(body["issues"]) == 2
-    assert "Groupes" in body["issues"][0]
-    assert "bannie" in body["issues"][1]
+    assert "crypt groups" in body["issues"][0]
+    assert "Banned" in body["issues"][1]
 
 
 def test_non_adjacent_groups_keep_the_deck_in_draft(api, db):
@@ -756,7 +757,7 @@ def test_deck_without_group_code_reads_as_active(api, db):
     assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
 
 
-# --- Légalité : cartes fautives, variantes, cartes pas encore légales --------
+# --- Legality: faulty cards, variants, cards not yet legal -------------------
 
 
 def test_banned_cards_come_as_card_summaries_with_group_and_advanced(api, db):
@@ -773,7 +774,7 @@ def test_banned_cards_come_as_card_summaries_with_group_and_advanced(api, db):
 
     body = legality(api, deck)
 
-    # Trois « Theo Bell » au deck : seule la variante avancée est bannie.
+    # Three "Theo Bell" in the deck: only the advanced variant is banned.
     (card,) = body["banned_cards"]
     assert (card["name"], card["group_code"], card["advanced"]) == (
         "Theo Bell",
@@ -799,7 +800,7 @@ def test_two_variants_of_a_name_are_told_apart_by_group(api, db):
 
     body = legality(api, deck)
 
-    # Triées par nom puis groupe ; chaque variante nommée dans le message.
+    # Sorted by name then group; each variant named in the message.
     assert [c["group_code"] for c in body["banned_cards"]] == ["G2", "G3"]
     assert "Theo Bell (G2), Theo Bell (G3)" in body["issues"][0]
 
@@ -828,7 +829,7 @@ def test_crypt_card_not_yet_legal_makes_the_deck_illegal(api, db):
     assert names(body["not_yet_legal_cards"]) == ["Vampire 0"]
     assert body["banned_cards"] == []
     (issue,) = body["issues"]
-    assert "pas encore légale" in issue and "Vampire 0" in issue
+    assert "not yet legal" in issue and "Vampire 0" in issue
 
 
 def test_library_card_not_yet_legal_counts_too(api, db):
@@ -897,7 +898,7 @@ def test_a_not_yet_legal_card_keeps_the_deck_in_draft(api, db):
     deck = build_deck(api, db, crypt=[("G1", None, {"legal_from": future})])
 
     assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
-    assert "pas encore légale" in legality(api, deck)["issues"][0]
+    assert "not yet legal" in legality(api, deck)["issues"][0]
 
 
 def test_legality_is_dated(api, db, monkeypatch):
@@ -913,7 +914,7 @@ def test_legality_is_dated_by_the_utc_day_by_default(api, db):
 
     evaluated = date.fromisoformat(legality(api, deck)["evaluated_on"])
 
-    # Encadré par deux lectures de l'horloge : robuste au passage de minuit UTC.
+    # Framed by two reads of the clock: robust to midnight UTC.
     assert before <= evaluated <= datetime.now(UTC).date()
 
 

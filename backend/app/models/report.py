@@ -1,29 +1,28 @@
-"""Comptes-rendus de tournoi (lot Compte-rendu, `docs/lots/13b-compte-rendu/plan.md`).
+"""Tournament reports (tournament report lot, `docs/lots/13b-compte-rendu/plan.md`).
 
-Un compte-rendu par tournoi, au plus. Il est généré dans une trame fixe à
-partir de ce que l'outil sait du tournoi (P1, P2) ; ce qu'on y écrit, ce sont
-les notes du tournoi et des parties, qui vivent dans leurs tables. Il n'a donc
-aucun texte propre : seulement des réglages et des versions.
+At most one report per tournament. It is generated in a fixed template from what the
+tool knows of the tournament (P1, P2); what one writes in it are the notes of the
+tournament and of the games, which live in their tables. It therefore has no text of
+its own: only settings and versions.
 
-* `tournament_report` — le compte-rendu d'un tournoi : ses réglages (notes sur
-  les adversaires incluses ou non, P4 ; mes notes de table incluses ou non,
-  cochées par défaut, v1.2.2 A8 ; versions antérieures visibles par le lien ou
-  non, P9) et le jeton de son lien public, nul tant qu'il n'est pas
-  partagé ou après une purge (P8). Jeton au format du Lot 13, en clair.
-* `tournament_report_version` — une version figée, numérotée (v1, v2…), qui
-  porte l'**instantané** de tout ce que le compte-rendu affiche (P6, A3), en
-  JSON canonique : la comparer à la précédente est une égalité de texte, et
-  rien de ce qu'elle montre ne dépend de l'état de la base après coup (une
-  partie supprimée reste dans la version qui la montrait, P10).
+* `tournament_report`: the report of a tournament: its settings (notes on opponents
+  included or not, P4; my table notes included or not, ticked by default, v1.2.2 A8;
+  earlier versions visible through the link or not, P9) and the token of its public
+  link, null as long as it is not shared or after a purge (P8). Token in the Lot 13
+  format, in clear.
+* `tournament_report_version`: a frozen, numbered version (v1, v2…), which carries
+  the **snapshot** of everything the report displays (P6, A3), in canonical JSON:
+  comparing it to the previous one is a text equality, and nothing it shows depends
+  on the state of the database afterwards (a deleted game stays in the version that
+  showed it, P10).
 
-**Propriétaire.** `tournament_report` porte `user_id`, sous la clé composite
-(`tournament_id`, `user_id`) vers `tournament` : un compte-rendu désigne un
-tournoi de son compte. Une version se lit par son compte-rendu et n'a pas de
-`user_id`, comme `deck_share_card`.
+**Owner.** `tournament_report` carries `user_id`, under the composite key
+(`tournament_id`, `user_id`) to `tournament`: a report designates a tournament of its
+account. A version is read through its report and has no `user_id`, like
+`deck_share_card`.
 
-Le tournoi ne se supprime pas tant qu'il a un compte-rendu (P10, au service) ;
-supprimer le compte-rendu emporte ses versions (`ON DELETE CASCADE`) et son
-lien.
+A tournament is not deleted as long as it has a report (P10, in the service);
+deleting the report takes its versions (`ON DELETE CASCADE`) and its link.
 """
 
 from datetime import datetime
@@ -46,7 +45,7 @@ from app.models.play import Tournament
 from app.models.share import SHARE_TOKEN_LENGTH
 from app.models.types import UtcDateTime
 
-# Même forme que le jeton d'un lien de decklist (Lot 13, P3), quand il existe.
+# Same shape as the token of a decklist link (Lot 13, P3), when it exists.
 _TOKEN_FORMAT = (
     f"token IS NULL OR (length(token) = {SHARE_TOKEN_LENGTH} "
     "AND token NOT GLOB '*[^A-Za-z0-9_]*')"
@@ -54,10 +53,10 @@ _TOKEN_FORMAT = (
 
 
 class TournamentReport(Base):
-    """Le compte-rendu d'un tournoi : réglages, lien, versions.
+    """The report of a tournament: settings, link, versions.
 
-    Identifiant jamais réattribué (`AUTOINCREMENT`, cf. R11) : un compte-rendu
-    se supprime physiquement.
+    Identifier never reassigned (`AUTOINCREMENT`, see R11): a report is deleted
+    physically.
     """
 
     __tablename__ = "tournament_report"
@@ -71,8 +70,8 @@ class TournamentReport(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # Pas de clé étrangère simple vers `user_account` : la composite vers
-    # `tournament` l'implique, comme pour `deck_share`.
+    # No simple foreign key to `user_account`: the composite one to `tournament` implies
+    # it, as for `deck_share`.
     user_id: Mapped[int] = mapped_column(index=True)
     tournament_id: Mapped[int] = mapped_column()
     token: Mapped[str | None] = mapped_column(
@@ -81,8 +80,8 @@ class TournamentReport(Base):
     include_opponent_notes: Mapped[bool] = mapped_column(
         default=False, server_default=false()
     )
-    # Ma note de table (`participation.notes` de ma ligne) au compte-rendu,
-    # cochée par défaut (v1.2.2, A8, R18).
+    # My table note (`participation.notes` of my line) in the report, ticked by default
+    # (v1.2.2, A8, R18).
     include_my_notes: Mapped[bool] = mapped_column(
         default=True, server_default=true()
     )
@@ -109,8 +108,9 @@ class TournamentReport(Base):
 
 
 class TournamentReportVersion(Base):
-    """Une version figée d'un compte-rendu : son numéro, sa date et
-    l'instantané qu'elle montre, en JSON canonique (clés triées)."""
+    """A frozen version of a report: its number, its date and the snapshot it shows, in
+    canonical JSON (sorted keys).
+    """
 
     __tablename__ = "tournament_report_version"
     __table_args__ = (

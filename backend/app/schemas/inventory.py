@@ -1,16 +1,16 @@
-"""Schémas des rangements : `/inventaires` (Lot 14, A1 et A6).
+"""Schemas of storages: `/inventaires` (Lot 14, A1 and A6).
 
-À l'écran on parle de **rangements** (classeur, boîte, tiroir) ; dans le
-contrat, la ressource s'appelle `inventory`, comme dans le code et la base.
-« Non rangé » est le rangement réservé de chaque compte (`kind = "unsorted"`) :
-il existe toujours, ne se crée pas par l'API, ne se renomme pas, ne change ni de
-genre ni de symbole et ne se supprime pas ; seules ses notes se modifient. Ces
-règles d'état sont celles du service (409, `app.services.inventories`) ; le
-schéma refuse seulement de *choisir* le genre réservé (422).
+On screen one speaks of **storages** (binder, box, drawer); in the contract, the
+resource is called `inventory`, as in the code and the database. "Non rangé" is the
+reserved storage of each account (`kind = "unsorted"`): it always exists, is not
+created through the API, is not renamed, changes neither kind nor symbol and is not
+deleted; only its notes can be modified. These state rules are those of the service
+(409, `app.services.inventories`); the schema only refuses *choosing* the reserved
+kind (422).
 
-Le pictogramme et la couleur sont pris dans deux listes fermées
-(`InventoryIcon`, `InventoryColor`, arrêtées à A1) : le client en fait la
-correspondance avec ses icônes et ses tokens de couleur.
+The icon and the colour are taken from two closed lists (`InventoryIcon`,
+`InventoryColor`, settled at A1): the client maps them to its icons and colour
+tokens.
 """
 
 from datetime import datetime
@@ -23,47 +23,46 @@ from app.models.inventory import INVENTORY_NAME_MAX_LENGTH, UNSORTED_INVENTORY_N
 from app.schemas.base import UNSET, ReadModel, RequiredText, WriteModel
 
 KIND_DESCRIPTION = (
-    "Genre du rangement : `binder` (classeur), `box` (boîte), `drawer` (tiroir) "
-    f"ou `other`. `unsorted` est réservé à « {UNSORTED_INVENTORY_NAME} », le "
-    "rangement de toute carte sans rangement, et ne se choisit pas (422). Le "
-    "genre propose le pictogramme par défaut et l'ordre d'affichage."
+    "Kind of storage: `binder`, `box`, `drawer` "
+    f"or `other`. `unsorted` is reserved for \"{UNSORTED_INVENTORY_NAME}\", the "
+    "storage of every card without a storage, and is not chosen (422). The "
+    "kind suggests the default icon and the display order."
 )
 ICON_DESCRIPTION = (
-    "Pictogramme, parmi les trente-deux de la bibliothèque d'icônes de "
-    "l'application (nom Phosphor en `snake_case`)."
+    "Icon, among the thirty-two of the application's icon "
+    "library (Phosphor name in `snake_case`)."
 )
 COLOR_DESCRIPTION = (
-    "Couleur du pictogramme, parmi dix teintes ; la valeur affichée vit côté "
-    "client."
+    "Colour of the icon, among ten hues; the displayed value lives on the client "
+    "side."
 )
 
 
 def _refuse_the_reserved_kind(kind: InventoryKind | None) -> None:
     if kind is InventoryKind.UNSORTED:
         raise ValueError(
-            f"le genre `unsorted` est réservé à « {UNSORTED_INVENTORY_NAME} », "
-            "qui existe déjà : choisir `binder`, `box`, `drawer` ou `other`."
+            f"the kind `unsorted` is reserved for \"{UNSORTED_INVENTORY_NAME}\", "
+            "which already exists: choose `binder`, `box`, `drawer` or `other`."
         )
 
 
 class InventoryCreate(WriteModel):
-    """Création d'un rangement.
+    """Creation of a storage.
 
-    Le nom est rogné ; il doit être libre dans le compte, casse et accents
-    ignorés (409 sinon), « Non rangé » compris. Un pictogramme ou une couleur
-    omis reçoivent ceux du genre (`notebook`, `package`, `dresser`, `cube`) et
-    `violet`.
+    The name is trimmed; it must be free in the account, ignoring case and accents
+    (409 otherwise), "Non rangé" included. An omitted icon or colour receives those
+    of the kind (`notebook`, `package`, `dresser`, `cube`) and `violet`.
     """
 
     name: RequiredText = Field(max_length=INVENTORY_NAME_MAX_LENGTH)
     kind: InventoryKind = Field(description=KIND_DESCRIPTION)
     icon: InventoryIcon | None = Field(
         default=None,
-        description=ICON_DESCRIPTION + " Omis ou nul : celui du genre.",
+        description=ICON_DESCRIPTION + " Omitted or null: that of the kind.",
     )
     color: InventoryColor | None = Field(
         default=None,
-        description=COLOR_DESCRIPTION + " Omise ou nulle : `violet`.",
+        description=COLOR_DESCRIPTION + " Omitted or null: `violet`.",
     )
     notes: str | None = None
 
@@ -74,11 +73,11 @@ class InventoryCreate(WriteModel):
 
 
 class InventoryUpdate(WriteModel):
-    """Modification partielle d'un rangement.
+    """Partial change of a storage.
 
-    `name`, `kind`, `icon` et `color` sont facultatifs mais non nullables ;
-    `notes` accepte `null` pour effacer. Sur « Non rangé », seules les notes se
-    modifient : tout autre champ fourni est refusé (409, service).
+    `name`, `kind`, `icon` and `color` are optional but not nullable; `notes` accepts
+    `null` to clear. On "Non rangé", only the notes can be modified: any other field
+    provided is refused (409, service).
     """
 
     name: RequiredText = Field(default=UNSET, max_length=INVENTORY_NAME_MAX_LENGTH)
@@ -94,27 +93,27 @@ class InventoryUpdate(WriteModel):
 
 
 class InventoryRead(ReadModel):
-    """Un rangement, avec ses compteurs calculés par le serveur."""
+    """A storage, with its counters computed by the server."""
 
     id: int
     name: str
     kind: InventoryKind
     icon: InventoryIcon | None = Field(
-        default=None, description="Nul pour « Non rangé », seul à n'en pas avoir."
+        default=None, description="Null for \"Non rangé\", the only one without any."
     )
     color: InventoryColor | None = Field(
-        default=None, description="Nulle pour « Non rangé »."
+        default=None, description="Null for \"Non rangé\"."
     )
     notes: str | None = None
     entry_count: int = Field(
-        description="Entrées de collection (carte × langue × extension) rangées ici."
+        description="Collection entries (card × language × set) stored here."
     )
     copy_count: int = Field(
-        description="Exemplaires possédés rangés ici (somme de `quantity_owned`)."
+        description="Owned copies stored here (sum of `quantity_owned`)."
     )
     deck_count: int = Field(
         description=(
-            "Decks non supprimés, archivés compris, qui puisent dans ce rangement."
+            "Non-deleted decks, archived included, that draw from this storage."
         )
     )
     created_at: datetime
@@ -122,16 +121,16 @@ class InventoryRead(ReadModel):
 
 
 class InventoryDeleteResult(ReadModel):
-    """Ce que la suppression d'un rangement a versé dans « Non rangé » (P6).
+    """What deleting a storage poured into "Non rangé" (P6).
 
-    Chaque entrée du rangement supprimé est versée dans « Non rangé » : ajoutée
-    à l'entrée de même clé si elle existe (quantités additionnées, notes
-    rapprochées), créée sinon. Les deux nombres disent ce qui est parti, pour
-    que le client le confirme sans relire toute la collection.
+    Each entry of the deleted storage is poured into "Non rangé": added to the entry
+    with the same key if it exists (quantities summed, notes brought together),
+    created otherwise. The two numbers say what moved, so that the client confirms it
+    without rereading the whole collection.
     """
 
     unsorted_inventory_id: int = Field(
-        description="Le « Non rangé » du compte, qui a reçu le contenu."
+        description="The account's \"Non rangé\", which received the content."
     )
-    moved_entries: int = Field(description="Entrées versées dans « Non rangé ».")
-    moved_copies: int = Field(description="Exemplaires versés dans « Non rangé ».")
+    moved_entries: int = Field(description="Entries poured into \"Non rangé\".")
+    moved_copies: int = Field(description="Copies poured into \"Non rangé\".")

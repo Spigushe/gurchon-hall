@@ -1,7 +1,7 @@
-"""Tests de `app.services.auth` (Lot 6, étape A2).
+"""Tests of `app.services.auth` (Lot 6, step A2).
 
-Mots de passe, sessions, comptes — indépendamment du transport HTTP (cf.
-`tests/test_auth_routes.py` pour les routes).
+Passwords, sessions, accounts, independently of the HTTP transport (see
+`tests/test_auth_routes.py` for the routes).
 """
 
 from datetime import timedelta
@@ -15,7 +15,7 @@ from app.services.errors import ConflictError
 from tests.auth_helpers import DEFAULT_PASSWORD, make_account
 
 # ---------------------------------------------------------------------------
-# Mots de passe
+# Passwords
 # ---------------------------------------------------------------------------
 
 
@@ -27,7 +27,7 @@ def test_hash_and_verify_password_round_trip():
 
 
 def test_verify_password_never_raises_on_an_invalid_hash():
-    """Le `!` du compte historique (D6) doit échouer sans jamais lever."""
+    """The `!` of the legacy account (D6) must fail without ever raising."""
     assert auth.verify_password("anything", UNUSABLE_PASSWORD_HASH) is False
     assert auth.verify_password("anything", "not-a-phc-string-at-all") is False
 
@@ -98,7 +98,7 @@ def test_authenticate_fails_with_the_wrong_password(db):
 
 
 def test_authenticate_fails_for_an_unknown_email_without_raising(db):
-    # Pas de compte du tout : passe par `dummy_verify`, ne doit pas lever.
+    # No account at all: goes through `dummy_verify`, must not raise.
     account = auth.authenticate(db, login="nobody@example.com", password="whatever")
     assert account is None
 
@@ -114,7 +114,7 @@ def test_set_password_revokes_every_session(db):
     assert auth.verify_password("Another-Secret-2!", account.password_hash)
     assert auth.resolve_session(db, token_a) is None
     assert auth.resolve_session(db, token_b) is None
-    # Plus rien à révoquer : `set_password` les a déjà toutes supprimées.
+    # Nothing left to revoke: `set_password` already deleted them all.
     assert auth.revoke_all_sessions(db, account.id) == 0
 
 
@@ -145,16 +145,16 @@ def test_resolve_session_returns_none_for_an_unknown_token(db):
 def test_resolve_session_purges_and_rejects_an_expired_session(db):
     account = make_account(db)
     session, token = auth.create_session(db, account)
-    # On vieillit la session à la main : l'échéance est fixe (D1), rien ne la
-    # repousse, donc le seul moyen de tester l'expiration est de la forcer.
-    # `expires_at > created_at` reste vrai (CHECK) : les deux reculent ensemble.
+    # We age the session by hand: the expiry is fixed (D1), nothing pushes it back, so
+    # the only way to test expiry is to force it. `expires_at > created_at` stays true
+    # (CHECK): both move back together.
     session.created_at = session.created_at - timedelta(days=20)
     session.expires_at = session.created_at + SESSION_LIFETIME
     db.add(session)
     db.commit()
 
     assert auth.resolve_session(db, token) is None
-    # Purgée au passage : plus aucune trace de la ligne.
+    # Purged in passing: no trace of the row any more.
     assert auth.purge_expired_sessions(db, account.id) == 0
 
 
@@ -164,7 +164,7 @@ def test_delete_session_is_idempotent(db):
 
     auth.delete_session(db, token)
     assert auth.resolve_session(db, token) is None
-    # Un deuxième appel, sur un jeton déjà supprimé, ne doit pas lever.
+    # A second call, on an already deleted token, must not raise.
     auth.delete_session(db, token)
 
 
@@ -195,7 +195,7 @@ def test_revoke_all_sessions_removes_every_session_of_the_account(db):
     assert removed == 2
     assert auth.resolve_session(db, token_a) is None
     assert auth.resolve_session(db, token_b) is None
-    # La session d'un autre compte n'est pas touchée.
+    # Another account's session is not touched.
     assert auth.resolve_session(db, token_c) is not None
 
 
@@ -207,8 +207,9 @@ def test_session_token_hash_is_the_only_thing_stored(db):
 
 
 def test_default_password_satisfies_the_api_complexity_rule():
-    """Garde-fou sur l'aide de test elle-même : si la règle de complexité
-    change, `DEFAULT_PASSWORD` doit continuer à la satisfaire."""
+    """Safeguard on the test helper itself: if the complexity rule changes,
+    `DEFAULT_PASSWORD` must keep satisfying it.
+    """
     from app.schemas.account import check_password_complexity
 
     check_password_complexity(DEFAULT_PASSWORD)

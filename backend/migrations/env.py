@@ -1,16 +1,15 @@
-"""Environnement Alembic.
+"""Alembic environment.
 
-Trois points structurants :
+Three structuring points:
 
-* `target_metadata` pointe les métadonnées des modèles de `app.models` ; c'est
-  ce qui permet à `--autogenerate` de comparer le code et la base.
-* `render_as_batch=True` : SQLite ne sait pas faire la plupart des
-  `ALTER TABLE`. Le mode batch d'Alembic recrée la table et recopie les données
-  à la place. Sans lui, la première migration qui modifie une colonne ou une
-  contrainte échoue (cf. skill `migrations-alembic`).
-* Sous SQLite, les clés étrangères sont **désactivées pendant la migration**,
-  puis vérifiées. Voir `_disable_sqlite_foreign_keys` : c'est le corollaire
-  indispensable du point précédent.
+* `target_metadata` points to the metadata of the models of `app.models`; this is
+  what lets `--autogenerate` compare the code and the database.
+* `render_as_batch=True`: SQLite cannot do most `ALTER TABLE`s. Alembic's batch mode
+  recreates the table and copies the data instead. Without it, the first migration
+  that modifies a column or a constraint fails (see the `migrations-alembic` skill).
+* Under SQLite, foreign keys are **disabled during the migration**, then checked. See
+  `_disable_sqlite_foreign_keys`: it is the indispensable corollary of the previous
+  point.
 """
 
 from logging.config import fileConfig
@@ -31,7 +30,7 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    """Génère le SQL sans ouvrir de connexion (`alembic upgrade --sql`)."""
+    """Generates the SQL without opening a connection (`alembic upgrade --sql`)."""
     context.configure(
         url=config.get_main_option("sqlalchemy.url"),
         target_metadata=target_metadata,
@@ -46,24 +45,23 @@ def run_migrations_offline() -> None:
 
 
 def _disable_sqlite_foreign_keys(connection: Connection) -> bool:
-    """Coupe l'intégrité référentielle le temps de la migration (SQLite).
+    """Turns referential integrity off for the duration of the migration (SQLite).
 
-    Le mode batch recrée les tables : `deck` est copiée, *supprimée*, puis
-    remplacée. Avec `PRAGMA foreign_keys = ON` — que l'écouteur global de
-    `app.db.session` pose sur chaque connexion, celle d'Alembic comprise —, ce
-    `DROP TABLE` déclenche les `ON DELETE CASCADE` qui pointent vers elle :
-    `deck_card` se vide en silence, et une `participation` qui référence un deck
-    fait carrément échouer la migration, table temporaire à moitié écrite en
-    prime. C'est le mode d'emploi de SQLite lui-même : couper les clés
-    étrangères, recréer, remettre.
+    Batch mode recreates the tables: `deck` is copied, *dropped*, then replaced. With
+    `PRAGMA foreign_keys = ON` (which the global listener of `app.db.session` sets on
+    every connection, Alembic's included), this `DROP TABLE` triggers the `ON DELETE
+    CASCADE`s that point to it: `deck_card` empties silently, and a `participation`
+    that references a deck makes the migration fail outright, with a half-written
+    temporary table to boot. This is SQLite's own instructions: cut the foreign keys,
+    recreate, put back.
 
-    Le `PRAGMA` est **sans effet à l'intérieur d'une transaction** : il faut
-    donc l'exécuter avant que la migration n'en ouvre une. Le `rollback` qui
-    suit referme la transaction que SQLAlchemy ouvre automatiquement au premier
-    ordre — il n'annule rien (un `PRAGMA` n'est pas transactionnel) et laisse la
-    connexion propre pour `context.begin_transaction()`.
+    The `PRAGMA` has **no effect inside a transaction**: it must therefore be
+    executed before the migration opens one. The `rollback` that follows closes the
+    transaction SQLAlchemy opens automatically at the first statement: it undoes
+    nothing (a `PRAGMA` is not transactional) and leaves the connection clean for
+    `context.begin_transaction()`.
 
-    Renvoie vrai si la coupure a eu lieu (donc s'il faudra vérifier et remettre).
+    Returns true if the cut took place (hence whether to check and restore).
     """
     if connection.dialect.name != "sqlite":
         return False
@@ -73,28 +71,27 @@ def _disable_sqlite_foreign_keys(connection: Connection) -> bool:
 
 
 def _check_sqlite_foreign_keys(connection: Connection) -> None:
-    """Rétablit l'intégrité référentielle et refuse une base incohérente.
+    """Restores referential integrity and refuses an inconsistent database.
 
-    Couper les clés étrangères, c'est accepter qu'une migration maladroite
-    laisse des lignes orphelines. `PRAGMA foreign_key_check` passe la base
-    entière en revue : une seule violation et la migration s'arrête ici, avant
-    que l'application ne travaille sur des données fausses.
+    Cutting foreign keys means accepting that a clumsy migration leaves orphan rows.
+    `PRAGMA foreign_key_check` reviews the whole database: a single violation and the
+    migration stops here, before the application works on false data.
     """
     violations = connection.execute(text("PRAGMA foreign_key_check")).fetchall()
     connection.exec_driver_sql("PRAGMA foreign_keys = ON")
     connection.rollback()
     if violations:
         raise RuntimeError(
-            "Migration interrompue : la base contient des références orphelines "
-            f"après migration ({len(violations)} ligne(s), "
-            f"par exemple {tuple(violations[0])}). Aucune clé étrangère n'était "
-            "active pendant la migration : le correctif est dans la révision, "
-            "pas ici."
+            "Migration aborted: the database contains orphan references "
+            f"after migration ({len(violations)} row(s), "
+            f"for example {tuple(violations[0])}). No foreign key was "
+            "active during the migration: the fix is in the revision, "
+            "not here."
         )
 
 
 def run_migrations_online() -> None:
-    """Applique les migrations sur une connexion réelle."""
+    """Applies the migrations on a real connection."""
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

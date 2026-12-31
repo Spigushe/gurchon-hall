@@ -1,13 +1,13 @@
-"""Compression des réponses (lot Chercher, A2, livrée à l'étape B1).
+"""Response compression (Chercher lot, A2, delivered at step B1).
 
-`GZipMiddleware` est la couche la plus externe de l'application : on vérifie
-qu'elle compresse ce qui doit l'être, laisse en clair ce qui est court ou ce
-que le client n'accepte pas compressé, et ne retire ni l'exposition CORS de
-`Retry-After` ni `Cache-Control: private, no-store`.
+`GZipMiddleware` is the outermost layer of the application: we check that it
+compresses what must be, leaves in clear what is short or what the client does not
+accept compressed, and removes neither the CORS exposure of `Retry-After` nor
+`Cache-Control: private, no-store`.
 
-`TestClient` (httpx) décompresse de lui-même : `response.json()` lit donc le
-corps décompressé, et c'est l'en-tête `Content-Encoding` qui dit ce qui a
-transité.
+`TestClient` (httpx) decompresses by itself: `response.json()` therefore reads the
+decompressed body, and it is the `Content-Encoding` header that says what was
+transmitted.
 """
 
 import json
@@ -44,7 +44,7 @@ def test_a_catalog_page_is_compressed_when_the_client_accepts_it(
     assert "content-encoding" not in plain.headers
     assert compressed.headers["content-encoding"] == "gzip"
     assert "Accept-Encoding" in compressed.headers["vary"]
-    # Le corps transmis est plus court que le JSON, et se relit à l'identique.
+    # The body transmitted is shorter than the JSON, and reads back identically.
     assert int(compressed.headers["content-length"]) < len(plain.content) / 3
     assert compressed.json() == plain.json()
 
@@ -73,7 +73,7 @@ def test_compression_keeps_cache_control_on_an_authenticated_response(
 
     from app.models import Card
 
-    add_languages(db, "EN")  # l'import ne crée que FR et ES
+    add_languages(db, "EN")  # the import only creates FR and ES
     _, account = authenticated_api(api, db)
     for card in db.scalars(select(Card)):
         printing = card.printings[0]

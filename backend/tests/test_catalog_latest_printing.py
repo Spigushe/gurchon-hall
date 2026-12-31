@@ -1,21 +1,19 @@
-"""`catalog.latest_card_set_id` (Lot 4, décision D2a).
+"""`catalog.latest_card_set_id` (Lot 4, decision D2a).
 
-Les trois règles, dans l'ordre : date effective la plus récente, puis une
-extension datée avant une extension sans date à égalité, puis l'abréviation
-par ordre alphabétique. L'extension tampon (D2b) ne compte que si elle est la
-seule impression de la carte.
+The three rules, in order: most recent effective date, then a dated set before an
+undated one at a tie, then the abbreviation in alphabetical order. The placeholder
+set (D2b) only counts if it is the only printing of the card.
 
-Le plan de lot (`docs/lots/04-inventaire/plan.md`) cite quatre égalités réelles du
-catalogue complet (*Ashur Tablets*, *Emerald Legionnaire*, *Carlton Van Wyk*,
-*The Unmasking*), vérifiées à la main sur les 4149 cartes de krcg
-(`docs/lots/00-02-socle/decisions.md` de
-CLAUDE.md). Le fixture de test backend n'embarque qu'un échantillon de dix
-cartes (`tests/fixtures/`) : les reproduire à l'identique demanderait le
-catalogue complet. Les tests ci-dessous exercent donc les trois mêmes règles,
-y compris les deux points de bascule (extension datée contre non datée,
-abréviation alphabétique), sur des données synthétiques qui isolent chaque
-règle. Trou de couverture assumé, à signaler : aucun test ne rejoue les quatre
-cas réels nommés par le plan contre le catalogue krcg complet.
+The lot plan (`docs/lots/04-inventaire/plan.md`) quotes four real ties of the full
+catalogue (*Ashur Tablets*, *Emerald Legionnaire*, *Carlton Van Wyk*, *The
+Unmasking*), checked by hand on the 4149 krcg cards
+(`docs/lots/00-02-socle/decisions.md` of CLAUDE.md). The backend test fixture only
+embeds a sample of ten cards (`tests/fixtures/`): reproducing them identically would
+need the full catalogue. The tests below therefore exercise the same three rules,
+including the two tipping points (dated set against undated, alphabetical
+abbreviation), on synthetic data that isolate each rule. Accepted coverage gap, to be
+reported: no test replays the four real cases named by the plan against the full krcg
+catalogue.
 """
 
 from datetime import date
@@ -41,16 +39,17 @@ def occurrence(db, printing, released_on=None):
 
 
 def loaded_card(db, card_id: int) -> Card:
-    """Un `Card` avec `printings` (et leurs `card_set`/`occurrences`) chargés,
-    comme l'exige `latest_card_set_id` (pas de requête cachée)."""
+    """A `Card` with `printings` (and their `card_set`/`occurrences`) loaded, as
+    `latest_card_set_id` requires (no hidden query).
+    """
     db.expire_all()
     return db.scalars(select(Card).where(Card.id == card_id)).unique().one()
 
 
 def test_rule_1_the_most_recent_effective_date_wins(db):
-    """Une occurrence datée plus tard qu'une autre extension l'emporte, même
-    si son extension est plus ancienne (date effective = max des occurrences,
-    à défaut la date de sortie de l'extension)."""
+    """An occurrence dated later than another set wins, even if its set is older
+    (effective date = max of the occurrences, else the set's release date).
+    """
     card = make_card(db, "Carte à deux versions")
     old_set = make_card_set(db, "OLD", release_date=None)
     new_set = make_card_set(db, "NEW", release_date=None)
@@ -59,7 +58,7 @@ def test_rule_1_the_most_recent_effective_date_wins(db):
     occurrence(db, old_printing, released_on=None)
     occurrence(db, new_printing, released_on=None)
     db.commit()
-    # Sans date d'occurrence, on retombe sur `release_date` de l'extension.
+    # Without an occurrence date, we fall back to the set's `release_date`.
     old_set.release_date = date(2000, 1, 1)
     new_set.release_date = date(2010, 1, 1)
     db.commit()
@@ -68,8 +67,9 @@ def test_rule_1_the_most_recent_effective_date_wins(db):
 
 
 def test_rule_1_an_occurrence_date_overrides_the_set_release_date(db):
-    """Une réédition en solo (occurrence `single`, promo tardive) peut dater
-    plus tard que la sortie officielle de sa propre extension."""
+    """A standalone reprint (`single` occurrence, late promo) can be dated later than
+    the official release of its own set.
+    """
 
     card = make_card(db, "Carte rééditée en promo")
     old_set = make_card_set(db, "BOOSTER", release_date=date(2020, 1, 1))
@@ -77,9 +77,9 @@ def test_rule_1_an_occurrence_date_overrides_the_set_release_date(db):
     old_printing = make_printing(db, card, old_set)
     promo_printing = make_printing(db, card, promo_set)
     occurrence(db, old_printing, released_on=None)
-    # La promo elle-même paraît bien après le booster, malgré la date de
-    # l'extension « Promo » (regroupée, non datée en soi ici : 2000-01-01,
-    # antérieure) : c'est l'occurrence qui fait foi.
+    # The promo itself does appear well after the booster, despite the date of the
+    # "Promo" set (grouped, not dated as such here: 2000-01-01, earlier): the occurrence
+    # is authoritative.
     occurrence(db, promo_printing, released_on=date(2023, 6, 1))
     db.commit()
 
@@ -87,15 +87,16 @@ def test_rule_1_an_occurrence_date_overrides_the_set_release_date(db):
 
 
 def test_rule_2_a_dated_extension_wins_a_tie_over_an_undated_one(db):
-    """À date effective égale, une extension datée (produit commercial)
-    passe avant une extension sans date (Promo, POD)."""
+    """At equal effective date, a dated set (commercial product) comes before an undated
+    set (Promo, POD).
+    """
 
     card = make_card(db, "Carte égalité datée")
     dated_set = make_card_set(db, "COM", release_date=date(2021, 3, 7))
     undated_set = make_card_set(db, "POD", release_date=None)
     dated_printing = make_printing(db, card, dated_set)
     undated_printing = make_printing(db, card, undated_set)
-    # Même date effective des deux côtés (2021-03-07).
+    # Same effective date on both sides (2021-03-07).
     occurrence(db, dated_printing, released_on=None)
     occurrence(db, undated_printing, released_on=date(2021, 3, 7))
     db.commit()
@@ -104,8 +105,9 @@ def test_rule_2_a_dated_extension_wins_a_tie_over_an_undated_one(db):
 
 
 def test_rule_3_alphabetical_abbreviation_breaks_a_remaining_tie(db):
-    """À date effective et statut « datée » égaux des deux côtés, l'abréviation
-    d'extension par ordre alphabétique tranche (stable d'une base à l'autre)."""
+    """At equal effective date and equal "dated" status on both sides, the set
+    abbreviation in alphabetical order decides (stable from one database to another).
+    """
 
     card = make_card(db, "Carte égalité alphabétique")
     same_date = date(2019, 2, 16)
@@ -115,13 +117,14 @@ def test_rule_3_alphabetical_abbreviation_breaks_a_remaining_tie(db):
     make_printing(db, card, set_a)
     db.commit()
 
-    # « Ant1 » précède « SP » dans l'ordre alphabétique des abréviations.
+    # "Ant1" precedes "SP" in the alphabetical order of abbreviations.
     assert latest_card_set_id(loaded_card(db, card.id)) == set_a.id
 
 
 def test_the_placeholder_extension_only_counts_when_it_is_the_only_printing(db):
-    """D2b : une impression tampon n'entre en jeu que si elle est la seule
-    impression connue de la carte, même si elle porte une date récente."""
+    """D2b: a placeholder printing only comes into play if it is the only known printing
+    of the card, even if it carries a recent date.
+    """
 
     card = make_card(db, "Carte avec tampon et vraie impression")
     real_set = make_card_set(db, "REAL", release_date=date(2000, 1, 1))
@@ -134,10 +137,10 @@ def test_the_placeholder_extension_only_counts_when_it_is_the_only_printing(db):
     make_printing(db, card, placeholder)
     db.commit()
 
-    # Le tampon est ignoré malgré sa date « la plus récente ».
+    # The placeholder is ignored despite its "most recent" date.
     assert latest_card_set_id(loaded_card(db, card.id)) == real_set.id
 
-    # Seule impression restante : le tampon devient la seule candidate.
+    # Only remaining printing: the placeholder becomes the only candidate.
     only_placeholder = make_card(db, "Carte uniquement tampon")
     make_printing(db, only_placeholder, placeholder)
     db.commit()
@@ -145,9 +148,10 @@ def test_the_placeholder_extension_only_counts_when_it_is_the_only_printing(db):
 
 
 def test_a_card_without_any_printing_is_a_programming_error(db):
-    """Ne devrait jamais arriver une fois l'import en place (D2b garantit au
-    moins une impression, réelle ou tampon) : `NotImplementedError` plutôt
-    qu'un verdict silencieux."""
+    """Should never happen once the import is in place (D2b guarantees at least one
+    printing, real or placeholder): `NotImplementedError` rather than a silent
+    verdict.
+    """
     card = make_card(db, "Carte fantôme, sans impression")
     db.commit()
 

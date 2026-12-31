@@ -1,4 +1,4 @@
-"""Schémas des tables de référence."""
+"""Schemas of the reference tables."""
 
 from datetime import date
 
@@ -14,35 +14,37 @@ from app.schemas.base import (
 
 
 class LanguageRead(ReadModel):
-    """Une langue d'exemplaire.
+    """A language of copies.
 
-    Liste ouverte servie par l'API plutôt que codée en dur dans le front : le
-    jeu exact des langues reste à confirmer (`docs/lots/00-02-socle/decisions.md`
-    (décision 2)), et une
-    langue ajoutée en base doit apparaître dans l'UI sans redéploiement.
+    Open list served by the API rather than hard-coded in the front end: the exact
+    set of languages remains to be confirmed (`docs/lots/00-02-socle/decisions.md`
+    (decision 2)), and a language added to the database must appear in the UI without
+    redeployment.
     """
 
-    code: str = Field(description="Code court de la langue (EN, FR, ES, XX…).")
-    label: str = Field(description="Libellé affichable.")
-    sort_order: int = Field(description="Ordre d'affichage dans les sélecteurs.")
+    code: str = Field(description="Short code of the language (EN, FR, ES, XX…).")
+    label: str = Field(description="Displayable label.")
+    sort_order: int = Field(description="Display order in pickers.")
 
 
 class LanguageCreate(WriteModel):
-    """Ajout d'une langue."""
+    """Adding a language."""
 
-    # `RequiredText` et non un simple `min_length` : une carte a toujours une
-    # langue d'impression, donc un code fait de blancs (espaces, tabulation,
-    # espace insécable) n'est pas une langue. Rogné d'abord, mesuré ensuite :
-    # « EN » entouré d'espaces entre, une saisie blanche est refusée (422) au
-    # lieu de créer une langue fantôme. La mise en majuscules reste au service
-    # (`normalize_language_code`).
+    # `RequiredText` and not a mere `min_length`: a card always has a printed language,
+    # so a code made of blanks (spaces, tab, non-breaking space) is not a language.
+    # Trimmed first, measured next: "EN" surrounded by spaces gets in, a blank entry is
+    # refused (422) instead of creating a ghost language. Upper-casing stays in the
+    # service (`normalize_language_code`).
     code: RequiredText = Field(max_length=8)
     label: RequiredText = Field(max_length=50)
     sort_order: int = Field(
         default=0,
         ge=0,
         le=MAX_DB_INT,
-        description="Rang d'affichage, croissant. Le dernier entier borné du contrat.",
+        description=(
+            "Display rank, increasing. The last bounded integer of the "
+            "contract."
+        ),
     )
 
 
@@ -70,17 +72,17 @@ class SectRead(ReadModel):
 
 
 class CardTypeRead(ReadModel):
-    """Type de carte."""
+    """Card type."""
 
     id: int
     name: str
 
 
 class CardSetRead(ReadModel):
-    """Extension.
+    """Set.
 
-    Liste servie par `GET /extensions` (Lot 4) : le client hors ligne s'en sert
-    pour proposer, et afficher, l'extension d'une entrée de collection.
+    List served by `GET /extensions` (Lot 4): the offline client uses it to offer,
+    and display, the set of a collection entry.
     """
 
     id: int
@@ -91,20 +93,20 @@ class CardSetRead(ReadModel):
     is_placeholder: bool = Field(
         default=False,
         description=(
-            "Extension tampon créée par l'import pour une carte publiée sans "
-            "aucune impression (une seule pour tout le catalogue). Une entrée "
-            "rangée dessous est à réattribuer à une vraie extension dès que la "
-            "source sera corrigée."
+            "Placeholder set created by the import for a card published without "
+            "any printing (a single one for the whole catalogue). An entry "
+            "filed under it is to be reassigned to a real set as soon as the "
+            "source is fixed."
         ),
     )
 
 
 class BundleRead(ReadModel):
-    """Produit vendu dans une extension (deck préconstruit, boîte…).
+    """Product sold in a set (preconstructed deck, box…).
 
-    L'unité d'achat : ce qu'on vise pour compléter un deck, et ce qu'on verse
-    dans la collection d'un seul geste. `code` peut être vide — 14 extensions
-    n'ont qu'un précon, sans code propre.
+    The unit of purchase: what one aims at to complete a deck, and what one adds to
+    the collection in a single gesture. `code` may be empty: 14 sets have only one
+    precon, without a code of its own.
     """
 
     id: int
@@ -114,15 +116,15 @@ class BundleRead(ReadModel):
     size: int | None = Field(
         default=None,
         description=(
-            "Nombre de cartes annoncé par le produit. Déclaratif : ne colle pas "
-            "toujours exactement au contenu listé."
+            "Number of cards announced by the product. Declarative: does not "
+            "always match the listed content exactly."
         ),
     )
     release_date: date | None = None
 
 
 class VenueRead(ReadModel):
-    """Lieu de jeu, privé au compte (Lot 6)."""
+    """Play venue, private to the account (Lot 6)."""
 
     id: int
     name: str
@@ -130,17 +132,17 @@ class VenueRead(ReadModel):
     notes: str | None = None
     game_count: int = Field(
         description=(
-            "Parties jouées dans ce lieu, calculé par le serveur (Lot 7). Un lieu "
-            "référencé ne se supprime pas."
+            "Games played at this venue, computed by the server (Lot 7). A referenced "
+            "venue is not deleted."
         )
     )
     tournament_count: int = Field(
-        description="Tournois tenus dans ce lieu, calculé par le serveur (Lot 7)."
+        description="Tournaments held at this venue, computed by the server (Lot 7)."
     )
 
 
 class VenueCreate(WriteModel):
-    """Création d'un lieu."""
+    """Creation of a venue."""
 
     name: RequiredText = Field(max_length=120)
     city: str | None = Field(default=None, max_length=80)
@@ -148,10 +150,10 @@ class VenueCreate(WriteModel):
 
 
 class VenueUpdate(WriteModel):
-    """Modification partielle d'un lieu.
+    """Partial change of a venue.
 
-    `name` est facultatif mais non nullable : la colonne est NOT NULL, donc
-    `{"name": null}` est refusé à l'entrée plutôt qu'au niveau de la base.
+    `name` is optional but not nullable: the column is NOT NULL, so `{"name": null}`
+    is refused on input rather than at the database level.
     """
 
     name: RequiredText = Field(default=UNSET, max_length=120)

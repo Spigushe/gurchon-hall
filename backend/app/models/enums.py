@@ -1,10 +1,9 @@
-"""Énumérations métier réellement fermées.
+"""Business enumerations that are really closed.
 
-Règle : une valeur n'a sa place ici que si la liste est **close et connue**.
-Tout ce qui est encore ouvert (les langues, cf. `docs/lots/00-02-socle/decisions.md`
-(décision 2) ; les
-lieux ; les clans du catalogue VEKN) reste une table de référence dans
-`app.models.reference`, pas une énumération figée dans le code.
+Rule: a value belongs here only if the list is **closed and known**. Everything still
+open (languages, see `docs/lots/00-02-socle/decisions.md` (decision 2); venues; the
+clans of the VEKN catalogue) stays a reference table in `app.models.reference`, not
+an enumeration frozen in the code.
 """
 
 from enum import StrEnum
@@ -13,14 +12,13 @@ from sqlalchemy import Enum as SAEnum
 
 
 def enum_column(enum_cls: type[StrEnum], name: str) -> SAEnum:
-    """Type colonne pour une `StrEnum`.
+    """Column type for a `StrEnum`.
 
-    `native_enum=False` + `create_constraint=True` produit un `VARCHAR` assorti
-    d'une contrainte `CHECK ... IN (...)` nommée (portable SQLite/Postgres) :
-    la liste fermée est alors garantie par la base, pas seulement par le code.
-    `values_callable` stocke la *valeur* des membres et non leur nom, pour que
-    le contenu de la base reste lisible et identique à ce que voit le front via
-    l'OpenAPI.
+    `native_enum=False` + `create_constraint=True` produces a `VARCHAR` with a named
+    `CHECK ... IN (...)` constraint (portable SQLite/Postgres): the closed list is
+    then guaranteed by the database, not only by the code. `values_callable` stores
+    the *value* of the members and not their name, so that the database content stays
+    readable and identical to what the front end sees through OpenAPI.
     """
     return SAEnum(
         enum_cls,
@@ -33,17 +31,17 @@ def enum_column(enum_cls: type[StrEnum], name: str) -> SAEnum:
 
 
 class CardCategory(StrEnum):
-    """Les deux moitiés d'un deck VtES (CLAUDE.md §5)."""
+    """The two halves of a VtES deck (CLAUDE.md §5)."""
 
     CRYPT = "crypt"
     LIBRARY = "library"
 
 
 class CostType(StrEnum):
-    """Nature du coût d'une carte de library.
+    """Nature of the cost of a library card.
 
-    krcg n'expose qu'un coût par carte (`{"type": ..., "value": ...}`) : une
-    carte ne coûte jamais à la fois du sang et du pool.
+    krcg exposes only one cost per card (`{"type": ..., "value": ...}`): a card never
+    costs both blood and pool.
     """
 
     POOL = "pool"
@@ -52,12 +50,11 @@ class CostType(StrEnum):
 
 
 class DisciplineRequirement(StrEnum):
-    """Manière dont une carte de library combine ses disciplines requises.
+    """How a library card combines its required disciplines.
 
-    `MONO` : une seule discipline (ou aucune). `CHOICE` : l'une au choix
-    parmi plusieurs. `COMBO` : toutes exigées ensemble. Remplace le champ
-    textuel brut qu'imposaient les CSV, où « / » et « & » portaient cette
-    nuance.
+    `MONO`: a single discipline (or none). `CHOICE`: one among several. `COMBO`: all
+    required together. Replaces the raw text field that the CSVs imposed, where "/"
+    and "&" carried this nuance.
     """
 
     MONO = "mono"
@@ -66,12 +63,11 @@ class DisciplineRequirement(StrEnum):
 
 
 class PrintOccurrence(StrEnum):
-    """Manière dont une carte apparaît dans une extension.
+    """How a card appears in a set.
 
-    Les trois cas sont disjoints dans le catalogue krcg et n'utilisent pas les
-    mêmes champs : `RARITY` porte une fréquence et un multiplicateur (booster),
-    `PRECON` un produit et un nombre d'exemplaires, `SINGLE` une date de mise
-    en vente (promo, impression à la demande).
+    The three cases are disjoint in the krcg catalogue and do not use the same
+    fields: `RARITY` carries a frequency and a multiplier (booster), `PRECON` a
+    product and a number of copies, `SINGLE` a release date (promo, print on demand).
     """
 
     RARITY = "rarity"
@@ -80,13 +76,13 @@ class PrintOccurrence(StrEnum):
 
 
 class DeckStatus(StrEnum):
-    """Statut d'un deck, calculé par le serveur à chaque lecture (Lot 17, P11).
+    """Status of a deck, computed by the server on each read (Lot 17, P11).
 
-    `active` (« Complet ») : le deck est légal au jour UTC et ne joue aucun
-    proxy ; `draft` (« En préparation ») : tout autre deck. Le statut ne se
-    saisit pas : il se déduit de la liste, et un bannissement ou une entrée en
-    légalité le change le jour dit, sans écriture. « Rangé » et « supprimé » ne
-    sont pas des statuts mais des dates (`deck.archived_at`, `deck.deleted_at`).
+    `active` ("Complete"): the deck is legal on the UTC day and plays no proxy;
+    `draft` ("In preparation"): any other deck. The status is not entered: it is
+    derived from the list, and a ban or a card becoming legal changes it on the day,
+    with no write. "Archived" and "deleted" are not statuses but dates
+    (`deck.archived_at`, `deck.deleted_at`).
     """
 
     DRAFT = "draft"
@@ -94,18 +90,16 @@ class DeckStatus(StrEnum):
 
 
 class DeckArchetype(StrEnum):
-    """Archétype d'un deck, le mien comme celui d'un adversaire (Lot 8, P5).
+    """Archetype of a deck, mine as well as an opponent's (Lot 8, P5).
 
-    Liste fermée, choisie par l'utilisateur pour toute l'application : un axe
-    d'analyse qui ne se fragmente pas (« Ministry », « ministry bleed » et
-    « Ministère » ne font plus trois groupes). Un deck à cheval sur deux
-    archétypes se range sous un seul ; le nom de deck adverse, libre, garde la
-    nuance. Les libellés affichés sont ceux des joueurs, en anglais (Bleed,
-    Vote…), et ne vivent que côté client.
+    Closed list, chosen by the user for the whole application: an analysis axis that
+    does not fragment ("Ministry", "ministry bleed" and "Ministère" no longer make
+    three groups). A deck straddling two archetypes is filed under one; the free
+    opponent deck name keeps the nuance. The displayed labels are those of players,
+    in English (Bleed, Vote…), and live only on the client side.
 
-    Remplace le texte libre de `deck.archetype` (Lot 1) : la révision R13
-    convertit une valeur égale à un code une fois repliée et refuse de monter
-    sur toute autre.
+    Replaces the free text of `deck.archetype` (Lot 1): revision R13 converts a value
+    equal to a code once folded and refuses to upgrade on any other.
     """
 
     BLEED = "bleed"
@@ -117,12 +111,12 @@ class DeckArchetype(StrEnum):
 
 
 class DeckShareKind(StrEnum):
-    """Genre d'un lien public vers une decklist (Lot 13, P1).
+    """Kind of a public link to a decklist (Lot 13, P1).
 
-    `LIVE` suit le deck : chaque consultation montre sa composition du moment.
-    `FROZEN` montre la liste copiée à la création du lien (`deck_share_card`),
-    avec le nom, l'archétype et les notes de ce moment ; une version jouée se
-    partage toujours en figé.
+    `LIVE` follows the deck: each view shows its composition of the moment. `FROZEN`
+    shows the list copied when the link was created (`deck_share_card`), with the
+    name, archetype and notes of that moment; a played version is always shared as
+    frozen.
     """
 
     LIVE = "live"
@@ -130,14 +124,13 @@ class DeckShareKind(StrEnum):
 
 
 class InventoryKind(StrEnum):
-    """Genre d'un rangement de la collection (Lot 14, P2 et A1).
+    """Kind of a collection storage (Lot 14, P2 and A1).
 
-    `UNSORTED` est le rangement réservé « Non rangé », un par compte, créé avec
-    le compte et par la révision R20 : il reçoit toute carte sans rangement et
-    ne se choisit pas. Les quatre autres genres sont ceux que l'utilisateur
-    donne à ses rangements ; le genre propose le pictogramme par défaut
-    (`app.models.inventory.DEFAULT_ICON_BY_KIND`) et l'ordre d'affichage, dans
-    l'ordre de cette énumération.
+    `UNSORTED` is the reserved storage "Non rangé", one per account, created with the
+    account and by revision R20: it receives every card without a storage and is not
+    chosen. The four other kinds are those the user gives their storages; the kind
+    suggests the default icon (`app.models.inventory.DEFAULT_ICON_BY_KIND`) and the
+    display order, in the order of this enumeration.
     """
 
     UNSORTED = "unsorted"
@@ -148,26 +141,25 @@ class InventoryKind(StrEnum):
 
 
 class InventoryIcon(StrEnum):
-    """Pictogramme d'un rangement (Lot 14, P2, liste arrêtée à A1).
+    """Icon of a storage (Lot 14, P2, list settled at A1).
 
-    Trente-deux pictogrammes de la bibliothèque d'icônes du client,
-    `@phosphor-icons/react` (2.1.10) : chaque valeur est le nom d'un composant
-    Phosphor en `snake_case` (`treasure_chest` pour `TreasureChestIcon`), et le
-    client fait la correspondance. Une liste fermée plutôt qu'un nom libre : le
-    rendu est le même sur tous les appareils, hors ligne compris, puisque les
-    icônes sont dans le paquet de l'application.
+    Thirty-two icons of the client's icon library, `@phosphor-icons/react` (2.1.10):
+    each value is the name of a Phosphor component in `snake_case` (`treasure_chest`
+    for `TreasureChestIcon`), and the client does the mapping. A closed list rather
+    than a free name: the rendering is the same on all devices, offline included,
+    since the icons are in the application bundle.
 
-    Deux pictogrammes de l'application en sont exclus exprès : `Stack`, qui
-    désigne la Collection dans la barre d'onglets, et `Cards`, qui désigne les
-    decks et que la Collection affiche pour un deck vu comme une zone calculée
-    (P4) ; un rangement ne doit pas se confondre avec eux. Ajouter une valeur
-    demande une révision (CHECK nommé), c'est le prix d'une liste fermée.
+    Two icons of the application are deliberately excluded: `Stack`, which designates
+    the Collection in the tab bar, and `Cards`, which designates the decks and which
+    the Collection shows for a deck seen as a computed zone (P4); a storage must not
+    be confused with them. Adding a value requires a revision (named CHECK), the
+    price of a closed list.
 
-    Quatre groupes, dans l'ordre de la grille de choix : contenants, lieux,
-    échanges, marques.
+    Four groups, in the order of the picker grid: containers, places, exchanges,
+    marks.
     """
 
-    # Contenants (seize).
+    # Containers (sixteen).
     NOTEBOOK = "notebook"
     BOOKS = "books"
     BOOK_OPEN = "book_open"
@@ -184,15 +176,15 @@ class InventoryIcon(StrEnum):
     BRIEFCASE = "briefcase"
     SUITCASE = "suitcase"
     BACKPACK = "backpack"
-    # Lieux (trois).
+    # Venues (three).
     HOUSE = "house"
     DESK = "desk"
     STOREFRONT = "storefront"
-    # Échanges (trois).
+    # Exchanges (three).
     HANDSHAKE = "handshake"
     TAG = "tag"
     GIFT = "gift"
-    # Marques (dix).
+    # Marks (ten).
     STAR = "star"
     HEART = "heart"
     CROWN = "crown"
@@ -206,16 +198,15 @@ class InventoryIcon(StrEnum):
 
 
 class InventoryColor(StrEnum):
-    """Couleur du pictogramme d'un rangement (Lot 14, P2, liste arrêtée à A1).
+    """Colour of a storage icon (Lot 14, P2, list settled at A1).
 
-    Le thème Nocturne (`docs/design/nocturne/`) n'a qu'un accent et une rampe
-    neutre : il n'offre pas de teintes à choisir. La liste fixe donc dix noms de
-    teinte, dont deux reprennent le thème (`neutral` pour `color-neutral-300`,
-    `violet` pour la rampe de l'accent) ; les huit autres deviennent des tokens
-    du design system à l'étape D1 (`--color-inventory-<nom>`), un trait de
-    pictogramme lisible sur `color-bg` et `color-surface` (4,5:1 au moins),
-    jamais un aplat. Le contrat ne porte que le nom ; la valeur vit côté
-    client, si bien qu'un rangement s'affiche pareil partout.
+    The Nocturne theme (`docs/design/nocturne/`) has only one accent and a neutral
+    ramp: it offers no hues to choose from. The list therefore sets ten hue names,
+    two of which reuse the theme (`neutral` for `color-neutral-300`, `violet` for the
+    accent ramp); the eight others become design system tokens at step D1
+    (`--color-inventory-<name>`), an icon stroke readable on `color-bg` and
+    `color-surface` (at least 4.5:1), never a fill. The contract only carries the
+    name; the value lives on the client side, so a storage looks the same everywhere.
     """
 
     NEUTRAL = "neutral"
@@ -231,16 +222,14 @@ class InventoryColor(StrEnum):
 
 
 class LoanDirection(StrEnum):
-    """Sens d'un prêt de cartes (Lot 14b, v2.5, C1 de l'étape A1).
+    """Direction of a card loan (Lot 14b, v2.5, C1 of step A1).
 
-    `OUT` : je prête des cartes de ma collection, prises dans un rangement ou
-    dans un deck (D4) ; elles sortent temporairement de la collection et
-    entrent dans « Mes prêts » jusqu'à leur retour (D2). `IN` : on me prête
-    des cartes ; elles entrent dans « Mes prêts » sans entrer dans la
-    collection (D5), et peuvent tenir dans un deck la place d'un proxy jusqu'à
-    leur retour (D19). Le sens d'un prêt ne change jamais : il est recopié sur
-    chacune de ses lignes, dont il décide la source (`loan_line`, CHECK
-    `source_by_direction`).
+    `OUT`: I lend cards of my collection, taken from a storage or from a deck (D4);
+    they temporarily leave the collection and enter "My loans" until their return
+    (D2). `IN`: cards are lent to me; they enter "My loans" without entering the
+    collection (D5), and may take the place of a proxy in a deck until their return
+    (D19). The direction of a loan never changes: it is copied onto each of its
+    lines, whose source it decides (`loan_line`, CHECK `source_by_direction`).
     """
 
     OUT = "out"
@@ -248,15 +237,14 @@ class LoanDirection(StrEnum):
 
 
 class TutorialStatus(StrEnum):
-    """Issue d'un tutoriel pour un compte (Lot 19, D4).
+    """Outcome of a tutorial for an account (Lot 19, D4).
 
-    Deux valeurs, ordonnées : `DISMISSED` (« quitté » : l'utilisateur a refusé
-    la proposition ou fermé le tutoriel avant la fin) puis `COMPLETED`
-    (« terminé »). L'état d'un tutoriel ne fait que monter dans cet ordre
-    (`rank`) : un « quitté » reçu après un « terminé » ne le défait pas, d'où
-    qu'il vienne et dans quelque ordre que les appareils synchronisent. Un
-    tutoriel en cours n'a pas de ligne : sa progression étape par étape reste
-    sur l'appareil.
+    Two values, ordered: `DISMISSED` ("left": the user declined the offer or closed
+    the tutorial before the end) then `COMPLETED` ("finished"). The state of a
+    tutorial only goes up in this order (`rank`): a "left" received after a
+    "finished" does not undo it, wherever it comes from and in whatever order the
+    devices synchronise. A tutorial in progress has no row: its step-by-step progress
+    stays on the device.
     """
 
     DISMISSED = "dismissed"
@@ -264,7 +252,7 @@ class TutorialStatus(StrEnum):
 
     @property
     def rank(self) -> int:
-        """Rang dans l'ordre de fusion : 1 pour `dismissed`, 2 pour `completed`."""
+        """Rank in the merge order: 1 for `dismissed`, 2 for `completed`."""
         return _TUTORIAL_STATUS_RANKS[self]
 
 
@@ -275,18 +263,18 @@ _TUTORIAL_STATUS_RANKS: dict[TutorialStatus, int] = {
 
 
 class DeckPolicy(StrEnum):
-    """Contrainte de deck d'un tournoi (CLAUDE.md §5, « mono / multi-deck »)."""
+    """Deck constraint of a tournament (CLAUDE.md §5, "single / multi-deck")."""
 
     MONO = "mono"
     MULTI = "multi"
 
 
 class EventTier(StrEnum):
-    """Niveau d'un tournoi, au sens où le règlement VEKN le distingue (Lot 7, A11).
+    """Level of a tournament, as the VEKN rules distinguish it (Lot 7, A11).
 
-    Le niveau ne sert qu'à une règle : le multi-deck est interdit en championnat
-    national, en Grand Prix et en championnat continental (VEKN 3.1.5, CLAUDE.md
-    §5). Tout autre tournoi est `standard`, valeur par défaut.
+    The level serves only one rule: multi-deck is forbidden in a national
+    championship, a Grand Prix and a continental championship (VEKN 3.1.5, CLAUDE.md
+    §5). Any other tournament is `standard`, the default value.
     """
 
     STANDARD = "standard"
@@ -296,13 +284,12 @@ class EventTier(StrEnum):
 
 
 class FinalDeckRule(StrEnum):
-    """Règle du deck de finale d'un tournoi multi-deck (VEKN 3.1.5a, Lot 7, A11).
+    """Rule for the final deck of a multi-deck tournament (VEKN 3.1.5a, Lot 7, A11).
 
-    Annoncée par l'organisateur avant la première ronde. `BEST_PERFORMING` : le
-    deck de la meilleure ronde préliminaire, comparée par GW puis VP (le TP
-    n'est pas suivi, CLAUDE.md §5). `FREE_CHOICE` : n'importe quel deck joué en
-    préliminaires. Sans objet en mono-deck ; une colonne nulle dit que la règle
-    n'est pas (encore) connue.
+    Announced by the organiser before the first round. `BEST_PERFORMING`: the deck of
+    the best preliminary round, compared by GW then VP (TP is not tracked, CLAUDE.md
+    §5). `FREE_CHOICE`: any deck played in the preliminaries. Not applicable in
+    single-deck; a null column says the rule is not (yet) known.
     """
 
     BEST_PERFORMING = "best_performing"
@@ -310,10 +297,10 @@ class FinalDeckRule(StrEnum):
 
 
 class TournamentFormat(StrEnum):
-    """Format de tournoi.
+    """Tournament format.
 
-    [à confirmer] La liste des formats sanctionnés VEKN dépasse peut-être
-    construit/draft ; `OTHER` sert de soupape en attendant vérification.
+    [to be confirmed] The list of VEKN sanctioned formats may go beyond
+    constructed/draft; `OTHER` serves as a safety valve pending verification.
     """
 
     CONSTRUCTED = "constructed"
@@ -322,7 +309,7 @@ class TournamentFormat(StrEnum):
 
 
 class RoundType(StrEnum):
-    """Nature d'une partie dans un tournoi (ou hors tournoi)."""
+    """Nature of a game in a tournament (or outside one)."""
 
     CASUAL = "casual"
     PRELIMINARY = "preliminary"
@@ -330,19 +317,18 @@ class RoundType(StrEnum):
 
 
 class UserRole(StrEnum):
-    """Rôle d'un compte, par niveau d'accès croissant (Lot 6, décision P4).
+    """Role of an account, by increasing access level (Lot 6, decision P4).
 
-    Patron repris de barrins-project (`apps/barrins_api/app/core/roles.py`) :
-    une `StrEnum` dont chaque membre a un **niveau**, et toute autorisation se
-    décide en comparant des niveaux (`role.level >= minimum.level`), jamais des
-    noms. Deux niveaux seulement ici — les intermédiaires de Barrin
-    (`moderator`, `ml_developer`) n'ont pas d'usage dans le pilote —, mais un
-    rôle intermédiaire pourra s'insérer plus tard en renumérotant `level`,
-    sans toucher aux dépendances qui comparent.
+    Pattern taken from barrins-project (`apps/barrins_api/app/core/roles.py`): a
+    `StrEnum` whose members each have a **level**, and every authorisation is decided
+    by comparing levels (`role.level >= minimum.level`), never names. Only two levels
+    here (Barrin's intermediate ones, `moderator` and `ml_developer`, have no use in
+    the pilot), but an intermediate role can be inserted later by renumbering
+    `level`, without touching the dependencies that compare.
 
-    Dans ce lot, `admin` ne sert qu'à `POST /langues`. Le rôle n'est jamais
-    fourni par le client : le serveur pose `user` à l'inscription, et seul le
-    script `manage_accounts.py set-role` le change.
+    In this lot, `admin` only serves `POST /langues`. The role is never supplied by
+    the client: the server sets `user` at sign-up, and only the script
+    `manage_accounts.py set-role` changes it.
     """
 
     USER = "user"
@@ -350,7 +336,7 @@ class UserRole(StrEnum):
 
     @property
     def level(self) -> int:
-        """Niveau d'accès du rôle : 1 pour `user`, 2 pour `admin`."""
+        """Access level of the role: 1 for `user`, 2 for `admin`."""
         return _ROLE_LEVELS[self]
 
 
@@ -376,30 +362,29 @@ class Locale(StrEnum):
 
 
 class SyncOperationType(StrEnum):
-    """Écritures qu'une file hors ligne peut rejouer par `POST /sync` (Lot 3).
+    """Writes that an offline queue can replay through `POST /sync` (Lot 3).
 
-    Une valeur par intention de l'utilisateur : collection, decks, composition,
-    versement d'un produit, et depuis le Lot 7 joueurs, lieux, tournois et
-    parties. Le catalogue reste en lecture seule (il ne bouge que par l'import,
-    `docs/lots/00-02-socle/decisions.md`). Les douze valeurs du Lot 7 sont entrées dans
-    la contrainte
-    de la base par la révision R10, avant que `/sync` sache les appliquer :
-    élargir ce CHECK oblige à recréer le journal, et on ne le fait qu'une fois.
-    Une participation n'a pas d'opération propre : la table d'une partie se
-    remplace d'un bloc avec la partie (`game.create`, `game.update`).
+    One value per user intention: collection, decks, composition, adding a product,
+    and since Lot 7 players, venues, tournaments and games. The catalogue stays
+    read-only (it only moves through the import,
+    `docs/lots/00-02-socle/decisions.md`). The twelve values of Lot 7 entered the
+    database constraint with revision R10, before `/sync` could apply them: widening
+    this CHECK forces recreating the journal, and that is done only once. A
+    participation has no operation of its own: the table of a game is replaced as a
+    block with the game (`game.create`, `game.update`).
 
-    Les langues n'y sont pas non plus : `POST /langues` reste une écriture en
-    ligne. Une saisie hors ligne dans une langue inconnue du serveur doit se
-    rabattre sur « XX » (autre), cf. le point ouvert du rapport de lot.
+    Languages are not in it either: `POST /langues` stays an online write. An offline
+    entry in a language unknown to the server must fall back to "XX" (other), see the
+    open point of the lot report.
 
-    Deux nuances de vocabulaire par rapport aux routes REST :
+    Two vocabulary nuances compared with the REST routes:
 
-    * `stock.upsert` et `deck_card.upsert` créent **ou** remplacent l'entrée,
-      là où REST distingue `POST` et `PATCH`. Une file rejouée n'a pas de
-      garantie sur ce que le serveur possède déjà ; l'upsert rend l'ordre des
-      opérations indifférent et la charge utile porte l'état complet voulu.
-    * il n'y a pas d'opération d'archivage : archiver, c'est `deck.update` avec
-      `archived`, exactement comme `PATCH /decks/{id}`.
+    * `stock.upsert` and `deck_card.upsert` create **or** replace the entry, where
+      REST distinguishes `POST` and `PATCH`. A replayed queue has no guarantee about
+      what the server already holds; the upsert makes the order of operations
+      irrelevant and the payload carries the complete desired state.
+    * there is no archive operation: archiving is `deck.update` with `archived`,
+      exactly like `PATCH /decks/{id}`.
     """
 
     STOCK_UPSERT = "stock.upsert"
@@ -422,26 +407,26 @@ class SyncOperationType(StrEnum):
     GAME_CREATE = "game.create"
     GAME_UPDATE = "game.update"
     GAME_DELETE = "game.delete"
-    # Lot 14 (A7) : entrés dans la contrainte par R20, avant que `/sync` sache
-    # les appliquer (étape B2), sur le précédent de R10. Le Lot 15 n'en ajoute
-    # pas : changer le rangement d'un deck passe par `deck.update`.
+    # Lot 14 (A7): entered the constraint through R20, before `/sync` could apply them
+    # (step B2), following R10's precedent. Lot 15 adds none: changing the storage of a
+    # deck goes through `deck.update`.
     INVENTORY_CREATE = "inventory.create"
     INVENTORY_UPDATE = "inventory.update"
     INVENTORY_DELETE = "inventory.delete"
     STOCK_TRANSFER = "stock.transfer"
-    # Lot 18 (v2.4, A1) : changer l'impression d'une ligne de deck, d'un bloc.
-    # Entré dans la contrainte par R21 (`c18e5a7d3f20`) ; aucun genre nouveau,
-    # l'opération touche une ligne de deck (`deck_card`).
+    # Lot 18 (v2.4, A1): change the printing of a deck line, as a block. Entered the
+    # constraint through R21 (`c18e5a7d3f20`); no new kind, the operation touches a deck
+    # line (`deck_card`).
     DECK_CARD_REPRINT = "deck_card.reprint"
-    # Lot 14b (v2.5, A1) : les prêts de cartes (D7). Entrés dans la contrainte
-    # par R22 (`d4b7e2a9c615`), avec le genre `loan` et la colonne `loan_id`
-    # du journal. Appliqués par `/sync` depuis l'étape B1 (`app.services.loans`).
+    # Lot 14b (v2.5, A1): card loans (D7). Entered the constraint through R22
+    # (`d4b7e2a9c615`), with the kind `loan` and the column `loan_id` of the journal.
+    # Applied by `/sync` since step B1 (`app.services.loans`).
     LOAN_CREATE = "loan.create"
     LOAN_UPDATE = "loan.update"
     LOAN_RETURN = "loan.return"
     LOAN_DELETE = "loan.delete"
-    # Lot 19 (D4) : la progression d'un tutoriel, par compte. Entré dans la
-    # contrainte par R23 (`e5c9a1f37b24`), avec le genre `tutorial`.
+    # Lot 19 (D4): the progress of a tutorial, per account. Entered the constraint
+    # through R23 (`e5c9a1f37b24`), with the kind `tutorial`.
     TUTORIAL_RECORD = "tutorial.record"
     # R24 (`a7d3c1e94b60`): the interface language of the account, with the
     # `account` kind.
@@ -449,12 +434,11 @@ class SyncOperationType(StrEnum):
 
 
 class SyncOperationStatus(StrEnum):
-    """Verdict rendu par le serveur sur une opération, tel qu'il est journalisé.
+    """Verdict given by the server on an operation, as journalled.
 
-    Deux valeurs seulement : une opération a été appliquée, ou refusée. Le
-    « rejouée » que voit le client (`SyncOutcome`) n'est pas un état stocké
-    mais la façon dont le journal a répondu — le verdict mémorisé, lui, reste
-    l'un de ces deux-là.
+    Only two values: an operation was applied, or refused. The "replayed" that the
+    client sees (`SyncOutcome`) is not a stored state but the way the journal
+    answered; the memorised verdict stays one of these two.
     """
 
     APPLIED = "applied"
@@ -462,13 +446,12 @@ class SyncOperationStatus(StrEnum):
 
 
 class SyncErrorCode(StrEnum):
-    """Motif de refus d'une opération, lisible par la machine.
+    """Reason an operation was refused, machine-readable.
 
-    Les trois premiers reprennent les erreurs métier des services
-    (`app.services.errors`), qui restent la seule autorité sur les règles :
-    `not_found` ← `NotFoundError`, `conflict` ← `ConflictError`, `invalid` ←
-    `InvalidRequestError`. Les deux derniers sont propres à la
-    synchronisation.
+    The first three reuse the business errors of the services
+    (`app.services.errors`), which stay the only authority on the rules: `not_found`
+    ← `NotFoundError`, `conflict` ← `ConflictError`, `invalid` ←
+    `InvalidRequestError`. The last two are specific to synchronisation.
     """
 
     NOT_FOUND = "not_found"
@@ -479,7 +462,7 @@ class SyncErrorCode(StrEnum):
 
 
 class SyncResourceKind(StrEnum):
-    """Nature de la ressource touchée par une opération de synchronisation."""
+    """Nature of the resource touched by a sync operation."""
 
     CARD_COPY = "card_copy"
     DECK = "deck"
@@ -489,12 +472,12 @@ class SyncResourceKind(StrEnum):
     VENUE = "venue"
     TOURNAMENT = "tournament"
     GAME = "game"
-    # Lot 14 (A7) : `inventory.*` ; un transfert touche une entrée, `card_copy`.
+    # Lot 14 (A7): `inventory.*`; a transfer touches one entry, `card_copy`.
     INVENTORY = "inventory"
-    # Lot 14b (A1) : `loan.*` touchent un prêt, lignes et retours compris.
+    # Lot 14b (A1): `loan.*` touch a loan, lines and returns included.
     LOAN = "loan"
-    # Lot 19 (D4, R23) : `tutorial.record`. Aucune colonne d'identifiant au
-    # journal : le tutoriel se désigne par la clé que le client a envoyée.
+    # Lot 19 (D4, R23): `tutorial.record`. No identifier column in the journal: the
+    # tutorial is designated by the key the client sent.
     TUTORIAL = "tutorial"
     # R24: `account.*`. No identifier column either: the account is `user_id`.
     ACCOUNT = "account"

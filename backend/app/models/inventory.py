@@ -1,39 +1,34 @@
-"""Rangements de la collection (Lot 14, `docs/lots/14-inventaires/plan.md`, A1).
+"""Collection storages (Lot 14, `docs/lots/14-inventaires/plan.md`, A1).
 
-Un rangement (`inventory` dans le code, le contrat et la base) est un ensemble
-physique de cartes, à un seul niveau : un classeur, une boîte, un tiroir. Chaque
-exemplaire possédé est dans exactement un rangement : la clé de `card_copy`
-commence par (`user_id`, `inventory_id`) depuis R20 (A2), et le stock d'un
-compte est la somme de ses rangements. Les decks ne sont pas des rangements :
-ils puisent dans l'un d'eux (`deck.inventory_id`, A3), et la Collection les
-affiche comme des zones calculées, sans rien déplacer en base (P4).
+A storage (`inventory` in the code, the contract and the database) is a physical set
+of cards, on a single level: a binder, a box, a drawer. Each owned copy is in exactly
+one storage: the key of `card_copy` starts with (`user_id`, `inventory_id`) since R20
+(A2), and the stock of an account is the sum of its storages. Decks are not storages:
+they draw from one of them (`deck.inventory_id`, A3), and the Collection shows them
+as computed zones, without moving anything in the database (P4).
 
-**« Non rangé »** est le rangement réservé de chaque compte, de genre
-`unsorted` : créé par R20 pour les comptes existants et avec chaque compte
-ensuite (`app.services.auth.create_account`), il reçoit toute carte sans
-rangement, et tous les decks y puisent au Lot 14. Il ne se renomme pas, ne
-change ni de genre ni de symbole et ne se supprime pas ; seules ses notes se
-modifient (règles du service, `app.services.inventories`). Un index unique
-partiel garantit qu'il n'y en a qu'un par compte, sur le patron du « Moi »
-(`ux_player_is_me`).
+**"Non rangé"** is the reserved storage of each account, of kind `unsorted`: created
+by R20 for existing accounts and with each account afterwards
+(`app.services.auth.create_account`), it receives every card without a storage, and
+all decks draw from it in Lot 14. It is not renamed, changes neither kind nor symbol
+and is not deleted; only its notes can be modified (rules of the service,
+`app.services.inventories`). A partial unique index guarantees there is only one per
+account, on the pattern of "Moi" (`ux_player_is_me`).
 
-Ce que la base garantit :
+What the database guarantees:
 
-* `name` unique par compte (`uq_inventory_user_id_name`), sur le texte rogné
-  par le schéma d'entrée ; le service compare en plus casse et accents ignorés
-  (`fold_text`), comme pour les lieux et les adversaires, la base restant le
-  filet d'une course ;
-* un pictogramme et une couleur pour tout rangement sauf « Non rangé », qui
-  n'en a pas (deux CHECK) : le serveur pose ceux du genre quand la création
-  les omet ;
-* `uq_inventory_id_user_id`, cible des clés étrangères composites de
-  `card_copy` et de `deck` : une entrée ou un deck ne peut viser le rangement
-  d'un autre compte.
+* `name` unique per account (`uq_inventory_user_id_name`), on the text trimmed by the
+  input schema; the service also compares ignoring case and accents (`fold_text`), as
+  for venues and opponents, the database remaining the net of a race;
+* an icon and a colour for every storage except "Non rangé", which has none (two
+  CHECKs): the server sets those of the kind when creation omits them;
+* `uq_inventory_id_user_id`, target of the composite foreign keys of `card_copy` and
+  `deck`: neither an entry nor a deck can target another account's storage.
 
-L'identifiant n'est jamais réattribué (`AUTOINCREMENT`, comme les tables du
-Lot 7) : un rangement supprimé physiquement peut encore être désigné par une
-opération en file sur un autre appareil, qui doit alors rendre `not_found`
-plutôt que viser en silence un rangement créé depuis (A7).
+The identifier is never reassigned (`AUTOINCREMENT`, like the Lot 7 tables): a
+physically deleted storage may still be designated by an operation queued on another
+device, which must then return `not_found` rather than silently target a storage
+created since (A7).
 """
 
 from sqlalchemy import (
@@ -51,11 +46,12 @@ from app.models.base import NEVER_REUSE_IDS, Base, TimestampMixin
 from app.models.enums import InventoryColor, InventoryIcon, InventoryKind, enum_column
 
 INVENTORY_NAME_MAX_LENGTH = 80
-"""Plafond du nom d'un rangement, une fois rogné (celui d'un adversaire)."""
+"""Cap of a storage name, once trimmed (that of an opponent)."""
 
 UNSORTED_INVENTORY_NAME = "Non rangé"
-"""Nom du rangement réservé. Stocké comme un autre nom : un rangement créé par
-l'utilisateur ne peut donc pas le porter (unicité par compte)."""
+"""Name of the reserved storage. Stored like any other name: a storage created by the
+user therefore cannot bear it (uniqueness per account).
+"""
 
 DEFAULT_ICON_BY_KIND: dict[InventoryKind, InventoryIcon] = {
     InventoryKind.BINDER: InventoryIcon.NOTEBOOK,
@@ -63,26 +59,27 @@ DEFAULT_ICON_BY_KIND: dict[InventoryKind, InventoryIcon] = {
     InventoryKind.DRAWER: InventoryIcon.DRESSER,
     InventoryKind.OTHER: InventoryIcon.CUBE,
 }
-"""Pictogramme posé par le serveur quand une création n'en donne pas (P2)."""
+"""Icon set by the server when a creation gives none (P2)."""
 
 DEFAULT_INVENTORY_COLOR = InventoryColor.VIOLET
-"""Couleur posée par le serveur quand une création n'en donne pas : celle de
-l'accent, pour qu'un rangement neuf ressemble à l'application."""
+"""Colour set by the server when a creation gives none: that of the accent, so that a
+new storage looks like the application.
+"""
 
 _UNSORTED = text("kind = 'unsorted'")
 
 
 class Inventory(Base, TimestampMixin):
-    """Un rangement de la collection d'un compte."""
+    """A storage of an account's collection."""
 
     __tablename__ = "inventory"
     __table_args__ = (
-        # Nom unique par compte ; le service compare aussi sans casse ni accents.
+        # Name unique per account; the service also compares ignoring case and accents.
         UniqueConstraint("user_id", "name"),
-        # Cible des clés composites de `card_copy` et `deck` (patron de
+        # Target of the composite keys of `card_copy` and `deck` (pattern of
         # `uq_deck_id_user_id`).
         UniqueConstraint("id", "user_id"),
-        # Un seul « Non rangé » par compte (patron de `ux_player_is_me`).
+        # A single "Non rangé" per account (pattern of `ux_player_is_me`).
         Index(
             "ux_inventory_unsorted",
             "user_id",

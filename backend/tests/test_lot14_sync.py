@@ -1,16 +1,16 @@
-"""Lot 14, étape B2 : les rangements par `POST /sync` (plan du lot, A7).
+"""Lot 14, step B2: storages through `POST /sync` (lot plan, A7).
 
-Ce que ce fichier éprouve :
+What this file exercises:
 
-* les quatre types (`inventory.create`, `inventory.update`, `inventory.delete`,
-  `stock.transfer`) traversent les services de B1 tels quels ;
-* une opération de collection **sans** rangement, saisie avant le lot, se
-  rejoue sur « Non rangé » ; avec une référence, sur le rangement désigné, créé
-  plus haut dans le même lot ou dans un lot antérieur ;
-* l'upsert par nom de `inventory.create` et le refus du nom réservé ;
-* les trois familles de refus (`not_found`, `conflict`, `invalid`) ;
-* le journal et `SyncResourceRef.inventory_id` ;
-* l'idempotence par `operation_id` et l'isolation entre comptes.
+* the four types (`inventory.create`, `inventory.update`, `inventory.delete`,
+  `stock.transfer`) go through the B1 services as is;
+* a collection operation **without** storage, entered before the lot, replays on "Non
+  rangé"; with a reference, on the designated storage, created earlier in the same
+  batch or in a previous batch;
+* the upsert by name of `inventory.create` and the refusal of the reserved name;
+* the three families of refusals (`not_found`, `conflict`, `invalid`);
+* the journal and `SyncResourceRef.inventory_id`;
+* idempotence by `operation_id` and isolation between accounts.
 """
 
 from uuid import uuid4
@@ -38,7 +38,7 @@ RECORDED_AT = "2026-11-30T20:00:00+01:00"
 def api(api, db):
     api = login_default_account(api, db)
     unsorted_inventory_id(db)
-    db.commit()  # sinon SQLite rend « database is locked » à l'écriture de l'API
+    db.commit()  # otherwise SQLite returns "database is locked" on the API's write
     return api
 
 
@@ -178,7 +178,7 @@ def test_inventory_create_binds_its_reference_to_the_same_name(api, db):
     [second] = send(api, create("c2", "  échanges ", kind="box"))
     assert applied(second)["inventory_id"] == existing
     assert db.scalar(select(func.count()).select_from(Inventory)) == 2  # + Non rangé
-    # La seconde référence désigne bien le rangement existant.
+    # The second reference does designate the existing storage.
     [update] = send(
         api,
         op("inventory.update", inventory=ref("c2"), data={"notes": "via c2"}),
@@ -186,7 +186,7 @@ def test_inventory_create_binds_its_reference_to_the_same_name(api, db):
     assert applied(update)["inventory_id"] == existing
     db.expire_all()
     assert db.get(Inventory, existing).notes == "via c2"
-    # Rien d'autre n'a été écrit par l'upsert : le genre est resté celui d'origine.
+    # Nothing else was written by the upsert: the kind stayed the original one.
     assert db.get(Inventory, existing).kind is InventoryKind.BINDER
 
 
@@ -195,7 +195,7 @@ def test_inventory_create_refuses_the_reserved_name(api, db, name):
     [result] = send(api, create("c1", name))
     rejected(result, "conflict")
     assert db.scalar(select(func.count()).select_from(Inventory)) == 1
-    # Aucune référence réservée : elle ne se résout pas.
+    # No reference reserved: it does not resolve.
     [later] = send(api, op("inventory.delete", inventory=ref("c1")))
     rejected(later, "unresolved_client_ref")
 
@@ -241,7 +241,7 @@ def test_inventory_delete_pours_into_unsorted_in_one_operation(api, db, printing
     db.expire_all()
     assert db.get(Inventory, deleted) is None
     assert owned(db, unsorted(db), printing) == 5
-    # La référence survit au journal mais ne vise plus rien.
+    # The reference survives in the journal but no longer targets anything.
     [after] = send(api, upsert(printing, 1, ref("c1")))
     rejected(after, "not_found")
 
@@ -265,17 +265,17 @@ def test_a_deleted_inventory_is_not_found(api, db):
 
 
 # --------------------------------------------------------------------------
-# stock.*, bundle.deposit : rangement facultatif
+# stock.*, bundle.deposit : optional storage
 # --------------------------------------------------------------------------
 
 
 def test_a_stock_operation_without_inventory_replays_on_unsorted(api, db, printing):
-    """Une file d'avant le lot, rejouée sans changement (A7)."""
+    """A queue from before the lot, replayed unchanged (A7)."""
     [first] = send(api, upsert(printing, 4))
     resource = applied(first)
     assert resource["inventory_id"] == unsorted(db)
     assert owned(db, unsorted(db), printing) == 4
-    [second] = send(api, upsert(printing, 6))  # état complet : remplace
+    [second] = send(api, upsert(printing, 6))  # full state: replaces
     applied(second)
     assert owned(db, unsorted(db), printing) == 6
     [gone] = send(api, delete_entry(printing))
@@ -317,7 +317,7 @@ def test_a_deposit_into_an_inventory_created_in_the_same_batch(api, db):
     inventory_id = applied(results[0])["inventory_id"]
     assert applied(results[1])["inventory_id"] == inventory_id
     assert owned(db, inventory_id, world.printing, "FR") == 2
-    assert owned(db, unsorted(db), world.printing, "FR") == 0  # inchangée
+    assert owned(db, unsorted(db), world.printing, "FR") == 0  # unchanged
 
 
 def test_offline_created_inventory_then_writes_by_reference_in_one_batch(
@@ -382,11 +382,11 @@ def test_transfer_moves_copies_and_empties_the_source(api, db, printing):
     classeur = applied(results[0])["inventory_id"]
     resource = applied(results[2])
     assert resource["kind"] == "card_copy"
-    assert resource["inventory_id"] == classeur  # la destination
+    assert resource["inventory_id"] == classeur  # the destination
     assert (resource["card_id"], resource["language_code"]) == (printing.card_id, "EN")
     assert resource["card_set_id"] == printing.card_set_id
     assert owned(db, classeur, printing) == 5
-    assert owned(db, unsorted(db), printing) is None  # vidée, supprimée (P5)
+    assert owned(db, unsorted(db), printing) is None  # emptied, deleted (P5)
 
 
 def test_transfer_is_a_delta_replay_does_not_count_twice(api, db, printing):
@@ -403,7 +403,7 @@ def test_transfer_is_a_delta_replay_does_not_count_twice(api, db, printing):
 def test_transfer_beyond_the_available_is_a_conflict(api, db, printing):
     classeur = named_after(api, db, "c1")
     send(api, upsert(printing, 3))
-    # 3 possédés, 2 joués par un deck qui puise dans « Non rangé » : 1 disponible.
+    # 3 owned, 2 played by a deck that draws from "Non rangé": 1 available.
     [played_deck] = send(
         api, op("deck.create", client_ref="d", data={"name": "En ligne"})
     )
@@ -453,8 +453,8 @@ def test_transfer_to_a_deleted_inventory_is_not_found(api, db, printing):
 def test_transfer_to_the_same_inventory_after_resolution_is_invalid(api, db, printing):
     classeur = named_after(api, db, "c1")
     send(api, upsert(printing, 2, by_id(classeur)))
-    # Un identifiant et une référence qui désignent le même rangement : le schéma
-    # ne les compare pas, le service le fait (422 en ligne, `invalid` ici).
+    # An identifier and a reference that designate the same storage: the schema does not
+    # compare them, the service does (422 online, `invalid` here).
     [result] = send(api, transfer(printing, by_id(classeur), ref("c1"), 1))
     rejected(result, "invalid")
     assert owned(db, classeur, printing) == 2
@@ -559,7 +559,7 @@ def test_another_accounts_inventory_is_not_found(two_accounts, db):
         transfer(printing, by_id(private), by_id(private + 1000), 1),
     ):
         rejected(send(b, operation)[0], "not_found")
-    # Sa référence n'existe pas pour l'autre compte, et le nom n'est pas lié.
+    # Its reference does not exist for the other account, and the name is not bound.
     rejected(send(b, upsert(printing, 1, ref("c1")))[0], "unresolved_client_ref")
     [own] = send(b, create("c1", "Privé"))
     assert applied(own)["inventory_id"] != private

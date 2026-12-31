@@ -1,17 +1,17 @@
-"""Contrôle de la révision Alembic de la base au démarrage.
+"""Check of the database's Alembic revision at start-up.
 
-Le code attend un schéma précis (la tête des scripts de `backend/migrations/`).
-Contre une base restée en retard, l'application démarre et répond sur les
-routes qui ne touchent pas les colonnes manquantes, puis échoue en 500 plus
-tard (`no such column: ...`). `check_schema_revision` compare donc la révision
-enregistrée dans `alembic_version` à la tête des scripts, et lève
-`SchemaRevisionError` au moindre écart, avec le geste à faire.
+The code expects a precise schema (the head of the scripts of `backend/migrations/`).
+Against a database that is behind, the application starts and answers on the routes
+that do not touch the missing columns, then fails with a 500 later (`no such column:
+...`). `check_schema_revision` therefore compares the revision recorded in
+`alembic_version` to the head of the scripts, and raises `SchemaRevisionError` on the
+slightest difference, with what to do.
 
-Lecture seule : ni migration automatique, ni écriture. `migrations/env.py`
-n'est pas exécuté (il manipule les PRAGMA et sert aux migrations) : on lit les
-scripts par `ScriptDirectory` et la base par `MigrationContext`.
+Read only: no automatic migration, no write. `migrations/env.py` is not executed (it
+manipulates PRAGMAs and serves the migrations): the scripts are read through
+`ScriptDirectory` and the database through `MigrationContext`.
 
-Réglage : `SCHEMA_REVISION_CHECK` (activé par défaut) ; voir `schema_check_enabled`.
+Setting: `SCHEMA_REVISION_CHECK` (enabled by default); see `schema_check_enabled`.
 """
 
 import logging
@@ -30,18 +30,18 @@ logger = logging.getLogger(__name__)
 _MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
 
 _UPGRADE_HINT = (
-    "Vérifier d'abord DATABASE_URL (sans elle, la base visée est backend/vtes.db, "
-    "la base de développement), puis lancer depuis backend/ : "
-    "uv run alembic upgrade head. Voir CLAUDE.md, « Avant de lancer Alembic »."
+    "Check DATABASE_URL first (without it, the targeted database is backend/vtes.db, "
+    "the development database), then run from backend/: "
+    "uv run alembic upgrade head. See CLAUDE.md, \"Before running Alembic\"."
 )
 
 
 class SchemaRevisionError(RuntimeError):
-    """La révision de la base ne correspond pas au code."""
+    """The database revision does not match the code."""
 
 
 def schema_check_enabled() -> bool:
-    """Lit `SCHEMA_REVISION_CHECK` (vrai par défaut) à chaque appel."""
+    """Reads `SCHEMA_REVISION_CHECK` (true by default) on each call."""
     raw = os.getenv("SCHEMA_REVISION_CHECK")
     if raw is None:
         return True
@@ -49,10 +49,10 @@ def schema_check_enabled() -> bool:
 
 
 def describe_database(engine: Engine) -> str:
-    """Base visée, sans mot de passe : le chemin pour SQLite, l'URL sinon."""
+    """Targeted database, without password: the path for SQLite, the URL otherwise."""
     url = engine.url
     if url.get_backend_name() == "sqlite":
-        return f"SQLite {url.database or '(en mémoire)'}"
+        return f"SQLite {url.database or '(in memory)'}"
     return url.render_as_string(hide_password=True)
 
 
@@ -64,10 +64,11 @@ def _script_heads() -> tuple[ScriptDirectory, list[str]]:
 
 
 def _database_heads(engine: Engine) -> list[str]:
-    """Révisions enregistrées en base ; vide si la table manque ou est vide.
+    """Revisions recorded in the database; empty if the table is missing or empty.
 
-    Une base SQLite fichier absente n'est pas ouverte : se connecter la
-    créerait vide, ce qui est une écriture."""
+    A missing SQLite file database is not opened: connecting would create it empty,
+    which is a write.
+    """
     url = engine.url
     is_sqlite_file = url.get_backend_name() == "sqlite" and url.database not in (
         None,
@@ -82,30 +83,32 @@ def _database_heads(engine: Engine) -> list[str]:
 
 
 def check_schema_revision(engine: Engine) -> None:
-    """Lève `SchemaRevisionError` si la base n'est pas à la tête des scripts."""
+    """Raises `SchemaRevisionError` if the database is not at the head of the
+    scripts.
+    """
     base = describe_database(engine)
     script, script_heads = _script_heads()
 
     if len(script_heads) != 1:
         raise SchemaRevisionError(
-            f"Les scripts de migration ont {len(script_heads)} têtes "
-            f"({', '.join(script_heads) or 'aucune'}) : une seule est attendue. "
-            "Fusionner les branches (uv run alembic merge) avant de démarrer."
+            f"The migration scripts have {len(script_heads)} heads "
+            f"({', '.join(script_heads) or 'none'}): only one is expected. "
+            "Merge the branches (uv run alembic merge) before starting."
         )
     head = script_heads[0]
 
     db_heads = _database_heads(engine)
     if not db_heads:
         raise SchemaRevisionError(
-            f"Base {base} : aucune révision Alembic (table alembic_version "
-            f"absente ou vide), alors que le code attend {head}. La base est "
-            "neuve ou n'a pas été créée par Alembic. " + _UPGRADE_HINT
+            f"Database {base}: no Alembic revision (alembic_version table "
+            f"missing or empty), while the code expects {head}. The database is "
+            "new or was not created by Alembic. " + _UPGRADE_HINT
         )
     if len(db_heads) > 1:
         raise SchemaRevisionError(
-            f"Base {base} : plusieurs révisions Alembic enregistrées "
-            f"({', '.join(db_heads)}), le code attend {head}. État ambigu : "
-            "ne pas migrer à l'aveugle : inspecter la table alembic_version."
+            f"Database {base}: several Alembic revisions recorded "
+            f"({', '.join(db_heads)}), the code expects {head}. Ambiguous state: "
+            "do not migrate blindly: inspect the alembic_version table."
         )
     current = db_heads[0]
     if current == head:
@@ -115,30 +118,31 @@ def check_schema_revision(engine: Engine) -> None:
         script.get_revision(current)
     except (CommandError, RevisionError):
         raise SchemaRevisionError(
-            f"Base {base} : révision {current} inconnue des scripts de "
-            f"migration, le code attend {head}. La base est en avance sur le "
-            "code (code plus ancien que la base) ou vient d'une autre branche : "
-            "mettre le code à jour, ne pas redescendre la base sans sauvegarde. "
-            "Voir CLAUDE.md, « Avant de lancer Alembic »."
+            f"Database {base}: revision {current} unknown to the migration "
+            f"scripts, the code expects {head}. The database is ahead of the "
+            "code (code older than the database) or comes from another branch: "
+            "update the code, do not downgrade the database without a backup. "
+            "See CLAUDE.md, \"Before running Alembic\"."
         ) from None
     raise SchemaRevisionError(
-        f"Base {base} : révision {current}, le code attend {head}. La base est "
-        "en retard sur le code. " + _UPGRADE_HINT
+        f"Database {base}: revision {current}, the code expects {head}. The database "
+        "is behind the code. " + _UPGRADE_HINT
     )
 
 
 def enforce_schema_revision(engine: Engine) -> None:
-    """Point d'entrée du lifespan : contrôle, journalise l'échec en ERROR, ou
-    avertit si le contrôle est coupé."""
+    """Entry point of the lifespan: checks, logs the failure as ERROR, or warns if the
+    check is turned off.
+    """
     if not schema_check_enabled():
         logger.warning(
-            "SCHEMA_REVISION_CHECK désactivé : la révision de la base (%s) "
-            "n'est pas vérifiée au démarrage.",
+            "SCHEMA_REVISION_CHECK disabled: the database revision (%s) "
+            "is not checked at start-up.",
             describe_database(engine),
         )
         return
     try:
         check_schema_revision(engine)
     except SchemaRevisionError as error:
-        logger.error("Démarrage bloqué : %s", error)
+        logger.error("Start-up blocked: %s", error)
         raise

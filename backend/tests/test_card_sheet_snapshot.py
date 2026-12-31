@@ -1,18 +1,18 @@
-"""Instantané de la fiche `GET /cartes/{id}` (lot Chercher, A1, B1).
+"""Snapshot of the `GET /cartes/{id}` card sheet (Chercher lot, A1, B1).
 
-`CardRead` a gardé ses propriétés en A1, à l'exigence de bibliothèque près, mais
-l'ordre de ses propriétés a changé (Pydantic range les champs hérités en
-premier) : la comparaison porte sur le **contenu**, jamais sur le texte. Trois
-fiches de la fixture krcg et de l'échantillon vtescsv : un vampire à
-disciplines supérieures, une carte à exigence de titre, une carte à deux types.
+`CardRead` kept its properties in A1, apart from the library requirement, but the
+order of its properties changed (Pydantic puts inherited fields first): the
+comparison bears on the **content**, never on the text. Three sheets of the krcg
+fixture and of the vtescsv sample: a vampire with superior disciplines, a card with a
+title requirement, a card with two types.
 
-Les identifiants techniques sont retirés : ils dépendent de l'ordre
-d'insertion de l'import et ne disent rien du contenu. Les types et les
-disciplines gardent leur ordre, défini depuis B1 ; impressions, occurrences et
-traductions, sans ordre défini, sont comparées triées.
+The technical identifiers are removed: they depend on the import's insertion order
+and say nothing about the content. Types and disciplines keep their order, defined
+since B1; printings, occurrences and translations, without a defined order, are
+compared sorted.
 
-Pour régénérer l'instantané après un changement voulu de la fiche :
-`uv run python -m tests.test_card_sheet_snapshot`.
+To regenerate the snapshot after a wanted change of the sheet: `uv run python -m
+tests.test_card_sheet_snapshot`.
 """
 
 import json
@@ -33,7 +33,7 @@ def _is_technical_id(key: str) -> bool:
 
 
 def normalized(value):
-    """Fiche sans identifiants techniques, listes sans ordre défini triées."""
+    """Sheet without technical identifiers, lists without a defined order sorted."""
     if isinstance(value, dict):
         return {
             key: _normalized_field(key, item)
@@ -82,14 +82,15 @@ def test_card_sheets_match_the_snapshot(api, catalog):
 
 
 def test_a_sheet_reads_the_same_twice(api, catalog):
-    """Même réponse d'un appel à l'autre, au texte près : l'ordre des types et
-    des disciplines ne dépend plus du plan de requête (B1)."""
+    """Same response from one call to the next, to the character: the order of types and
+    disciplines no longer depends on the query plan (B1).
+    """
     ids = {card["vekn_id"]: card["id"] for card in api.get("/cartes").json()}
     first = api.get(f"/cartes/{ids[200025]}").content
     assert api.get(f"/cartes/{ids[200025]}").content == first
 
 
-if __name__ == "__main__":  # pragma: no cover - régénération à la main
+if __name__ == "__main__":  # pragma: no cover - regeneration by hand
     import shutil
     import tempfile
 
@@ -111,8 +112,8 @@ if __name__ == "__main__":  # pragma: no cover - régénération à la main
                 yield session
 
         app.dependency_overrides[get_session] = override_session
-        # Sans `with` : le lifespan, qui contrôlerait la révision de
-        # `backend/vtes.db`, ne tourne pas ; seule la base jetable est lue.
+        # Without `with`: the lifespan, which would check the revision of
+        # `backend/vtes.db`, does not run; only the throwaway database is read.
         sheets = read_sheets(TestClient(app))
         engine.dispose()
         shutil.rmtree(folder, ignore_errors=True)

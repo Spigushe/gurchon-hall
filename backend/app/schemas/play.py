@@ -1,44 +1,41 @@
-"""Schémas des joueurs, parties, tournois et participations (Lot 7, Lot 8).
+"""Schemas of players, games, tournaments and participations (Lot 7, Lot 8).
 
-Note sur les date-heures entrantes : `played_at` exige un instant **avec
-fuseau** et le convertit en UTC. Une partie saisie hors ligne à 20h à Paris et
-synchronisée le lendemain depuis un autre fuseau doit désigner le même instant
-qu'au moment de la saisie ; sans fuseau, « 20:00 » est ambigu et la file de
-synchronisation du Lot 3 n'a aucun moyen de trancher. Le stockage, lui, est de
-l'UTC naïf (cf. `app.models.types.UtcDateTime`).
+Note on incoming date-times: `played_at` requires an instant **with a time zone** and
+converts it to UTC. A game entered offline at 8 pm in Paris and synchronised the next
+day from another time zone must designate the same instant as when it was entered;
+without a time zone, "20:00" is ambiguous and the Lot 3 sync queue has no way to
+decide. Storage is naive UTC (see `app.models.types.UtcDateTime`).
 
-`AwareDateTime`, qui porte cette règle, vivait ici ; il est passé dans
-`app.schemas.base` au Lot 3, la file de synchronisation en ayant besoin pour
-`recorded_at` (`app.schemas.sync`) — deux familles de charges utiles, un seul
-endroit où la règle est écrite.
+`AwareDateTime`, which carries this rule, used to live here; it moved to
+`app.schemas.base` in Lot 3, the sync queue needing it for `recorded_at`
+(`app.schemas.sync`): two families of payloads, a single place where the rule is
+written.
 
-**Désignations plutôt qu'identifiants.** Les écritures désignent le lieu, le
-tournoi, chaque joueur et chaque deck par une référence (`app.schemas.refs`) :
-l'identifiant serveur, ou la référence client d'un objet créé hors ligne. Les
-opérations `/sync` réutilisent ces charges utiles telles quelles (principe du
-Lot 3), et une partie saisie au club désigne presque toujours un lieu, un
-tournoi ou un adversaire créés dans la même soirée, sans réseau. Les lectures,
-elles, rendent des identifiants.
+**Designations rather than identifiers.** Writes designate the venue, the tournament,
+each player and each deck by a reference (`app.schemas.refs`): the server identifier,
+or the client reference of an object created offline. The `/sync` operations reuse
+these payloads as they are (Lot 3 principle), and a game entered at the club almost
+always designates a venue, a tournament or an opponent created the same evening,
+without network. Reads return identifiers.
 
-Une écriture **en ligne** ne désigne que par identifiant : une `client_ref` y
-est refusée (422, contrôle du service). Le client n'écrit que par la file
-(CLAUDE.md §10), et seule `/sync` connaît les références qu'il a créées.
+An **online** write designates by identifier only: a `client_ref` is refused there
+(422, service check). The client writes only through the queue (CLAUDE.md §10), and
+only `/sync` knows the references it created.
 
-**Le schéma vérifie la forme, le service les règles.** Les schémas ne portent
-que des bornes de champ et la règle « exactement une désignation » des
-références. Toutes les règles de partie et de tournoi (fonctions pures de
-`app.services.vtes_rules`) s'appliquent au service, à la création comme à la
-modification. Ce n'est pas qu'une question de place : par `/sync`, un schéma
-qui refuse fait échouer le **lot entier** en 422, sans verdict, alors qu'un
-refus du service est le verdict `invalid` d'une seule opération, avec son
-message, que l'écran Synchronisation sait corriger (décision du 2026-10-29,
-après la revue de l'étape A2).
+**The schema checks the shape, the service the rules.** The schemas only carry field
+bounds and the "exactly one designation" rule of references. All the game and
+tournament rules (pure functions of `app.services.vtes_rules`) apply in the service,
+at creation as at change. This is not only a matter of place: through `/sync`, a
+schema that refuses fails the **whole batch** with 422, with no verdict, whereas a
+service refusal is the `invalid` verdict of a single operation, with its message,
+which the Synchronisation screen can fix (decision of 2026-10-29, after the review of
+step A2).
 
-**Lot 8.** Une ligne de table porte la version figée du deck qu'elle joue
-(`deck_version_id`, `deck_version_number`), posée par le serveur et jamais
-écrite par le client ; une ligne d'adversaire peut décrire son deck (clan
-principal, archétype, nom) et ne désigner aucun joueur (P5, P6) ; un tournoi
-dit la version de chaque deck joué et la partie qui l'a figée (A9).
+**Lot 8.** A table line carries the frozen version of the deck it plays
+(`deck_version_id`, `deck_version_number`), set by the server and never written by
+the client; an opponent line may describe its deck (main clan, archetype, name) and
+designate no player (P5, P6); a tournament says the version of each deck played and
+the game that froze it (A9).
 """
 
 from datetime import date, datetime
@@ -66,9 +63,10 @@ from app.schemas.report import TournamentReportRead, TournamentReportRequest
 from app.services.vtes_rules import VP_STEP
 
 MAX_TABLE_SIZE = 6
-"""Plus grande table que l'outil accepte. Borne de saisie, pas règle VEKN (une
-table de tournoi compte 4 ou 5 joueurs) : elle refuse une faute de frappe, un
-42 au lieu d'un 4, et borne du même coup sièges, VP et lignes de table."""
+"""Largest table the tool accepts. An entry bound, not a VEKN rule (a tournament table
+has 4 or 5 players): it refuses a typo, a 42 instead of a 4, and bounds seats, VPs
+and table lines at the same time.
+"""
 
 
 
@@ -78,72 +76,72 @@ table de tournoi compte 4 ou 5 joueurs) : elle refuse une faute de frappe, un
 
 
 class PlayerRead(ReadModel):
-    """Un joueur : le « Moi » du compte, ou un adversaire nommé."""
+    """A player: the account's "Moi", or a named opponent."""
 
     id: int
     name: str
     is_me: bool = Field(
         description=(
-            "Vrai pour le seul joueur qui est l'utilisateur. Créé par le serveur, "
-            "il ne se crée ni ne se supprime par l'API."
+            "True only for the player who is the user. Created by the server, "
+            "it is neither created nor deleted through the API."
         )
     )
     game_count: int = Field(
         description=(
-            "Parties où ce joueur figure à la table, calculé par le serveur. Un "
-            "adversaire qui figure à une table ne se supprime pas."
+            "Games where this player sits at the table, computed by the server. An "
+            "opponent who sits at a table is not deleted."
         )
     )
     loan_count: int = Field(
         default=0,
         description=(
-            "Prêts, en cours ou rendus, faits à ce joueur ou par lui (Lot 14b), "
-            "calculé par le serveur. Un joueur qui a un prêt ne se supprime pas."
+            "Loans, ongoing or returned, made to or by this player (Lot 14b), "
+            "computed by the server. A player with a loan is not deleted."
         ),
     )
 
 
 class PlayerCreate(WriteModel):
-    """Création d'un adversaire. Le « Moi » existe déjà (A1)."""
+    """Creation of an opponent. "Moi" already exists (A1)."""
 
     name: RequiredText = Field(max_length=80)
 
 
 class PlayerUpdate(WriteModel):
-    """Renommage d'un joueur, « Moi » compris. Le nom est facultatif mais non
-    nullable : la colonne est NOT NULL, donc facultatif ne veut pas dire
-    « effaçable »."""
+    """Renaming a player, "Moi" included. The name is optional but not nullable: the
+    column is NOT NULL, so optional does not mean "clearable".
+    """
 
     name: RequiredText = Field(default=UNSET, max_length=80)
 
 
 # --------------------------------------------------------------------------
-# Participations : une ligne de la table
+# Participations: a line of the table
 # --------------------------------------------------------------------------
 
 
 _VERSION_ID_DESCRIPTION = (
-    "Version figée du deck joué (`GET /decks/{id}/versions`), posée par le "
-    "serveur ; nulle sans deck, ou tant que la partie n'est pas figée."
+    "Frozen version of the deck played (`GET /decks/{id}/versions`), set by the "
+    "server; null without a deck, or as long as the game is not frozen."
 )
-_VERSION_NUMBER_DESCRIPTION = "Numéro de cette version dans son deck (« v3 »)."
+_VERSION_NUMBER_DESCRIPTION = "Number of this version within its deck (\"v3\")."
 _OPPONENT_DECK_NAME_DESCRIPTION = (
-    "Nom du deck d'un adversaire, gardé pour mémoire ; n'entre dans aucun axe "
-    "d'analyse. Seulement sur une ligne d'adversaire qui ne joue pas un de mes "
+    "Name of an opponent's deck, kept for the record; enters no analysis "
+    "axis. Only on an opponent line that does not play one of my "
     "decks."
 )
 _OPPONENT_ARCHETYPE_DESCRIPTION = (
-    "Archétype du deck d'un adversaire, parmi les six. Mêmes conditions que le "
-    "nom de deck adverse."
+    "Archetype of an opponent's deck, among the six. Same conditions as the "
+    "opponent deck name."
 )
 _OPPONENT_CLAN_DESCRIPTION = (
-    "Clan principal du deck d'un adversaire, parmi les clans du catalogue. "
-    "Mêmes conditions que le nom de deck adverse."
+    "Main clan of an opponent's deck, among the clans of the catalogue. "
+    "Same conditions as the opponent deck name."
 )
 
 
 class ParticipationSummary(ReadModel):
-    """Ma ligne d'une partie, en résumé : ce qu'une liste affiche."""
+    """My line of a game, in summary: what a list displays."""
 
     deck_id: int | None = None
     deck_version_id: int | None = Field(
@@ -158,21 +156,24 @@ class ParticipationSummary(ReadModel):
 
 
 class ParticipationRead(ReadModel):
-    """La place d'un joueur sur une partie.
+    """The place of a player in a game.
 
-    Seule ma ligne porte un résultat (VP, GW) : on ne suit pas la performance
-    des joueurs rencontrés (A13). Une ligne d'adversaire peut porter l'un de mes
-    decks, prêté pour la partie (P4), ou la description du deck adverse (Lot 8,
-    P5), et peut ne désigner aucun joueur (P6).
+    Only my line carries a result (VP, GW): the performance of the players met is not
+    tracked (A13). An opponent line may carry one of my decks, lent for the game
+    (P4), or the description of the opponent's deck (Lot 8, P5), and may designate no
+    player (P6).
     """
 
     id: int
     game_id: int
     player_id: int | None = Field(
         default=None,
-        description="Joueur de la ligne ; nul pour un adversaire non nommé.",
+        description="Player of the line; null for an unnamed opponent.",
     )
-    is_me: bool = Field(description="Vrai pour ma ligne, la seule à porter VP et GW.")
+    is_me: bool = Field(description=(
+        "True for my line, the only one to carry VP and "
+        "GW."
+    ))
     deck_id: int | None = None
     deck_version_id: int | None = Field(
         default=None, description=_VERSION_ID_DESCRIPTION
@@ -182,17 +183,17 @@ class ParticipationRead(ReadModel):
     )
     seat: int | None = Field(
         default=None,
-        description="Siège à la table, 1 = premier joueur.",
+        description="Seat at the table, 1 = first player.",
     )
     victory_points: float | None = Field(
         default=None,
         description=(
-            "Mes VP, par demi-points ; toujours nul sur une ligne d'adversaire."
+            "My VPs, in half points; always null on an opponent line."
         ),
     )
     game_win: bool | None = Field(
         default=None,
-        description="Mon Game Win ; toujours nul sur une ligne d'adversaire.",
+        description="My Game Win; always null on an opponent line.",
     )
     opponent_deck_name: str | None = Field(
         default=None, description=_OPPONENT_DECK_NAME_DESCRIPTION
@@ -207,26 +208,25 @@ class ParticipationRead(ReadModel):
 
 
 class ParticipationCreate(WriteModel):
-    """Une ligne de la table, dans une partie saisie ou remplacée d'un bloc.
+    """A table line, in a game entered or replaced as a block.
 
-    `player` désigne le joueur : `{"me": true}`, un adversaire par `player_id`,
-    ou, par `/sync`, un adversaire créé hors ligne par `client_ref`. Omis, la
-    ligne est celle d'un adversaire non nommé (Lot 8, P6), qui doit alors
-    porter un siège ou un deck. `deck` est mon deck sur ma ligne, un deck prêté
-    sur celle d'un adversaire (P4). `victory_points` et `game_win` ne sont
-    acceptés que sur ma ligne (A13) ; laissé vide, le GW est posé par le
-    serveur quand il est certain (A4). Les trois champs `opponent_*` ne sont
-    acceptés que sur une ligne d'adversaire sans deck prêté (P5). Table
-    (exactement une ligne « Moi », joueurs et sièges distincts), bornes
-    relatives à la table, GW et champs adverses : contrôles du service, après
-    résolution des joueurs (`vtes_rules.table_issues`).
+    `player` designates the player: `{"me": true}`, an opponent by `player_id`, or,
+    through `/sync`, an opponent created offline by `client_ref`. Omitted, the line
+    is that of an unnamed opponent (Lot 8, P6), which must then carry a seat or a
+    deck. `deck` is my deck on my line, a lent deck on an opponent's (P4).
+    `victory_points` and `game_win` are only accepted on my line (A13); left empty,
+    the GW is set by the server when it is certain (A4). The three `opponent_*`
+    fields are only accepted on an opponent line without a lent deck (P5). Table
+    (exactly one "Moi" line, distinct players and seats), bounds relative to the
+    table, GW and opponent fields: checks of the service, after resolving the players
+    (`vtes_rules.table_issues`).
 
-    Pas de version de deck : le serveur la fige lui-même (Lot 8, P3).
+    No deck version: the server freezes it itself (Lot 8, P3).
     """
 
     player: ParticipantRef | None = Field(
         default=None,
-        description="Joueur de la ligne ; à omettre pour un adversaire non nommé.",
+        description="Player of the line; omit for an unnamed opponent.",
     )
     deck: DeckRef | None = None
     seat: int | None = Field(default=None, ge=1, le=MAX_TABLE_SIZE)
@@ -252,18 +252,17 @@ _TABLE_FIELD = {
     "min_length": 1,
     "max_length": MAX_TABLE_SIZE,
     "description": (
-        "La table entière, ma ligne comprise (exactement une). Les adversaires "
-        "sont facultatifs : une table peut se réduire à ma seule participation."
+        "The whole table, my line included (exactly one). Opponents "
+        "are optional: a table can be reduced to my participation alone."
     ),
 }
 
 
 class GameTableReplace(WriteModel):
-    """Remplacement de la table d'une partie (`PUT /parties/{id}/participations`).
+    """Replacement of a game's table (`PUT /parties/{id}/participations`).
 
-    La table se remplace d'un bloc, jamais ligne à ligne (A3) : c'est la seule
-    façon de vérifier les règles qui portent sur toute la table sans état
-    intermédiaire faux.
+    The table is replaced as a block, never line by line (A3): it is the only way to
+    check the rules that bear on the whole table without a false intermediate state.
     """
 
     participations: TableLines = Field(**_TABLE_FIELD)
@@ -275,8 +274,9 @@ class GameTableReplace(WriteModel):
 
 
 class GameRead(ReadModel):
-    """Une partie, telle qu'une liste l'affiche : ma ligne en résumé et le nom
-    du tournoi, pour lire une liste sans un appel par partie."""
+    """A game, as a list displays it: my line in summary and the tournament name, to
+    read a list without one call per game.
+    """
 
     id: int
     played_at: datetime
@@ -286,37 +286,38 @@ class GameRead(ReadModel):
     round_number: int | None = None
     round_type: RoundType
     player_count: int
-    me: ParticipationSummary = Field(description="Ma ligne de la table, en résumé.")
+    me: ParticipationSummary = Field(description="My line of the table, in summary.")
     notes: str | None = None
     created_at: datetime
     updated_at: datetime
 
 
 class GameDetailRead(GameRead):
-    """Une partie avec la table complète."""
+    """A game with the complete table."""
 
     participations: list[ParticipationRead] = []
 
 
 class PlayedDecklistLine(WriteModel):
-    """Une carte de la liste jouée et sa quantité totale (Lot 20, P11), dans la
-    forme des versions : ni langue, ni extension, ni proxy."""
+    """A card of the played list and its total quantity (Lot 20, P11), in the shape of
+    versions: neither language, set nor proxy.
+    """
 
     card_id: int = Field(ge=1, le=MAX_DB_INT)
     quantity: int = Field(ge=1, le=MAX_DB_INT)
 
 
 class GameCreate(WriteModel):
-    """Création d'une partie, table comprise.
+    """Creation of a game, table included.
 
-    Au club, une partie se saisit d'une traite, souvent hors ligne, et la file
-    de synchronisation a tout intérêt à rejouer une seule opération plutôt que
-    six. Une partie hors tournoi est amicale ; une partie de tournoi est une
-    préliminaire numérotée ou une finale (A6, contrôle du service).
+    At the club, a game is entered in one go, often offline, and the sync queue has
+    every interest in replaying a single operation rather than six. A game outside a
+    tournament is casual; a tournament game is a numbered preliminary or a final (A6,
+    service check).
     """
 
     played_at: AwareDateTime = Field(
-        description="Instant de la partie, fuseau obligatoire, normalisé en UTC.",
+        description="Instant of the game, time zone required, normalised to UTC.",
     )
     venue: VenueRef | None = None
     tournament: TournamentRef | None = None
@@ -325,7 +326,7 @@ class GameCreate(WriteModel):
     player_count: int = Field(
         ge=2,
         le=MAX_TABLE_SIZE,
-        description="Joueurs à la table : 4 ou 5 en tournoi, de 2 à 6 acceptés.",
+        description="Players at the table: 4 or 5 in a tournament, 2 to 6 accepted.",
     )
     notes: str | None = None
     participations: TableLines = Field(**_TABLE_FIELD)
@@ -333,12 +334,12 @@ class GameCreate(WriteModel):
         default=None,
         min_length=1,
         description=(
-            "Liste réellement jouée avec le deck de ma ligne, chaque carte une "
-            "seule fois (Lot 20). Le serveur la compare aux versions du deck et "
-            "reprend ou crée la version correspondante, sauf si le tournoi en a "
-            "déjà une pour ce deck : elle prime. Omise ou nulle, la liste "
-            "actuelle du deck est figée. 422 si ma ligne n'a pas de deck, 404 "
-            "pour une carte inconnue."
+            "List actually played with the deck of my line, each card only "
+            "once (Lot 20). The server compares it to the versions of the deck and "
+            "reuses or creates the matching version, unless the tournament already "
+            "has one for this deck: that one prevails. Omitted or null, the "
+            "current list of the deck is frozen. 422 if my line has no deck, 404 "
+            "for an unknown card."
         ),
     )
 
@@ -347,24 +348,23 @@ class GameCreate(WriteModel):
         cards = [line.card_id for line in self.played_decklist or []]
         if len(cards) != len(set(cards)):
             raise ValueError(
-                "played_decklist répète une carte : additionner ses quantités "
-                "sur une seule ligne."
+                "played_decklist repeats a card: add its quantities "
+                "on a single line."
             )
         return self
 
 
 class GameUpdate(WriteModel):
-    """Modification d'une partie, hors table (`PUT …/participations` pour elle).
+    """Change of a game, outside the table (`PUT …/participations` for that).
 
-    `played_at`, `round_type` et `player_count` sont facultatifs mais non
-    nullables ; le lieu, le tournoi, la ronde et les notes peuvent, eux, être
-    remis à `null`. Tournoi et ronde se contrôlent sur l'état fusionné, au
-    service.
+    `played_at`, `round_type` and `player_count` are optional but not nullable;
+    venue, tournament, round and notes can be reset to `null`. Tournament and round
+    are checked on the merged state, in the service.
 
-    `refreeze_decklists` (Lot 8, P3) fige à nouveau les decks de la table sur
-    leur liste actuelle : pour une amicale, cette partie seulement ; pour une
-    partie de tournoi, toutes les parties du tournoi jouées avec chacun de ces
-    decks, la version d'un deck dans un tournoi étant unique.
+    `refreeze_decklists` (Lot 8, P3) freezes the decks of the table again on their
+    current list: for a casual game, this game only; for a tournament game, all the
+    games of the tournament played with each of these decks, the version of a deck in
+    a tournament being unique.
     """
 
     played_at: AwareDateTime = UNSET
@@ -377,10 +377,10 @@ class GameUpdate(WriteModel):
     refreeze_decklists: bool = Field(
         default=False,
         description=(
-            "Fige à nouveau les decks de la table sur leur liste actuelle (« Figer "
-            "sur la liste actuelle »). Dans un tournoi, s'applique à toutes les "
-            "parties du tournoi jouées avec ces decks. Faux par défaut : une "
-            "modification qui ne change pas le deck d'une ligne garde sa version."
+            "Freezes the decks of the table again on their current list (\"Freeze "
+            "on the current list\"). In a tournament, applies to all the "
+            "games of the tournament played with these decks. False by default: a "
+            "change that does not change the deck of a line keeps its version."
         ),
     )
 
@@ -391,26 +391,26 @@ class GameUpdate(WriteModel):
 
 
 class TournamentSummary(ReadModel):
-    """Mon bilan d'un tournoi (A12), calculé par le serveur.
+    """My record of a tournament (A12), computed by the server.
 
-    GW puis VP des préliminaires, dans l'ordre du classement VEKN réduit à ses
-    deux premiers critères (pas de points de tournoi, P7) ; puis le nombre de
-    rondes jouées et la finale. Des VP non saisis comptent pour 0.
+    GW then VP of the preliminaries, in the order of the VEKN standings reduced to
+    their first two criteria (no tournament points, P7); then the number of rounds
+    played and the final. VPs not entered count as 0.
     """
 
     preliminary_game_wins: int
     preliminary_victory_points: float
-    rounds_played: int = Field(description="Rondes préliminaires jouées.")
+    rounds_played: int = Field(description="Preliminary rounds played.")
     final_victory_points: float | None = Field(
-        default=None, description="Mes VP en finale ; nul sans finale."
+        default=None, description="My VPs in the final; null without a final."
     )
     final_game_win: bool | None = Field(
-        default=None, description="Mon GW en finale ; nul sans finale."
+        default=None, description="My GW in the final; null without a final."
     )
 
 
 class TournamentRead(ReadModel):
-    """Un tournoi et mon bilan."""
+    """A tournament and my record."""
 
     id: int
     name: str
@@ -419,28 +419,28 @@ class TournamentRead(ReadModel):
     venue_id: int | None = None
     deck_policy: DeckPolicy = Field(
         description=(
-            "Mono-deck : le même deck sur toutes mes rondes, finale comprise. "
-            "Multi : deck libre par ronde."
+            "Single-deck: the same deck on all my rounds, final included. "
+            "Multi: deck free per round."
         )
     )
     format: TournamentFormat
     event_tier: EventTier = Field(
         description=(
-            "Niveau du tournoi. Le multi-deck est interdit en championnat "
-            "national, en Grand Prix et en championnat continental."
+            "Level of the tournament. Multi-deck is forbidden in a national "
+            "championship, a Grand Prix and a continental championship."
         )
     )
     final_deck_rule: FinalDeckRule | None = Field(
         default=None,
         description=(
-            "Règle du deck de finale annoncée par l'organisateur, en multi-deck "
-            "seulement ; nulle tant qu'elle n'est pas connue."
+            "Final deck rule announced by the organiser, in multi-deck "
+            "only; null as long as it is not known."
         ),
     )
     round_count: int | None = None
     player_count: int | None = Field(
         default=None,
-        description="Nombre de joueurs du tournoi, souvent inconnu à l'arrivée.",
+        description="Number of players of the tournament, often unknown on arrival.",
     )
     my_ranking: int | None = None
     my_summary: TournamentSummary
@@ -450,10 +450,10 @@ class TournamentRead(ReadModel):
 
 
 class TournamentDeckVersionRead(ReadModel):
-    """La version d'un deck dans un tournoi, et la partie qui l'a figée (A9).
+    """The version of a deck in a tournament, and the game that froze it (A9).
 
-    Dans un tournoi, un deck n'a qu'une version : la liste figée à la première
-    partie où il a été joué, ou au dernier « Figer sur la liste actuelle ».
+    In a tournament, a deck has only one version: the list frozen at the first game
+    where it was played, or at the last "Freeze on the current list".
     """
 
     deck_id: int
@@ -461,50 +461,51 @@ class TournamentDeckVersionRead(ReadModel):
     deck_version_number: int = Field(description=_VERSION_NUMBER_DESCRIPTION)
     frozen_by_game_id: int = Field(
         description=(
-            "Partie à laquelle la liste est rattachée (« figée à la ronde 2 ») : la "
-            "première figée, pas forcément la plus petite ronde ; elle passe à la "
-            "partie suivante du tournoi avec ce deck quand celle-ci est supprimée ou "
-            "ne le joue plus, et un regel la remplace par la partie regelée."
+            "Game the list is attached to (\"frozen at round 2\"): the "
+            "first one frozen, not necessarily the smallest round; it moves to the "
+            "next game of the tournament with this deck when that one is deleted or "
+            "no longer plays it, and a refreeze replaces it with the refrozen game."
         )
     )
 
 
 class TournamentDetailRead(TournamentRead):
-    """Un tournoi, mes parties dans l'ordre des rondes (finale en dernier), les
-    decks admis en finale et la version de chaque deck joué."""
+    """A tournament, my games in round order (final last), the decks admitted to the
+    final and the version of each deck played.
+    """
 
     games: list[GameRead] = []
     admissible_final_decks: list[int] | None = Field(
         default=None,
         description=(
-            "Decks que ma finale peut jouer, en multi-deck selon la règle "
-            "annoncée ; nul quand rien n'est contrôlable (mono-deck, règle "
-            "inconnue, aucune préliminaire jouée avec un deck)."
+            "Decks my final may play, in multi-deck according to the announced "
+            "rule; null when nothing can be checked (single-deck, unknown "
+            "rule, no preliminary played with a deck)."
         ),
     )
     deck_versions: list[TournamentDeckVersionRead] = Field(
         default=[],
         description=(
-            "Une ligne par deck joué dans le tournoi, prêts compris, avec sa "
-            "version et la partie qui l'a figée."
+            "One line per deck played in the tournament, lent ones included, with its "
+            "version and the game that froze it."
         ),
     )
     report: TournamentReportRead | None = Field(
         default=None,
         description=(
-            "Le compte-rendu du tournoi (lot Compte-rendu), sans les instantanés "
-            "de ses versions ; nul tant qu'aucun n'a été demandé."
+            "The tournament report (tournament report lot), without the snapshots "
+            "of its versions; null as long as none has been asked for."
         ),
     )
 
 
 
 class TournamentCreate(WriteModel):
-    """Création d'un tournoi.
+    """Creation of a tournament.
 
-    Niveau et multi-deck, règle de finale, dates et classement se contrôlent au
-    service (A11, A12), comme pour une modification, qui se contrôle en plus
-    sur l'état fusionné et contre les parties.
+    Level and multi-deck, final rule, dates and standings are checked in the service
+    (A11, A12), as for a change, which is additionally checked on the merged state
+    and against the games.
     """
 
     name: RequiredText = Field(max_length=120)
@@ -522,12 +523,11 @@ class TournamentCreate(WriteModel):
 
 
 class TournamentUpdate(WriteModel):
-    """Modification partielle d'un tournoi.
+    """Partial change of a tournament.
 
-    `name`, `start_date`, `deck_policy`, `format` et `event_tier` sont
-    facultatifs mais non nullables ; la date de fin, le lieu, la règle du deck
-    de finale, le nombre de rondes, le nombre de joueurs, le classement et les
-    notes acceptent `null`.
+    `name`, `start_date`, `deck_policy`, `format` and `event_tier` are optional but
+    not nullable; end date, venue, final deck rule, number of rounds, number of
+    players, standing and notes accept `null`.
     """
 
     name: RequiredText = Field(default=UNSET, max_length=120)
@@ -545,8 +545,8 @@ class TournamentUpdate(WriteModel):
     report: TournamentReportRequest | None = Field(
         default=None,
         description=(
-            "Compte-rendu du tournoi : `update` coupe une version si quelque chose "
-            "a changé (« Mettre à jour le compte-rendu »), `delete` le supprime. "
-            "Appliqué après les autres champs. Omis, rien ne change."
+            "Tournament report: `update` cuts a version if something "
+            "has changed (\"Update the report\"), `delete` deletes it. "
+            "Applied after the other fields. Omitted, nothing changes."
         ),
     )

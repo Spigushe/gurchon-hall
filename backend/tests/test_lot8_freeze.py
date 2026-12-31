@@ -1,9 +1,9 @@
-"""Lot 8, étape B1 : gel des versions, règle du tournoi, deck adverse, ligne sans
-joueur et route `GET /decks/{id}/versions`.
+"""Lot 8, step B1: freezing of versions, tournament rule, opponent deck, line without
+player and `GET /decks/{id}/versions` route.
 
-Les listes de deck s'écrivent directement en base (`_put`) : le gel ne regarde
-que la composition, pas le stock, et les tests n'ont pas à monter une
-collection pour chaque version.
+Deck lists are written directly in the database (`_put`): the freeze only looks at
+the composition, not the stock, and the tests need not build a collection for each
+version.
 """
 
 import json
@@ -66,7 +66,7 @@ def _deck(w, name="Banu Princes", **fields):
 
 
 def _put(w, deck_id, card, quantity=1, *, proxy=0, lang="EN", card_set=0):
-    """Pose une ligne du deck (écrase celle de même clé)."""
+    """Sets a line of the deck (overwrites the one with the same key)."""
     key = (deck_id, card.id, lang, w.sets[card_set].id)
     line = w.db.get(DeckCard, key)
     if line is None:
@@ -127,7 +127,7 @@ def _multi(w):
 
 
 def _version_of(w, game_id, deck_id=None):
-    """(id, numéro) de la version de ma ligne, ou de la ligne qui joue `deck_id`."""
+    """(id, number) of the version of my line, or of the line that plays `deck_id`."""
     detail = w.api.get(f"/parties/{game_id}").json()
     lines = detail["participations"]
     if deck_id is not None:
@@ -214,7 +214,7 @@ def test_printing_language_and_proxy_changes_do_not_make_a_version(w):
     deck = _deck(w, proxy_allowed=True)
     _put(w, deck, w.library, 2, lang="EN", card_set=0)
     first = _game(w, deck)
-    # Même total de la carte, autre impression, autre langue, un proxy.
+    # Same total of the card, other printing, other language, one proxy.
     _clear(w, deck)
     _put(w, deck, w.library, 1, lang="FR", card_set=1, proxy=1)
     _put(w, deck, w.library, 1, lang="EN", card_set=0)
@@ -236,7 +236,7 @@ def test_a_deleted_deck_is_frozen_from_its_frozen_list(w):
     deck = _deck(w)
     _put(w, deck, w.crypt, 12)
     game = _game(w, deck)
-    _put(w, deck, w.library, 5)  # retouché après la partie
+    _put(w, deck, w.library, 5)  # edited after the game
     assert w.api.patch(f"/decks/{deck}", json={"archived": True}).status_code == 200
     assert w.api.delete(f"/decks/{deck}").status_code == 204
     _patch(w, game["id"], refreeze_decklists=True)
@@ -265,7 +265,7 @@ def test_replacing_the_table_keeps_the_version_per_deck(w):
     _put(w, deck, w.library, 5)
     _replace(w, game["id"], _table(deck, seat=2, victory_points=1))
     assert _number(w, game["id"]) == 1
-    # Un deck qui entre dans la table se fige sur la liste courante.
+    # A deck entering the table is frozen on the current list.
     other = _deck(w, "Autre")
     _put(w, other, w.crypt, 12)
     _replace(w, game["id"], _table(deck, {"seat": 1, "deck": {"deck_id": other}}))
@@ -283,7 +283,7 @@ def test_a_loaned_deck_follows_the_same_rule(w):
     _put(w, loaned, w.library, 5)
     _replace(w, game["id"], _table(mine, other_line))
     assert _number(w, game["id"], loaned) == 1
-    # Une autre partie du même prêté, après la retouche, prend la suivante.
+    # Another game of the same lent one, after the edit, takes the next one.
     second = _game(w, mine, others=[other_line])
     assert _number(w, second["id"], loaned) == 2
 
@@ -297,7 +297,7 @@ def test_the_same_deck_on_two_lines_of_a_game_has_one_version(w):
 
 
 # --------------------------------------------------------------------------
-# Drapeau `refreeze_decklists`, en amicale
+# `refreeze_decklists` flag, casual game
 # --------------------------------------------------------------------------
 
 
@@ -348,8 +348,9 @@ def _put_list(w, deck_id, lines):
 
 @pytest.mark.parametrize("case", FREEZE_CASES, ids=[c["name"] for c in FREEZE_CASES])
 def test_refreeze_follows_the_shared_case_table(w, case):
-    """Table commune avec `freezeOutcome` (client) : ce que le serveur fait d'un
-    regel est ce que la confirmation annonce."""
+    """Table common with `freezeOutcome` (client): what the server does with a refreeze
+    is what the confirmation announces.
+    """
     deck = _deck(w, proxy_allowed=True)
     games = []
     for number, lines in enumerate(case["versions"], start=1):
@@ -368,7 +369,7 @@ def test_refreeze_follows_the_shared_case_table(w, case):
 
 
 # --------------------------------------------------------------------------
-# Règle du tournoi
+# Tournament rule
 # --------------------------------------------------------------------------
 
 
@@ -429,7 +430,7 @@ def test_a_game_entering_a_tournament_without_the_deck_fixes_its_own_version(w):
     tournament, deck = _tournament(w), _deck(w)
     _put(w, deck, w.crypt, 12)
     casual = _game(w, deck)
-    _put(w, deck, w.library, 5)  # la liste courante est postérieure à la partie
+    _put(w, deck, w.library, 5)  # the current list is later than the game
     _patch(
         w,
         casual["id"],
@@ -439,7 +440,7 @@ def test_a_game_entering_a_tournament_without_the_deck_fixes_its_own_version(w):
     )
     assert _number(w, casual["id"]) == 1
     assert _frozen_by(w, tournament, deck) == casual["id"]
-    # Une ronde suivante prend la version du tournoi, pas la liste courante.
+    # A following round takes the tournament's version, not the current list.
     assert _number(w, _game(w, deck, tournament=tournament, number=2)["id"]) == 1
 
 
@@ -468,7 +469,7 @@ def test_refreeze_in_a_tournament_refreezes_every_game_for_that_deck_only(w):
     _put(w, second, w.library, 6)
     _patch(w, g3["id"], refreeze_decklists=True)
     assert [_number(w, g["id"]) for g in (g1, g3)] == [2, 2]
-    assert _number(w, g2["id"]) == 1  # l'autre deck ne bouge pas
+    assert _number(w, g2["id"]) == 1  # the other deck does not move
     assert _updated_at(w, g1["id"]) > stamps[g1["id"]]
     assert _updated_at(w, g3["id"]) > stamps[g3["id"]]
     assert _updated_at(w, g2["id"]) == stamps[g2["id"]]
@@ -496,7 +497,7 @@ def test_a_tournament_without_game_has_no_version(w):
     assert w.api.get(f"/tournois/{tournament}").json()["deck_versions"] == []
 
 
-# --- frozen_by_game_id passe à la partie suivante ---------------------------
+# --- frozen_by_game_id moves to the following game ---------------------------
 
 
 def _two_rounds(w):
@@ -568,7 +569,7 @@ def test_a_deck_changed_on_the_only_game_removes_the_row(w):
 
 
 # --------------------------------------------------------------------------
-# Deck supprimé (précisions, point 3)
+# Deleted deck (precisions, point 3)
 # --------------------------------------------------------------------------
 
 
@@ -583,7 +584,7 @@ def test_a_deleted_deck_stays_accepted_where_the_game_already_played_it(w):
     loan = {"seat": 2, "deck": {"deck_id": deck}}
     game = _game(w, None, others=[loan])
     _delete_deck(w, deck)
-    # Le deck est joué par une ligne prêtée : il reste accepté sur une autre.
+    # The deck is played by a lent line: it stays accepted on another one.
     _replace(w, game["id"], _table(deck, seat=1))
     assert _number(w, game["id"]) == 1
     refused = w.api.post(
@@ -594,7 +595,7 @@ def test_a_deleted_deck_stays_accepted_where_the_game_already_played_it(w):
 
 
 # --------------------------------------------------------------------------
-# Champs adverses
+# Opponent fields
 # --------------------------------------------------------------------------
 
 
@@ -653,7 +654,7 @@ def test_opponent_deck_fields_are_recorded_and_read_back(w):
 def test_opponent_fields_are_refused_on_my_line(w, field, value):
     response = _post(w, [{"player": ME, field: value}])
     assert response.status_code == 422
-    assert "Le deck adverse" in response.text
+    assert "The opposing deck" in response.text
 
 
 def test_opponent_clan_is_refused_on_my_line_and_on_a_loaned_deck_line(w):
@@ -673,7 +674,7 @@ def test_opponent_clan_is_refused_on_my_line_and_on_a_loaned_deck_line(w):
 def test_an_unknown_opponent_clan_is_a_404(w):
     response = _post(w, [{"player": ME}, {"seat": 2, "opponent_clan_id": 99999}])
     assert response.status_code == 404
-    assert response.json()["detail"] == "Clan 99999 introuvable."
+    assert response.json()["detail"] == "Clan 99999 not found."
 
 
 def test_opponent_fields_are_recorded_by_a_table_replacement(w):
@@ -687,7 +688,7 @@ def test_opponent_fields_are_recorded_by_a_table_replacement(w):
 
 
 # --------------------------------------------------------------------------
-# Ligne sans joueur
+# Line without player
 # --------------------------------------------------------------------------
 
 
@@ -720,7 +721,7 @@ def test_an_unnamed_line_is_accepted_with_only_a_clan(w):
 def test_an_empty_unnamed_line_is_refused(w, line):
     response = _post(w, [{"player": ME}, line])
     assert response.status_code == 422
-    assert "Un adversaire non nommé" in response.text
+    assert "An unnamed opponent" in response.text
 
 
 def test_an_unnamed_line_cannot_carry_victory_points(w):
@@ -732,14 +733,14 @@ def test_two_unnamed_lines_share_a_table(w):
     response = _post(w, [{"player": ME}, {"seat": 2}, {"seat": 3}])
     assert response.status_code == 201, response.text
     assert [p["player_id"] for p in response.json()["participations"]].count(None) == 2
-    # Le même siège deux fois reste refusé.
+    # The same seat twice stays refused.
     assert _post(w, [{"player": ME}, {"seat": 2}, {"seat": 2}]).status_code == 422
 
 
 def test_exactly_one_me_is_read_on_lines_that_have_a_player(w):
     assert _post(w, [{"seat": 2}, {"seat": 3}]).status_code == 422
     assert _post(w, [{"player": ME}, {"player": ME, "seat": 2}]).status_code == 422
-    # Un joueur nommé deux fois reste refusé ; l'absence de joueur ne compte pas.
+    # A player named twice stays refused; the absence of a player does not count.
     mikael = _opponent(w)
     twice = [{"player": ME}, {"player": {"player_id": mikael}}] * 1
     twice.append({"player": {"player_id": mikael}, "seat": 3})
@@ -757,7 +758,7 @@ def test_the_unnamed_line_keeps_its_version_through_a_table_replacement(w):
 
 
 # --------------------------------------------------------------------------
-# Route des versions
+# Versions route
 # --------------------------------------------------------------------------
 
 
@@ -802,7 +803,7 @@ def test_a_deleted_decks_versions_stay_readable(w):
 def test_an_unknown_deck_has_no_versions_route(w):
     response = w.api.get("/decks/999999/versions")
     assert response.status_code == 404
-    assert response.json()["detail"] == "Deck 999999 introuvable."
+    assert response.json()["detail"] == "Deck 999999 not found."
 
 
 def test_another_accounts_deck_versions_are_a_404(w, api_client_factory, db):
@@ -814,11 +815,11 @@ def test_another_accounts_deck_versions_are_a_404(w, api_client_factory, db):
     log_in(other, "autre-gel@example.com")
     response = other.get(f"/decks/{deck}/versions")
     assert response.status_code == 404
-    assert response.json()["detail"] == f"Deck {deck} introuvable."
+    assert response.json()["detail"] == f"Deck {deck} not found."
 
 
 # --------------------------------------------------------------------------
-# Trous comblés par la QA de B1
+# Gaps filled by the QA of B1
 # --------------------------------------------------------------------------
 
 
@@ -830,7 +831,8 @@ def test_a_game_moving_between_tournaments_takes_the_target_version(w):
     _put(w, deck, w.library, 5)
     in_second = _game(w, deck, tournament=second_tournament, number=1)
     assert _number(w, in_first["id"]) == 1
-    assert _number(w, in_second["id"]) == 2  # le second tournoi fige la liste du jour
+    # the second tournament freezes the list of the day
+    assert _number(w, in_second["id"]) == 2
     _put(w, deck, w.other, 2)
     _patch(
         w,

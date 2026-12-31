@@ -1,24 +1,22 @@
-"""Lot 12, étape B1 : mot de passe, sessions et renouvellement.
+"""Lot 12, step B1: password, sessions and renewal.
 
-Ce que ce fichier éprouve (`docs/lots/12-consolidation/plan.md`, A1 à A3, A10) :
+What this file exercises (`docs/lots/12-consolidation/plan.md`, A1 to A3, A10):
 
-* `POST /moi/mot-de-passe` : l'actuel faux rend 422 et jamais 401, le nouveau
-  remplace l'ancien, les autres sessions sont fermées et la courante gardée
-  (P2), la route est limitée en débit ;
-* `GET /moi/sessions`, `DELETE /moi/sessions/{id}`, `DELETE /moi/sessions` :
-  la liste du seul compte, sans les expirées, la courante en tête ; 409 sur la
-  courante, 404 indistinct pour une session inconnue, expirée ou d'un autre
-  compte ;
-* l'appareil (`User-Agent`) noté à la connexion et à l'inscription, nettoyé
-  et coupé à 256 caractères (A2) ;
-* le renouvellement sur une horloge simulée (A10) : rien avant 24 heures,
-  échéance repoussée et cookie reposé ensuite, plafond de 90 jours, expiration
-  après 14 jours sans usage, `last_used_at` NULL lu comme `created_at`,
-  verrou occupé sans échec, jamais dans la transaction d'un lot `/sync`, et
-  démarrage refusé sur des durées incohérentes.
+* `POST /moi/mot-de-passe`: a wrong current one returns 422 and never 401, the new
+  one replaces the old one, other sessions are closed and the current one kept (P2),
+  the route is rate limited;
+* `GET /moi/sessions`, `DELETE /moi/sessions/{id}`, `DELETE /moi/sessions`: the list
+  of the account only, without the expired ones, the current one first; 409 on the
+  current one, indistinct 404 for an unknown, expired or other-account session;
+* the device (`User-Agent`) noted at sign-in and sign-up, cleaned and cut at 256
+  characters (A2);
+* renewal on a simulated clock (A10): nothing before 24 hours, expiry pushed back and
+  cookie set again after, 90-day ceiling, expiry after 14 days without use,
+  `last_used_at` NULL read as `created_at`, busy lock without failure, never inside
+  the transaction of a `/sync` batch, and startup refused on inconsistent durations.
 
-L'horloge des sessions est `app.services.auth.naive_utcnow`, seule fonction à
-remplacer : le service et le `Max-Age` du cookie la lisent tous deux.
+The sessions' clock is `app.services.auth.naive_utcnow`, the only function to
+replace: the service and the cookie's `Max-Age` both read it.
 """
 
 import re
@@ -44,7 +42,7 @@ DAY = timedelta(days=1)
 
 
 class Clock:
-    """Horloge réglable, posée à la place de `auth_service.naive_utcnow`."""
+    """Adjustable clock, set in place of `auth_service.naive_utcnow`."""
 
     def __init__(self) -> None:
         self.now = auth_service.naive_utcnow().replace(microsecond=0)
@@ -83,7 +81,7 @@ def sessions_of(db: Session, user_id: int) -> list[AuthSession]:
 
 
 def max_age(response) -> int | None:
-    """`Max-Age` du cookie de session posé par la réponse, ou `None`."""
+    """`Max-Age` of the session cookie set by the response, or `None`."""
     header = response.headers.get("set-cookie")
     if header is None or ACTIVE_SESSION_COOKIE_NAME not in header:
         return None
@@ -97,7 +95,7 @@ def second_device(api_client_factory, user_agent: str = "Second appareil"):
     return client
 
 
-# --- Changement de mot de passe (P2) -----------------------------------------
+# --- Password change (P2) -----------------------------------------
 
 
 def change(api, current=DEFAULT_PASSWORD, new=NEW_PASSWORD):
@@ -141,14 +139,11 @@ def test_a_wrong_current_password_is_a_422_in_the_form_never_a_401(
     response = change(me_api, current="Pas-le-bon-1!")
 
     assert response.status_code == 422
-    assert response.json()["detail"] == [
-        {
-            "type": "value_error",
-            "loc": ["body", "current_password"],
-            "msg": "Mot de passe actuel incorrect.",
-        }
-    ]
-    # Rien n'a bougé : ni le secret, ni aucune session.
+    [error] = response.json()["detail"]
+    assert error["type"] == "value_error"
+    assert error["loc"] == ["body", "current_password"]
+    assert error["msg"] == "The current password is wrong."
+    # Nothing moved: neither the secret, nor any session.
     assert me_api.get("/moi").status_code == 200
     assert other.get("/moi").status_code == 200
     assert len(sessions_of(db, account.id)) == 2
@@ -167,7 +162,7 @@ def test_changing_the_password_is_rate_limited(monkeypatch, me_api):
     assert int(response.headers["Retry-After"]) >= 0
 
 
-# --- Liste des sessions (P1) -------------------------------------------------
+# --- List of sessions (P1) ---------------------------------------------------
 
 
 def test_the_list_shows_the_current_session_first_with_its_device(
@@ -181,7 +176,7 @@ def test_the_list_shows_the_current_session_first_with_its_device(
     assert [item["current"] for item in sessions] == [True, False]
     assert sessions[0]["user_agent"] == "testclient"
     assert sessions[1]["user_agent"] == "Firefox sur Linux"
-    # Jamais renouvelées : la dernière utilisation se lit comme l'ouverture.
+    # Never renewed: the last use reads as the opening.
     for item in sessions:
         assert item["last_used_at"] == item["created_at"]
         assert set(item) == {
@@ -225,7 +220,7 @@ def test_listing_the_sessions_requires_a_session(api):
     assert api.get("/moi/sessions").status_code == 401
 
 
-# --- Fermer une session ------------------------------------------------------
+# --- Closing a session -------------------------------------------------------
 
 
 def test_closing_another_session_logs_that_device_out(
@@ -248,7 +243,7 @@ def test_the_current_session_cannot_be_closed_from_the_list(me_api, db, account)
     response = me_api.delete(f"/moi/sessions/{current.id}")
 
     assert response.status_code == 409
-    assert "déconnexion" in response.json()["detail"]
+    assert "signing out" in response.json()["detail"]
     assert me_api.get("/moi").status_code == 200
 
 
@@ -263,7 +258,7 @@ def test_unknown_expired_and_foreign_sessions_are_the_same_404(me_api, db, accou
     for session_id in (999_999, expired.id, foreign.id):
         response = me_api.delete(f"/moi/sessions/{session_id}")
         assert response.status_code == 404
-        assert response.json() == {"detail": f"Session {session_id} introuvable."}
+        assert response.json()["detail"] == f"Session {session_id} not found."
     assert len(sessions_of(db, stranger.id)) == 1
 
 
@@ -283,7 +278,7 @@ def test_closing_every_other_session_keeps_only_this_one(
     assert me_api.get("/moi").status_code == 200
     assert len(sessions_of(db, account.id)) == 1
     assert len(sessions_of(db, stranger.id)) == 1
-    # Idempotente : plus rien à fermer, toujours 204.
+    # Idempotent: nothing left to close, still 204.
     assert me_api.delete("/moi/sessions").status_code == 204
 
 
@@ -294,7 +289,7 @@ def test_closing_sessions_requires_a_session(api, method, path):
     assert api.request(method, path).status_code == 401
 
 
-# --- Appareil noté à l'ouverture (A2) ----------------------------------------
+# --- Device noted at opening (A2) --------------------------------------------
 
 
 def test_sign_up_records_the_device(api, db):
@@ -385,7 +380,7 @@ def test_after_a_day_the_expiry_moves_and_the_cookie_is_set_again(
     assert session.expires_at == clock.now + 14 * DAY
     assert session.created_at == created_at
     assert max_age(response) == int((14 * DAY).total_seconds())
-    # Le jeton ne change pas : le même cookie continue de servir.
+    # The token does not change: the same cookie keeps serving.
     assert me_api.get("/moi").status_code == 200
 
 
@@ -410,7 +405,7 @@ def test_a_session_used_every_ten_days_never_outlives_ninety_days(
     for _ in range(8):
         clock.advance(10 * DAY)
         assert me_api.get("/moi").status_code == 200
-    # Jour 80 : l'échéance ne peut plus aller au-delà du jour 90.
+    # Day 80: the expiry can no longer go beyond day 90.
     session = current_row(db, account)
     assert session.expires_at == created_at + 90 * DAY
 
@@ -435,7 +430,7 @@ def test_a_session_unused_for_fourteen_days_expires(clock, me_api, db, account):
 def test_a_session_from_before_the_lot_is_renewed_at_its_first_request(
     clock, db, account, api
 ):
-    # Une session de la v1.0 : échéance fixe, `last_used_at` NULL.
+    # A v1.0 session: fixed expiry, `last_used_at` NULL.
     session, token = auth_service.create_session(db, account)
     session.created_at -= 10 * DAY
     session.expires_at = session.created_at + 14 * DAY
@@ -483,11 +478,11 @@ def test_a_busy_database_serves_the_request_without_renewing(
 
     assert response.status_code == 200
     assert max_age(response) is None
-    # L'attente du verrou est abaissée : loin des 5 s du pilote.
+    # The lock wait is lowered: far from the driver's 5 s.
     assert elapsed < 2
     assert current_row(db, account).last_used_at is None
 
-    # Le verrou rendu, la requête suivante renouvelle.
+    # The lock released, the next request renews.
     response = me_api.get("/moi")
     assert max_age(response) is not None
     assert current_row(db, account).last_used_at == clock.now
@@ -511,7 +506,7 @@ def test_the_renewal_is_committed_before_the_sync_batch_takes_its_lock(
     original = sync_service.serialized_writes
 
     def spying_serialized_writes(engine):
-        # Lu sur une connexion à part : seul ce qui est déjà commité s'y voit.
+        # Read on a separate connection: only what is already committed shows there.
         with db_engine.connect() as reader:
             seen.append(
                 reader.execute(
@@ -544,7 +539,7 @@ def test_the_renewal_is_committed_before_the_sync_batch_takes_its_lock(
     assert max_age(response) is not None
 
 
-# --- Réglages des durées -----------------------------------------------------
+# --- Duration settings -------------------------------------------------------
 
 
 @pytest.mark.parametrize(

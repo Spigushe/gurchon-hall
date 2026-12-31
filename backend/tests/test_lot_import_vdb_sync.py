@@ -1,25 +1,25 @@
-"""Lot Import VDB (v2.1), étape A1 : le proxy d'abord, la prise ensuite.
+"""Import VDB lot (v2.1), step A1: the proxy first, the take afterwards.
 
-Le plan du lot (`docs/lots/14c-import-vdb/plan.md`, « L'idée centrale ») range
-les écritures de l'import, de la mise à jour depuis VDB et de « Prendre au
-stock » en six étapes, dans une seule transaction de la file :
+The lot plan (`docs/lots/14c-import-vdb/plan.md`, the section on the central idea)
+orders the writes of the import, of the update from VDB and of "Prendre au stock" in
+six steps, in a single transaction of the queue:
 
-1. `deck.create` (import) ou `deck.update` qui rend `proxy_allowed` ;
-2. les `deck_card.delete` (mise à jour) ;
-3. chaque ligne écrite avec en proxy tout ce qui entre, baisse de la ligne
-   d'origine comprise ;
-4. les `stock.transfer` d'un autre rangement vers « Non rangé » ;
-5. les prises : un second `deck_card.upsert` sur la clé de l'étape 3, avec
-   `proxy_quantity` baissé ;
-6. le `deck.update` qui retire `proxy_allowed` s'il ne reste aucun proxy.
+1. `deck.create` (import) or `deck.update` which returns `proxy_allowed`;
+2. the `deck_card.delete`s (update);
+3. each line written with everything that comes in as proxy, lowering of the original
+   line included;
+4. the `stock.transfer`s from another storage to "Non rangé";
+5. the takes: a second `deck_card.upsert` on the key of step 3, with `proxy_quantity`
+   lowered;
+6. the `deck.update` that removes `proxy_allowed` if no proxy remains.
 
-Ce fichier prouve, sans rien changer au serveur, que cet ordre ne fait jamais
-perdre de carte au deck : une prise refusée au rejeu (exemplaires pris
-entre-temps) laisse la ligne en proxy, au bon effectif. Il fixe aussi les cas
-limites que le client doit respecter (`docs/reference/sync.md`, « Lot Import
-VDB ») : une ligne qui tient déjà des exemplaires réels ne s'écrit pas « toute
-en proxy » à l'étape 3, la ligne d'origine baisse par ses proxies, et une ligne
-remplacée en entier se retire au lieu de descendre à zéro.
+This file proves, without changing anything on the server, that this order never
+makes the deck lose a card: a take refused on replay (copies taken in the meantime)
+leaves the line as proxy, with the right total. It also fixes the edge cases the
+client must respect (`docs/reference/sync.md`, the Import VDB lot section): a line
+that already holds real copies is not written "all proxy" at step 3, the original
+line drops by its proxies, and a line replaced entirely is removed instead of going
+down to zero.
 """
 
 from datetime import UTC, datetime
@@ -49,14 +49,15 @@ RECORDED_AT = "2026-12-09T20:00:00+01:00"
 def api(api, db):
     api = login_default_account(api, db)
     unsorted_inventory_id(db)
-    db.commit()  # sinon SQLite rend « database is locked » à l'écriture de l'API
+    db.commit()  # otherwise SQLite returns "database is locked" on the API's write
     return api
 
 
 @pytest.fixture
 def govern(db):
-    """Une carte de bibliothèque sous deux impressions : `old` (une ancienne
-    extension) et `new` (la dernière, celle des proxies d'un import)."""
+    """A library card under two printings: `old` (an old set) and `new` (the latest,
+    that of an import's proxies).
+    """
     add_languages(db, "EN", "FR")
     card = make_card(db, "Govern the Unaligned", CardCategory.LIBRARY)
     printings = SimpleNamespace(
@@ -67,7 +68,7 @@ def govern(db):
 
 
 # --------------------------------------------------------------------------
-# Opérations et relevés
+# Operations and readings
 # --------------------------------------------------------------------------
 
 
@@ -141,7 +142,7 @@ def outcomes(results: list[dict]) -> list[str]:
 
 
 def put(db, deck: Deck, printing, quantity: int, proxy: int, language="EN") -> None:
-    """Une ligne posée en base, comme l'aurait laissée une écriture antérieure."""
+    """A line set in the database, as an earlier write would have left it."""
     db.add(
         DeckCard(
             deck_id=deck.id,
@@ -180,7 +181,7 @@ def binder(api) -> int:
 
 
 def composition(db, deck_id: int) -> dict[tuple[int, int, str], tuple[int, int]]:
-    """(carte, extension, langue) -> (quantité, proxies), relu en base."""
+    """(card, set, language) -> (quantity, proxies), reread from the database."""
     db.expire_all()
     return {
         (row.card_id, row.card_set_id, row.language_code): (
@@ -200,8 +201,9 @@ def cards_in(db, deck_id: int) -> int:
 
 
 def free(db, printing, language="EN", inventory_id=None) -> int:
-    """Exemplaires libres d'une impression dans un rangement (« Non rangé » par
-    défaut) : possédés moins joués en réel par les decks qui y puisent."""
+    """Free copies of a printing in a storage ("Non rangé" by default): owned minus
+    played for real by the decks that draw from it.
+    """
     db.expire_all()
     user_id = default_user_id(db)
     if inventory_id is None:
@@ -223,7 +225,7 @@ def proxy_allowed(db, deck_id: int) -> bool:
 
 
 # --------------------------------------------------------------------------
-# Le cœur : proxy puis prise sur la même clé
+# The core: proxy then take on the same key
 # --------------------------------------------------------------------------
 
 
@@ -234,8 +236,8 @@ def test_a_proxy_line_then_a_take_on_the_same_key_both_apply(api, db, govern):
 
     results = send(
         api,
-        line(by_id(deck), govern.new, 3, 3),  # étape 3 : tout en proxy
-        line(by_id(deck), govern.new, 3, 1),  # étape 5 : deux pris
+        line(by_id(deck), govern.new, 3, 3),  # step 3: all proxy
+        line(by_id(deck), govern.new, 3, 1),  # step 5: two taken
     )
 
     assert outcomes(results) == ["applied", "applied"]
@@ -245,8 +247,9 @@ def test_a_proxy_line_then_a_take_on_the_same_key_both_apply(api, db, govern):
 
 @pytest.mark.parametrize("taken_in", ["earlier_batch", "same_batch"])
 def test_a_refused_take_leaves_the_line_all_proxy(api, db, govern, taken_in):
-    """Un autre deck a pris les exemplaires avant le rejeu : la prise est
-    refusée, la ligne garde ses trois cartes, toutes en proxy."""
+    """Another deck took the copies before the replay: the take is refused, the line
+    keeps its three cards, all proxy.
+    """
     own(db, govern.new, 2)
     deck = make_deck(db, "Prendre", proxy_allowed=True)
     rival = make_deck(db, "Rival")
@@ -269,22 +272,22 @@ def test_a_refused_take_leaves_the_line_all_proxy(api, db, govern, taken_in):
         )[1:]
 
     assert outcomes(results) == ["applied", "rejected:conflict"]
-    assert "Exemplaires insuffisants" in results[1]["error"]["message"]
+    assert "Not enough copies" in results[1]["error"]["message"]
     assert composition(db, deck.id) == {key(govern.new): (3, 3)}
     assert composition(db, rival.id) == {key(govern.new): (2, 0)}
 
 
 # --------------------------------------------------------------------------
-# Un autre rangement, une autre impression
+# Another storage, another printing
 # --------------------------------------------------------------------------
 
 
 def test_a_transfer_then_a_take_on_another_printing_lowers_the_origin_line(
     api, db, govern
 ):
-    """« Prendre au stock » sur une ligne importée (EN, dernière extension, tout
-    en proxy) avec deux exemplaires FR d'une ancienne extension rangés dans un
-    classeur."""
+    """"Prendre au stock" on an imported line (EN, latest set, all proxy) with two FR
+    copies of an old set filed in a binder.
+    """
     classeur = binder(api)
     own(db, govern.old, 2, "FR", inventory_id=classeur)
     deck = make_deck(db, "Prendre", proxy_allowed=True)
@@ -294,10 +297,10 @@ def test_a_transfer_then_a_take_on_another_printing_lowers_the_origin_line(
 
     results = send(
         api,
-        line(by_id(deck), govern.old, 2, 2, "FR"),  # 3 : la nouvelle ligne
-        line(by_id(deck), govern.new, 1, 1),  # 3 : la ligne d'origine baisse
+        line(by_id(deck), govern.old, 2, 2, "FR"),  # 3: the new line
+        line(by_id(deck), govern.new, 1, 1),  # 3: the original line drops
         transfer(govern.old, classeur, unsorted, 2, "FR"),  # 4
-        line(by_id(deck), govern.old, 2, 0, "FR"),  # 5 : la prise
+        line(by_id(deck), govern.old, 2, 0, "FR"),  # 5: the take
     )
 
     assert outcomes(results) == ["applied"] * 4
@@ -306,16 +309,17 @@ def test_a_transfer_then_a_take_on_another_printing_lowers_the_origin_line(
         key(govern.old, "FR"): (2, 0),
     }
     assert free(db, govern.old, "FR") == 0
-    # Le classeur s'est vidé : son entrée a disparu, rien n'y est libre.
+    # The binder emptied: its entry disappeared, nothing is free there.
     assert free(db, govern.old, "FR", inventory_id=classeur) == 0
 
 
 def test_a_refused_transfer_then_a_refused_take_leave_the_deck_whole(
     api, db, govern
 ):
-    """Les exemplaires du classeur ont disparu avant le rejeu (supprimés sur un
-    autre appareil) : le transfert et la prise sont refusés, le deck garde ses
-    trois cartes, réparties comme après l'étape 3."""
+    """The binder's copies disappeared before the replay (deleted on another device):
+    the transfer and the take are refused, the deck keeps its three cards, split as
+    after step 3.
+    """
     classeur = binder(api)
     own(db, govern.old, 2, "FR", inventory_id=classeur)
     deck = make_deck(db, "Prendre", proxy_allowed=True)
@@ -355,9 +359,10 @@ def test_a_refused_transfer_then_a_refused_take_leave_the_deck_whole(
 def test_a_transfer_applied_before_a_refused_take_only_moves_the_cards(
     api, db, govern
 ):
-    """Le transfert passe, la prise non (les exemplaires arrivés dans « Non
-    rangé » sont pris plus haut dans le lot par un autre deck) : les cartes ont
-    seulement changé de rangement, la ligne reste en proxy."""
+    """The transfer passes, the take does not (the copies that arrived in "Non rangé"
+    are taken higher up in the batch by another deck): the cards only changed
+    storage, the line stays proxy.
+    """
     classeur = binder(api)
     own(db, govern.old, 2, "FR", inventory_id=classeur)
     deck = make_deck(db, "Prendre", proxy_allowed=True)
@@ -369,9 +374,9 @@ def test_a_transfer_applied_before_a_refused_take_only_moves_the_cards(
     results = send(
         api,
         line(by_id(deck), govern.old, 2, 2, "FR"),
-        drop(by_id(deck), govern.new),  # remplacée en entier : retirée
+        drop(by_id(deck), govern.new),  # replaced entirely: removed
         transfer(govern.old, classeur, unsorted, 2, "FR"),
-        line(by_id(rival), govern.old, 2, 0, "FR"),  # un autre deck les prend
+        line(by_id(rival), govern.old, 2, 0, "FR"),  # another deck takes them
         line(by_id(deck), govern.old, 2, 0, "FR"),
     )
 
@@ -381,19 +386,19 @@ def test_a_transfer_applied_before_a_refused_take_only_moves_the_cards(
 
 
 # --------------------------------------------------------------------------
-# Légalité : jamais vérifiée en route, seulement à l'activation
+# Legality: never checked on the way, only at activation
 # --------------------------------------------------------------------------
 
 
 def test_a_deck_may_count_more_cards_than_its_final_list_for_a_while(
     api, db, govern
 ):
-    """Un deck légal à 90 cartes de bibliothèque passe un temps à 92 (la nouvelle
-    ligne de l'étape 3 avant la baisse de la ligne d'origine) : le serveur
-    l'accepte. Le lot est coupé en deux, comme une file de plus de 200
-    opérations, pour lire l'état intermédiaire. Le statut est calculé (Lot 17,
-    P11) : « En préparation » à 92 cartes, et encore après, la ligne en proxy
-    restant."""
+    """A legal deck with 90 library cards goes through 92 for a while (the new line of
+    step 3 before the original line drops): the server accepts it. The batch is cut
+    in two, like a queue of more than 200 operations, to read the intermediate state.
+    The status is computed (Lot 17, P11): "En préparation" at 92 cards, and still
+    afterwards, the proxy line remaining.
+    """
     vampire = make_printing(db, make_card(db, "Vampire", group_code="G1"))
     livre = make_printing(db, make_card(db, "Livre", CardCategory.LIBRARY))
     own(db, vampire, 12)
@@ -422,12 +427,12 @@ def test_a_deck_may_count_more_cards_than_its_final_list_for_a_while(
     assert outcomes(rest) == ["applied", "applied"]
     legality = api.get(f"/decks/{deck.id}/legalite").json()
     assert (legality["library_count"], legality["is_legal"]) == (90, True)
-    # Légal, mais la ligne de « Govern » joue encore des proxies.
+    # Legal, but the "Govern" line still plays proxies.
     assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
 
 
 # --------------------------------------------------------------------------
-# L'autorisation de proxy, retirée en dernier
+# The proxy permission, removed last
 # --------------------------------------------------------------------------
 
 
@@ -435,9 +440,10 @@ def test_a_deck_may_count_more_cards_than_its_final_list_for_a_while(
 def test_removing_the_proxy_permission_last_follows_the_takes(
     api, db, govern, take_refused
 ):
-    """Un import entièrement servi par la collection retire l'autorisation en
-    dernière opération (P4) ; si une prise a été refusée, il reste un proxy et
-    le retrait est refusé à son tour, le deck gardant l'autorisation."""
+    """An import entirely served by the collection removes the permission in its last
+    operation (P4); if a take was refused, a proxy remains and the removal is refused
+    in turn, the deck keeping the permission.
+    """
     own(db, govern.new, 2)
     rival = make_deck(db, "Rival")
     db.commit()
@@ -467,7 +473,7 @@ def test_removing_the_proxy_permission_last_follows_the_takes(
             "rejected:conflict",
             "rejected:conflict",
         ]
-        assert "jouent un proxy" in results[3]["error"]["message"]
+        assert "play a proxy" in results[3]["error"]["message"]
         assert composition(db, deck_id) == {key(govern.new): (2, 2)}
         assert proxy_allowed(db, deck_id) is True
     else:
@@ -477,19 +483,20 @@ def test_removing_the_proxy_permission_last_follows_the_takes(
 
 
 # --------------------------------------------------------------------------
-# Un import complet
+# A complete import
 # --------------------------------------------------------------------------
 
 
 def test_a_whole_import_fits_in_one_batch_and_replays_without_doubling(
     api, db, govern
 ):
-    """Trois cartes : Govern ×3 (un EN dernière extension libre dans « Non
-    rangé », un FR ancienne extension dans un classeur, le dernier en proxy),
-    Vampire ×2 (deux libres dans « Non rangé »), Livre ×2 (rien de libre)."""
+    """Three cards: Govern ×3 (one EN latest set free in "Non rangé", one FR old set in
+    a binder, the last one as proxy), Vampire ×2 (two free in "Non rangé"), library
+    ×2 (nothing free).
+    """
     vampire = make_printing(db, make_card(db, "Vampire", group_code="G1"))
     livre = make_printing(db, make_card(db, "Livre", CardCategory.LIBRARY))
-    db.commit()  # avant l'écriture de l'API, comme dans la fixture `api`
+    db.commit()  # before the API write, as in the `api` fixture
     classeur = binder(api)
     own(db, govern.new, 1)
     own(db, govern.old, 1, "FR", inventory_id=classeur)
@@ -503,8 +510,8 @@ def test_a_whole_import_fits_in_one_batch_and_replays_without_doubling(
             client_ref="import-1",
             data={"name": "Importé de VDB", "proxy_allowed": True},
         ),
-        # 3 : proxies restants (langue choisie, dernière extension) plus ce qui
-        # sera pris sous la même clé, puis l'autre impression, tout en proxy.
+        # 3: remaining proxies (chosen language, latest set) plus what will be taken
+        # under the same key, then the other printing, all proxy.
         line(deck, govern.new, 2, 2),
         line(deck, govern.old, 1, 1, "FR"),
         line(deck, vampire, 2, 2),
@@ -515,7 +522,7 @@ def test_a_whole_import_fits_in_one_batch_and_replays_without_doubling(
         line(deck, govern.new, 2, 1),
         line(deck, govern.old, 1, 0, "FR"),
         line(deck, vampire, 2, 0),
-        # 6 : rien, des proxies restent.
+        # 6: nothing, proxies remain.
     ]
 
     results = send(api, *batch)
@@ -534,8 +541,8 @@ def test_a_whole_import_fits_in_one_batch_and_replays_without_doubling(
     assert api.get(f"/decks/{deck_id}").json()["status"] == "draft"
     assert free(db, govern.old, "FR") == 0
 
-    # Le même lot renvoyé (réponse perdue) : tout est rendu tel quel, le
-    # transfert ne compte pas deux fois.
+    # The same batch sent again (lost response): everything is returned as is, the
+    # transfer does not count twice.
     again = send(api, *batch)
 
     assert [result["outcome"] for result in again] == ["replayed"] * len(batch)
@@ -555,19 +562,20 @@ def test_a_whole_import_fits_in_one_batch_and_replays_without_doubling(
 
 
 # --------------------------------------------------------------------------
-# Cas limites que le client doit respecter
+# Edge cases the client must respect
 # --------------------------------------------------------------------------
 
 
 def test_a_raised_line_puts_only_what_enters_in_proxy(api, db, govern):
-    """Mise à jour depuis VDB : une ligne qui joue deux exemplaires réels passe à
-    quatre. Écrite à l'étape 3 avec deux proxies de plus (et non toute en
-    proxy), elle garde ses deux réels quand la prise est refusée."""
+    """Update from VDB: a line playing two real copies goes to four. Written at step 3
+    with two more proxies (and not all proxy), it keeps its two real ones when the
+    take is refused.
+    """
     own(db, govern.new, 3)
     deck = make_deck(db, "Mis à jour", proxy_allowed=True)
     rival = make_deck(db, "Rival")
     put(db, deck, govern.new, 2, 0)
-    put(db, rival, govern.new, 1, 0)  # le troisième exemplaire est déjà pris
+    put(db, rival, govern.new, 1, 0)  # the third copy is already taken
     db.commit()
 
     results = send(
@@ -584,10 +592,10 @@ def test_a_raised_line_puts_only_what_enters_in_proxy(api, db, govern):
 def test_writing_a_line_that_holds_real_copies_all_in_proxy_frees_them(
     api, db, govern
 ):
-    """Le piège que l'étape 3 doit éviter : la même hausse écrite toute en
-    proxy rend les deux exemplaires réels de la ligne à la collection. Si la
-    prise est ensuite refusée, le deck garde ses quatre cartes mais joue en
-    proxy deux cartes qu'il tenait en vrai."""
+    """The trap step 3 must avoid: the same increase written all proxy gives the line's
+    two real copies back to the collection. If the take is then refused, the deck
+    keeps its four cards but plays as proxy two cards it held for real.
+    """
     own(db, govern.new, 3)
     deck = make_deck(db, "Mis à jour", proxy_allowed=True)
     rival = make_deck(db, "Rival")
@@ -595,7 +603,7 @@ def test_writing_a_line_that_holds_real_copies_all_in_proxy_frees_them(
     put(db, rival, govern.new, 1, 0)
     db.commit()
 
-    # Entre l'étape 3 et la prise, un autre lot prend les deux libérés.
+    # Between step 3 and the take, another batch takes the two freed ones.
     first = send(api, line(by_id(deck), govern.new, 4, 4))
     taken = send(api, line(by_id(rival), govern.new, 3, 0))
     last = send(api, line(by_id(deck), govern.new, 4, 0))
@@ -611,17 +619,18 @@ def test_writing_a_line_that_holds_real_copies_all_in_proxy_frees_them(
 @pytest.mark.parametrize(
     ("origin_after", "real_kept"),
     [
-        ((1, 0), True),  # la baisse retire deux proxies : le bon geste
-        ((1, 1), False),  # comme `lowerLine`, les réels d'abord : à éviter
+        ((1, 0), True),  # the drop removes two proxies: the right move
+        ((1, 1), False),  # like `lowerLine`, real ones first: to avoid
     ],
 )
 def test_the_origin_line_is_lowered_by_its_proxies(
     api, db, govern, origin_after, real_kept
 ):
-    """« Prendre au stock » sous une autre impression pour une ligne mixte (un
-    réel, deux proxies) : la ligne d'origine doit perdre deux proxies. La faire
-    baisser comme le `−` du deckbuilder rendrait son exemplaire réel, et le
-    deck finirait avec un proxy de trop."""
+    """"Prendre au stock" under another printing for a mixed line (one real, two
+    proxies): the original line must lose two proxies. Lowering it like the
+    deckbuilder's `−` would give back its real copy, and the deck would end with one
+    proxy too many.
+    """
     own(db, govern.new, 1)
     own(db, govern.old, 2, "FR")
     deck = make_deck(db, "Mixte", proxy_allowed=True)
@@ -643,9 +652,10 @@ def test_the_origin_line_is_lowered_by_its_proxies(
 
 
 def test_a_line_replaced_in_full_is_removed_never_written_at_zero(api, db, govern):
-    """Une ligne d'origine entièrement remplacée par une autre impression se
-    retire (`deck_card.delete`) : `quantity` vaut au moins 1 dans le schéma, et
-    une ligne à zéro fait refuser tout le lot en 422, avant toute écriture."""
+    """An original line entirely replaced by another printing is removed
+    (`deck_card.delete`): `quantity` is at least 1 in the schema, and a line at zero
+    makes the whole batch refused as 422, before any write.
+    """
     own(db, govern.old, 2, "FR")
     deck = make_deck(db, "Remplacé", proxy_allowed=True)
     put(db, deck, govern.new, 2, 2)
@@ -678,12 +688,13 @@ def test_a_line_replaced_in_full_is_removed_never_written_at_zero(api, db, gover
 def test_step_one_is_sent_even_when_the_mirror_says_proxies_are_allowed(
     api, db, govern, with_step_one
 ):
-    """Le miroir de l'appareil est en retard : un autre appareil a converti la
-    ligne en exemplaires réels et retiré l'autorisation de proxy. « Prendre au
-    stock » remplace la ligne par une autre impression dont les exemplaires ont
-    été pris entre-temps. Sans l'étape 1, la nouvelle ligne de l'étape 3 est
-    refusée (proxy non autorisé) après le retrait de l'origine, et le deck perd
-    ses deux cartes ; avec, elle passe et le deck les garde en proxy."""
+    """The device mirror is behind: another device converted the line into real copies
+    and removed the proxy permission. "Prendre au stock" replaces the line with
+    another printing whose copies were taken in the meantime. Without step 1, the new
+    line of step 3 is refused (proxy not allowed) after the original was removed, and
+    the deck loses its two cards; with it, it passes and the deck keeps them as
+    proxy.
+    """
     own(db, govern.new, 2)
     own(db, govern.old, 2, "FR")
     deck = make_deck(db, "Converti ailleurs", proxy_allowed=False)
@@ -715,16 +726,17 @@ def test_step_one_is_sent_even_when_the_mirror_says_proxies_are_allowed(
             "rejected:conflict",
             "rejected:conflict",
         ]
-        assert "n'autorise pas les proxies" in results[1]["error"]["message"]
+        assert "does not allow proxies" in results[1]["error"]["message"]
         assert composition(db, deck.id) == {}
 
 
 def test_an_archived_deck_refuses_the_whole_transaction_and_keeps_its_list(
     api, db, govern
 ):
-    """Le deck a été archivé sur un autre appareil avant le rejeu : chaque
-    écriture du deck est refusée, sa liste ne bouge pas. Le transfert, qui ne
-    vise pas le deck, passe : les cartes changent seulement de rangement."""
+    """The deck was archived on another device before the replay: each write to the deck
+    is refused, its list does not move. The transfer, which does not target the deck,
+    passes: the cards only change storage.
+    """
     classeur = binder(api)
     own(db, govern.old, 2, "FR", inventory_id=classeur)
     deck = make_deck(

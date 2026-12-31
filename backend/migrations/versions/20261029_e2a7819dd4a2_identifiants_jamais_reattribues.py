@@ -1,73 +1,63 @@
-"""Identifiants jamais réattribués
+"""Identifiers never reassigned
 
-Onzième révision, seconde du Lot 7 (`docs/lot7-plan-parties.md`, « R11 »).
-Elle corrige un défaut trouvé à la relecture de l'étape B3, sans rien changer
-au contrat ni aux colonnes.
+Eleventh revision, second of Lot 7 (`docs/lot7-plan-parties.md`, "R11"). It fixes a
+defect found on rereading step B3, without changing anything to the contract or the
+columns.
 
-**Le défaut.** `player`, `venue`, `tournament` et `game` se suppriment
-physiquement, et leur clé primaire était un simple `INTEGER PRIMARY KEY` :
-SQLite donne alors à une nouvelle ligne `MAX(id) + 1`, et réattribue donc
-l'identifiant de la dernière ligne supprimée. Une `client_ref` du journal de
-synchronisation (ou un identifiant gardé par un miroir local périmé) qui
-visait la ressource supprimée désignait en silence la suivante : un
-`player.update` par la référence de Marc, supprimé, renommait Julie, créée
-juste après.
+**The defect.** `player`, `venue`, `tournament` and `game` are physically deleted,
+and their primary key was a plain `INTEGER PRIMARY KEY`: SQLite then gives a new row
+`MAX(id) + 1`, and therefore reassigns the identifier of the last deleted row. A
+`client_ref` of the sync journal (or an identifier kept by a stale local mirror) that
+targeted the deleted resource silently designated the next one: a `player.update`
+through the reference of Marc, deleted, renamed Julie, created just after.
 
-**La correction.** Les quatre tables passent en `AUTOINCREMENT` (option
-`sqlite_autoincrement` des modèles, `NEVER_REUSE_IDS`) : SQLite retient dans
-`sqlite_sequence` le plus grand identifiant jamais attribué et ne redescend
-jamais en dessous. Une référence périmée ne trouve plus rien et rend
-`not_found`, ce qu'elle aurait dû faire dès le départ.
+**The fix.** The four tables move to `AUTOINCREMENT` (`sqlite_autoincrement` option
+of the models, `NEVER_REUSE_IDS`): SQLite keeps in `sqlite_sequence` the largest
+identifier ever assigned and never goes back below it. A stale reference finds
+nothing any more and returns `not_found`, which it should have done from the start.
 
-**`participation` n'est pas concernée.** Elle se supprime physiquement aussi
-(sa partie remplace ses lignes en bloc, ou les emporte en cascade), mais rien
-ne la désigne par son identifiant : ni route, ni opération `/sync`, ni
-référence client, ni colonne du journal. Son `id` n'est qu'une lecture de
-`ParticipationRead`. `deck` ne l'est pas davantage : sa suppression est
-logique, la ligne reste et son identifiant avec.
+**`participation` is not concerned.** It is physically deleted too (its game replaces
+its lines as a block, or takes them along by cascade), but nothing designates it by
+its identifier: neither route, `/sync` operation, client reference, nor journal
+column. Its `id` is only a read of `ParticipationRead`. Neither is `deck`: its
+deletion is soft, the row stays and its identifier with it.
 
-**Recréation à la main, pas de mode batch**, comme R7, R9 et R10, pour que
-l'ordre des contraintes soit stable d'un processus à l'autre : supprimer les
-index nommés, renommer la table (`<table>_avant_e2a7819dd4a2`), créer la
-nouvelle avec un DDL fixe, recopier toutes les lignes à l'identique
-(`INSERT … SELECT`, mêmes identifiants), supprimer l'ancienne.
-`PRAGMA legacy_alter_table = ON` le temps de la révision, pour que renommer
-`venue`, `player`, `tournament` ou `game` ne réécrive pas les clés étrangères
-de `tournament`, `game` et `participation`, qui doivent continuer de viser le
-nom de la table (cf. R9). Ordre : `venue`, `player`, `tournament`, `game`,
-parents avant enfants ; la descente le parcourt à l'envers. Colonnes, clés
-étrangères composites, unicités, CHECK nommés et index partiels
-(`ux_player_is_me`, `ux_game_preliminary_round`, `ux_game_final`) sont ceux de
-R10. Seule différence visible du DDL : sous SQLite, une clé
-`AUTOINCREMENT` s'écrit en ligne (`id INTEGER NOT NULL PRIMARY KEY
-AUTOINCREMENT`), et la contrainte de clé primaire perd son nom `pk_<table>`.
+**Recreation by hand, no batch mode**, like R7, R9 and R10, so that the order of
+constraints is stable from one process to another: drop the named indexes, rename the
+table (`<table>_avant_e2a7819dd4a2`), create the new one with a fixed DDL, copy all
+rows identically (`INSERT … SELECT`, same identifiers), drop the old one. `PRAGMA
+legacy_alter_table = ON` for the duration of the revision, so that renaming `venue`,
+`player`, `tournament` or `game` does not rewrite the foreign keys of `tournament`,
+`game` and `participation`, which must keep targeting the table name (see R9). Order:
+`venue`, `player`, `tournament`, `game`, parents before children; the downgrade walks
+it backwards. Columns, composite foreign keys, uniquenesses, named CHECKs and partial
+indexes (`ux_player_is_me`, `ux_game_preliminary_round`, `ux_game_final`) are those
+of R10. Only visible difference of the DDL: under SQLite, an `AUTOINCREMENT` key is
+written inline (`id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT`), and the primary key
+constraint loses its `pk_<table>` name.
 
-**Point de départ de la séquence.** Après la recopie, la séquence de chaque
-table est posée au plus grand de deux nombres : le plus grand identifiant
-recopié, et le plus grand identifiant de ce genre cité par le journal
-(`sync_operation.player_id`, `venue_id`, `tournament_id`, `game_id`). Le second
-couvre le cas exact du défaut : une ressource créée puis supprimée par `/sync`
-avant la révision, dont le journal garde l'identifiant alors que la table l'a
-oublié. Un identifiant attribué puis supprimé hors de `/sync`, et que rien
-n'a retenu, ne peut pas être reconstitué ; il reste exposé à une réattribution
-unique. Les autres comptes n'entrent pas en ligne de compte : la séquence est
-celle de la table, commune à tous.
+**Starting point of the sequence.** After the copy, the sequence of each table is set
+to the larger of two numbers: the largest identifier copied, and the largest
+identifier of that kind quoted by the journal (`sync_operation.player_id`,
+`venue_id`, `tournament_id`, `game_id`). The second covers the exact case of the
+defect: a resource created then deleted through `/sync` before the revision, whose
+identifier the journal keeps while the table forgot it. An identifier assigned then
+deleted outside `/sync`, and that nothing retained, cannot be reconstructed; it stays
+exposed to a single reassignment. Other accounts do not matter: the sequence is that
+of the table, common to all.
 
-**Aucune donnée n'est convertie** et la montée n'a pas de garde : elle ne lit
-la base qu'en SQL et **se rend hors ligne**
-(`upgrade 783b24f9e769:e2a7819dd4a2 --sql`).
+**No data is converted** and the upgrade has no guard: it only reads the database in
+SQL and **renders offline** (`upgrade 783b24f9e769:e2a7819dd4a2 --sql`).
 
-**Descente** : sans perte de ligne, sans garde, et hors ligne elle aussi. Elle
-recrée les quatre tables sous leur forme de R10 ; leurs entrées de
-`sqlite_sequence` disparaissent avec les tables supprimées, et la table
-`sqlite_sequence` elle-même reste en place, vide (SQLite interdit de la
-supprimer). Les identifiants redeviennent réattribuables : c'est le
-comportement de R10, défaut compris.
+**Downgrade**: without row loss, without guard, and offline too. It recreates the
+four tables in their R10 shape; their `sqlite_sequence` entries disappear with the
+dropped tables, and the `sqlite_sequence` table itself stays in place, empty (SQLite
+forbids dropping it). The identifiers become reassignable again: this is R10's
+behaviour, defect included.
 
 Revision ID: e2a7819dd4a2
 Revises: 783b24f9e769
 Create Date: 2026-10-29 18:00:00.000000
-
 """
 
 from collections.abc import Callable, Sequence
@@ -75,7 +65,7 @@ from collections.abc import Callable, Sequence
 import sqlalchemy as sa
 from alembic import op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'e2a7819dd4a2'
 down_revision: str | Sequence[str] | None = '783b24f9e769'
 branch_labels: str | Sequence[str] | None = None
@@ -84,7 +74,7 @@ depends_on: str | Sequence[str] | None = None
 OLD_SUFFIX = '_avant_e2a7819dd4a2'
 
 IS_ME = sa.text('is_me = 1')
-# Postgres ne compare pas un booléen à un entier ; SQLite ignore cette variante.
+# Postgres does not compare a boolean to an integer; SQLite ignores this variant.
 IS_ME_POSTGRES = sa.text('is_me')
 PRELIMINARY = sa.text("round_type = 'preliminary'")
 FINAL = sa.text("round_type = 'final'")
@@ -128,7 +118,7 @@ def _owner_fk(table: str) -> sa.ForeignKeyConstraint:
 
 
 # --------------------------------------------------------------------------
-# venue (forme de R9, inchangée depuis)
+# venue (R9 shape, unchanged since)
 # --------------------------------------------------------------------------
 
 VENUE_COLUMNS = ('id', 'user_id', 'name', 'city', 'notes')
@@ -151,11 +141,11 @@ def _create_venue(*, autoincrement: bool) -> None:
 
 
 def _drop_venue_indexes() -> None:
-    """`venue` n'a que des index implicites (unicités), qui suivent la table."""
+    """`venue` only has implicit indexes (uniquenesses), which follow the table."""
 
 
 # --------------------------------------------------------------------------
-# player (forme de R9, inchangée depuis)
+# player (R9 shape, unchanged since)
 # --------------------------------------------------------------------------
 
 PLAYER_COLUMNS = ('id', 'user_id', 'name', 'is_me')
@@ -189,7 +179,7 @@ def _drop_player_indexes() -> None:
 
 
 # --------------------------------------------------------------------------
-# tournament (forme de R10)
+# tournament (R10 shape)
 # --------------------------------------------------------------------------
 
 TOURNAMENT_COLUMNS = (
@@ -213,9 +203,9 @@ TOURNAMENT_COLUMNS = (
 
 
 def _create_tournament(*, autoincrement: bool) -> None:
-    # Créées avant les autres, comme dans R10 : SQLAlchemy écrit les
-    # contraintes dans leur ordre de création, et le DDL doit rester celui de
-    # R10 au caractère près (la descente est comparée au texte).
+    # Created before the others, as in R10: SQLAlchemy writes the constraints in their
+    # creation order, and the DDL must remain that of R10 to the character (the
+    # downgrade is compared to the text).
     lot7_checks = [
         sa.CheckConstraint(
             'player_count >= 2', name=op.f('ck_tournament_player_count_minimum')
@@ -288,7 +278,7 @@ def _drop_tournament_indexes() -> None:
 
 
 # --------------------------------------------------------------------------
-# game (forme de R10)
+# game (R10 shape)
 # --------------------------------------------------------------------------
 
 GAME_COLUMNS = (
@@ -307,7 +297,7 @@ GAME_COLUMNS = (
 
 
 def _create_game(*, autoincrement: bool) -> None:
-    # Même raison que pour `tournament` : l'ordre de création de R10.
+    # Same reason as for `tournament`: the creation order of R10.
     lot7_checks = [
         sa.CheckConstraint(
             "(round_type = 'casual') = (tournament_id IS NULL)",
@@ -386,11 +376,11 @@ def _drop_game_indexes() -> None:
 
 
 # --------------------------------------------------------------------------
-# Recréation
+# Recreation
 # --------------------------------------------------------------------------
 
-# table -> (colonnes recopiées, colonne du journal qui cite ce genre,
-#           suppression des index nommés, création)
+# table -> (copied columns, journal column that quotes this kind, named index drops,
+# creation)
 STEPS: dict[
     str,
     tuple[tuple[str, ...], str, Callable[[], None], Callable[..., None]],
@@ -405,16 +395,16 @@ STEPS: dict[
     ),
     'game': (GAME_COLUMNS, 'game_id', _drop_game_indexes, _create_game),
 }
-# Parents avant enfants ; la descente parcourt l'ordre à l'envers.
+# Parents before children; the downgrade walks the order backwards.
 REBUILT_TABLES = ('venue', 'player', 'tournament', 'game')
 
 
 def _rebuild(table: str, *, autoincrement: bool) -> None:
-    """Recrée `table` avec ou sans `AUTOINCREMENT`, lignes comprises.
+    """Recreates `table` with or without `AUTOINCREMENT`, rows included.
 
-    Les index nommés partent d'abord : ils suivraient la table renommée et leur
-    nom serait pris quand la nouvelle table voudrait les recréer. Les lignes
-    sont recopiées avec leur identifiant.
+    The named indexes go first: they would follow the renamed table and their name
+    would be taken when the new table wanted to recreate them. The rows are copied
+    with their identifier.
     """
     columns_tuple, _, drop_indexes, create = STEPS[table]
     old = f'{table}{OLD_SUFFIX}'
@@ -428,13 +418,13 @@ def _rebuild(table: str, *, autoincrement: bool) -> None:
 
 
 def _start_the_sequence(table: str) -> None:
-    """Pose la séquence au-dessus de tout identifiant déjà attribué et connu.
+    """Sets the sequence above any identifier already assigned and known.
 
-    La recopie a déjà avancé la séquence jusqu'au plus grand identifiant
-    recopié (SQLite la tient à jour sur une insertion explicite). On la
-    réécrit pour y ajouter les identifiants que seul le journal retient : ceux
-    des ressources créées puis supprimées par `/sync`. Une séquence à zéro
-    n'est pas écrite, comme SQLite ne l'écrit pas pour une table vide.
+    The copy has already advanced the sequence up to the largest copied identifier
+    (SQLite keeps it up to date on an explicit insert). It is rewritten to add the
+    identifiers that only the journal retains: those of the resources created then
+    deleted through `/sync`. A sequence at zero is not written, just as SQLite does
+    not write it for an empty table.
     """
     journal_column = STEPS[table][1]
     op.execute(f"DELETE FROM sqlite_sequence WHERE name = '{table}'")

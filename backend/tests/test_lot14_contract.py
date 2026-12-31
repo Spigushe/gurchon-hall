@@ -1,25 +1,23 @@
-"""Lot 14, étape A1 : le contrat des rangements (`docs/lots/14-inventaires/plan.md`).
+"""Lot 14, step A1: the storage contract (`docs/lots/14-inventaires/plan.md`).
 
-Ce que ce fichier fige (A1, A2, A3, A6, A7) :
+What this file freezes (A1, A2, A3, A6, A7):
 
-* les six opérations nouvelles (`/inventaires`, `/inventaires/{id}`,
-  `POST /stock/transferts`), sous session, avec les réponses que le client doit
-  typer ;
-* le rangement **facultatif** des routes de collection : paramètre de requête
-  `inventory_id` sur les routes par clé et sur `GET /stock`, `InventoryRef` dans
-  `CardCopyCreate` et `BundleDeposit` ; `inventory_id` en lecture dans
-  `CardCopyRead` et `DeckRead`, mais pas dans `DeckCreate` ni `DeckUpdate` ;
-* les schémas d'entrée et leurs règles (genre réservé, listes fermées de
-  pictogrammes et de couleurs, désignation exacte, transfert vers soi-même) ;
-* les quatre types `/sync` joints à l'union, `SyncResourceRef.inventory_id`, et
-  une opération d'avant le lot dont l'empreinte ne change pas ;
-* les gardes provisoires sont retirées (routes en ligne à B1, `/sync` à B2) :
-  `test_lot14_inventories.py` et `test_lot14_sync.py` éprouvent ce qui est servi ;
-* « Non rangé » posé par l'inscription et par les chemins existants (stock,
-  versement, decks, `/sync`), si bien que tout ce qui existait continue de
-  marcher.
+* the six new operations (`/inventaires`, `/inventaires/{id}`, `POST
+  /stock/transferts`), under session, with the responses the client must type;
+* the **optional** storage of the collection routes: `inventory_id` query parameter
+  on the by-key routes and on `GET /stock`, `InventoryRef` in `CardCopyCreate` and
+  `BundleDeposit`; `inventory_id` on read in `CardCopyRead` and `DeckRead`, but not
+  in `DeckCreate` nor `DeckUpdate`;
+* the input schemas and their rules (reserved kind, closed lists of icons and
+  colours, exact designation, transfer to itself);
+* the four `/sync` types joined to the union, `SyncResourceRef.inventory_id`, and an
+  operation from before the lot whose fingerprint does not change;
+* the temporary guards are removed (online routes at B1, `/sync` at B2):
+  `test_lot14_inventories.py` and `test_lot14_sync.py` exercise what is served;
+* "Non rangé" set by sign-up and by the existing paths (stock, deposit, decks,
+  `/sync`), so that everything that existed keeps working.
 
-La migration est éprouvée dans la section « Lot 14 » de `test_migrations.py`.
+The migration is exercised in the "Lot 14" section of `test_migrations.py`.
 """
 
 from uuid import uuid4
@@ -178,16 +176,17 @@ def test_the_bodies_and_answers_of_the_new_routes(schema):
 
 
 def test_the_contract_counts_eighty_six_operations_on_fifty_four_paths(schema):
-    """77 sur 48 à la clôture du Lot 14, plus `reprintDeckCard` (Lot 18, A1),
-    six opérations sur trois chemins pour les prêts (Lot 14b, A1), puis
-    `listTutorialProgress` et `recordTutorialProgress` (Lot 19)."""
+    """77 over 48 at the close of Lot 14, plus `reprintDeckCard` (Lot 18, A1), six
+    operations on three paths for loans (Lot 14b, A1), then `listTutorialProgress`
+    and `recordTutorialProgress` (Lot 19).
+    """
     verbs = {"get", "post", "put", "patch", "delete"}
     paths = schema["paths"]
     assert len(paths) == 55
     assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 87
 
 
-# --- Le rangement facultatif des routes de collection ------------------------
+# --- The optional storage of the collection routes ---------------------------
 
 
 def _query_parameter(schema, method: str, path: str) -> dict:
@@ -269,7 +268,7 @@ def test_the_read_schema_carries_the_three_counters(schema):
     assert transfer_result["destination"] == ref("CardCopyRead")
 
 
-# --- Listes fermées ----------------------------------------------------------
+# --- Closed lists ------------------------------------------------------------
 
 
 def test_the_closed_lists_are_in_the_contract(schema):
@@ -278,7 +277,7 @@ def test_the_closed_lists_are_in_the_contract(schema):
     ]
     icons = component(schema, "InventoryIcon")["enum"]
     assert len(icons) == len(set(icons)) == 32
-    # Réservés : la Collection (`Stack`) et le deck vu comme zone (`Cards`).
+    # Reserved: the Collection (`Stack`) and the deck seen as a zone (`Cards`).
     assert "stack" not in icons and "cards" not in icons
     colors = component(schema, "InventoryColor")["enum"]
     assert colors == [
@@ -293,13 +292,13 @@ def test_every_chosen_kind_has_a_default_icon():
     assert DEFAULT_INVENTORY_COLOR is InventoryColor.VIOLET
 
 
-# --- Règles des schémas d'entrée ---------------------------------------------
+# --- Rules of the input schemas ----------------------------------------------
 
 
 def test_the_reserved_kind_cannot_be_chosen():
-    with pytest.raises(ValidationError, match="réservé"):
+    with pytest.raises(ValidationError, match="reserved"):
         InventoryCreate(name="Mon classeur", kind="unsorted")
-    with pytest.raises(ValidationError, match="réservé"):
+    with pytest.raises(ValidationError, match="reserved"):
         InventoryUpdate(kind="unsorted")
     assert InventoryUpdate(notes="Sous le lit").kind is None
 
@@ -321,7 +320,7 @@ def test_icon_and_color_come_from_the_closed_lists():
         InventoryCreate(name="Boîte", kind="box", icon="bat")
     with pytest.raises(ValidationError):
         InventoryCreate(name="Boîte", kind="box", color="#ff0000")
-    # Facultatifs mais non nullables en modification.
+    # Optional but not nullable on update.
     with pytest.raises(ValidationError):
         InventoryUpdate(icon=None)
     with pytest.raises(ValidationError):
@@ -331,9 +330,9 @@ def test_icon_and_color_come_from_the_closed_lists():
 def test_an_inventory_reference_designates_exactly_once():
     assert InventoryRef(inventory_id=3).inventory_id == 3
     assert InventoryRef(client_ref=" abc ").client_ref == "abc"
-    with pytest.raises(ValidationError, match="exactement"):
+    with pytest.raises(ValidationError, match="exactly one"):
         InventoryRef()
-    with pytest.raises(ValidationError, match="exactement"):
+    with pytest.raises(ValidationError, match="exactly one"):
         InventoryRef(inventory_id=3, client_ref="abc")
 
 
@@ -352,9 +351,9 @@ def test_a_transfer_moves_at_least_one_copy_between_two_inventories():
     assert StockTransfer(**_transfer()).quantity == 1
     with pytest.raises(ValidationError):
         StockTransfer(**_transfer(quantity=0))
-    with pytest.raises(ValidationError, match="même rangement"):
+    with pytest.raises(ValidationError, match="same storage"):
         StockTransfer(**_transfer(destination={"inventory_id": 1}))
-    with pytest.raises(ValidationError, match="même rangement"):
+    with pytest.raises(ValidationError, match="same storage"):
         StockTransfer(
             **_transfer(source={"client_ref": "c"}, destination={"client_ref": "c"})
         )
@@ -376,7 +375,7 @@ def test_the_four_sync_types_are_in_the_union_and_the_enum(schema):
     for value, name in expected.items():
         assert mapping[value] == f"#/components/schemas/{name}"
         assert value in component(schema, "SyncOperationType")["enum"]
-    # 24 au Lot 14, plus `deck_card.reprint` (Lot 18), les quatre prêts (Lot 14b)
+    # 24 at Lot 14, plus `deck_card.reprint` (Lot 18), the four loans (Lot 14b)
     # `tutorial.record` (Lot 19) and `account.set_locale` (R24)
     assert len(mapping) == 31
     assert "inventory" in component(schema, "SyncResourceKind")["enum"]
@@ -391,8 +390,9 @@ def test_the_four_sync_types_are_in_the_union_and_the_enum(schema):
 
 
 def test_an_operation_saved_before_the_lot_keeps_its_fingerprint():
-    """L'empreinte ne lit que les champs fournis : le rangement facultatif
-    n'en change pas une opération en file depuis la v1.2.2."""
+    """The fingerprint only reads the fields provided: the optional storage does not
+    change a queued operation since v1.2.2.
+    """
     body = {
         "type": "stock.upsert",
         "operation_id": "6f0c2d55-7b44-4c7e-9b7f-3a7f1b1b1b1b",
@@ -403,7 +403,7 @@ def test_an_operation_saved_before_the_lot_keeps_its_fingerprint():
     dumped = operation.model_dump(mode="json", exclude_unset=True)
     assert dumped["data"] == body["data"]
     assert "inventory" not in dumped["data"]
-    # Un `inventory: null` explicite, lui, est une autre requête.
+    # An explicit `inventory: null`, on the other hand, is another request.
     with_inventory = body | {"data": body["data"] | {"inventory": None}}
     assert fingerprint(operation) != fingerprint(
         StockUpsertOperation.model_validate(with_inventory)
@@ -419,7 +419,7 @@ def test_the_journal_accepts_the_lot14_types_and_kind():
     assert "inventory_id" in SyncOperation.__table__.c
 
 
-# --- Validation avant le service -----------------------------------------------------
+# --- Validation before the service -------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -488,7 +488,7 @@ def _sync(operation: dict) -> dict:
     }
 
 
-# --- « Non rangé » sous les chemins existants --------------------------------
+# --- "Non rangé" under the existing paths ------------------------------------
 
 
 def test_registration_creates_the_unsorted_inventory(api, db):

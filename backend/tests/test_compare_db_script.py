@@ -1,7 +1,7 @@
-"""`scripts/compare_db.py` : l'outil de comparaison de la mise en service (B1).
+"""`scripts/compare_db.py`: the comparison tool of the release (B1).
 
-Petites bases SQLite écrites à la main : l'outil ne connaît pas le schéma de
-l'application, il compare des tables par clé primaire ou par contenu.
+Small SQLite databases written by hand: the tool does not know the application's
+schema, it compares tables by primary key or by content.
 """
 
 import importlib.util
@@ -55,11 +55,11 @@ def test_backup_copies_and_never_overwrites(tmp_path, capsys):
     assert names == [("Banu Princes",)]
     with pytest.raises(SystemExit):
         compare_db.main(["backup", str(base), str(copy)])
-    assert "rien n'est écrasé" in capsys.readouterr().err
+    assert "nothing is overwritten" in capsys.readouterr().err
 
 
 def test_backup_writes_under_a_hidden_name_then_renames(tmp_path, monkeypatch):
-    """Lot 12, D3 : pas de `vtes-*.db` visible tant que la copie n'est pas finie."""
+    """Lot 12, D3: no `vtes-*.db` visible as long as the copy is not finished."""
     base = make_base(tmp_path / "base.db")
     copy = tmp_path / "vtes-20261119T033000Z.db"
     partial = tmp_path / ".vtes-20261119T033000Z.db.part"
@@ -119,9 +119,9 @@ def test_a_change_in_a_protected_table_fails(tmp_path, capsys):
     before = snapshot_file(tmp_path, "a")
     after = snapshot_file(tmp_path, "b", "UPDATE deck SET name = 'Autre';")
 
-    assert run_diff(before, after) == 0  # signalée, mais permise
+    assert run_diff(before, after) == 0  # reported, but allowed
     assert run_diff(before, after, "--same", "deck") == 1
-    assert "ÉCART INTERDIT" in capsys.readouterr().out
+    assert "FORBIDDEN DIFFERENCE" in capsys.readouterr().out
 
 
 def test_a_removed_row_always_fails(tmp_path):

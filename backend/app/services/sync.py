@@ -1,39 +1,39 @@
-"""Rejeu de la file hors ligne : `POST /sync` (Lot 3).
+"""Replay of the offline queue: `POST /sync` (Lot 3).
 
-La sémantique est celle de `app.schemas.sync` et de `docs/reference/sync.md` ;
-ce module ne fait que l'appliquer. Il n'écrit **aucune règle métier** : chaque
-opération traverse le service qui porte la règle en ligne (`stock`, `decks`),
-qui la refuse pour les mêmes raisons et avec le même message.
+The semantics are those of `app.schemas.sync` and `docs/reference/sync.md`; this module
+only applies them. It writes **no business rule**: each operation goes through the
+service that carries the rule online (`stock`, `decks`), which refuses it for the same
+reasons and with the same message.
 
-Déroulé d'un lot, dans `apply_batch` :
+Course of a batch, in `apply_batch`:
 
-1. la transaction d'écriture exclusive est prise (`app.db.locking`), **avant**
-   toute lecture — c'est ce qui rend « vérifier puis écrire » sûr et solde la
-   limite connue n° 1 de `docs/lots/00-02-socle/decisions.md` pour les lots ;
-2. les clés d'idempotence du lot sont cherchées au journal, sous ce verrou (un
-   lot concurrent qui porte les mêmes clés a donc déjà été validé, ou attend) ;
-3. chaque opération est traitée dans l'ordre reçu, sous son propre point de
-   sauvegarde :
-   * clé connue et même empreinte : verdict d'alors rendu (`replayed`) ;
-   * clé connue, autre empreinte : `mismatched_replay`, rien n'est journalisé
-     (la clé appartient déjà à l'autre requête) ;
-   * clé neuve : le service est appelé. Une erreur métier (404 / 409 / 422 du
-     service en ligne) annule ce qu'il avait écrit et se journalise en refus ;
-4. une fois par deck touché par une ligne, le retrait de `proxy_allowed` est décidé
-   sur le résultat du lot (Lot 17, P12, `decks.settle_proxy_watch`) ;
-5. tout, effets et journal, est validé d'un seul `COMMIT` à la fin. Un refus ne
-   bascule donc jamais le lot, et une opération n'est jamais appliquée sans être
-   journalisée (sinon son rejeu, un versement de produit par exemple, la
-   réappliquerait).
+1. the exclusive write transaction is taken (`app.db.locking`), **before** any read:
+   this is what makes “check then write” safe and settles known limit no. 1 of
+   `docs/lots/00-02-socle/decisions.md` for batches;
+2. the idempotency keys of the batch are looked up in the journal, under this lock (a
+   concurrent batch carrying the same keys has therefore already been committed, or is
+   waiting);
+3. each operation is processed in the order received, under its own savepoint:
+   * known key and same fingerprint: the verdict of that time is returned (`replayed`);
+   * known key, other fingerprint: `mismatched_replay`, nothing is journalled (the key
+     already belongs to the other request);
+   * new key: the service is called. A business error (404 / 409 / 422 of the online
+     service) cancels what it had written and is journalled as a refusal;
+4. once per deck touched by a line, the removal of `proxy_allowed` is decided on the
+   result of the batch (Lot 17, P12, `decks.settle_proxy_watch`);
+5. everything, effects and journal, is committed by a single `COMMIT` at the end. A
+   refusal therefore never fails the batch, and an operation is never applied without
+   being journalled (otherwise its replay, a product deposit for example, would apply it
+   again).
 
-Une erreur **inattendue** (bogue, base indisponible) n'est pas un verdict : elle
-n'est pas journalisée comme refus, remonte en 500 et annule tout le lot. Le
-client rejoue alors le même lot, ce qui est sans danger.
+An **unexpected** error (bug, database unavailable) is not a verdict: it is not
+journalled as a refusal, goes up as a 500 and cancels the whole batch. The client then
+replays the same batch, which is harmless.
 
-Langue inconnue : aucun repli n'est fait ici. Le contrat confie le repli sur
-`XX` à la file côté client (`POST /langues` n'ayant pas d'équivalent hors
-ligne) ; une langue absente du serveur est donc refusée `not_found`, comme
-`POST /stock` la refuserait en ligne.
+Unknown language: no fallback is made here. The contract entrusts the fallback to `XX`
+to the queue on the client side (`POST /langues` having no offline equivalent); a
+language absent from the server is therefore refused `not_found`, as `POST /stock` would
+refuse it online.
 """
 
 import logging
@@ -116,7 +116,7 @@ from app.services import (
     venues,
 )
 from app.services.errors import (
-    ConflictError,
+    Cause,
     DomainError,
     InvalidRequestError,
     NotFoundError,
@@ -126,7 +126,7 @@ from app.services.refs import UnresolvedClientRef
 
 @dataclass(frozen=True, slots=True)
 class Touched:
-    """Ressource qu'une opération appliquée a touchée, telle que le journal la garde."""
+    """Resource an applied operation touched, as the journal keeps it."""
 
     kind: SyncResourceKind
     deck_id: int | None = None
@@ -143,20 +143,20 @@ class Touched:
 
 
 # --------------------------------------------------------------------------
-# Désignation des decks
+# Designation of decks
 # --------------------------------------------------------------------------
 
 
 def _resolve_deck(db: Session, user_id: int, ref: DeckRef) -> int:
-    """Identifiant serveur du deck désigné, par `deck_id` ou par référence client.
+    """Server identifier of the designated deck, by `deck_id` or by client reference.
 
-    La référence se résout au journal **du compte** (`app.services.refs`), en
-    filtrant sur `status = 'applied'` et sur le genre « deck » : une création
-    refusée laisse sa trace sans réserver la référence. Le journal étant lu dans
-    la transaction du lot, une création faite plus haut dans le même lot est
-    déjà visible. Un `deck_id` fourni directement n'est pas vérifié ici : les
-    services appelés par `_execute` rendent 404 pour un deck d'un autre compte,
-    avec le même message qu'un identifiant inconnu.
+    The reference is resolved in the journal **of the account** (`app.services.refs`),
+    filtering on `status = 'applied'` and on the kind “deck”: a refused creation leaves
+    its trace without reserving the reference. The journal being read within the batch's
+    transaction, a creation made earlier in the same batch is already visible. A
+    `deck_id` supplied directly is not checked here: the services called by `_execute`
+    return 404 for a deck of another account, with the same message as an unknown
+    identifier.
     """
     if ref.deck_id is not None:
         return ref.deck_id
@@ -164,12 +164,12 @@ def _resolve_deck(db: Session, user_id: int, ref: DeckRef) -> int:
 
 
 # --------------------------------------------------------------------------
-# Une opération = un service existant
+# One operation = one existing service
 # --------------------------------------------------------------------------
 
 
 def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
-    """Appelle le service de la route en ligne équivalente, pour ce compte."""
+    """Calls the service of the equivalent online route, for this account."""
     match operation:
         case StockUpsertOperation(data=data):
             return _stock_upsert(db, user_id, data)
@@ -220,9 +220,9 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
                     data.card_id,
                     code,
                     data.card_set_id,
-                    # `acquired_quantity` est un effet de bord, pas un état : sur
-                    # une ligne existante, il est borné par ce que le
-                    # remplacement ajoute d'exemplaires réels (Lot 4b).
+                    # `acquired_quantity` is a side effect, not a state: on an existing
+                    # line, it is bounded by the real copies the replacement adds (Lot
+                    # 4b).
                     DeckCardUpdate(
                         quantity=data.quantity,
                         proxy_quantity=data.proxy_quantity,
@@ -261,9 +261,9 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
             card_set_id=card_set_id,
             data=data,
         ):
-            # Lot 18 : tout ou rien, sous le point de sauvegarde de l'opération.
-            # La ressource rendue est la ligne de la nouvelle impression, celle
-            # qui existe après le changement (l'origine a pu être retirée).
+            # Lot 18: all or nothing, under the operation's savepoint. The resource
+            # returned is the line of the new printing, the one that exists after the
+            # change (the original may have been removed).
             deck_id = _resolve_deck(db, user_id, ref)
             _, target = decks.reprint_card(
                 db,
@@ -296,9 +296,10 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
 
 
 def _inventory_of(db: Session, user_id: int, ref: InventoryRef | None) -> int:
-    """Rangement désigné par l'opération, vérifié par compte. Une référence
-    absente vise « Non rangé » : c'est ce qui rejoue sans changement une
-    opération saisie avant le Lot 14 (A7)."""
+    """Storage location designated by the operation, checked per account. A missing
+    reference targets "Non rangé": this is what replays unchanged an operation
+    entered before Lot 14 (A7).
+    """
     return inventories.resolve_ref(db, user_id, ref, allow_client_ref=True)
 
 
@@ -306,8 +307,8 @@ def _stock_upsert(db: Session, user_id: int, data: CardCopyCreate) -> Touched:
     code = catalog.normalize_language_code(data.language_code)
     inventory_id = _inventory_of(db, user_id, data.inventory)
     if db.get(CardCopy, (user_id, inventory_id, data.card_id, code, data.card_set_id)):
-        # L'état complet voulu : les champs omis valent leur défaut, ils ne
-        # conservent pas ce que le serveur avait.
+        # The complete intended state: omitted fields take their default, they do not
+        # keep what the server had.
         stock.update_copy(
             db,
             user_id,
@@ -331,17 +332,18 @@ def _stock_upsert(db: Session, user_id: int, data: CardCopyCreate) -> Touched:
 def _execute_inventory(
     db: Session, user_id: int, operation: AnySyncOperation
 ) -> Touched:
-    """Les quatre types du Lot 14 : rangements et transfert (A5, A7).
+    """The four types of Lot 14: storage locations and transfer (A5, A7).
 
-    Les services de la route en ligne sont appelés tels quels. Tout rangement
-    désigné se résout (et se vérifie par compte) avant la première écriture :
-    un rangement supprimé entre-temps rend `not_found`, sans rien laisser.
+    The services of the online route are called as is. Every designated storage location
+    is resolved (and checked per account) before the first write: a storage location
+    deleted in the meantime returns `not_found`, leaving nothing.
     """
     match operation:
         case InventoryCreateOperation(client_ref=client_ref, data=data):
             _check_ref_free(db, user_id, client_ref)
-            # Upsert par nom, comme `venue.create` : le rangement de même nom
-            # replié est repris, rien n'est écrit. « Non rangé » n'y entre pas.
+            # Upsert by name, like `venue.create`: the storage location of the same
+            # folded name is reused, nothing is written. "Non rangé" does not take part
+            # in it.
             existing = inventories.find_by_name(db, user_id, data.name)
             if existing is None:
                 inventory_id = inventories.create_inventory(db, user_id, data).id
@@ -395,39 +397,34 @@ def _execute_inventory(
 
 
 def _check_ref_free(db: Session, user_id: int, client_ref: str) -> None:
-    """Refuse une `client_ref` déjà donnée à une création appliquée du compte.
+    """Refuses a `client_ref` already given to an applied creation of the account.
 
-    Contrôlé avant l'écriture : la base refuserait le doublon (index unique
-    partiel, tous genres confondus) mais seulement à l'insertion du journal,
-    quand la ressource serait déjà créée.
+    Checked before the write: the database would refuse the duplicate (partial unique
+    index, all kinds combined) but only at the insertion of the journal, when the
+    resource would already be created.
     """
     existing = refs.applied_creation(db, user_id, client_ref)
     if existing is not None:
-        raise ConflictError(
-            f"La référence client {client_ref!r} désigne déjà "
-            f"{refs.designation(existing)} : une référence n'est jamais "
-            "réutilisée, en tirer une nouvelle."
-        )
+        raise refs.ref_taken(existing, client_ref)
 
 
 def _execute_play(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
-    """Les douze opérations du Lot 7 : joueurs, lieux, tournois, parties.
+    """The twelve operations of Lot 7: players, venues, tournaments, games.
 
-    Les services de la route en ligne sont appelés tels quels, avec
-    `allow_client_ref=True` pour que les désignations par référence client se
-    résolvent au journal. Chaque service valide d'un seul `commit`, qui relâche
-    le point de sauvegarde de l'opération.
+    The services of the online route are called as is, with `allow_client_ref=True` so
+    that designations by client reference are resolved in the journal. Each service
+    validates with a single `commit`, which releases the operation's savepoint.
     """
     match operation:
         case PlayerCreateOperation(client_ref=client_ref, data=data):
             _check_ref_free(db, user_id, client_ref)
-            # Upsert par nom (P5) : un adversaire de même nom replié est repris,
-            # rien n'est écrit. Le « Moi » n'entre pas dans l'upsert.
+            # Upsert by name (P5): an opponent of the same folded name is reused,
+            # nothing is written. “Moi” does not take part in the upsert.
             existing = players.find_by_name(db, user_id, data.name)
             if existing is None:
                 player_id = players.create_player(db, user_id, data).id
             elif existing.is_me:
-                raise ConflictError(players.ME_NAME_TAKEN)
+                raise players.name_taken_by_me()
             else:
                 player_id = existing.id
             return Touched(SyncResourceKind.PLAYER, player_id=player_id)
@@ -512,13 +509,12 @@ def _execute_play(db: Session, user_id: int, operation: AnySyncOperation) -> Tou
 
 
 def _execute_loan(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
-    """Les quatre types du Lot 14b : prêts de cartes (D7).
+    """The four types of Lot 14b: card loans (D7).
 
-    Les services de la route en ligne sont appelés tels quels, avec
-    `allow_client_ref=True` : la personne, les rangements et les decks d'un
-    prêt peuvent avoir été créés plus haut dans la file. Le verdict garde le
-    prêt touché (`loan_id`), que la référence client d'un `loan.create`
-    désigne ensuite.
+    The services of the online route are called as is, with `allow_client_ref=True`: the
+    person, the storage locations and the decks of a loan may have been created earlier
+    in the queue. The verdict keeps the loan touched (`loan_id`), which the client
+    reference of a `loan.create` then designates.
     """
     match operation:
         case LoanCreateOperation(client_ref=client_ref, data=data):
@@ -545,12 +541,12 @@ def _execute_loan(db: Session, user_id: int, operation: AnySyncOperation) -> Tou
 
 
 def _execute_account(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
-    """Les données du compte hors collection et pratique : depuis le Lot 19,
-    la progression des tutoriels (`tutorial.record`, D4).
+    """The account data outside collection and play: since Lot 19, the progress of the
+    tutorials (`tutorial.record`, D4).
 
-    L'issue la plus avancée gagne ; rien n'est écrit quand l'opération n'apporte
-    rien. Aucune colonne d'identifiant au journal : le tutoriel se désigne par
-    la clé que le client a envoyée, et le verdict ne porte que le genre.
+    The most advanced outcome wins; nothing is written when the operation brings
+    nothing. No identifier column in the journal: the tutorial is designated by the key
+    the client sent, and the verdict only carries the kind.
     """
     match operation:
         case TutorialRecordOperation(tutorial_key=tutorial_key, data=data):
@@ -561,11 +557,11 @@ def _execute_account(db: Session, user_id: int, operation: AnySyncOperation) -> 
             auth.set_locale(db, db.get_one(UserAccount, user_id), data.locale)
             return Touched(SyncResourceKind.ACCOUNT)
 
-    raise AssertionError(f"Type d'opération non géré : {operation.type!r}")
+    raise AssertionError(f"Unhandled operation type: {operation.type!r}")
 
 
 def _error_code(error: Exception) -> SyncErrorCode:
-    """Le motif de refus qui correspond à l'erreur d'un service."""
+    """The refusal reason that matches the error of a service."""
     if isinstance(error, UnresolvedClientRef):
         return SyncErrorCode.UNRESOLVED_CLIENT_REF
     if isinstance(error, NotFoundError):
@@ -576,12 +572,12 @@ def _error_code(error: Exception) -> SyncErrorCode:
 
 
 # --------------------------------------------------------------------------
-# Journal et verdicts
+# Journal and verdicts
 # --------------------------------------------------------------------------
 
 
 def _result(entry: SyncOperation, outcome: SyncOutcome) -> SyncOperationResult:
-    """Le verdict tel que le journal le mémorise : rien n'est recalculé."""
+    """The verdict as the journal remembers it: nothing is recomputed."""
     resource = None
     if entry.resource_kind is not None:
         resource = SyncResourceRef(
@@ -619,18 +615,23 @@ def _result(entry: SyncOperation, outcome: SyncOutcome) -> SyncOperationResult:
 
 
 def _mismatch(operation: AnySyncOperation) -> SyncOperationResult:
-    """Clé déjà tranchée revenue avec un autre corps : refusée, non journalisée."""
+    """Key already decided that comes back with another body: refused, not journalled.
+    """
+    reason = Cause(
+        f"Idempotency key {operation.operation_id} was already used by another "
+        "operation: a queued operation cannot be changed without changing its key.",
+        code="operation_id_reused",
+        operation_id=str(operation.operation_id),
+    )
     return SyncOperationResult(
         operation_id=operation.operation_id,
         type=SyncOperationType(operation.type),
         outcome=SyncOutcome.REJECTED,
         error=SyncOperationError(
             code=SyncErrorCode.MISMATCHED_REPLAY,
-            message=(
-                f"La clé d'idempotence {operation.operation_id} a déjà servi à "
-                "une autre opération : une opération en file ne se modifie pas "
-                "sans changer de clé."
-            ),
+            message=str(reason),
+            reason=reason.code,
+            params=reason.params,
         ),
         processed_at=utcnow(),
     )
@@ -657,15 +658,15 @@ def _process(
         request_hash=body_hash,
         recorded_at=operation.recorded_at,
         processed_at=utcnow(),
-        # Renseignée par les seules créations, appliquées ou refusées : c'est
-        # « la création qui a donné son identité à cette référence ».
+        # Filled in by creations only, applied or refused: it is “the creation that gave
+        # its identity to this reference”.
         client_ref=getattr(operation, "client_ref", None),
     )
     try:
         touched = _execute(db, user_id, operation)
     except DomainError as error:
-        # Le service a pu écrire avant de refuser : on revient au point de
-        # sauvegarde de cette opération, rien de partiel ne reste.
+        # The service may have written before refusing: we go back to the savepoint of
+        # this operation, nothing partial remains.
         db.rollback()
         entry.status = SyncOperationStatus.REJECTED
         entry.error_code = _error_code(error)
@@ -691,38 +692,35 @@ def _process(
         entry.loan_id = touched.loan_id
         outcome = SyncOutcome.APPLIED
 
-    result = _result(entry, outcome)  # avant le commit, qui expire l'objet
+    result = _result(entry, outcome)  # before the commit, which expires the object
     db.add(entry)
-    db.commit()  # relâche le point de sauvegarde ; le COMMIT réel est celui du lot
+    db.commit()  # releases the savepoint; the real COMMIT is that of the batch
     return result
 
 
 def apply_batch(engine: Engine, request: SyncRequest, user_id: int) -> SyncResult:
-    """Applique un lot d'opérations sous verrou d'écriture, dans l'ordre reçu.
+    """Applies a batch of operations under a write lock, in the order received.
 
-    Prend le moteur et non une session : la transaction est ouverte ici, à la
-    main (cf. `app.db.locking`), et une session ordinaire ne peut pas la
-    partager.
+    Takes the engine and not a session: the transaction is opened here, by hand (see
+    `app.db.locking`), and an ordinary session cannot share it.
 
-    `user_id` est le compte de la session qui a envoyé le lot (résolu et
-    vérifié par le routeur, une fois, avant l'appel) : l'idempotence et les
-    références client sont filtrées par ce compte (Lot 6,
-    `docs/lots/06-comptes/decisions.md`) — une clé ou
-    une référence prise par un autre compte est traitée comme neuve, jamais
-    comme un rejeu ni comme un conflit qui le révélerait.
+    `user_id` is the account of the session that sent the batch (resolved and checked by
+    the router, once, before the call): idempotency and client references are filtered
+    by this account (Lot 6, `docs/lots/06-comptes/decisions.md`). A key or a reference
+    taken by another account is treated as new, never as a replay nor as a conflict that
+    would reveal it.
 
-    `WriteLockTimeout` (`app.db.locking`) si une autre écriture tient la base
-    au-delà du délai d'attente du pilote : rien n'a été fait, le lot peut être
-    renvoyé tel quel.
+    `WriteLockTimeout` (`app.db.locking`) if another write holds the database beyond the
+    driver's waiting time: nothing was done, the batch can be sent again as is.
     """
     batch_id = str(uuid4())
     hashes = [fingerprint(operation) for operation in request.operations]
     keys = [str(operation.operation_id) for operation in request.operations]
 
     with serialized_writes(engine) as db:
-        # P12 : le retrait de `proxy_allowed` se décide une fois par deck, sur le
-        # résultat du lot (une file remplace un proxy par un autre en deux
-        # opérations : le deck n'est complet qu'entre les deux).
+        # P12: the removal of `proxy_allowed` is decided once per deck, on the result of
+        # the batch (a queue replaces one proxy with another in two operations: the deck
+        # is only complete between the two).
         decks.begin_proxy_watch(db)
         journal = {
             entry.operation_id: entry
@@ -752,8 +750,8 @@ def apply_batch(engine: Engine, request: SyncRequest, user_id: int) -> SyncResul
         rejected=count(SyncOutcome.REJECTED),
         results=results,
     )
-    # Après le `COMMIT` (sortie de `serialized_writes`) : la ligne ne décrit
-    # que ce qui est effectivement journalisé en base.
+    # After the `COMMIT` (exit from `serialized_writes`): the line only describes what
+    # is actually journalled in the database.
     log_batch_summary(result, user_id)
     return result
 
@@ -762,12 +760,12 @@ _sync_logger = logging.getLogger(SYNC_LOGGER)
 
 
 def batch_summary_fields(result: SyncResult, user_id: int) -> dict:
-    """Champs de la ligne `sync.batch` (Lot 12, A5).
+    """Fields of the `sync.batch` log line (Lot 12, A5).
 
-    Les refus sont ceux du lot (`rejected`), pas les refus mémorisés qu'un
-    rejeu rend (`replayed` avec un motif) : ceux-là ont été comptés au lot qui
-    les a tranchés. Aucun message de refus, aucune référence client : le
-    message reprend le texte d'un service, qui peut citer un nom de deck.
+    The refusals are those of the batch (`rejected`), not the remembered refusals a
+    replay returns (`replayed` with a reason): those were counted in the batch that
+    decided them. No refusal message, no client reference: the message repeats the text
+    of a service, which can quote a deck name.
     """
     rejected = [r for r in result.results if r.outcome is SyncOutcome.REJECTED]
     by_code = Counter(r.error.code.value for r in rejected if r.error is not None)

@@ -1,19 +1,20 @@
-"""v1.2.2 : nom à afficher du compte (`docs/lots/13c-retours-usage/plan.md`, A9 à A11).
+"""v1.2.2: display name of the account (`docs/lots/13c-retours-usage/plan.md`, A9 to
+A11).
 
-Ce que ce fichier éprouve :
+What this file exercises:
 
-* `PATCH /moi` (`updateCurrentUser`, A10) : pose, rognage, vide ou blanc
-  ramené à nul, `null` qui efface, champ omis qui ne change rien, borne de 64
-  caractères comptée après rognage, champ inconnu en 422, 401 sans session,
-  403 pour une origine refusée, isolation entre comptes ;
-* `UserRead.display_name` partout où le compte ressort : `GET /moi`,
-  l'inscription et la connexion ;
-* l'export du compte, qui gagne le champ sans changer `format_version` ;
-* le contrat : la route, `UserUpdate`, et le champ obligatoire en sortie ;
-* le modèle (R19) : colonne nullable de 64 caractères, ni unique ni indexée.
+* `PATCH /moi` (`updateCurrentUser`, A10): set, trim, empty or blank turned into
+  null, `null` which clears, omitted field which changes nothing, 64-character bound
+  counted after trimming, unknown field as 422, 401 without a session, 403 for a
+  refused origin, isolation between accounts;
+* `UserRead.display_name` everywhere the account comes out: `GET /moi`, sign-up and
+  sign-in;
+* the account export, which gains the field without changing `format_version`;
+* the contract: the route, `UserUpdate`, and the required output field;
+* the model (R19): nullable column of 64 characters, neither unique nor indexed.
 
-L'instantané du compte-rendu (A11) est éprouvé avec les autres comptes-rendus,
-dans `test_tournament_reports.py`.
+The report snapshot (A11) is exercised with the other reports, in
+`test_tournament_reports.py`.
 """
 
 import pytest
@@ -131,18 +132,19 @@ def test_a_non_string_display_name_is_a_422(me_api):
         "Martin\x00",
         "Martin\x1bX",
         "Mar\x7ftin",
-        "Martin\x85le Toréador",  # NEL, contrôle C1
+        "Martin\x85le Toréador",  # NEL, C1 control
     ],
 )
 def test_a_control_character_left_after_trimming_is_a_422(me_api, name):
-    """Le nom tient sur une ligne de table : tout caractère `Cc` qui reste
-    après le rognage fait refuser la saisie, et rien ne change."""
+    """The name fits on a table row: any `Cc` character that remains after trimming
+    makes the input refused, and nothing changes.
+    """
     _patch(me_api, {"display_name": "Avant"})
     response = _patch(me_api, {"display_name": name})
     assert response.status_code == 422, response.text
     error = response.json()["detail"][0]
     assert error["loc"][:2] == ["body", "display_name"]
-    assert "Une seule ligne" in error["msg"]
+    assert "A single line" in error["msg"]
     assert me_api.get("/moi").json()["display_name"] == "Avant"
 
 
@@ -153,8 +155,9 @@ def test_control_characters_at_the_edges_go_with_the_trimming(me_api):
 
 
 def test_non_control_characters_are_kept(me_api):
-    """Seule la catégorie `Cc` est refusée : accents, espaces insécables,
-    symboles et emoji restent."""
+    """Only the `Cc` category is refused: accents, non-breaking spaces, symbols and
+    emoji remain.
+    """
     name = "Zoë « Tremere » 🦇 ✓"
     response = _patch(me_api, {"display_name": name})
     assert response.status_code == 200, response.text
@@ -165,16 +168,16 @@ def test_the_single_line_rule_is_described_in_the_contract(schema):
     field = schema["components"]["schemas"]["UserUpdate"]["properties"][
         "display_name"
     ]
-    assert "caractère de contrôle" in field["description"]
+    assert "control character" in field["description"]
     assert "`Cc`" in field["description"]
     route = schema["paths"]["/moi"]["patch"]["description"]
-    assert "une seule ligne" in route
+    assert "single line" in route
 
 
 def test_patching_without_a_session_is_a_401(api):
     response = _patch(api, {"display_name": "Martin"})
     assert response.status_code == 401
-    assert response.json() == {"detail": "Authentification requise."}
+    assert response.json()["detail"] == "Authentication required."
 
 
 def test_patching_from_a_refused_origin_is_a_403_and_changes_nothing(me_api):
@@ -204,7 +207,7 @@ def test_one_account_never_touches_another(me_api, api_client_factory, db):
     assert me_api.get("/moi").json()["display_name"] == "Martin"
 
 
-# --- Le compte ressort partout avec son nom -----------------------------------
+# --- The account comes out everywhere with its name ----------------------------
 
 
 def test_sign_up_returns_a_null_display_name(api):
@@ -234,7 +237,7 @@ def test_the_export_carries_the_display_name_without_a_new_format(me_api):
     assert body["format_version"] == ACCOUNT_EXPORT_FORMAT_VERSION == 5
 
 
-# --- Contrat et modèle ---------------------------------------------------------
+# --- Contract and model ---------------------------------------------------------
 
 
 @pytest.fixture

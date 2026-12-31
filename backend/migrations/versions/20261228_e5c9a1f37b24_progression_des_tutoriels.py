@@ -1,48 +1,45 @@
-"""Progression des tutoriels
+"""Tutorial progress
 
-Vingt-troisième révision, seule du Lot 19 (`docs/lots/19-aide-utilisateur/`,
-D4 et A1 à A8 de `decisions.md`). Deux changements :
+Twenty-third revision, only one of Lot 19 (`docs/lots/19-aide-utilisateur/`, D4 and
+A1 to A8 of `decisions.md`). Two changes:
 
-* la table `tutorial_progress`, une ligne par compte et par tutoriel dont
-  l'issue est connue : clé primaire (`user_id`, `tutorial_key`), clé étrangère
-  `fk_tutorial_progress_user_id_user_account` sans `ON DELETE` (comme toute
-  donnée privée), `tutorial_key` de 64 caractères au plus sous le CHECK
-  `ck_tutorial_progress_tutorial_key_format` (minuscules, chiffres et tirets),
+* the table `tutorial_progress`, one row per account and per tutorial whose outcome
+  is known: primary key (`user_id`, `tutorial_key`), foreign key
+  `fk_tutorial_progress_user_id_user_account` without `ON DELETE` (like all private
+  data), `tutorial_key` of at most 64 characters under the CHECK
+  `ck_tutorial_progress_tutorial_key_format` (lowercase, digits and hyphens),
   `status` (`dismissed`, `completed`, CHECK `ck_tutorial_progress_tutorial_status`),
-  `created_at` et `updated_at`. Elle naît vide ;
-* le journal `sync_operation`, recréé pour que ses CHECK acceptent le type
-  `tutorial.record` et le genre `tutorial`. Aucune colonne nouvelle : le
-  tutoriel se désigne par la clé que le client a envoyée.
+  `created_at` and `updated_at`. It is born empty;
+* the `sync_operation` journal, recreated so that its CHECKs accept the type
+  `tutorial.record` and the kind `tutorial`. No new column: the tutorial is
+  designated by the key the client sent.
 
-Elle suit R22 (`d4b7e2a9c615`, prêts de cartes) : le journal est repris sous sa
-forme de R22, `loan_id`, types et genre des prêts compris. Écrite d'abord en R22
-sous l'identifiant `d4b7e2a91c6f`, à côté des prêts, elle a été renumérotée à la
-fusion du Lot 14b, avant toute mise en production.
+It follows R22 (`d4b7e2a9c615`, card loans): the journal is taken up in its R22
+shape, `loan_id`, loan types and kind included. Written first as R22 under the
+identifier `d4b7e2a91c6f`, next to the loans, it was renumbered at the merge of Lot
+14b, before any release to production.
 
-Le modèle passe à 37 tables et vingt-trois révisions.
+The model goes to 37 tables and twenty-three revisions.
 
-**Recréation du journal à la main, pas de mode batch**, comme R7 à R22 (cf.
-`c18e5a7d3f20`) : supprimer les deux index nommés, renommer la table
-(`sync_operation_avant_d4b7e2a91c6f`), créer la nouvelle avec le DDL fixe de
-R22 (seules les listes des types et des genres changent), recopier les lignes
-(`INSERT … SELECT`, toutes les colonnes, identifiants compris), supprimer
-l'ancienne. Aucune table ne vise le journal.
+**Recreation of the journal by hand, no batch mode**, like R7 to R22 (see
+`c18e5a7d3f20`): drop the two named indexes, rename the table
+(`sync_operation_avant_d4b7e2a91c6f`), create the new one with the fixed DDL of R22
+(only the lists of types and kinds change), copy the rows (`INSERT … SELECT`, all
+columns, identifiers included), drop the old one. No table targets the journal.
 
-**Hors ligne.** La montée n'a pas de garde et ne lit rien : elle se rend hors
-ligne (`upgrade d4b7e2a9c615:e5c9a1f37b24 --sql`).
+**Offline.** The upgrade has no guard and reads nothing: it renders offline (`upgrade
+d4b7e2a9c615:e5c9a1f37b24 --sql`).
 
-**Descente** : refusée (`RuntimeError`, avant toute modification, nombres à
-l'appui) dès qu'une progression existe ou qu'une opération `tutorial.record`
-figure au journal. La première est une saisie de l'utilisateur, que rien ne
-reconstruirait (patron de R16 et R17) ; la seconde, le CHECK de R22 ne sait pas
-la représenter (patron de R21). Sinon, la table est supprimée et le journal
-recréé sous sa forme de R22, au caractère près, lignes recopiées à l'identique.
-Elle ne se rend pas hors ligne : sa garde lit les données.
+**Downgrade**: refused (`RuntimeError`, before any change, numbers quoted) as soon as
+a progress row exists or a `tutorial.record` operation appears in the journal. The
+first is a user entry, that nothing would rebuild (pattern of R16 and R17); the
+second, the CHECK of R22 cannot represent it (pattern of R21). Otherwise, the table
+is dropped and the journal recreated in its R22 shape, to the character, rows copied
+identically. It does not render offline: its guard reads the data.
 
 Revision ID: e5c9a1f37b24
 Revises: d4b7e2a9c615
 Create Date: 2026-12-28 17:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -50,7 +47,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'e5c9a1f37b24'
 down_revision: str | Sequence[str] | None = 'd4b7e2a9c615'
 branch_labels: str | Sequence[str] | None = None
@@ -60,8 +57,8 @@ OLD_SUFFIX = '_avant_e5c9a1f37b24'
 
 APPLIED_CLIENT_REF = sa.text("client_ref IS NOT NULL AND status = 'applied'")
 
-# Valeurs d'énumération, dans l'ordre de `SyncOperationType` et de
-# `SyncResourceKind` (`app.models.enums`), que reproduit le texte des CHECK.
+# Enumeration values, in the order of `SyncOperationType` and `SyncResourceKind`
+# (`app.models.enums`), which the text of the CHECKs reproduces.
 SYNC_OPERATION_TYPES_R21 = (
     'stock.upsert',
     'stock.delete',
@@ -201,7 +198,7 @@ def _create_tutorial_progress() -> None:
 
 
 def _create_sync_operation(*, lot19: bool) -> None:
-    """Le journal sous sa forme de R22, aux listes des types et des genres près."""
+    """The journal in its R22 shape, apart from the lists of types and kinds."""
     operation_types = SYNC_OPERATION_TYPES_R22 + (
         SYNC_OPERATION_TYPES_LOT19 if lot19 else ()
     )
@@ -279,7 +276,7 @@ def _create_sync_operation(*, lot19: bool) -> None:
 
 
 def _rebuild_sync_operation(*, to_lot19: bool) -> None:
-    """Recrée le journal, lignes recopiées à l'identique dans les deux sens."""
+    """Recreates the journal, rows copied identically in both directions."""
     op.drop_index('ux_sync_operation_client_ref', table_name='sync_operation')
     op.drop_index('ix_sync_operation_batch_id', table_name='sync_operation')
     old = f'sync_operation{OLD_SUFFIX}'
@@ -291,31 +288,31 @@ def _rebuild_sync_operation(*, to_lot19: bool) -> None:
 
 
 # --------------------------------------------------------------------------
-# Garde de la descente
+# Downgrade guard
 # --------------------------------------------------------------------------
 
 _IN_LOT19_TYPES = ', '.join(f"'{value}'" for value in SYNC_OPERATION_TYPES_LOT19)
 LOT19_DATA = {
-    'progression(s) de tutoriel': 'SELECT COUNT(*) FROM tutorial_progress',
-    'opération(s) de tutoriel au journal': (
+    'tutorial progress row(s)': 'SELECT COUNT(*) FROM tutorial_progress',
+    'tutorial operation(s) in the journal': (
         f'SELECT COUNT(*) FROM sync_operation WHERE operation_type IN ({_IN_LOT19_TYPES})'
     ),
 }
 
 
 def _require_no_tutorial_data() -> None:
-    """Refuse la descente dès qu'une progression ou une opération du lot existe.
+    """Refuses the downgrade as soon as a progress row or an operation of the lot
+    exists.
 
-    Une progression est une saisie de l'utilisateur ; une opération
-    `tutorial.record`, le CHECK de R22 ne la sait pas représenter. La garde
-    précède toute modification.
+    A progress row is a user entry; a `tutorial.record` operation, the CHECK of R22
+    cannot represent it. The guard precedes any change.
     """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration e5c9a1f37b24 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il doit d'abord vérifier qu'aucune progression de "
-            "tutoriel n'existe ni n'est journalisée. Redescendez sur une "
-            'connexion réelle. La montée, elle, se rend hors ligne.'
+            'Migration e5c9a1f37b24 (downgrade): this direction does not render '
+            "offline (`--sql`). It must first check that no tutorial "
+            "progress exists or is journalled. Downgrade on a "
+            'real connection. The upgrade does render offline.'
         )
     bind = op.get_bind()
     found = {}
@@ -325,12 +322,12 @@ def _require_no_tutorial_data() -> None:
             found[label] = count
     if not found:
         return
-    detail = ', '.join(f'{label} : {count}' for label, count in found.items())
+    detail = ', '.join(f'{label}: {count}' for label, count in found.items())
     raise RuntimeError(
-        'Migration e5c9a1f37b24 (downgrade) interrompue avant toute '
-        f'modification : la base contient des données du Lot 19 ({detail}). '
-        "Le schéma d'avant ne sait pas les représenter, et les supprimer "
-        "perdrait des saisies de l'utilisateur."
+        'Migration e5c9a1f37b24 (downgrade) aborted before any '
+        f'change: the database holds Lot 19 data ({detail}). '
+        "The previous schema cannot represent it, and deleting it "
+        "would lose user entries."
     )
 
 

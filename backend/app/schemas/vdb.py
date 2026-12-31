@@ -1,15 +1,13 @@
-"""Schémas du Lot 9 : un deck lu chez VDB, et l'identifiant qui le désigne.
+"""Schemas of Lot 9: a deck read from VDB, and the identifier that designates it.
 
-VDB (`vdb.im`, `github.com/smeea/vdb`) est le deckbuilder où l'utilisateur
-construit ses decks. Le Lot 9 en importe un de deux façons
-(`docs/lots/09-import-vdb/plan.md`, P1) : une liste (texte, fichier, URL qui
-porte la liste) se lit et s'apparie dans le navigateur, hors ligne, sans rien
-demander au serveur ; l'**adresse d'un deck** (`vdb.im/decks/<id>`) se lit par
-le serveur, en ligne, à `GET /vdb/decks/{vdb_deck_id}` (P3, A7). Le serveur
-relaie la liste telle que l'API de VDB la rend, par identifiant VEKN : il ne
-crée aucun deck et n'apparie aucun nom. Le deck s'écrit ensuite par la file
-`/sync`, comme toute saisie, et garde l'identifiant (`DeckCreate.vdb_deck_id`)
-pour se mettre à jour depuis VDB.
+VDB (`vdb.im`, `github.com/smeea/vdb`) is the deckbuilder where the user builds their
+decks. Lot 9 imports one in two ways (`docs/lots/09-import-vdb/plan.md`, P1): a list
+(text, file, URL that carries the list) is read and matched in the browser, offline,
+without asking the server anything; the **address of a deck** (`vdb.im/decks/<id>`)
+is read by the server, online, at `GET /vdb/decks/{vdb_deck_id}` (P3, A7). The server
+relays the list as the VDB API returns it, by VEKN identifier: it creates no deck and
+matches no name. The deck is then written through the `/sync` queue, like any entry,
+and keeps the identifier (`DeckCreate.vdb_deck_id`) to update itself from VDB.
 """
 
 from datetime import datetime
@@ -20,27 +18,27 @@ from pydantic import Field, StringConstraints
 from app.schemas.base import MAX_DB_INT, ReadModel
 
 VDB_DECK_ID_PATTERN = r"^[A-Za-z0-9:_-]{1,64}$"
-"""Motif fermé d'un identifiant de deck VDB (A7, confirmé à A1).
+"""Closed pattern of a VDB deck identifier (A7, confirmed at A1).
 
-Relevé sur les trois genres de deck que VDB sert le 2026-11-13 : neuf
-caractères hexadécimaux pour un deck d'utilisateur (`4fc0ee5e9`), un nombre
-pour un deck de la TWDA (`12761`), `extension:précon` pour un précon
-(`SV5:PCaine`). Le tiret et le soulignement couvrent les précons de promo.
+Noted on the three kinds of deck that VDB served on 2026-11-13: nine hexadecimal
+characters for a user's deck (`4fc0ee5e9`), a number for a TWDA deck (`12761`),
+`set:precon` for a precon (`SV5:PCaine`). The hyphen and underscore cover promo
+precons.
 
-Le motif ferme la porte à tout ce qui ferait sortir la route de l'adresse que
-le code fixe (`https://vdb.im/api/deck/<id>`) : ni `/`, ni `.`, ni `?`, ni
-`#`, ni `%`. Le même motif valide le chemin de la route et le champ
-`vdb_deck_id` de `DeckCreate`, et le client le reprend pour reconnaître une
-adresse (`parseVdbUrl`) avant de rien envoyer.
+The pattern closes the door on anything that would take the route out of the address
+fixed by the code (`https://vdb.im/api/deck/<id>`): neither `/`, `.`, `?`, `#` nor
+`%`. The same pattern validates the route path and the `vdb_deck_id` field of
+`DeckCreate`, and the client reuses it to recognise an address (`parseVdbUrl`) before
+sending anything.
 """
 
 VDB_DECK_ID_MAX_LENGTH = 64
 
 VDB_DECK_ID_DESCRIPTION = (
-    "Identifiant d'un deck VDB, celui de son adresse `https://vdb.im/decks/<id>` "
-    "(neuf caractères pour un deck d'utilisateur, un nombre pour un deck de la "
-    "TWDA, `extension:précon` pour un précon). Lettres, chiffres, `:`, `-` et "
-    "`_`, 64 caractères au plus."
+    "Identifier of a VDB deck, that of its address `https://vdb.im/decks/<id>` "
+    "(nine characters for a user's deck, a number for a TWDA "
+    "deck, `set:precon` for a precon). Letters, digits, `:`, `-` and "
+    "`_`, at most 64 characters."
 )
 
 VdbDeckId = Annotated[
@@ -50,65 +48,65 @@ VdbDeckId = Annotated[
     ),
     Field(description=VDB_DECK_ID_DESCRIPTION),
 ]
-"""Identifiant de deck VDB en écriture. Jamais rogné : le client envoie
-l'identifiant qu'il a lu dans l'adresse ou que la route lui a rendu, et une
-espace n'y a pas sa place."""
+"""VDB deck identifier on write. Never trimmed: the client sends the identifier it read
+in the address or that the route returned, and a space has no place there.
+"""
 
 
 class VdbDeckCardRead(ReadModel):
-    """Une carte d'un deck VDB : identifiant VEKN et nombre d'exemplaires.
+    """A card of a VDB deck: VEKN identifier and number of copies.
 
-    Crypte et bibliothèque mêlées, comme VDB les rend. Un identifiant inconnu
-    du catalogue est relayé tel quel : c'est le navigateur qui le signale à
-    l'appariement (règle 1 de P4).
+    Crypt and library mixed, as VDB returns them. An identifier unknown to the
+    catalogue is relayed as is: it is the browser that reports it at matching (rule 1
+    of P4).
     """
 
     vekn_id: int = Field(
-        ge=1, le=MAX_DB_INT, description="Identifiant VEKN (`CardRead.vekn_id`)."
+        ge=1, le=MAX_DB_INT, description="VEKN identifier (`CardRead.vekn_id`)."
     )
     quantity: int = Field(
-        ge=1, le=MAX_DB_INT, description="Nombre d'exemplaires dans le deck."
+        ge=1, le=MAX_DB_INT, description="Number of copies in the deck."
     )
 
 
 class VdbDeckRead(ReadModel):
-    """Un deck tel que l'API de VDB le rend, réduit aux champs communs aux
-    trois genres de deck (d'utilisateur, de la TWDA, précon).
+    """A deck as the VDB API returns it, reduced to the fields common to the three kinds
+    of deck (user's, TWDA, precon).
 
-    Les étiquettes de VDB (`tags`) ne sont pas reprises : l'archétype se
-    choisit à l'import (P7). Rien n'est stocké : la route relaie une lecture.
+    VDB's tags are not taken: the archetype is chosen at import (P7). Nothing is
+    stored: the route relays a read.
     """
 
     vdb_deck_id: str = Field(
         description=(
-            "Identifiant du deck tel que VDB le rend (`deckid`), à garder dans "
+            "Identifier of the deck as VDB returns it (`deckid`), to keep in "
             "`DeckCreate.vdb_deck_id`. " + VDB_DECK_ID_DESCRIPTION
         )
     )
-    name: str = Field(description="Nom du deck chez VDB.")
+    name: str = Field(description="Name of the deck at VDB.")
     author: str | None = Field(
-        default=None, description="Auteur déclaré chez VDB, nul s'il est vide."
+        default=None, description="Author declared at VDB, null if empty."
     )
     description: str | None = Field(
         default=None,
         description=(
-            "Description du deck, telle quelle (plusieurs lignes, Markdown "
-            "possible), nulle si elle est vide. Pour un deck de la TWDA, VDB y "
-            "compose la date, le nombre de joueurs, l'événement et le lieu."
+            "Description of the deck, as is (several lines, Markdown "
+            "possible), null if empty. For a TWDA deck, VDB composes there "
+            "the date, number of players, event and venue."
         ),
     )
     cards: list[VdbDeckCardRead] = Field(
         default=[],
-        description="Les cartes du deck, par identifiant VEKN croissant.",
+        description="The cards of the deck, by increasing VEKN identifier.",
     )
     snapshot: bool = Field(
         default=False,
         description=(
-            "Copie figée d'un deck (« Snapshot URL » de VDB) : elle ne suivra "
-            "aucune modification, l'import ne garde donc pas de lien. Toujours "
-            "faux pour un deck de la TWDA ou un précon (Lot 20)."
+            "Frozen copy of a deck (VDB's \"Snapshot URL\"): it will follow no "
+            "change, so the import keeps no link. Always "
+            "false for a TWDA deck or a precon (Lot 20)."
         ),
     )
     fetched_at: datetime = Field(
-        description="Instant (UTC) où le serveur a lu le deck chez VDB."
+        description="Instant (UTC) at which the server read the deck from VDB."
     )

@@ -1,8 +1,8 @@
-"""Robustesse de l'API : bornes d'identifiants, courses d'écriture, ordre stable.
+"""API robustness: identifier bounds, write races, stable order.
 
-Les courses sont simulées : on neutralise la vérification préalable du service
-(le « vérifier » du « vérifier puis écrire ») pour que la base seule refuse
-l'écriture, comme le ferait une requête concurrente passée entre les deux.
+The races are simulated: the service's prior check is neutralised (the "check" of
+"check then write") so that the database alone refuses the write, as a concurrent
+request slipped between the two would do.
 """
 
 import pytest
@@ -35,12 +35,13 @@ LINE = {"quantity": 1}
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ces tests portent sur la
-    robustesse de l'API, pas sur l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): these tests bear on the robustness of the
+    API, not on authentication itself.
+    """
     return login_default_account(api, db)
 
 
-# --- Bornes des identifiants -------------------------------------------------
+# --- Identifier bounds -------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -52,8 +53,8 @@ def api(api, db):
         ("get", "/stock/{bad}/EN/1", None),
         ("patch", "/stock/{bad}/EN/1", {"quantity_owned": 1}),
         ("delete", "/stock/{bad}/EN/1", None),
-        # `card_set_id` (Lot 4) est le même type borné que les autres
-        # identifiants du chemin : un `bad` sur cette position rend 422 aussi.
+        # `card_set_id` (Lot 4) is the same bounded type as the other identifiers of the
+        # path: a `bad` in this position also returns 422.
         ("get", "/stock/1/EN/{bad}", None),
         ("delete", "/stock/1/EN/{bad}", None),
         ("patch", "/decks/1/cartes/1/EN/{bad}", LINE),
@@ -132,7 +133,7 @@ def test_id_filters_accept_the_upper_bound(api):
     assert api.get(f"/bundles?card_set_id={MAX_INT}").json() == []
 
 
-# --- Borne haute de `offset` (sinon OverflowError sqlite -> 500) -------------
+# --- Upper bound of `offset` (otherwise sqlite OverflowError -> 500) --------
 
 
 @pytest.mark.parametrize("route", ["/cartes", "/stock"])
@@ -149,7 +150,7 @@ def test_offset_beyond_the_bound_is_422(api, route, offset):
     assert api.get(f"{route}?offset={offset}").status_code == 422
 
 
-# --- Déclaration des codes d'erreur -----------------------------------------
+# --- Declaration of error codes -----------------------------------------------
 
 
 def test_remove_deck_card_declares_and_returns_409_on_an_archived_deck(api, world):
@@ -167,11 +168,11 @@ def test_remove_deck_card_declares_and_returns_409_on_an_archived_deck(api, worl
     assert {"404", "409"} <= set(operation["responses"])
 
 
-# --- Courses : la base refuse, le service répond 409 ------------------------
+# --- Races: the database refuses, the service answers 409 --------------------
 
 
 def hide_from_get(monkeypatch, *models):
-    """`Session.get` ignore ces modèles : la vérification préalable « passe »."""
+    """`Session.get` ignores these models: the prior check "passes"."""
     real = Session.get
 
     def fake(self, entity, ident, *args, **kwargs):
@@ -183,8 +184,8 @@ def hide_from_get(monkeypatch, *models):
 
 
 def test_create_deck_race_on_the_couple_is_409(api, world, monkeypatch):
-    # Le service croit le couple (nom, discriminant) libre ; la base le refuse,
-    # à chaque essai : il abandonne avec un 409, sans rien laisser derrière lui.
+    # The service thinks the (name, discriminator) pair is free; the database refuses
+    # it, at each try: it gives up with a 409, leaving nothing behind.
     monkeypatch.setattr(
         "app.services.decks._taken_discriminators", lambda *args, **kwargs: set()
     )
@@ -200,9 +201,9 @@ def test_create_deck_race_on_the_couple_is_409(api, world, monkeypatch):
 
 
 def test_update_deck_race_on_the_couple_is_409(api, world, db, monkeypatch):
-    # « Autre » porte le même discriminant que « Ventrue Grinder » : renommé, il
-    # garderait un couple déjà pris. Le service, aveugle, ne le voit pas ; la
-    # base refuse chaque essai, jusqu'au renoncement.
+    # "Autre" carries the same discriminator as "Ventrue Grinder": renamed, it would
+    # keep an already taken pair. The service, blind, does not see it; the database
+    # refuses each try, until it gives up.
     other = make_deck(db, "Autre", discriminator=world.deck.discriminator)
     db.commit()
     monkeypatch.setattr(
@@ -240,9 +241,9 @@ def test_create_stock_entry_race_is_409(api, world, monkeypatch):
 def test_create_language_race_is_409(api, db, monkeypatch):
     add_languages(db, "EN")
     db.commit()
-    # Compte distinct de celui que la fixture `api` a déjà ouvert (même
-    # adresse par défaut que `authenticated_api`, qui collisionnerait) :
-    # celui-ci a seul besoin du rôle `admin`, réservé à `POST /langues`.
+    # Account distinct from the one the `api` fixture already opened (same default
+    # address as `authenticated_api`, which would collide): this one alone needs the
+    # `admin` role, reserved to `POST /langues`.
     make_account(db, email="admin@example.com", username="admin", role=UserRole.ADMIN)
     log_in(api, "admin@example.com")
     hide_from_get(monkeypatch, Language)
@@ -273,7 +274,7 @@ def test_deposit_bundle_race_on_a_new_entry_is_409(api, world, db, monkeypatch):
     assert api.get(stock_url).json()["quantity_owned"] == 4
 
 
-# --- Versement d'un produit : requêtes groupées -----------------------------
+# --- Depositing a product: grouped queries -----------------------------------
 
 
 def add_to_bundle(db, world, name, category, copies):
@@ -295,8 +296,8 @@ def add_to_bundle(db, world, name, category, copies):
 def test_deposit_bundle_mixes_existing_and_new_entries(api, world, db):
     library = add_to_bundle(db, world, "Bibliothèque", CardCategory.LIBRARY, 3)
     crypt = add_to_bundle(db, world, "Ancien", CardCategory.CRYPT, 1)
-    # Sous la même extension que le produit : c'est là que le versement range
-    # ses cartes (Lot 4), donc là qu'il faut déjà en posséder pour fusionner.
+    # Under the same set as the product: that is where the deposit files its cards (Lot
+    # 4), so that is where some must already be owned to merge.
     make_copy(db, library, "EN", quantity_owned=5, card_set_id=world.card_set.id)
     db.commit()
 
@@ -306,7 +307,7 @@ def test_deposit_bundle_mixes_existing_and_new_entries(api, world, db):
 
     assert response.status_code == 200
     rows = response.json()
-    # Crypt d'abord, puis par nom ; les quantités s'additionnent à l'existant.
+    # Crypt first, then by name; quantities add up to what exists.
     assert [(r["card"]["name"], r["quantity_owned"]) for r in rows] == [
         ("Aabbt Kindred", 4 + 2 * 2),
         ("Ancien", 2),
@@ -338,10 +339,10 @@ def test_deposit_bundle_query_count_does_not_grow_with_the_bundle(
         add_to_bundle(db, world, f"Carte {index}", CardCategory.LIBRARY, 1)
     db.commit()
 
-    assert deposit() <= baseline + 1  # pas de requête par carte
+    assert deposit() <= baseline + 1  # no query per card
 
 
-# --- Ordre stable de la liste du stock --------------------------------------
+# --- Stable order of the stock list ------------------------------------------
 
 
 def test_list_stock_breaks_ties_by_card_id_then_language(api, db):

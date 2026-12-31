@@ -1,11 +1,10 @@
-"""Score et tournoi : fonctions pures de `app.services.vtes_rules` (Lot 7).
+"""Score and tournament: pure functions of `app.services.vtes_rules` (Lot 7).
 
-Règles (CLAUDE.md §5, relues dans les règles de tournoi de la VEKN) : VP par
-demi-points, au plus la taille de la table ; GW à 2 VP au moins, à toute table,
-certain au-delà de la moitié des VP que la table peut distribuer (règle
-déduite du barème, corrigée le 2026-11-02) ; multi-deck interdit à trois
-niveaux de championnat ; deck de finale selon la règle annoncée ; classement
-final borné. On ne suit que ses propres VP et GW (P7).
+Rules (CLAUDE.md §5, reread in the VEKN tournament rules): VP by half points, at most
+the table size; GW at 2 VP at least, at any table, certain above half of the VP the
+table can distribute (rule deduced from the scale, corrected on 2026-11-02);
+multi-deck forbidden at three championship levels; final deck according to the
+announced rule; bounded final ranking. Only one's own VP and GW are tracked (P7).
 """
 
 import json
@@ -66,17 +65,17 @@ def test_plausible_victory_points(player_count, vp):
 
 def test_victory_points_above_the_table_size_are_refused():
     (issue,) = vp_issues(4, 4.5)
-    assert issue == "4,5 VP à une table de 4 joueurs : 4 au plus."
+    assert issue == "4.5 VP at a table of 4 players: 4 at most."
 
 
 @pytest.mark.parametrize("vp", [0.25, 1.3, 2.75])
 def test_victory_points_come_in_half_points(vp):
     (issue,) = vp_issues(5, vp)
-    assert "demi-points" in issue
+    assert "half points" in issue
 
 
 def test_negative_victory_points_are_refused():
-    assert any("négatifs" in issue for issue in vp_issues(5, -0.5))
+    assert any("Negative" in issue for issue in vp_issues(5, -0.5))
 
 
 def test_victory_point_anomalies_add_up():
@@ -94,34 +93,32 @@ def test_victory_point_anomalies_add_up():
     "case", CASES, ids=lambda c: f"{c['player_count']}j-{c['vp']}VP"
 )
 def test_certain_game_win_follows_the_shared_case_table(case):
-    """Même table que le test TypeScript de `certainGameWin` (A14)."""
+    """Same table as the TypeScript test of `certainGameWin` (A14)."""
     assert certain_game_win(case["player_count"], case["vp"]) is case["expected"]
 
 
 def test_the_shared_table_covers_the_edges_named_by_the_plan():
     seen = {(c["player_count"], c["vp"]): c["expected"] for c in CASES}
-    assert seen[(4, 2.5)] is True  # plus de la moitié à quatre
-    assert seen[(4, 2)] is None  # la moitié tout juste ne suffit pas
-    assert seen[(5, 3)] is True  # plus de la moitié à cinq
-    # Correction du 2026-11-02 : une demi-VP borne la table à 4,5 VP à cinq.
+    assert seen[(4, 2.5)] is True  # more than half at four
+    assert seen[(4, 2)] is None  # exactly half is not enough
+    assert seen[(5, 3)] is True  # more than half at five
+    # Correction of 2026-11-02: half a VP caps the table at 4.5 VP at five.
     assert seen[(5, 2.5)] is True
-    assert seen[(5, 2)] is None  # 2 VP à cinq : laissé à la déclaration
-    assert seen[(6, 2.5)] is None  # deux joueurs peuvent finir à 2,5 à six
+    assert seen[(5, 2)] is None  # 2 VP at five: left to the declaration
+    assert seen[(6, 2.5)] is None  # two players can finish at 2.5 at six
     assert seen[(6, 3)] is None
     assert seen[(6, 3.5)] is True
 
 
 def _reachable_outcomes(player_count: int) -> set[tuple[int, ...]]:
-    """Toutes les fins de partie possibles d'une table, en demi-VP par siège.
+    """All the possible game endings of a table, in half VP per seat.
 
-    Énumération du barème 3.7.2, indépendante de `certain_game_win` : table
-    circulaire où chaque joueur a pour proie le prochain joueur en lice. Tant
-    que deux joueurs au moins sont en lice, l'un d'eux peut être évincé (1 VP
-    à son prédateur) ou se retirer (0,5 VP pour lui, rien au prédateur), ou le
-    temps peut s'achever (0,5 VP à chaque joueur en lice). Le dernier en lice
-    gagne 1 VP. Les fins plus rares (évictions simultanées, VP non attribuée)
-    ne font que baisser le total de la table : elles ne rendent aucun GW
-    certain incertain.
+    Enumeration of scale 3.7.2, independent of `certain_game_win`: a circular table
+    where each player's prey is the next player still in. As long as at least two
+    players are in, one of them can be ousted (1 VP to their predator) or withdraw
+    (0.5 VP for them, nothing to the predator), or time can run out (0.5 VP to each
+    player still in). The last one in wins 1 VP. Rarer endings (simultaneous ousts,
+    VP not awarded) only lower the table's total: they make no certain GW uncertain.
     """
     outcomes: set[tuple[int, ...]] = set()
     seen: set[tuple[tuple[int, ...], tuple[int, ...]]] = set()
@@ -155,10 +152,11 @@ def _reachable_outcomes(player_count: int) -> set[tuple[int, ...]]:
 
 @pytest.mark.parametrize("player_count", [2, 3, 4, 5, 6])
 def test_certain_game_win_matches_every_possible_end_of_game(player_count):
-    """La règle déduite (correction du 2026-11-02) contre l'énumération : un GW
-    déclaré certain laisse toujours le joueur seul en tête avec 2 VP au moins,
-    et tout score atteignable non certain peut être égalé ou dépassé par un
-    autre joueur. Le seuil n'est donc ni trop bas ni trop haut."""
+    """The deduced rule (correction of 2026-11-02) against the enumeration: a GW
+    declared certain always leaves the player alone in the lead with 2 VP at least,
+    and any reachable uncertain score can be matched or exceeded by another player.
+    The threshold is therefore neither too low nor too high.
+    """
     alone: dict[int, bool] = {}
     for outcome in _reachable_outcomes(player_count):
         for seat, mine in enumerate(outcome):
@@ -171,9 +169,9 @@ def test_certain_game_win_matches_every_possible_end_of_game(player_count):
 
 
 def test_a_certain_game_win_leaves_no_one_able_to_catch_up():
-    """Invariant de la table de cas : si le GW est certain, les VP que la table
-    peut encore distribuer (au plus n, au plus n − 0,5 avec une demi-VP) ne
-    peuvent pas égaler les miens."""
+    """Invariant of the case table: if the GW is certain, the VP the table can still
+    distribute (at most n, at most n − 0.5 with a half VP) cannot equal mine.
+    """
     for case in CASES:
         if certain_game_win(case["player_count"], case["vp"]):
             vp, table = case["vp"], case["player_count"]
@@ -188,41 +186,41 @@ def test_certain_game_win_threshold_is_a_parameter():
 
 def test_game_win_below_two_victory_points_is_refused():
     (issue,) = game_win_issues(5, 1.5, True)
-    assert issue == "Game Win avec 1,5 VP : il en faut au moins 2."
+    assert issue == "Game Win with 1.5 VP: at least 2 are needed."
 
 
 def test_a_final_is_won_below_two_victory_points():
-    # 3.7.5 : à égalité de VP, le mieux classé des préliminaires gagne la finale.
+    # 3.7.5: at a tie of VP, the best ranked of the preliminaries wins the final.
     assert game_win_issues(5, 1.5, True, is_final=True) == []
     assert game_win_issues(5, 0.5, True, is_final=True) == []
     (issue,) = game_win_issues(5, 0, True, is_final=True)
-    assert issue == "Game Win avec 0 VP : il en faut au moins 0,5."
+    assert issue == "Game Win with 0 VP: at least 0.5 are needed."
 
 
 def test_game_win_without_victory_points_is_refused():
     (issue,) = game_win_issues(5, None, True)
-    assert "sans VP saisis" in issue
+    assert "no VP recorded" in issue
 
 
 def test_a_certain_game_win_cannot_be_declared_absent():
     (issue,) = game_win_issues(5, 3, False)
     assert issue == (
-        "3 VP à une table de 5 joueurs : seul en tête avec au moins 2 VP, le "
-        "Game Win est acquis."
+        "3 VP at a table of 5 players: alone in the lead with at least 2 VP, the "
+        "Game Win is certain."
     )
     (issue,) = game_win_issues(4, 2.5, False)
-    assert issue.startswith("2,5 VP à une table de 4 joueurs")
+    assert issue.startswith("2.5 VP at a table of 4 players")
 
 
 def test_two_and_a_half_at_five_cannot_be_declared_absent():
-    # Correction du 2026-11-02 : une demi-VP borne la table à 4,5 VP.
+    # Correction of 2026-11-02: half a VP caps the table at 4.5 VP.
     (issue,) = game_win_issues(5, 2.5, False)
     assert issue == (
-        "2,5 VP à une table de 5 joueurs : seul en tête avec au moins 2 VP, le "
-        "Game Win est acquis."
+        "2.5 VP at a table of 5 players: alone in the lead with at least 2 VP, the "
+        "Game Win is certain."
     )
     (issue,) = game_win_issues(6, 3.5, False)
-    assert issue.startswith("3,5 VP à une table de 6 joueurs")
+    assert issue.startswith("3.5 VP at a table of 6 players")
 
 
 def test_half_the_table_is_not_enough_to_impose_the_game_win():
@@ -235,15 +233,15 @@ def test_half_the_table_is_not_enough_to_impose_the_game_win():
 @pytest.mark.parametrize(
     ("player_count", "vp", "declared"),
     [
-        (5, 2, True),  # 2 VP à cinq : la déclaration fait foi
+        (5, 2, True),  # 2 VP at five: the declaration is authoritative
         (5, 2, False),
         (5, 2.5, True),
-        (5, 2.5, None),  # vide : le service le pose
+        (5, 2.5, None),  # empty: the service sets it
         (6, 2.5, False),
         (5, 3, True),
         (5, 1.5, False),
         (5, None, None),
-        (5, 3, None),  # vide : le service le pose
+        (5, 3, None),  # empty: the service sets it
         (5, 0, False),
     ],
 )
@@ -254,10 +252,10 @@ def test_declarations_that_nothing_contradicts(player_count, vp, declared):
 @pytest.mark.parametrize(
     ("player_count", "vp", "declared", "expected"),
     [
-        (5, 3, None, True),  # certain : posé
-        (5, 2, None, None),  # incertain : laissé vide
+        (5, 3, None, True),  # certain: set
+        (5, 2, None, None),  # uncertain: left empty
         (5, 2, True, True),
-        (5, 2.5, None, True),  # certain depuis le 2026-11-02 : posé
+        (5, 2.5, None, True),  # certain since 2026-11-02: set
         (6, 2.5, None, None),
         (6, 2.5, False, False),
         (6, 3.5, None, True),
@@ -289,13 +287,13 @@ def test_consistent_rounds(round_type, in_tournament, round_number, round_count)
 @pytest.mark.parametrize(
     ("round_type", "in_tournament", "round_number", "round_count", "message"),
     [
-        (RoundType.CASUAL, True, None, None, "pas une partie amicale"),
-        (RoundType.PRELIMINARY, False, 1, None, "appartient à un tournoi"),
-        (RoundType.FINAL, False, None, None, "appartient à un tournoi"),
-        (RoundType.PRELIMINARY, True, None, None, "porte son numéro"),
-        (RoundType.FINAL, True, 4, None, "Seule une ronde préliminaire"),
-        (RoundType.CASUAL, False, 2, None, "Seule une ronde préliminaire"),
-        (RoundType.PRELIMINARY, True, 4, 3, "Ronde 4 d'un tournoi en 3 ronde(s)."),
+        (RoundType.CASUAL, True, None, None, "not a casual game"),
+        (RoundType.PRELIMINARY, False, 1, None, "belongs to a tournament"),
+        (RoundType.FINAL, False, None, None, "belongs to a tournament"),
+        (RoundType.PRELIMINARY, True, None, None, "has its number"),
+        (RoundType.FINAL, True, 4, None, "Only a preliminary round"),
+        (RoundType.CASUAL, False, 2, None, "Only a preliminary round"),
+        (RoundType.PRELIMINARY, True, 4, 3, "Round 4 of a tournament with 3 round(s)."),
     ],
 )
 def test_inconsistent_rounds(
@@ -306,7 +304,7 @@ def test_inconsistent_rounds(
 
 
 # --------------------------------------------------------------------------
-# Mono-deck (A7) et multi-deck (A11)
+# Single-deck (A7) and multi-deck (A11)
 # --------------------------------------------------------------------------
 
 
@@ -320,7 +318,7 @@ def test_mono_deck_with_a_single_deck(deck_ids):
 def test_mono_deck_with_two_decks_names_them():
     (issue,) = mono_deck_issues([7, None, 9], {7: "Banu Princes", 9: "Malkavien"})
     assert issue == (
-        "Tournoi mono-deck joué avec plusieurs decks : Banu Princes, Malkavien."
+        "Single-deck tournament played with several decks: Banu Princes, Malkavien."
     )
 
 
@@ -351,7 +349,7 @@ def test_an_unknown_final_deck_rule_is_always_allowed(policy):
 
 
 # --------------------------------------------------------------------------
-# Deck de finale (A11)
+# Final deck (A11)
 # --------------------------------------------------------------------------
 
 
@@ -375,8 +373,9 @@ def test_free_choice_admits_every_deck_of_the_preliminaries():
 
 
 def test_free_choice_with_a_round_without_deck_is_not_checkable():
-    """La ronde sans deck a pu être jouée avec le deck de la finale : refuser
-    serait plus strict que le règlement (revue de l'étape A2)."""
+    """The round without a deck may have been played with the final's deck: refusing
+    would be stricter than the rules (review of step A2).
+    """
     rounds = [r(None, 2), r(2, 1)]
     assert admissible_final_decks(FinalDeckRule.FREE_CHOICE, rounds) is None
     assert final_deck_issues(FinalDeckRule.FREE_CHOICE, rounds, 1) == []
@@ -393,21 +392,23 @@ def test_best_deck_is_decided_by_victory_points_next():
 
 
 def test_a_tie_on_game_wins_and_victory_points_admits_both_decks():
-    """Sans TP, troisième critère du règlement, l'égalité n'est pas tranchée."""
+    """Without TP, the third criterion of the rules, the tie is not decided."""
     rounds = [r(1, 3, True), r(2, 3, True), r(3, 1)]
     assert admissible_final_decks(FinalDeckRule.BEST_PERFORMING, rounds) == {1, 2}
 
 
 def test_best_deck_is_judged_on_a_single_round_not_a_sum():
-    """« Meilleure ronde », pas meilleur total : deux rondes moyennes avec le
-    deck 1 ne battent pas une bonne ronde avec le deck 2 (3.1.5a)."""
+    """"Best round", not best total: two average rounds with deck 1 do not beat a good
+    round with deck 2 (3.1.5a).
+    """
     rounds = [r(1, 2, True), r(1, 2, True), r(2, 3, True)]
     assert admissible_final_decks(FinalDeckRule.BEST_PERFORMING, rounds) == {2}
 
 
 def test_a_round_whose_victory_points_are_missing_may_be_the_best():
-    """Des VP non saisis ne valent pas 0 : la ronde peut être la meilleure,
-    son deck est admis."""
+    """VP not entered do not count as 0: the round may be the best, its deck is
+    admitted.
+    """
     rounds = [r(1), r(2, 0.5)]
     assert admissible_final_decks(FinalDeckRule.BEST_PERFORMING, rounds) == {1, 2}
     assert admissible_final_decks(FinalDeckRule.BEST_PERFORMING, [r(1), r(2)]) == {
@@ -418,12 +419,12 @@ def test_a_round_whose_victory_points_are_missing_may_be_the_best():
 
 def test_a_deckless_round_that_could_be_the_best_makes_it_uncheckable():
     rule = FinalDeckRule.BEST_PERFORMING
-    # Ronde 1 : 3 VP et GW, deck non saisi ; ronde 2 : deck B, 1 VP.
+    # Round 1: 3 VP and GW, deck not entered; round 2: deck B, 1 VP.
     assert admissible_final_decks(rule, [r(None, 3, True), r(2, 1)]) is None
     assert final_deck_issues(rule, [r(None, 3, True), r(2, 1)], 1) == []
-    # À égalité avec la meilleure ronde connue : son deck aurait été admis.
+    # At a tie with the best known round: its deck would have been admitted.
     assert admissible_final_decks(rule, [r(None, 2, True), r(2, 2, True)]) is None
-    # VP manquants : elle peut tout aussi bien être la meilleure.
+    # Missing VP: it may just as well be the best.
     assert admissible_final_decks(rule, [r(None), r(2, 3, True)]) is None
 
 
@@ -432,7 +433,7 @@ def test_a_deckless_round_below_the_best_does_not_matter():
     rounds = [r(None, 1), r(1, 3, True), r(2, 2)]
     assert admissible_final_decks(rule, rounds) == {1}
     (issue,) = final_deck_issues(rule, rounds, 2)
-    assert "meilleur deck des préliminaires : deck 1" in issue
+    assert "best deck of the preliminaries: deck 1" in issue
 
 
 def test_a_final_with_the_best_deck_passes():
@@ -455,16 +456,15 @@ def test_a_final_with_another_deck_names_the_expected_one():
         FinalDeckRule.BEST_PERFORMING, rounds, 2, {1: "Banu Princes", 2: "Malkavien"}
     )
     assert issue == (
-        "Finale jouée avec Malkavien ; meilleur deck des préliminaires : "
-        "Banu Princes."
+        "Final played with Malkavien; best deck of the preliminaries: Banu Princes."
     )
 
 
 def test_a_free_choice_final_with_an_unplayed_deck_is_refused():
     (issue,) = final_deck_issues(FinalDeckRule.FREE_CHOICE, [r(1), r(2)], 3)
     assert issue == (
-        "Finale jouée avec deck 3, qui n'a joué aucune préliminaire ; "
-        "deck(s) admis : deck 1, deck 2."
+        "Final played with deck 3, which played no preliminary; "
+        "deck(s) allowed: deck 1, deck 2."
     )
 
 
@@ -482,7 +482,7 @@ def test_an_uncheckable_final_is_not_refused(rule, rounds, final_deck):
 
 
 # --------------------------------------------------------------------------
-# Classement final (A12)
+# Final ranking (A12)
 # --------------------------------------------------------------------------
 
 
@@ -493,11 +493,11 @@ def test_an_uncheckable_final_is_not_refused(rule, rounds, final_deck):
         (3, 27, False, None),
         (27, 27, False, None),
         (12, None, False, None),
-        (1, 27, True, True),  # finale gagnée avec GW
-        (1, 27, True, False),  # finale gagnée sans GW (1,5 VP seul en tête)
-        (2, 27, True, False),  # finale perdue
+        (1, 27, True, True),  # final won with GW
+        (1, 27, True, False),  # final won without GW (1.5 VP alone in the lead)
+        (2, 27, True, False),  # final lost
         (5, 27, True, None),
-        (6, 27, False, None),  # sans finale
+        (6, 27, False, None),  # without final
     ],
 )
 def test_plausible_rankings(ranking, player_count, played_final, final_gw):
@@ -506,19 +506,19 @@ def test_plausible_rankings(ranking, player_count, played_final, final_gw):
 
 def test_ranking_beyond_the_player_count():
     (issue,) = ranking_issues(28, 27, False, None)
-    assert issue == "Classé 28e d'un tournoi de 27 joueurs."
+    assert issue == "Ranked 28 in a tournament of 27 players."
 
 
 def test_a_finalist_ranks_between_one_and_five():
     (issue,) = ranking_issues(6, 27, True, False)
-    assert "entre 1 et 5" in issue
+    assert "between 1 and 5" in issue
 
 
 def test_a_game_win_in_the_final_means_first_place():
     (issue,) = ranking_issues(2, 27, True, True)
-    assert "donne la victoire" in issue
+    assert "gives the victory" in issue
     (issue,) = ranking_issues(5, 27, True, True)
-    assert "donne la victoire" in issue
+    assert "gives the victory" in issue
 
 
 def test_ranking_anomalies_add_up():
@@ -527,7 +527,7 @@ def test_ranking_anomalies_add_up():
 
 
 # --------------------------------------------------------------------------
-# Table (A2, A5) et dates
+# Table (A2, A5) and dates
 # --------------------------------------------------------------------------
 
 
@@ -550,15 +550,15 @@ def test_tables_that_hold_together(lines):
 @pytest.mark.parametrize(
     ("lines", "message"),
     [
-        ([line(2)], "ne contient pas ma participation"),
-        ([line(1, True), line(1, True)], "plusieurs fois ma participation"),
-        ([line(1, True), line(2), line(2)], "même joueur"),
-        ([line(1, True, 2), line(2, seat=2)], "même siège"),
+        ([line(2)], "does not include my seat"),
+        ([line(1, True), line(1, True)], "includes me more than once"),
+        ([line(1, True), line(2), line(2)], "same player"),
+        ([line(1, True, 2), line(2, seat=2)], "same seat"),
         (
             [line(1, True), line(2), line(3), line(4), line(5)],
-            "5 lignes pour une table de 4 joueurs.",
+            "5 lines for a table of 4 players.",
         ),
-        ([line(1, True, 5)], "Siège au-delà de la table"),
+        ([line(1, True, 5)], "Seat beyond the table"),
     ],
 )
 def test_tables_that_do_not(lines, message):
@@ -567,18 +567,19 @@ def test_tables_that_do_not(lines, message):
 
 
 def test_a_me_designated_twice_is_caught_once_resolved():
-    """`{"me": true}` et l'identifiant du « Moi » désignent le même joueur :
-    le doublon n'apparaît qu'après résolution, d'où ce contrôle au service."""
+    """`{"me": true}` and the identifier of "Moi" designate the same player: the
+    duplicate only appears after resolution, hence this check at the service.
+    """
     issues = table_issues(4, [line(1, True), line(1, True)])
-    assert "La table contient plusieurs fois ma participation." in issues
-    assert "La table désigne plusieurs fois le même joueur." in issues
+    assert "The table includes me more than once." in issues
+    assert "The table names the same player more than once." in issues
 
 
 def test_a_tournament_does_not_end_before_it_starts():
     assert date_range_issues(date(2026, 10, 24), None) == []
     assert date_range_issues(date(2026, 10, 24), date(2026, 10, 24)) == []
     (issue,) = date_range_issues(date(2026, 10, 24), date(2026, 10, 23))
-    assert issue == "Fin du tournoi (23/10/2026) avant son début (24/10/2026)."
+    assert issue == "The tournament ends (2026-10-23) before it starts (2026-10-24)."
 
 
 # --------------------------------------------------------------------------

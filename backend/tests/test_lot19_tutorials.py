@@ -1,11 +1,11 @@
-"""Lot 19 : progression des tutoriels, par compte (D4, A1 à A10).
+"""Lot 19: tutorial progress, per account (D4, A1 to A10).
 
-`docs/lots/19-aide-utilisateur/decisions.md` fixe la donnée : une ligne par
-compte et par tutoriel, l'issue la plus avancée gagnant (`completed` sur
-`dismissed`), écrite hors ligne par `tutorial.record` et en ligne par
-`PUT /moi/tutoriels/{tutorial_key}`, lue par `GET /moi/tutoriels`. Ces tests
-couvrent le contrat, la contrainte de base, le service, les deux routes et
-`/sync`, cloisonnement compris.
+`docs/lots/19-aide-utilisateur/decisions.md` fixes the data: one row per account and
+per tutorial, the most advanced outcome winning (`completed` over `dismissed`),
+written offline by `tutorial.record` and online by `PUT
+/moi/tutoriels/{tutorial_key}`, read by `GET /moi/tutoriels`. These tests cover the
+contract, the database constraint, the service, the two routes and `/sync`,
+partitioning included.
 """
 
 from uuid import uuid4
@@ -146,7 +146,7 @@ def test_the_database_refuses_an_unknown_account(db):
 
 
 # --------------------------------------------------------------------------
-# Service : le plus avancé l'emporte (A4)
+# Service: the most advanced wins (A4)
 # --------------------------------------------------------------------------
 
 
@@ -193,7 +193,7 @@ def test_the_cap_refuses_a_new_key_only(db, monkeypatch):
         tutorials.record_progress(
             db, user_id, "trois", TutorialProgressWrite(status="completed")
         )
-    # Une clé déjà connue monte toujours.
+    # An already known key always moves up.
     read = tutorials.record_progress(
         db, user_id, "un", TutorialProgressWrite(status="completed")
     )
@@ -303,8 +303,9 @@ def test_sync_replays_a_known_key_without_reapplying(api, db):
 
 
 def test_sync_two_devices_converge_whatever_the_order(api):
-    """Le téléphone a terminé, l'ordinateur a quitté : « terminé » gagne,
-    que l'ordinateur synchronise avant ou après."""
+    """The phone completed, the computer quit: "completed" wins, whether the computer
+    synchronises before or after.
+    """
     send(api, record_op(DISCOVER, "dismissed"), record_op(DISCOVER, "completed"))
     assert progress(api) == {DISCOVER: "completed"}
     send(api, record_op(ADD_CARD, "completed"), record_op(ADD_CARD, "dismissed"))
@@ -334,7 +335,7 @@ def test_sync_writes_for_the_account_of_the_session(api, api_client_factory, db)
     send(other, operation)
 
     assert progress(api) == {}
-    # La même clé d'idempotence est neuve pour un autre compte.
+    # The same idempotency key is new for another account.
     [result] = send(api, operation)
     assert result["outcome"] == "applied"
     assert progress(api) == {DISCOVER: "completed"}

@@ -1,1 +1,1 @@
-"""Accès base de données : URL, moteur, sessions."""
+"""Database access: URL, engine, sessions."""

@@ -1,26 +1,25 @@
-"""Versions jouées d'un deck (Lot 8, A3, A4, A9).
+"""Played versions of a deck (Lot 8, A3, A4, A9).
 
-**Gel.** `freeze_decklist` agrège les lignes vivantes d'un deck par carte (quantité
-totale, sans langue, extension ni proxy, P2), compare le résultat à la dernière
-version du deck, la réutilise si elle est identique, sinon crée la suivante. Un deck
-supprimé se fige depuis `deleted_deck_card`. Rien n'est validé ici : l'appelant
-garde la transaction (comme `refs.resolve_player`).
+**Freeze.** `freeze_decklist` aggregates the live lines of a deck by card (total
+quantity, without language, set or proxy, P2), compares the result with the latest
+version of the deck, reuses it if identical, otherwise creates the next one. A deleted
+deck is frozen from `deleted_deck_card`. Nothing is committed here: the caller keeps the
+transaction (like `refs.resolve_player`).
 
-**Liste jouée** (Lot 20, P11). Une partie peut apporter la liste réellement jouée :
-`freeze_played` reprend alors la version identique ou en crée une. La liste d'une
-version ne change jamais, son numéro peut avancer d'un (cas D).
+**Played decklist** (Lot 20, P11). A game can bring the list actually played:
+`freeze_played` then takes the identical version or creates one. The list of a version
+never changes, its number can move up by one (case D).
 
-**Règle du tournoi** (P3, A9, « Précisions pour B1 »). Dans un tournoi, un deck n'a
-qu'une version : la ligne `tournament_deck_version` existe si et seulement si une
-partie du tournoi joue ce deck, et toutes ces parties portent cette version.
-`assign_versions` décide la version de chaque deck d'une partie qu'on écrit ;
-`hand_over` rétablit le second invariant une fois la partie écrite (la ligne passe à
-la partie restante au plus petit identifiant, ou disparaît). Comme la clé étrangère
-`frozen_by_game_id` ne cascade pas, la base refuse sans lui de supprimer la partie
-qui a figé.
+**Tournament rule** (P3, A9, “Clarifications for B1”). In a tournament, a deck has only
+one version: the `tournament_deck_version` row exists if and only if a game of the
+tournament plays this deck, and all these games carry this version. `assign_versions`
+decides the version of each deck of a game being written; `hand_over` restores the
+second invariant once the game is written (the row passes to the remaining game with the
+smallest identifier, or disappears). Since the foreign key `frozen_by_game_id` does not
+cascade, the database refuses without it to delete the game that froze.
 
-`autoflush` est coupé sur la session de l'application : chaque lecture qui suit une
-écriture passe par un `flush` explicite.
+`autoflush` is off on the application's session: every read that follows a write goes
+through an explicit `flush`.
 """
 
 from collections import Counter
@@ -50,8 +49,9 @@ from app.schemas.collection import DeckVersionCardRead, DeckVersionRead
 
 
 def _current_list(db: Session, deck: Deck) -> dict[int, int]:
-    """`card_id -> quantité totale` de la liste vivante, ou figée si le deck est
-    supprimé."""
+    """`card_id -> total quantity` of the live list, or the frozen one if the deck is
+    deleted.
+    """
     line_type = DeletedDeckCard if deck.deleted_at is not None else DeckCard
     rows = db.execute(
         select(line_type.card_id, func.sum(line_type.quantity))
@@ -75,9 +75,10 @@ def _same_list(version: DeckVersion, current: dict[int, int]) -> bool:
 
 
 def freeze_decklist(db: Session, deck: Deck, user_id: int) -> DeckVersion:
-    """La version qui correspond à la liste courante du deck : la dernière si elle
-    est identique, sinon la suivante (numéro + 1). Un deck vide donne une version
-    sans carte, réutilisée tant qu'il reste vide."""
+    """The version that matches the current list of the deck: the latest if it is
+    identical, otherwise the next one (number + 1). An empty deck gives a version
+    without cards, reused as long as it stays empty.
+    """
     current = _current_list(db, deck)
     latest = _latest(db, deck.id)
     if latest is not None and _same_list(latest, current):
@@ -104,9 +105,10 @@ def _add_version(
 
 
 def _move_up(db: Session, version: DeckVersion) -> None:
-    """La dernière version avance d'un numéro. Les parties et les tournois qui la
-    portent gardent la même version, mais leur `updated_at` est touché : le miroir
-    garderait sinon l'ancien numéro."""
+    """The latest version moves up one number. The games and tournaments that carry it
+    keep the same version, but their `updated_at` is touched: the mirror would
+    otherwise keep the old number.
+    """
     version.number += 1
     db.flush()
     carriers = (
@@ -128,12 +130,13 @@ def _move_up(db: Session, version: DeckVersion) -> None:
 def freeze_played(
     db: Session, deck: Deck, user_id: int, played: dict[int, int]
 ) -> DeckVersion:
-    """La version de la liste jouée reçue avec une partie (Lot 20, P11).
+    """The version of the played list received with a game (Lot 20, P11).
 
-    A. C'est la liste actuelle : gel ordinaire. B. Une version l'a déjà : la plus
-    récente. C. Liste nouvelle, liste actuelle pas encore figée : le numéro suivant.
-    D. Liste nouvelle, liste actuelle déjà figée par la dernière version : la liste
-    jouée la précède et prend son numéro, la dernière avance d'un."""
+    A. It is the current list: ordinary freeze. B. A version already has it: the most
+    recent one. C. New list, current list not yet frozen: the next number. D. New list,
+    current list already frozen by the latest version: the played list comes before it
+    and takes its number, the latest moves up by one.
+    """
     current = _current_list(db, deck)
     if played == current:
         return freeze_decklist(db, deck, user_id)
@@ -153,13 +156,14 @@ def freeze_played(
 
 
 # --------------------------------------------------------------------------
-# Version d'un deck dans une partie et dans un tournoi
+# Version of a deck in a game and in a tournament
 # --------------------------------------------------------------------------
 
 
 def versions_of(game: Game) -> dict[int, int]:
-    """`deck_id -> version` de la table actuelle d'une partie (une seule version
-    par deck dans une partie, quelle que soit la ligne qui le joue)."""
+    """`deck_id -> version` of the current table of a game (a single version per deck in
+    a game, whatever line plays it).
+    """
     return {
         p.deck_id: p.deck_version_id
         for p in game.participations
@@ -176,8 +180,9 @@ def _tournament_row(
 def _inherited(
     db: Session, tournament_id: int | None, deck_id: int, previous: dict[int, int]
 ) -> int | None:
-    """La version déjà décidée pour ce deck : celle du tournoi qui prime, sinon
-    celle que la partie avait déjà."""
+    """The version already decided for this deck: the tournament's takes precedence,
+    otherwise the one the game already had.
+    """
     if tournament_id is not None:
         row = _tournament_row(db, tournament_id, deck_id)
         if row is not None:
@@ -193,8 +198,9 @@ def _bind_tournament(
     version_id: int,
     game_id: int,
 ) -> TournamentDeckVersion:
-    """La ligne du tournoi pour ce deck, créée (figée par cette partie) si elle
-    manque, sinon rendue telle quelle."""
+    """The tournament's row for this deck, created (frozen by this game) if missing,
+    otherwise returned as is.
+    """
     row = _tournament_row(db, tournament_id, deck_id)
     if row is None:
         row = TournamentDeckVersion(
@@ -212,9 +218,10 @@ def _bind_tournament(
 def _realign(
     db: Session, user_id: int, tournament_id: int, deck_id: int, version_id: int
 ) -> None:
-    """Toutes les participations du tournoi qui jouent ce deck prennent cette
-    version ; chaque partie dont une ligne change voit son `updated_at` touché,
-    sans quoi le miroir ne relirait pas sa table (A6)."""
+    """All the participations of the tournament that play this deck take this version;
+    each game with a changed line has its `updated_at` touched, without which the
+    mirror would not re-read its table (A6).
+    """
     stale = db.scalars(
         select(Participation)
         .join(
@@ -249,8 +256,9 @@ def _refreeze(
     tournament_id: int | None,
     deck: Deck,
 ) -> int:
-    """Regel d'un deck : la liste courante devient sa version, pour cette partie
-    seulement en amicale, pour tout le tournoi sinon."""
+    """Refreeze of a deck: the current list becomes its version, for this game only when
+    casual, for the whole tournament otherwise.
+    """
     fresh = freeze_decklist(db, deck, user_id)
     if tournament_id is not None:
         row = _bind_tournament(db, user_id, tournament_id, deck.id, fresh.id, game_id)
@@ -301,14 +309,14 @@ def assign_versions(
     refreeze: bool = False,
     played: dict[int, dict[int, int]] | None = None,
 ) -> dict[int, int]:
-    """`deck_id -> version` pour chaque deck de la table, état final de l'écriture.
+    """`deck_id -> version` for each deck of the table, final state of the write.
 
-    La version du tournoi prime ; sinon la version que la partie avait déjà (table
-    remplacée, partie qui quitte ou change de tournoi) ; sinon le deck se fige. Dans
-    un tournoi, la version décidée devient celle du tournoi s'il n'en avait pas. Le
-    regel (`refreeze`) passe en dernier, sur l'état final. `played` donne, par deck,
-    la liste jouée à figer à la place de la liste courante (Lot 20). `game` doit être
-    flushée.
+    The tournament's version takes precedence; otherwise the version the game already
+    had (table replaced, game leaving or changing tournament); otherwise the deck is
+    frozen. In a tournament, the decided version becomes the tournament's if it had
+    none. The refreeze (`refreeze`) goes last, on the final state. `played` gives, per
+    deck, the played list to freeze instead of the current list (Lot 20). `game` must be
+    flushed.
     """
     return {
         deck_id: _decide(
@@ -326,7 +334,7 @@ def assign_versions(
 
 
 def _games_playing(db: Session, user_id: int, row: TournamentDeckVersion):
-    """Requête : les parties du tournoi qui jouent le deck de cette ligne."""
+    """Query: the games of the tournament that play the deck of this row."""
     return (
         select(Game.id)
         .join(
@@ -352,11 +360,12 @@ def hand_over(
     *,
     leaving: bool = False,
 ) -> None:
-    """Rétablit « une ligne si et seulement si une partie joue le deck » pour les
-    lignes que cette partie a figées et qu'elle ne justifie plus : elles passent à
-    la partie restante au plus petit identifiant (même version), ou disparaissent.
-    À appeler une fois l'état final de la partie flushé ; `leaving` dit que la
-    partie va être supprimée (sa table existe encore, on l'ignore)."""
+    """Restores “a row if and only if a game plays the deck” for the rows this game
+    froze and no longer justifies: they pass to the remaining game with the smallest
+    identifier (same version), or disappear. To call once the final state of the game
+    is flushed; `leaving` says that the game is about to be deleted (its table still
+    exists, it is ignored).
+    """
     if not tournament_ids:
         return
     rows = db.scalars(
@@ -383,7 +392,7 @@ def hand_over(
 def tournament_versions(
     db: Session, user_id: int, tournament_id: int
 ) -> list[TournamentDeckVersion]:
-    """Les lignes du tournoi, triées par deck."""
+    """The tournament's rows, sorted by deck."""
     return list(
         db.scalars(
             select(TournamentDeckVersion)
@@ -403,8 +412,9 @@ def tournament_versions(
 
 
 def read_versions(db: Session, deck_id: int) -> list[DeckVersionRead]:
-    """Les versions du deck par numéro croissant, cartes par identifiant croissant,
-    comptes crypte et bibliothèque compris."""
+    """The versions of the deck by increasing number, cards by increasing identifier,
+    crypt and library counts included.
+    """
     versions = list(
         db.scalars(
             select(DeckVersion)

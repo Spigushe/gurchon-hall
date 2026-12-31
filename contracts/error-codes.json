@@ -1,15 +1,785 @@
 {
   "codes": {
+    "account_email_taken": {
+      "params": [
+        "email"
+      ]
+    },
+    "account_identity_taken": {
+      "params": []
+    },
+    "account_not_found": {
+      "params": [
+        "user_id"
+      ]
+    },
+    "account_username_taken": {
+      "params": [
+        "username"
+      ]
+    },
+    "acquired_quantity_exceeds_added": {
+      "params": [
+        "acquired_quantity",
+        "added_quantity"
+      ]
+    },
+    "borrowed_line_with_inventory": {
+      "params": [
+        "line_index"
+      ]
+    },
+    "borrowing_deck_archived": {
+      "params": [
+        "name"
+      ]
+    },
+    "borrowing_deck_deleted": {
+      "params": [
+        "name"
+      ]
+    },
+    "borrowing_proxies_insufficient": {
+      "params": [
+        "name",
+        "proxies_count",
+        "requested_count"
+      ]
+    },
+    "bundle_deposit_overflow": {
+      "params": [
+        "card_id",
+        "language_code",
+        "total",
+        "maximum"
+      ]
+    },
+    "bundle_empty": {
+      "params": [
+        "bundle_id"
+      ]
+    },
+    "bundle_not_found": {
+      "params": [
+        "bundle_id"
+      ]
+    },
+    "card_copy_acquisition_overflow": {
+      "params": [
+        "total",
+        "maximum"
+      ]
+    },
+    "card_copy_allocated": {
+      "params": [
+        "allocated_count"
+      ]
+    },
+    "card_copy_below_allocated": {
+      "params": [
+        "allocated_count",
+        "requested_count"
+      ]
+    },
+    "card_copy_concurrent_creation": {
+      "params": []
+    },
+    "card_copy_exists": {
+      "params": [
+        "card_id",
+        "language_code"
+      ]
+    },
+    "card_copy_not_found": {
+      "params": [
+        "card_id",
+        "language_code",
+        "card_set_id"
+      ]
+    },
+    "card_copy_used_by_deck": {
+      "params": []
+    },
+    "card_not_found": {
+      "params": [
+        "card_id"
+      ]
+    },
+    "card_not_in_collection": {
+      "params": [
+        "card_id",
+        "language_code"
+      ]
+    },
+    "clan_not_found": {
+      "params": [
+        "clan_id"
+      ]
+    },
+    "client_ref_online_not_allowed": {
+      "params": [
+        "kind"
+      ]
+    },
+    "client_ref_taken": {
+      "params": [
+        "client_ref",
+        "kind",
+        "resource_id"
+      ]
+    },
+    "client_ref_unresolved": {
+      "params": [
+        "kind",
+        "client_ref"
+      ]
+    },
+    "credentials_invalid": {
+      "params": []
+    },
+    "crypt_groups_incompatible": {
+      "params": [
+        "groups"
+      ]
+    },
+    "crypt_too_small": {
+      "params": [
+        "cards_count",
+        "minimum"
+      ]
+    },
+    "current_password_wrong": {
+      "params": []
+    },
+    "deck_archived": {
+      "params": [
+        "deck_id"
+      ]
+    },
+    "deck_card_exists": {
+      "params": [
+        "card_id",
+        "language_code"
+      ]
+    },
+    "deck_card_not_found": {
+      "params": [
+        "deck_id",
+        "card_id",
+        "language_code",
+        "card_set_id"
+      ]
+    },
+    "deck_cards_banned": {
+      "params": [
+        "cards_count",
+        "cards"
+      ]
+    },
+    "deck_cards_not_yet_legal": {
+      "params": [
+        "cards_count",
+        "cards"
+      ]
+    },
+    "deck_composition_conflict": {
+      "params": []
+    },
+    "deck_copies_insufficient": {
+      "params": [
+        "requested_count",
+        "available_count",
+        "owned_count"
+      ]
+    },
+    "deck_deleted_not_shareable": {
+      "params": [
+        "deck_id"
+      ]
+    },
+    "deck_deleted_read_only": {
+      "params": [
+        "deck_id"
+      ]
+    },
+    "deck_discriminator_unavailable": {
+      "params": [
+        "name",
+        "attempts_count"
+      ]
+    },
+    "deck_discriminators_exhausted": {
+      "params": [
+        "name",
+        "discriminators_count"
+      ]
+    },
+    "deck_has_lent_cards": {
+      "params": [
+        "name",
+        "cards_count"
+      ]
+    },
+    "deck_has_proxies": {
+      "params": [
+        "name",
+        "cards_count"
+      ]
+    },
+    "deck_line_proxies_insufficient": {
+      "params": [
+        "held_count",
+        "requested_count"
+      ]
+    },
+    "deck_line_real_copies_insufficient": {
+      "params": [
+        "held_count",
+        "requested_count"
+      ]
+    },
+    "deck_not_archived": {
+      "params": [
+        "deck_id"
+      ]
+    },
+    "deck_not_found": {
+      "params": [
+        "deck_id"
+      ]
+    },
+    "deck_proxies_still_played": {
+      "params": [
+        "deck_id",
+        "lines_count"
+      ]
+    },
+    "deck_proxy_not_allowed": {
+      "params": [
+        "deck_id"
+      ]
+    },
+    "deck_reprint_overflow": {
+      "params": [
+        "total",
+        "maximum"
+      ]
+    },
+    "deck_reprint_same_printing": {
+      "params": []
+    },
+    "deck_version_not_found": {
+      "params": [
+        "deck_id",
+        "version_number"
+      ]
+    },
+    "deck_write_conflict": {
+      "params": []
+    },
+    "final_deck_not_best": {
+      "params": [
+        "deck_name",
+        "decks"
+      ]
+    },
+    "final_deck_not_played_before": {
+      "params": [
+        "deck_name",
+        "decks"
+      ]
+    },
+    "final_deck_rule_without_multi_deck": {
+      "params": []
+    },
+    "game_deck_deleted": {
+      "params": [
+        "name"
+      ]
+    },
+    "game_final_taken": {
+      "params": []
+    },
+    "game_not_found": {
+      "params": [
+        "game_id"
+      ]
+    },
+    "game_round_taken": {
+      "params": [
+        "round_number"
+      ]
+    },
+    "game_slot_taken": {
+      "params": []
+    },
+    "game_win_certain": {
+      "params": [
+        "victory_points",
+        "players_count",
+        "minimum"
+      ]
+    },
+    "game_win_too_few_victory_points": {
+      "params": [
+        "victory_points",
+        "minimum"
+      ]
+    },
+    "game_win_without_victory_points": {
+      "params": [
+        "minimum"
+      ]
+    },
+    "game_write_conflict": {
+      "params": []
+    },
+    "instant_out_of_range": {
+      "params": []
+    },
+    "instant_without_timezone": {
+      "params": []
+    },
+    "inventory_name_reserved": {
+      "params": []
+    },
+    "inventory_name_taken": {
+      "params": [
+        "name"
+      ]
+    },
+    "inventory_not_found": {
+      "params": [
+        "inventory_id"
+      ]
+    },
+    "inventory_pour_overflow": {
+      "params": [
+        "card_id",
+        "language_code",
+        "total",
+        "maximum"
+      ]
+    },
+    "inventory_still_referenced": {
+      "params": []
+    },
+    "inventory_unsorted_not_deletable": {
+      "params": []
+    },
+    "inventory_unsorted_not_found": {
+      "params": []
+    },
+    "inventory_unsorted_read_only": {
+      "params": [
+        "fields"
+      ]
+    },
+    "language_exists": {
+      "params": [
+        "language_code"
+      ]
+    },
+    "language_not_found": {
+      "params": [
+        "language_code"
+      ]
+    },
+    "library_too_large": {
+      "params": [
+        "cards_count",
+        "maximum"
+      ]
+    },
+    "library_too_small": {
+      "params": [
+        "cards_count",
+        "minimum"
+      ]
+    },
+    "loan_changed": {
+      "params": []
+    },
+    "loan_deck_copies_insufficient": {
+      "params": [
+        "available_count",
+        "requested_count"
+      ]
+    },
+    "loan_deck_deleted": {
+      "params": [
+        "name"
+      ]
+    },
+    "loan_due_before_lent": {
+      "params": []
+    },
+    "loan_inventory_copies_insufficient": {
+      "params": [
+        "requested_count",
+        "available_count",
+        "owned_count"
+      ]
+    },
+    "loan_line_changed_deck": {
+      "params": [
+        "card_name",
+        "card_id",
+        "language_code",
+        "card_set_abbrev",
+        "card_set_id",
+        "deck_name"
+      ]
+    },
+    "loan_line_changed_inventory": {
+      "params": [
+        "card_name",
+        "card_id",
+        "language_code",
+        "card_set_abbrev",
+        "card_set_id",
+        "inventory_name"
+      ]
+    },
+    "loan_line_changed_no_deck": {
+      "params": [
+        "card_name",
+        "card_id",
+        "language_code",
+        "card_set_abbrev",
+        "card_set_id"
+      ]
+    },
+    "loan_line_changed_source_lost": {
+      "params": [
+        "card_name",
+        "card_id",
+        "language_code",
+        "card_set_abbrev",
+        "card_set_id"
+      ]
+    },
+    "loan_line_changed_unsorted": {
+      "params": [
+        "card_name",
+        "card_id",
+        "language_code",
+        "card_set_abbrev",
+        "card_set_id"
+      ]
+    },
+    "loan_line_duplicated": {
+      "params": [
+        "line_index"
+      ]
+    },
+    "loan_line_not_found": {
+      "params": [
+        "loan_id",
+        "card_id",
+        "language_code",
+        "card_set_id"
+      ]
+    },
+    "loan_not_found": {
+      "params": [
+        "loan_id"
+      ]
+    },
+    "loan_return_before_lent": {
+      "params": []
+    },
+    "loan_return_exceeds_outstanding": {
+      "params": [
+        "loan_id",
+        "outstanding_count",
+        "requested_count"
+      ]
+    },
+    "loan_to_me": {
+      "params": []
+    },
+    "loan_write_conflict": {
+      "params": []
+    },
+    "multi_deck_tier_forbidden": {
+      "params": []
+    },
+    "operation_id_reused": {
+      "params": [
+        "operation_id"
+      ]
+    },
+    "opponent_deck_not_allowed": {
+      "params": []
+    },
+    "opponent_score_not_tracked": {
+      "params": [
+        "name"
+      ]
+    },
+    "opponent_unnamed_empty": {
+      "params": []
+    },
     "origin_not_allowed": {
       "params": []
     },
+    "played_decklist_without_deck": {
+      "params": []
+    },
+    "player_at_tables": {
+      "params": [
+        "name",
+        "tables_count"
+      ]
+    },
+    "player_has_loans": {
+      "params": [
+        "name",
+        "loans_count"
+      ]
+    },
+    "player_me_not_deletable": {
+      "params": []
+    },
+    "player_name_taken": {
+      "params": [
+        "name"
+      ]
+    },
+    "player_name_taken_by_me": {
+      "params": []
+    },
+    "player_not_found": {
+      "params": [
+        "player_id"
+      ]
+    },
+    "player_still_referenced": {
+      "params": [
+        "name"
+      ]
+    },
+    "printing_not_found": {
+      "params": [
+        "card_id",
+        "card_set_id"
+      ]
+    },
+    "proxy_quantity_above_quantity": {
+      "params": []
+    },
+    "ranking_above_player_count": {
+      "params": [
+        "ranking",
+        "players_count"
+      ]
+    },
+    "ranking_final_winner_not_first": {
+      "params": [
+        "ranking"
+      ]
+    },
+    "ranking_finalist_out_of_range": {
+      "params": [
+        "ranking",
+        "maximum"
+      ]
+    },
     "rate_limited": {
+      "params": []
+    },
+    "report_link_write_conflict": {
+      "params": []
+    },
+    "report_not_found": {
+      "params": [
+        "tournament_id"
+      ]
+    },
+    "report_revocation_write_conflict": {
+      "params": []
+    },
+    "report_settings_write_conflict": {
+      "params": []
+    },
+    "report_version_not_found": {
+      "params": [
+        "tournament_id",
+        "version_number"
+      ]
+    },
+    "report_without_version": {
+      "params": []
+    },
+    "role_insufficient": {
+      "params": []
+    },
+    "round_casual_in_tournament": {
+      "params": []
+    },
+    "round_number_above_count": {
+      "params": [
+        "round_number",
+        "rounds_count"
+      ]
+    },
+    "round_number_missing": {
+      "params": []
+    },
+    "round_number_not_allowed": {
+      "params": []
+    },
+    "round_removal_changes_final": {
+      "params": []
+    },
+    "round_without_tournament": {
+      "params": []
+    },
+    "session_current_not_revocable": {
+      "params": []
+    },
+    "session_not_found": {
+      "params": [
+        "session_id"
+      ]
+    },
+    "session_required": {
       "params": []
     },
     "several_reasons": {
       "params": [
         "count"
       ]
+    },
+    "share_ids_not_allowed": {
+      "params": [
+        "scope"
+      ]
+    },
+    "share_ids_required": {
+      "params": []
+    },
+    "share_not_found": {
+      "params": [
+        "share_id"
+      ]
+    },
+    "share_purge_write_conflict": {
+      "params": []
+    },
+    "share_token_unavailable": {
+      "params": [
+        "attempts_count"
+      ]
+    },
+    "share_write_conflict": {
+      "params": []
+    },
+    "shared_list_not_found": {
+      "params": []
+    },
+    "shared_report_not_found": {
+      "params": []
+    },
+    "table_me_repeated": {
+      "params": []
+    },
+    "table_player_repeated": {
+      "params": []
+    },
+    "table_seat_out_of_range": {
+      "params": [
+        "players_count"
+      ]
+    },
+    "table_seat_repeated": {
+      "params": []
+    },
+    "table_too_many_lines": {
+      "params": [
+        "lines_count",
+        "players_count"
+      ]
+    },
+    "table_without_me": {
+      "params": []
+    },
+    "tournament_deck_has_lent_cards": {
+      "params": [
+        "tournament_name",
+        "name",
+        "cards_count"
+      ]
+    },
+    "tournament_ends_before_start": {
+      "params": [
+        "starts_on",
+        "ends_on"
+      ]
+    },
+    "tournament_has_games": {
+      "params": [
+        "games_count"
+      ]
+    },
+    "tournament_has_report": {
+      "params": []
+    },
+    "tournament_not_found": {
+      "params": [
+        "tournament_id"
+      ]
+    },
+    "tournament_round_count_too_low": {
+      "params": [
+        "round_number"
+      ]
+    },
+    "tournament_single_deck_broken": {
+      "params": [
+        "decks"
+      ]
+    },
+    "tournament_write_conflict": {
+      "params": []
+    },
+    "transfer_copies_insufficient": {
+      "params": [
+        "requested_count",
+        "available_count",
+        "owned_count"
+      ]
+    },
+    "transfer_overflow": {
+      "params": [
+        "card_id",
+        "language_code",
+        "total",
+        "maximum"
+      ]
+    },
+    "transfer_same_inventory": {
+      "params": []
+    },
+    "tutorials_limit_reached": {
+      "params": [
+        "maximum"
+      ]
+    },
+    "vdb_deck_not_found": {
+      "params": [
+        "vdb_deck_id"
+      ]
+    },
+    "vdb_response_too_large": {
+      "params": []
+    },
+    "vdb_response_unexpected": {
+      "params": []
+    },
+    "vdb_unreachable": {
+      "params": []
     },
     "venue_in_use": {
       "params": [
@@ -32,6 +802,25 @@
       "params": [
         "name"
       ]
+    },
+    "victory_points_above_table": {
+      "params": [
+        "victory_points",
+        "players_count"
+      ]
+    },
+    "victory_points_negative": {
+      "params": [
+        "victory_points"
+      ]
+    },
+    "victory_points_not_half_step": {
+      "params": [
+        "victory_points"
+      ]
+    },
+    "write_in_progress": {
+      "params": []
     }
   }
 }

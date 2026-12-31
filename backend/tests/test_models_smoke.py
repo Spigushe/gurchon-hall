@@ -1,20 +1,18 @@
-"""Test de fumée du modèle de données (Lot 1).
+"""Smoke test of the data model (Lot 1).
 
-Objectif volontairement modeste : monter tout le schéma sur une base SQLite en
-mémoire et insérer une ligne dans chacune des tables, pour attraper tôt une
-incohérence de modèle (clé étrangère qui ne tombe pas en face, contrainte
-impossible à satisfaire, relation mal orientée). La suite de tests réelle —
-règles métier, cas limites, validation de deck — est du ressort de `qa-tests`
-et du Lot 2.
+Deliberately modest goal: build the whole schema on an in-memory SQLite database and
+insert a row in each table, to catch a model inconsistency early (a foreign key that
+does not match, a constraint impossible to satisfy, a relation pointing the wrong
+way). The real test suite (business rules, edge cases, deck validation) belongs to
+`qa-tests` and Lot 2.
 
-Deux vérifications dépassent l'insertion nue, parce qu'elles portent sur les
-décisions de `docs/lots/00-02-socle/decisions.md` que ce lot devait trancher :
+Two checks go beyond the bare insert, because they bear on the decisions of
+`docs/lots/00-02-socle/decisions.md` that this lot had to settle:
 
-* une langue inconnue de la table `language` ne peut pas entrer dans un deck
-  (dernier filet de base ; la collection, elle, n'est plus exigée à ce niveau
-  depuis le Lot 4b, piste A1 — c'est `decks.add_card` qui l'exige pour une
-  consommation réelle) ;
-* la même carte peut entrer dans un deck en deux langues différentes.
+* a language unknown to the `language` table cannot enter a deck (last database net;
+  the collection is no longer required at this level since Lot 4b, track A1: it is
+  `decks.add_card` that requires it for a real consumption);
+* the same card can enter a deck in two different languages.
 """
 
 from datetime import UTC, date, datetime, timedelta
@@ -85,11 +83,11 @@ from app.services import auth as auth_service
 
 @pytest.fixture
 def session():
-    """Session sur une base en mémoire, schéma créé depuis les métadonnées.
+    """Session on an in-memory database, schema created from the metadata.
 
-    Passe par `create_app_engine` et non `create_engine` directement, pour
-    hériter du `PRAGMA foreign_keys = ON` : sans lui SQLite ignore les clés
-    étrangères et le test ne prouverait rien.
+    Goes through `create_app_engine` and not `create_engine` directly, to inherit
+    `PRAGMA foreign_keys = ON`: without it SQLite ignores foreign keys and the test
+    would prove nothing.
     """
     engine = create_app_engine("sqlite+pysqlite:///:memory:")
     Base.metadata.create_all(engine)
@@ -100,7 +98,7 @@ def session():
 
 @pytest.fixture
 def seeded(session):
-    """Une ligne dans chaque table, reliées entre elles."""
+    """One row in each table, linked to one another."""
     account = UserAccount(
         email="smoke@example.com",
         username="smoke",
@@ -130,7 +128,7 @@ def seeded(session):
         company="White Wolf",
     )
     venue = Venue(user_id=user_id, name="Club de test", city="Nantes")
-    # Lot 14 : le « Non rangé » du compte, et un classeur vide.
+    # Lot 14: the account's "Non rangé", and an empty binder.
     unsorted = Inventory(user_id=user_id, name="Non rangé", kind=InventoryKind.UNSORTED)
     binder = Inventory(
         user_id=user_id,
@@ -199,9 +197,8 @@ def seeded(session):
                 card_set_id=card_set.id,
                 quantity_owned=4,
             ),
-            # Cas proxy : rien en stock, ainsi qu'une carte n'entre en
-            # collection que pour être jouée en proxy (l'autorisation vit sur
-            # le deck, Lot 4, pas ici).
+            # Proxy case: nothing in stock, as a card only enters the collection to be
+            # played as proxy (the permission lives on the deck, Lot 4, not here).
             CardCopy(
                 user_id=user_id,
                 inventory_id=unsorted.id,
@@ -222,8 +219,8 @@ def seeded(session):
         archetype=DeckArchetype.VOTE,
         inventory_id=unsorted.id,
     )
-    # Un deck supprimé, dont la decklist a été figée : c'est la seule façon
-    # d'avoir une ligne dans `deleted_deck_card`.
+    # A deleted deck, whose decklist was frozen: this is the only way to have a row in
+    # `deleted_deck_card`.
     gone = Deck(
         user_id=user_id,
         name="Ventrue Grinder",
@@ -276,7 +273,7 @@ def seeded(session):
         round_type=RoundType.PRELIMINARY,
         player_count=5,
     )
-    # Lot 8 : la liste du deck figée à cette partie, en carte × quantité.
+    # Lot 8: the deck list frozen at this game, as card × quantity.
     version = DeckVersion(user_id=user_id, deck_id=deck.id, number=1)
     version.cards.append(DeckVersionCard(card_id=card.id, quantity=4))
     session.add_all([game, version])
@@ -294,7 +291,7 @@ def seeded(session):
                 victory_points=2.5,
                 game_win=True,
             ),
-            # Un adversaire non nommé (P6) dont on connaît le deck (P5).
+            # An unnamed opponent (P6) whose deck is known (P5).
             Participation(
                 game_id=game.id,
                 user_id=user_id,
@@ -303,7 +300,7 @@ def seeded(session):
                 opponent_deck_archetype=DeckArchetype.BLEED,
                 opponent_clan_id=clan.id,
             ),
-            # La version du deck dans le tournoi, figée par cette partie (A9).
+            # The deck version in the tournament, frozen by this game (A9).
             TournamentDeckVersion(
                 tournament_id=tournament.id,
                 deck_id=deck.id,
@@ -314,7 +311,7 @@ def seeded(session):
         ]
     )
 
-    # Un lien public figé sur cette version, avec sa liste copiée (Lot 13).
+    # A public link frozen on this version, with its copied list (Lot 13).
     share = DeckShare(
         user_id=user_id,
         deck_id=deck.id,
@@ -327,14 +324,14 @@ def seeded(session):
     share.cards.append(DeckShareCard(card_id=card.id, quantity=4))
     session.add(share)
 
-    # Le compte-rendu du tournoi, avec une version (lot Compte-rendu).
+    # The tournament report, with one version (tournament report lot).
     report = TournamentReport(
         user_id=user_id, tournament_id=tournament.id, token="Zz_00000"
     )
     report.versions.append(TournamentReportVersion(number=1, snapshot="{}"))
     session.add(report)
 
-    # Un prêt à une amie, tiré du deck, rendu en partie (Lot 14b).
+    # A loan to a friend, taken from the deck, partly returned (Lot 14b).
     friend = Player(user_id=user_id, name="Léa", is_me=False)
     session.add(friend)
     session.flush()
@@ -358,9 +355,9 @@ def seeded(session):
     loan.lines.append(lent)
     session.add(loan)
 
-    # Journal de la file hors ligne (Lot 3) : la création du deck ci-dessus,
-    # telle qu'elle serait revenue d'un `POST /sync`. Aucune clé étrangère —
-    # `deck_id` n'est qu'un identifiant recopié, `user_id` compris (Lot 6).
+    # Journal of the offline queue (Lot 3): the creation of the deck above, as it would
+    # have come back from a `POST /sync`. No foreign key: `deck_id` is only a copied
+    # identifier, `user_id` included (Lot 6).
     session.add(
         SyncOperation(
             user_id=user_id,
@@ -375,7 +372,7 @@ def seeded(session):
             recorded_at=datetime(2026, 2, 1, 19, 0, tzinfo=UTC),
         )
     )
-    # Progression d'un tutoriel (Lot 19) : clé tenue par le client.
+    # Progress of a tutorial (Lot 19): key held by the client.
     session.add(
         TutorialProgress(
             user_id=user_id,
@@ -395,7 +392,7 @@ def seeded(session):
 
 
 def test_every_table_accepts_a_row(session, seeded):
-    """Toutes les tables du modèle contiennent au moins une ligne."""
+    """All the tables of the model contain at least one row."""
     empty = [
         table.name
         for table in Base.metadata.sorted_tables
@@ -405,18 +402,18 @@ def test_every_table_accepts_a_row(session, seeded):
 
 
 def test_metadata_creates_on_a_blank_database():
-    """`create_all` passe sur une base vierge, sans dépendance d'ordre."""
+    """`create_all` passes on a blank database, without order dependency."""
     engine = create_engine("sqlite+pysqlite:///:memory:")
     Base.metadata.create_all(engine)
     engine.dispose()
 
 
 def test_deck_card_still_requires_a_known_language(session, seeded):
-    """Dernier filet de base : une langue jamais seedée reste refusée.
+    """Last database net: a language never seeded stays refused.
 
-    Depuis le Lot 4b (piste A1), `deck_card` ne référence plus `card_copy` :
-    seule la FK simple vers `language` protège encore la ligne, pas la
-    présence d'une entrée de collection (cf. le test suivant).
+    Since Lot 4b (track A1), `deck_card` no longer references `card_copy`: only the
+    simple FK to `language` still protects the line, not the presence of a collection
+    entry (see the next test).
     """
     session.add(
         DeckCard(
@@ -434,11 +431,11 @@ def test_deck_card_still_requires_a_known_language(session, seeded):
 
 
 def test_deck_card_no_longer_requires_a_collection_entry(session, seeded):
-    """Depuis le Lot 4b (piste A1), une carte hors collection peut désormais
-    entrer dans un deck au niveau du modèle : la carte existe au catalogue et
-    la langue aussi, mais aucun exemplaire espagnol n'est déclaré — la ligne
-    s'écrit tout de même. C'est `services/decks.add_card` qui exige encore une
-    entrée pour une ligne qui consomme du réel
+    """Since Lot 4b (track A1), a card outside the collection can now enter a deck at
+    model level: the card exists in the catalogue and so does the language, but no
+    Spanish copy is declared, and the line is written all the same. It is
+    `services/decks.add_card` that still requires an entry for a line that consumes
+    real copies
     (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     """
     session.add(Language(code="ES", label="Espagnol", sort_order=30))
@@ -458,8 +455,9 @@ def test_deck_card_no_longer_requires_a_collection_entry(session, seeded):
 
 
 def test_deck_mixes_languages_for_the_same_card(session, seeded):
-    """Un même deck accepte la même carte en plusieurs langues
-    (`docs/lots/00-02-socle/decisions.md` (décision 4))."""
+    """A same deck accepts the same card in several languages
+    (`docs/lots/00-02-socle/decisions.md` (decision 4)).
+    """
     session.add(
         DeckCard(
             deck_id=seeded["deck"].id,

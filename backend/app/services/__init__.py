@@ -1,6 +1,6 @@
-"""Couche de services : logique métier et accès aux données.
+"""Service layer: business logic and data access.
 
-Les routers ne font que router ; tout ce qui décide (règles VtES, disponibilité
-des exemplaires, doublons) vit ici et lève des `DomainError`, que l'application
-traduit en réponses HTTP (cf. `app.services.errors`).
+Routers only route; everything that decides (VtES rules, availability of copies,
+duplicates) lives here and raises `DomainError`s, which the application translates into
+HTTP responses (see `app.services.errors`).
 """

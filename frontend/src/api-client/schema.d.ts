@@ -12,8 +12,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Vérifie la disponibilité de l'API
-         * @description Sonde de connectivité : sert de test de bout en bout du squelette (Lot 0) et, plus tard, de vérification réseau côté PWA offline-first.
+         * Check that the API is available
+         * @description Connectivity probe: serves as an end-to-end test of the skeleton (Lot 0) and, later, as a network check on the offline-first PWA side.
          */
         get: operations["getHealth"];
         put?: never;
@@ -34,8 +34,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Créer un compte
-         * @description Inscription ouverte, sans vérification d'adresse : le compte est actif aussitôt, avec le rôle `user` (aucun champ `role` n'est accepté, tout champ inconnu rend 422), et la session est ouverte dans la même réponse. L'adresse est ramenée en minuscules. 409 si l'adresse ou le nom d'utilisateur est déjà pris. Limité en débit par adresse IP (429).
+         * Create an account
+         * @description Open sign-up, without address verification: the account is active at once, with the `user` role (no `role` field is accepted, any unknown field returns 422), and the session is opened in the same response. The address is lowercased. 409 if the address or the username is already taken. Rate limited by IP address (429).
          */
         post: operations["signUp"];
         delete?: never;
@@ -54,8 +54,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ouvrir une session
-         * @description Vérifie l'identifiant (adresse e-mail ou nom d'utilisateur, dans `identifier` ; `email` reste accepté) et le mot de passe, puis pose le cookie de session (14 jours sans usage, 90 jours au plus) et note l'appareil (`User-Agent`). Un identifiant inconnu et un mauvais mot de passe rendent le même 401, au même coût. Limité en débit par adresse IP (429).
+         * Open a session
+         * @description Checks the identifier (email address or username, in `identifier`; `email` is still accepted) and the password, then sets the session cookie (14 days without use, 90 days at most) and records the device (`User-Agent`). An unknown identifier and a wrong password return the same 401, at the same cost. Rate limited by IP address (429).
          */
         post: operations["logIn"];
         delete?: never;
@@ -74,8 +74,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Fermer la session
-         * @description Supprime la session du cookie côté serveur et efface le cookie. Rend 204 dans tous les cas, même sans cookie ou avec une session déjà expirée ou révoquée : la déconnexion est idempotente.
+         * Close the session
+         * @description Deletes the session of the cookie on the server and clears the cookie. Returns 204 in every case, even without a cookie or with a session already expired or revoked: signing out is idempotent.
          */
         post: operations["logOut"];
         delete?: never;
@@ -91,7 +91,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compte de la session */
+        /** Account of the session */
         get: operations["readCurrentUser"];
         put?: never;
         post?: never;
@@ -99,8 +99,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Modifier son compte
-         * @description Modification partielle du compte de la session (v1.2.2) : aujourd'hui le seul nom à afficher dans les comptes-rendus (`display_name`), rogné, 64 caractères au plus, sur une seule ligne (un caractère de contrôle rend 422) ; `null`, une chaîne vide ou blanche l'efface, un champ omis ne change pas. Tout autre champ rend 422 : ni l'adresse, ni le nom d'utilisateur, ni le rôle ne se modifient ici. Le nom entre dans la prochaine version coupée d'un compte-rendu, jamais dans une version déjà figée. En ligne seulement, hors `/sync`.
+         * Change one's account
+         * @description Partial update of the account of the session (v1.2.2): today only the name to display in reports (`display_name`), trimmed, 64 characters at most, on a single line (a control character returns 422); `null`, an empty or blank string clears it, an omitted field does not change. Any other field returns 422: neither the address, nor the username, nor the role can be changed here. The name goes into the next version cut of a report, never into a version already frozen. Online only, outside `/sync`.
          */
         patch: operations["updateCurrentUser"];
         trace?: never;
@@ -135,8 +135,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changer son mot de passe
-         * @description Vérifie le mot de passe actuel, pose le nouveau (mêmes règles qu'à l'inscription) et ferme toutes les **autres** sessions du compte, dans une transaction ; la session de la requête reste ouverte (P2). Un mot de passe actuel incorrect rend **422** « Mot de passe actuel incorrect. », jamais 401 : la session, elle, est valide. Limité en débit par adresse IP (429). En ligne seulement, hors `/sync`.
+         * Change one's password
+         * @description Checks the current password, sets the new one (same rules as at sign-up) and closes all the **other** sessions of the account, in one transaction; the session of the request stays open (P2). A wrong current password returns **422** “The current password is wrong.”, never 401: the session itself is valid. Rate limited by IP address (429). Online only, outside `/sync`.
          */
         post: operations["changePassword"];
         delete?: never;
@@ -153,15 +153,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Sessions ouvertes du compte
-         * @description Sessions non expirées du compte, la session de la requête en tête (`current`), puis par dernière utilisation décroissante. Ni jeton ni empreinte : l'appareil se reconnaît à `user_agent`, noté à la connexion (P1).
+         * Open sessions of the account
+         * @description Unexpired sessions of the account, the session of the request first (`current`), then by last use, most recent first. No token and no hash: the device is recognised by `user_agent`, recorded at sign-in (P1).
          */
         get: operations["listSessions"];
         put?: never;
         post?: never;
         /**
-         * Fermer toutes les autres sessions
-         * @description Ferme toutes les sessions du compte sauf celle de la requête. Idempotente : 204 même s'il n'y en avait aucune autre.
+         * Close all the other sessions
+         * @description Closes all the sessions of the account except the one of the request. Idempotent: 204 even if there was no other.
          */
         delete: operations["revokeOtherSessions"];
         options?: never;
@@ -180,8 +180,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Fermer une session
-         * @description Ferme une autre session du compte : l'appareil qui la tenait reçoit 401 à sa requête suivante. 404 pour une session inconnue, expirée ou d'un autre compte, avec le même message. **409 pour la session de la requête** : elle se ferme par `POST /deconnexion`, seul chemin qui fait purger la base locale du compte.
+         * Close a session
+         * @description Closes another session of the account: the device that held it gets 401 on its next request. 404 for an unknown, expired or another account's session, with the same message. **409 for the session of the request**: it is closed by `POST /deconnexion`, the only path that purges the local database of the account.
          */
         delete: operations["revokeSession"];
         options?: never;
@@ -197,8 +197,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Exporter toutes ses données
-         * @description Toutes les données du compte en un fichier JSON lisible sans la base (P3) : compte, collection, decks archivés et supprimés avec leurs lignes et leurs versions jouées, joueurs, lieux, tournois et parties avec leurs tables. Ni hachage, ni session, ni journal de synchronisation. Fabriqué depuis la base, en ligne seulement : une saisie encore en file n'y figure pas. Servi en pièce jointe.
+         * Export all one's data
+         * @description All the data of the account in one JSON file readable without the database (P3): account, collection, archived and deleted decks with their lines and played versions, players, venues, tournaments and games with their tables. No hash, no session, no sync journal. Built from the database, online only: an entry still in the queue is not in it. Served as an attachment.
          */
         get: operations["exportAccount"];
         put?: never;
@@ -217,8 +217,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Recherche dans le catalogue
-         * @description Cartes du catalogue VEKN, triées par nom. `q` cherche dans le nom anglais seulement (sous-chaîne, sans tenir compte de la casse ni des accents) : ni les noms traduits ni le texte, que la recherche locale du client compare, elle. Chaque carte porte ses extensions d'impression et celle de sa dernière version (`latest_card_set_id`), et tout ce que les filtres de l'écran Chercher lisent : secte, titre, coût, prérequis, disciplines, types, texte anglais, dates de légalité, exigence envers le vampire et noms traduits. Les autres filtres sont ceux du client, sur son miroir local, pas des paramètres de cette route. `ids` lit des cartes connues par leur identifiant (Lot 13 : cartes ajoutées par la révision d'une liste partagée).
+         * Search the catalogue
+         * @description Cards of the VEKN catalogue, sorted by name. `q` searches the English name only (substring, ignoring case and accents): neither the translated names nor the text, which the client's local search compares. Each card carries its printing sets and that of its latest version (`latest_card_set_id`), and everything the filters of the Search screen read: sect, title, cost, requirements, disciplines, types, English text, legality dates, requirement on the vampire and translated names. The other filters are the client's, on its local mirror, not parameters of this route. `ids` reads known cards by their identifier (Lot 13: cards added by the revision of a shared list).
          */
         get: operations["listCards"];
         put?: never;
@@ -236,7 +236,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fiche complète d'une carte */
+        /** Full sheet of a card */
         get: operations["getCard"];
         put?: never;
         post?: never;
@@ -254,8 +254,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Extensions du catalogue
-         * @description Toutes les extensions, des plus anciennes aux plus récentes, les extensions sans date en dernier. `is_placeholder` signale l'extension tampon de l'import (cartes publiées sans impression).
+         * Sets of the catalogue
+         * @description All the sets, oldest first, sets without a date last. `is_placeholder` marks the import's placeholder set (cards published without a printing).
          */
         get: operations["listCardSets"];
         put?: never;
@@ -274,8 +274,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Produits (précons, boîtes)
-         * @description `q` cherche dans le nom du produit (sous-chaîne, sans tenir compte de la casse ni des accents).
+         * Products (precons, boxes)
+         * @description `q` searches the name of the product (substring, ignoring case and accents).
          */
         get: operations["listBundles"];
         put?: never;
@@ -293,7 +293,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Contenu d'un produit */
+        /** Contents of a product */
         get: operations["getBundle"];
         put?: never;
         post?: never;
@@ -313,8 +313,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Verser un produit dans la collection
-         * @description Ajoute le contenu du produit à la collection du compte, dans la langue indiquée, sous l'extension du produit et dans le rangement `inventory` (« Non rangé » s'il est omis, Lot 14). Le produit est partagé, le versement est privé. Les quantités s'additionnent à l'existant. Non idempotent : deux appels versent deux produits. 404 pour un rangement inconnu ou d'un autre compte, 422 pour une référence client de rangement (`/sync` seulement). 409 si le produit est sans contenu connu, ou si le total d'une entrée dépasserait le plafond (2147483647) : aucune entrée n'est alors modifiée.
+         * Deposit a product into the collection
+         * @description Adds the contents of the product to the account's collection, in the given language, under the product's set and in the `inventory` storage (“Non rangé” if omitted, Lot 14). The product is shared, the deposit is private. Quantities add up to what is there. Not idempotent: two calls deposit two products. 404 for an unknown or another account's storage, 422 for a storage client reference (`/sync` only). 409 if the product has no known content, or if the total of an entry would exceed the limit (2147483647): no entry is then changed.
          */
         post: operations["depositBundle"];
         delete?: never;
@@ -334,8 +334,8 @@ export interface paths {
         get: operations["listLanguages"];
         put?: never;
         /**
-         * Ajouter une langue
-         * @description Réservé au rôle `admin` : la liste des langues est commune à tous les comptes, une langue ajoutée apparaît chez chacun. 401 sans session, 403 pour un compte `user`.
+         * Add a language
+         * @description Reserved to the `admin` role: the list of languages is common to all accounts, an added language appears for everyone. 401 without a session, 403 for a `user` account.
          */
         post: operations["createLanguage"];
         delete?: never;
@@ -352,14 +352,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liste la collection
-         * @description Les entrées de tous les rangements, chacune avec son `inventory_id` (une même carte × langue × extension a une entrée par rangement qui en contient) ; `inventory_id` restreint à un rangement. `q` cherche dans le nom anglais de la carte (sous-chaîne, sans tenir compte de la casse ni des accents).
+         * List the collection
+         * @description The entries of all the storages, each with its `inventory_id` (a same card × language × set has one entry per storage that holds it); `inventory_id` restricts to one storage. `q` searches the English name of the card (substring, ignoring case and accents).
          */
         get: operations["listStock"];
         put?: never;
         /**
-         * Déclare une carte dans une langue, une extension et un rangement
-         * @description Rangement omis : « Non rangé ». 404 si la carte, la langue, l'extension ou le rangement est inconnu, ou si la carte n'a pas été imprimée dans cette extension. 409 si l'entrée existe déjà dans ce rangement. 422 pour une référence client de rangement (`/sync` seulement).
+         * Declare a card in a language, a set and a storage
+         * @description Storage omitted: “Non rangé”. 404 if the card, the language, the set or the storage is unknown, or if the card was not printed in that set. 409 if the entry already exists in this storage. 422 for a storage client reference (`/sync` only).
          */
         post: operations["createStockEntry"];
         delete?: never;
@@ -378,8 +378,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Transfère des exemplaires d'un rangement à un autre
-         * @description Un delta (A5) : `quantity` exemplaires quittent la source et arrivent dans la destination, entrée créée au besoin ; la source vidée est supprimée, sa note rapprochée de la destination. 404 pour un rangement ou une entrée source inconnus, 409 si la quantité dépasse ce qui est disponible à la source (les exemplaires joués dans un deck ne se transfèrent pas), 422 si source et destination sont le même rangement ou pour une référence client (`/sync` seulement, `stock.transfer`).
+         * Transfer copies from one storage to another
+         * @description A delta (A5): `quantity` copies leave the source and arrive in the destination, the entry being created if needed; an emptied source is deleted, its note brought over to the destination. 404 for an unknown storage or source entry, 409 if the quantity exceeds what is available at the source (copies played in a deck are not transferred), 422 if source and destination are the same storage or for a client reference (`/sync` only, `stock.transfer`).
          */
         post: operations["transferStock"];
         delete?: never;
@@ -395,20 +395,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lit une entrée de collection */
+        /** Read a collection entry */
         get: operations["getStockEntry"];
         put?: never;
         post?: never;
         /**
-         * Retire une entrée de collection
-         * @description Refusé (409) tant qu'un deck vivant qui puise dans ce rangement consomme des exemplaires réels de l'entrée. Une ligne de deck entièrement jouée en proxy n'en consomme aucun : elle ne retient pas l'entrée.
+         * Remove a collection entry
+         * @description Refused (409) as long as a live deck drawing from this storage consumes real copies of the entry. A deck line played entirely as proxies consumes none: it does not hold the entry back.
          */
         delete: operations["deleteStockEntry"];
         options?: never;
         head?: never;
         /**
-         * Modifie une entrée de collection
-         * @description 409 si `quantity_owned` descend sous ce que les decks qui puisent dans ce rangement en jouent.
+         * Change a collection entry
+         * @description 409 if `quantity_owned` goes below what the decks drawing from this storage play of it.
          */
         patch: operations["updateStockEntry"];
         trace?: never;
@@ -421,14 +421,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liste les rangements
-         * @description Tous les rangements du compte, « Non rangé » en tête, puis par genre (classeur, boîte, tiroir, autre) et par nom, casse et accents ignorés. `entry_count`, `copy_count` et `deck_count` sont calculés par le serveur.
+         * List the storages
+         * @description All the storages of the account, “Non rangé” first, then by kind (binder, box, drawer, other) and by name, ignoring case and accents. `entry_count`, `copy_count` and `deck_count` are computed by the server.
          */
         get: operations["listInventories"];
         put?: never;
         /**
-         * Crée un rangement
-         * @description Pictogramme et couleur omis : ceux du genre, et `violet`. 409 si un rangement du compte porte déjà ce nom, casse et accents ignorés, « Non rangé » compris. 422 pour le genre réservé `unsorted`.
+         * Create a storage
+         * @description Icon and colour omitted: those of the kind, and `violet`. 409 if a storage of the account already has this name, ignoring case and accents, “Non rangé” included. 422 for the reserved kind `unsorted`.
          */
         post: operations["createInventory"];
         delete?: never;
@@ -444,20 +444,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lit un rangement */
+        /** Read a storage */
         get: operations["getInventory"];
         put?: never;
         post?: never;
         /**
-         * Supprime un rangement et verse son contenu dans « Non rangé »
-         * @description Chaque entrée du rangement rejoint « Non rangé », quantités additionnées sous la même clé et notes rapprochées, puis le rangement est supprimé, en une transaction. Les decks qui y puisaient passent à « Non rangé » (Lot 15 ; au Lot 14, tous y puisent déjà). Rend ce qui a été versé. 409 pour « Non rangé ».
+         * Delete a storage and pour its contents into “Non rangé”
+         * @description Each entry of the storage joins “Non rangé”, quantities added up under the same key and notes brought together, then the storage is deleted, in one transaction. The decks that drew from it move to “Non rangé” (Lot 15; at Lot 14, all already draw from it). Returns what was poured. 409 for “Non rangé”.
          */
         delete: operations["deleteInventory"];
         options?: never;
         head?: never;
         /**
-         * Modifie un rangement
-         * @description Modification partielle ; `notes` accepte `null` pour effacer. 409 si le nouveau nom est celui d'un autre rangement, casse et accents ignorés, et pour « Non rangé » dès qu'un autre champ que `notes` est fourni.
+         * Change a storage
+         * @description Partial update; `notes` accepts `null` to clear. 409 if the new name is that of another storage, ignoring case and accents, and for “Non rangé” as soon as a field other than `notes` is given.
          */
         patch: operations["updateInventory"];
         trace?: never;
@@ -470,14 +470,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liste les prêts
-         * @description Tous les prêts du compte, en cours et rendus, lignes et retours compris : prêts sortants (`out`) puis emprunts (`in`), et dans chaque sens ceux qui courent encore avant ceux qui sont rendus, par date de prêt décroissante.
+         * List the loans
+         * @description All the loans of the account, running and returned, lines and returns included: outgoing loans (`out`) then borrowed ones (`in`), and in each direction those still running before those returned, by loan date, most recent first.
          */
         get: operations["listLoans"];
         put?: never;
         /**
-         * Crée un prêt
-         * @description Un prêt sortant (`out`) prend ses cartes dans un rangement, « Non rangé » par défaut, ou dans un deck, qui les garde comptées comme possédées (D12) ; un emprunt (`in`) n'entre dans aucun rangement, et peut servir un deck à la place de proxies de la même impression (D19). 404 si la personne, une impression, une langue, un rangement ou un deck n'existe pas ; 409 si un deck source est supprimé, si le deck servi par un emprunt est archivé, supprimé ou n'a pas assez de proxies de l'impression, si les exemplaires libres du rangement ou les exemplaires réels non prêtés de la ligne du deck ne suffisent pas, ou si une partie déjà enregistrée joue un deck source en championnat national, en Grand Prix ou en championnat continental pendant le prêt ; 422 pour « Moi », une date prévue ou un retour avant le prêt. Équivalent hors ligne : `loan.create` (`POST /sync`).
+         * Create a loan
+         * @description An outgoing loan (`out`) takes its cards from a storage, “Non rangé” by default, or from a deck, which keeps counting them as owned (D12); a borrowed loan (`in`) goes into no storage, and can serve a deck in place of proxies of the same printing (D19). 404 if the person, a printing, a language, a storage or a deck does not exist; 409 if a source deck is deleted, if the deck served by a borrowed loan is archived, deleted or does not have enough proxies of the printing, if the available copies of the storage or the real unlent copies of the deck line are not enough, or if a game already recorded plays a source deck in a national championship, a Grand Prix or a continental championship during the loan; 422 for “Moi”, an expected date or a return before the loan. Offline equivalent: `loan.create` (`POST /sync`).
          */
         post: operations["createLoan"];
         delete?: never;
@@ -493,20 +493,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lit un prêt */
+        /** Read a loan */
         get: operations["getLoan"];
         put?: never;
         post?: never;
         /**
-         * Supprime un prêt
-         * @description Supprime le prêt, en cours ou rendu, ses lignes et ses retours (D11) : ce qu'il prélevait redevient libre, et une carte empruntée qui servait un deck y redevient un proxy (D19). Jamais refusé pour une règle. Équivalent hors ligne : `loan.delete`.
+         * Delete a loan
+         * @description Deletes the loan, running or returned, its lines and its returns (D11): what it drew becomes available again, and a borrowed card that served a deck becomes a proxy again there (D19). Never refused for a rule. Offline equivalent: `loan.delete`.
          */
         delete: operations["deleteLoan"];
         options?: never;
         head?: never;
         /**
-         * Modifie un prêt
-         * @description Modification partielle ; `due_on` et `notes` acceptent `null` pour effacer, le sens ne change pas. `lines`, s'il est fourni, remplace toutes les lignes, retours compris : c'est ainsi qu'on corrige un retour, ou qu'on fait servir un deck à un emprunt déjà saisi (D19). Mêmes refus que la création, sur l'état final ; ce qu'un emprunt cesse de tenir dans un deck y redevient proxy. Avec `lines`, `base_lines` (facultatif, D37, v2.5.1) donne l'état d'où `lines` a été calculé : seules les lignes que le client a changées sont réécrites, et 409, sans rien écrire, si l'une d'elles a changé ailleurs depuis. Équivalent hors ligne : `loan.update`.
+         * Change a loan
+         * @description Partial update; `due_on` and `notes` accept `null` to clear, the direction does not change. `lines`, if given, replaces all the lines, returns included: this is how a return is corrected, or how an already recorded borrowed loan is made to serve a deck (D19). Same refusals as at creation, on the final state; what a borrowed loan stops holding in a deck becomes a proxy again there. With `lines`, `base_lines` (optional, D37, v2.5.1) gives the state from which `lines` was computed: only the lines the client changed are rewritten, and 409, without writing anything, if one of them has changed elsewhere since. Offline equivalent: `loan.update`.
          */
         patch: operations["updateLoan"];
         trace?: never;
@@ -521,8 +521,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Rend tout ou partie d'un prêt
-         * @description Ajoute un retour daté à chaque ligne désignée (impression et source, ou deck servi pour un emprunt), additionné au retour du même jour s'il existe (D6). Une carte empruntée rendue depuis un deck y redevient un proxy (D19). Un delta : rejoué en ligne, il compte deux fois ; par `/sync` (`loan.return`), la clé d'idempotence l'en empêche. 404 si le prêt n'a pas l'une des lignes ; 409 au-delà de ce qui court encore ; 422 pour un retour avant le prêt.
+         * Return all or part of a loan
+         * @description Adds a dated return to each designated line (printing and source, or served deck for a borrowed loan), added to the return of the same day if there is one (D6). A borrowed card returned from a deck becomes a proxy again there (D19). A delta: replayed online, it counts twice; through `/sync` (`loan.return`), the idempotency key prevents that. 404 if the loan lacks one of the lines; 409 beyond what is still out; 422 for a return before the loan.
          */
         post: operations["returnLoan"];
         delete?: never;
@@ -539,14 +539,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liste les decks
-         * @description `state` choisit les decks listés : `active` (défaut, les non archivés), `archived` ou `all` (archivés compris). Les decks supprimés n'apparaissent jamais, quel que soit `state` ; `status` (draft, active, sur le statut calculé à la lecture, Lot 17) et `q` (sous-chaîne du nom, sans tenir compte de la casse ni des accents) filtrent en plus. Tri par nom puis discriminant.
+         * List the decks
+         * @description `state` chooses the decks listed: `active` (default, the non-archived ones), `archived` or `all` (archived included). Deleted decks never appear, whatever `state` is; `status` (draft, active, on the status computed at read time, Lot 17) and `q` (substring of the name, ignoring case and accents) filter in addition. Sorted by name then discriminator.
          */
         get: operations["listDecks"];
         put?: never;
         /**
-         * Crée un deck
-         * @description Le serveur tire un discriminant de quatre chiffres (« Malkavien 2022#8561 ») : deux decks peuvent porter le même nom, il n'y a jamais de 409 pour un nom déjà pris. Le statut ne se choisit pas : il se calcule à la lecture (Lot 17), et `status`, déprécié, est sans effet ; un deck neuf, vide, est donc `draft`. 409 si aucun discriminant libre ne peut être attribué au nom (espace saturé, ou écritures concurrentes répétées).
+         * Create a deck
+         * @description The server draws a four-digit discriminator (“Malkavien 2022#8561”): two decks can have the same name, there is never a 409 for a name already taken. The status is not chosen: it is computed at read time (Lot 17), and `status`, deprecated, has no effect; a new, empty deck is therefore `draft`. 409 if no free discriminator can be given to the name (space full, or repeated concurrent writes).
          */
         post: operations["createDeck"];
         delete?: never;
@@ -563,22 +563,22 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Un deck et sa composition
-         * @description Renvoie aussi les decks supprimés, en lecture seule : `deleted_at` est alors renseigné et `cards` vient de la decklist figée à la suppression (même forme et même tri qu'un deck vivant : crypt d'abord, puis nom, puis langue). Un identifiant inconnu est un 404.
+         * A deck and its composition
+         * @description Also returns deleted decks, read-only: `deleted_at` is then set and `cards` comes from the decklist frozen at deletion (same shape and same sort as a live deck: crypt first, then name, then language). An unknown identifier is a 404.
          */
         get: operations["getDeck"];
         put?: never;
         post?: never;
         /**
-         * Supprime un deck archivé (suppression logique)
-         * @description Réservé aux decks archivés (409 sinon, et 409 si le deck est déjà supprimé). Suppression logique : la decklist est figée (recopiée dans la decklist du deck supprimé) et les lignes vivantes disparaissent, ce qui rend les exemplaires et les proxies au stock ; le deck et ses participations restent en base. Le deck n'apparaît plus dans aucune liste mais reste lisible par `GET /decks/{id}`.
+         * Delete an archived deck (soft deletion)
+         * @description Reserved to archived decks (409 otherwise, and 409 if the deck is already deleted). Soft deletion: the decklist is frozen (copied into the decklist of the deleted deck) and the live lines disappear, which gives the copies and proxies back to the stock; the deck and its participations stay in the database. The deck no longer appears in any list but remains readable through `GET /decks/{id}`.
          */
         delete: operations["deleteDeck"];
         options?: never;
         head?: never;
         /**
-         * Modifie un deck
-         * @description `archived: true` archive le deck (`archived_at` posé s'il ne l'est pas : rejouer la requête garde la date d'origine) ; `archived: false` le sort de l'archive. Un deck archivé n'est modifiable que pour être désarchivé : tout autre champ est refusé (409) sauf si la requête contient `archived: false` (le désarchivage précède alors les autres modifications) ; `{"archived": true}` seul reste un 200 sans effet. `status`, déprécié, est accepté et sans effet : le statut se calcule à la lecture (Lot 17). Renommer conserve le discriminant, sauf si le couple (nom, discriminant) est déjà pris : un autre est alors tiré. Un deck supprimé n'est plus modifiable (409).
+         * Change a deck
+         * @description `archived: true` archives the deck (`archived_at` set if it is not: replaying the request keeps the original date); `archived: false` takes it out of the archive. An archived deck can only be changed to be unarchived: any other field is refused (409) unless the request contains `archived: false` (unarchiving then comes before the other changes); `{"archived": true}` alone stays a 200 without effect. `status`, deprecated, is accepted and has no effect: the status is computed at read time (Lot 17). Renaming keeps the discriminator, unless the pair (name, discriminator) is already taken: another one is then drawn. A deleted deck can no longer be changed (409).
          */
         patch: operations["updateDeck"];
         trace?: never;
@@ -591,8 +591,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Légalité du deck
-         * @description Calculée à la demande, à la date du jour (UTC, rappelée dans `evaluated_on`) : tailles de crypt et de library, groupes adjacents, cartes bannies, cartes pas encore légales. Les seuils voyagent dans la réponse. Portée par la composition vivante : 409 pour un deck supprimé.
+         * Legality of the deck
+         * @description Computed on demand, at today's date (UTC, recalled in `evaluated_on`): crypt and library sizes, adjacent groups, banned cards, cards not yet legal. The thresholds travel in the response. About the live composition: 409 for a deleted deck.
          */
         get: operations["getDeckLegality"];
         put?: never;
@@ -611,8 +611,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Versions jouées d'un deck
-         * @description Les listes que le deck a eues quand une partie l'a joué (Lot 8), par numéro croissant, chacune avec ses cartes (carte × quantité totale, par identifiant de carte croissant) et ses comptes crypte et bibliothèque. Vide pour un deck jamais joué. Lisible aussi pour un deck supprimé.
+         * Played versions of a deck
+         * @description The lists the deck had when a game played it (Lot 8), by increasing number, each with its cards (card × total quantity, by increasing card identifier) and its crypt and library counts. Empty for a deck never played. Also readable for a deleted deck.
          */
         get: operations["listDeckVersions"];
         put?: never;
@@ -631,8 +631,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Légalité d'une version jouée à une date
-         * @description Les cinq règles de la légalité d'un deck, évaluées sur la liste figée de la version `number` (Lot 8, P11), à la date `on` (celle du tournoi, en général ; le jour UTC si elle manque). Lisible pour un deck supprimé, comme ses versions ; 404 pour un numéro que le deck n'a pas.
+         * Legality of a played version at a date
+         * @description The five rules of deck legality, evaluated on the frozen list of version `number` (Lot 8, P11), at date `on` (usually that of the tournament; the UTC day if missing). Readable for a deleted deck, like its versions; 404 for a number the deck does not have.
          */
         get: operations["getDeckVersionLegality"];
         put?: never;
@@ -653,8 +653,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ajoute une carte au deck
-         * @description Les exemplaires réels que la ligne consomme (`quantity - proxy_quantity`) doivent être disponibles en collection dans la langue et l'extension demandées ; sinon 409. Une ligne entièrement jouée en proxy n'en consomme aucun et n'exige donc aucune entrée de collection — seulement un deck qui autorise les proxies. `acquired_quantity` fait entrer des exemplaires physiques en collection avec la ligne, dans la même transaction : l'entrée est créée à ce nombre si elle manque, incrémentée sinon (409 au-delà de 2³¹ − 1 exemplaires, 404 pour une langue inconnue, 422 s'il dépasse `quantity - proxy_quantity`). Aussi 409 si le deck est archivé ou supprimé. 404 si la carte n'a pas été imprimée dans cette extension.
+         * Add a card to the deck
+         * @description The real copies the line consumes (`quantity - proxy_quantity`) must be available in the collection in the requested language and set; otherwise 409. A line played entirely as proxies consumes none and therefore requires no collection entry, only a deck that allows proxies. `acquired_quantity` brings physical copies into the collection with the line, in the same transaction: the entry is created with that number if it is missing, incremented otherwise (409 beyond 2³¹ − 1 copies, 404 for an unknown language, 422 if it exceeds `quantity - proxy_quantity`). Also 409 if the deck is archived or deleted. 404 if the card was not printed in that set.
          */
         post: operations["addDeckCard"];
         delete?: never;
@@ -674,15 +674,15 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Retire une carte du deck
-         * @description Un deck archivé ou supprimé n'est pas modifiable (409).
+         * Remove a card from the deck
+         * @description An archived or deleted deck cannot be changed (409).
          */
         delete: operations["removeDeckCard"];
         options?: never;
         head?: never;
         /**
-         * Modifie une ligne du deck
-         * @description Refusé (409) si le deck est archivé ou supprimé, si le proxy n'est pas autorisé ou si les exemplaires disponibles ne suffisent pas. `acquired_quantity` ajoute des exemplaires physiques à l'entrée de collection de la ligne, dans la même transaction ; il ne peut dépasser les exemplaires réels que la modification ajoute à la ligne (422). Remplacer `n` proxies par de vraies cartes : `{"proxy_quantity": p - n, "acquired_quantity": n}`. Rejouer ce `PATCH` à l'identique rend un 422, jamais un double comptage.
+         * Change a line of the deck
+         * @description Refused (409) if the deck is archived or deleted, if the proxy is not allowed or if the available copies are not enough. `acquired_quantity` adds physical copies to the collection entry of the line, in the same transaction; it cannot exceed the real copies the change adds to the line (422). Replacing `n` proxies with real cards: `{"proxy_quantity": p - n, "acquired_quantity": n}`. Replaying this `PATCH` identically returns a 422, never a double count.
          */
         patch: operations["updateDeckCard"];
         trace?: never;
@@ -697,8 +697,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Change l'impression d'une part de la ligne
-         * @description Lot 18. Fait passer `proxy_quantity` proxies et `real_quantity` exemplaires réels de la ligne désignée par le chemin sous la nouvelle impression du corps (langue × extension), d'un bloc : la ligne d'origine baisse d'autant et disparaît si elle tombe à zéro (`source` nul), la ligne de la nouvelle impression est créée ou fusionnée, possédés et proxies gardés séparés. Les exemplaires réels de la nouvelle impression doivent être libres dans le rangement d'où le deck puise ; ceux de l'ancienne y redeviennent libres. 404 si la ligne d'origine, la nouvelle impression ou sa langue n'existe pas ; 409 si la ligne d'origine ne tient plus ces parts, si les exemplaires libres ne suffisent pas, si le deck n'autorise pas les proxies ou s'il est archivé ou supprimé ; 422 si la nouvelle impression est celle d'origine ou si rien ne change. Rien n'est écrit en cas de refus. Équivalent hors ligne : `deck_card.reprint` (`POST /sync`).
+         * Change the printing of part of a line
+         * @description Lot 18. Moves `proxy_quantity` proxies and `real_quantity` real copies of the line designated by the path under the new printing of the body (language × set), in one block: the original line goes down by as much and disappears if it falls to zero (`source` null), the line of the new printing is created or merged, owned copies and proxies kept separate. The real copies of the new printing must be available in the storage the deck draws from; those of the old one become available there again. 404 if the original line, the new printing or its language does not exist; 409 if the original line no longer holds these parts, if the available copies are not enough, if the deck does not allow proxies or if it is archived or deleted; 422 if the new printing is the original one or if nothing changes. Nothing is written in case of refusal. Offline equivalent: `deck_card.reprint` (`POST /sync`).
          */
         post: operations["reprintDeckCard"];
         delete?: never;
@@ -715,14 +715,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liste les joueurs
-         * @description Le « Moi » en tête, puis les adversaires par nom (sans tenir compte de la casse ni des accents). `q` cherche une sous-chaîne du nom, de la même façon. `game_count` compte les tables où le joueur figure.
+         * List the players
+         * @description “Moi” first, then the opponents by name (ignoring case and accents). `q` searches for a substring of the name, the same way. `game_count` counts the tables where the player appears.
          */
         get: operations["listPlayers"];
         put?: never;
         /**
-         * Crée un adversaire
-         * @description 409 si un joueur du compte porte déjà ce nom, casse et accents ignorés (« Marc » et « marc » sont le même joueur), ou si c'est celui du « Moi ». Le « Moi » n'est pas créable : il existe déjà.
+         * Create an opponent
+         * @description 409 if a player of the account already has this name, ignoring case and accents (“Marc” and “marc” are the same player), or if it is that of “Moi”. “Moi” cannot be created: it already exists.
          */
         post: operations["createPlayer"];
         delete?: never;
@@ -738,20 +738,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lit un joueur */
+        /** Read a player */
         get: operations["getPlayer"];
         put?: never;
         post?: never;
         /**
-         * Supprime un adversaire
-         * @description 409 pour le « Moi » (jamais supprimé), pour un joueur qui figure encore à une table (on le retire d'abord de ces parties) et, depuis le Lot 14b, pour un joueur qui a un prêt (`loan_count`).
+         * Delete an opponent
+         * @description 409 for “Moi” (never deleted), for a player who still appears at a table (remove them from those games first) and, since Lot 14b, for a player who has a loan (`loan_count`).
          */
         delete: operations["deletePlayer"];
         options?: never;
         head?: never;
         /**
-         * Renomme un joueur
-         * @description Le « Moi » se renomme aussi. 409 si le nouveau nom, casse et accents ignorés, est celui d'un autre joueur du compte.
+         * Rename a player
+         * @description “Moi” can be renamed too. 409 if the new name, ignoring case and accents, is that of another player of the account.
          */
         patch: operations["updatePlayer"];
         trace?: never;
@@ -764,14 +764,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liste les lieux
-         * @description Par nom, sans tenir compte de la casse ni des accents ; `q` cherche une sous-chaîne du nom de la même façon. `game_count` et `tournament_count` sont calculés par le serveur.
+         * List the venues
+         * @description By name, ignoring case and accents; `q` searches for a substring of the name the same way. `game_count` and `tournament_count` are computed by the server.
          */
         get: operations["listVenues"];
         put?: never;
         /**
-         * Crée un lieu
-         * @description 409 si un lieu du compte porte déjà ce nom, casse et accents ignorés.
+         * Create a venue
+         * @description 409 if a venue of the account already has this name, ignoring case and accents.
          */
         post: operations["createVenue"];
         delete?: never;
@@ -787,20 +787,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lit un lieu */
+        /** Read a venue */
         get: operations["getVenue"];
         put?: never;
         post?: never;
         /**
-         * Supprime un lieu
-         * @description 409 tant qu'une partie ou un tournoi se déroule dans ce lieu.
+         * Delete a venue
+         * @description 409 as long as a game or a tournament takes place in this venue.
          */
         delete: operations["deleteVenue"];
         options?: never;
         head?: never;
         /**
-         * Modifie un lieu
-         * @description Modification partielle ; `city` et `notes` acceptent `null` pour effacer. 409 si le nouveau nom, casse et accents ignorés, est celui d'un autre lieu.
+         * Change a venue
+         * @description Partial update; `city` and `notes` accept `null` to clear. 409 if the new name, ignoring case and accents, is that of another venue.
          */
         patch: operations["updateVenue"];
         trace?: never;
@@ -813,14 +813,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liste les tournois
-         * @description Du plus récent au plus ancien (date de début), chacun avec mon bilan. `q` cherche une sous-chaîne du nom, sans tenir compte de la casse ni des accents ; `from` et `to` bornent la date de début, incluses.
+         * List the tournaments
+         * @description From the most recent to the oldest (start date), each with my record. `q` searches for a substring of the name, ignoring case and accents; `from` and `to` bound the start date, included.
          */
         get: operations["listTournaments"];
         put?: never;
         /**
-         * Crée un tournoi
-         * @description 422 si le multi-deck est demandé à un niveau qui l'interdit (championnat national, Grand Prix, championnat continental), si une règle de deck de finale accompagne un tournoi mono-deck, si la date de fin précède celle de début, ou si le classement dépasse le nombre de joueurs. 404 si le lieu est inconnu ou d'un autre compte.
+         * Create a tournament
+         * @description 422 if multi-deck is requested at a level that forbids it (national championship, Grand Prix, continental championship), if a final deck rule comes with a single-deck tournament, if the end date precedes the start date, or if the ranking exceeds the number of players. 404 if the venue is unknown or belongs to another account.
          */
         post: operations["createTournament"];
         delete?: never;
@@ -837,22 +837,22 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lit un tournoi
-         * @description Le tournoi, mon bilan et mes parties dans l'ordre des rondes, finale en dernier. `admissible_final_decks` liste les decks que ma finale peut jouer en multi-deck, selon la règle annoncée ; nul quand rien n'est contrôlable.
+         * Read a tournament
+         * @description The tournament, my record and my games in round order, final last. `admissible_final_decks` lists the decks my final may play in multi-deck, according to the announced rule; null when nothing can be checked.
          */
         get: operations["getTournament"];
         put?: never;
         post?: never;
         /**
-         * Supprime un tournoi
-         * @description 409 tant que le tournoi contient des parties : on les supprime ou on les détache d'abord.
+         * Delete a tournament
+         * @description 409 as long as the tournament contains games: delete or detach them first.
          */
         delete: operations["deleteTournament"];
         options?: never;
         head?: never;
         /**
-         * Modifie un tournoi
-         * @description Modification partielle ; les champs nullables envoyés à `null` sont remis à zéro. 422 sur l'état fusionné (niveau contre politique de deck, règle de finale, dates, classement contre le nombre de joueurs et ma finale). 409 si le passage en mono-deck, le changement de règle de finale ou une baisse du nombre de rondes contredit les parties déjà saisies, et si le niveau ou les dates d'un championnat national, d'un Grand Prix ou d'un championnat continental font jouer à ma ligne un deck dont une carte est prêtée pendant le tournoi (D12), ou si le niveau y passe alors qu'un de mes decks joués porte un proxy (D20, VEKN 4.5 ; pas pour un tournoi déjà terminé, D22).
+         * Change a tournament
+         * @description Partial update; nullable fields sent as `null` are reset. 422 on the merged state (level against deck policy, final rule, dates, ranking against the number of players and my final). 409 if switching to single-deck, changing the final rule or lowering the number of rounds contradicts the games already recorded, and if the level or dates of a national championship, a Grand Prix or a continental championship make my line play a deck with a card lent during the tournament (D12), or if the level moves there while one of my played decks carries a proxy (D20, VEKN 4.5; not for a tournament already over, D22).
          */
         patch: operations["updateTournament"];
         trace?: never;
@@ -865,14 +865,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liste les parties
-         * @description De la plus récente à la plus ancienne. `casual` vrai : parties amicales ; faux : parties de tournoi. `deck_id` ne regarde que mon deck, pas un deck prêté. `from` et `to` sont des instants avec fuseau, bornes incluses. Chaque partie porte ma ligne en résumé et le nom de son tournoi.
+         * List the games
+         * @description Most recent first. `casual` true: casual games; false: tournament games. `deck_id` only looks at my deck, not a lent deck. `from` and `to` are instants with a time zone, bounds included. Each game carries my line in summary and the name of its tournament.
          */
         get: operations["listGames"];
         put?: never;
         /**
-         * Crée une partie, table comprise
-         * @description Une partie se saisit d'une traite : sa table entière comprise, avec exactement ma ligne. Laissé vide, mon Game Win est posé par le serveur quand il est certain. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement), ou qui jouerait en championnat national, en Grand Prix ou en championnat continental un deck de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le tournoi ou que le deck de ma ligne change, et pas pour un tournoi déjà terminé, dont le dernier jour est avant le jour UTC du serveur : D22). 404 : une ressource désignée est inconnue ou d'un autre compte.
+         * Create a game, table included
+         * @description A game is entered in one go: its whole table included, with exactly my line. Left empty, my Game Win is set by the server when it is certain. 422: round or final inconsistent with the tournament, table that does not hold together (exactly my line, distinct players and seats), VP off the table or by quarters, Game Win contradicted by my VP, VP or GW on an opponent's line. 409: round or final already recorded, deleted deck, or write that contradicts the tournament (single-deck, final deck, ranking), or that would play in a national championship, a Grand Prix or a continental championship a deck of my line of which a card is lent during the tournament (D12) or that plays a proxy (D20, VEKN 4.5; checked when the game enters the tournament or the deck of my line changes, and not for a tournament already over, whose last day is before the server's UTC day: D22). 404: a designated resource is unknown or belongs to another account.
          */
         post: operations["createGame"];
         delete?: never;
@@ -889,22 +889,22 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lit une partie et sa table
-         * @description La table est triée par siège, les lignes sans siège en dernier.
+         * Read a game and its table
+         * @description The table is sorted by seat, lines without a seat last.
          */
         get: operations["getGame"];
         put?: never;
         post?: never;
         /**
-         * Supprime une partie
-         * @description Suppression physique, table comprise. 409 si retirer une préliminaire rend illégal le deck de la finale.
+         * Delete a game
+         * @description Physical deletion, table included. 409 if removing a preliminary makes the deck of the final illegal.
          */
         delete: operations["deleteGame"];
         options?: never;
         head?: never;
         /**
-         * Modifie une partie, hors table
-         * @description Modification partielle ; `venue`, `tournament`, `round_number` et `notes` envoyés à `null` sont remis à zéro. Les règles se contrôlent sur l'état fusionné : changer `player_count` revérifie la table existante. La table se corrige par `PUT /parties/{id}/participations`. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement), ou qui jouerait en championnat national, en Grand Prix ou en championnat continental un deck de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le tournoi ou que le deck de ma ligne change, et pas pour un tournoi déjà terminé, dont le dernier jour est avant le jour UTC du serveur : D22). 404 : une ressource désignée est inconnue ou d'un autre compte.
+         * Change a game, table excluded
+         * @description Partial update; `venue`, `tournament`, `round_number` and `notes` sent as `null` are reset. The rules are checked on the merged state: changing `player_count` rechecks the existing table. The table is corrected with `PUT /parties/{id}/participations`. 422: round or final inconsistent with the tournament, table that does not hold together (exactly my line, distinct players and seats), VP off the table or by quarters, Game Win contradicted by my VP, VP or GW on an opponent's line. 409: round or final already recorded, deleted deck, or write that contradicts the tournament (single-deck, final deck, ranking), or that would play in a national championship, a Grand Prix or a continental championship a deck of my line of which a card is lent during the tournament (D12) or that plays a proxy (D20, VEKN 4.5; checked when the game enters the tournament or the deck of my line changes, and not for a tournament already over, whose last day is before the server's UTC day: D22). 404: a designated resource is unknown or belongs to another account.
          */
         patch: operations["updateGame"];
         trace?: never;
@@ -918,8 +918,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Remplace la table d'une partie
-         * @description La table se remplace d'un bloc, jamais ligne à ligne : exactement ma ligne, les adversaires facultatifs. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement), ou qui jouerait en championnat national, en Grand Prix ou en championnat continental un deck de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le tournoi ou que le deck de ma ligne change, et pas pour un tournoi déjà terminé, dont le dernier jour est avant le jour UTC du serveur : D22). 404 : une ressource désignée est inconnue ou d'un autre compte.
+         * Replace the table of a game
+         * @description The table is replaced in one block, never line by line: exactly my line, opponents optional. 422: round or final inconsistent with the tournament, table that does not hold together (exactly my line, distinct players and seats), VP off the table or by quarters, Game Win contradicted by my VP, VP or GW on an opponent's line. 409: round or final already recorded, deleted deck, or write that contradicts the tournament (single-deck, final deck, ranking), or that would play in a national championship, a Grand Prix or a continental championship a deck of my line of which a card is lent during the tournament (D12) or that plays a proxy (D20, VEKN 4.5; checked when the game enters the tournament or the deck of my line changes, and not for a tournament already over, whose last day is before the server's UTC day: D22). 404: a designated resource is unknown or belongs to another account.
          */
         put: operations["replaceGameParticipations"];
         post?: never;
@@ -939,8 +939,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Rejoue un lot d'écritures faites hors ligne
-         * @description Rejoue la file d'attente du client : un lot ordonné d'opérations, chacune portant sa clé d'idempotence (`operation_id`). Le lot ne bascule jamais en bloc — chaque opération reçoit son verdict (`applied`, `replayed`, `rejected`) dans l'ordre de la requête, et un refus n'interrompt pas les suivantes. Rejouer une clé déjà tranchée rend le verdict mémorisé sans rien réappliquer ; c'est ce qui rend le versement d'un produit (`bundle.deposit`) sûr au rejeu, là où `POST /bundles/{bundle_id}/stock` additionne à chaque appel. Un deck, un joueur, un lieu, un tournoi, une partie ou un rangement créé hors ligne se désigne par la référence client de sa création, le serveur restant seul à attribuer identifiant (et discriminant pour un deck). Clés d'idempotence et références client sont propres au compte de la session : celles d'un autre compte n'existent pas. Ni 404 ni 409 ne sortent de cette route : un refus est un verdict dans le corps de la réponse 200. Un 401 (session absente ou expirée, vérifiée avant le lot) et un 503 transitoire (une écriture concurrente tient la base) disent la même chose : rien n'a été appliqué, et le lot se renvoie à l'identique, après reconnexion pour le premier.
+         * Replay a batch of writes made offline
+         * @description Replays the client's queue: an ordered batch of operations, each carrying its idempotency key (`operation_id`). The batch never fails as a whole: each operation gets its verdict (`applied`, `replayed`, `rejected`) in the order of the request, and a refusal does not interrupt the following ones. Replaying a key already settled returns the remembered verdict without applying anything again; this is what makes a product deposit (`bundle.deposit`) safe to replay, where `POST /bundles/{bundle_id}/stock` adds up on each call. A deck, player, venue, tournament, game or storage created offline is designated by the client reference of its creation, the server alone assigning the identifier (and the discriminator for a deck). Idempotency keys and client references belong to the account of the session: those of another account do not exist. Neither 404 nor 409 comes out of this route: a refusal is a verdict in the body of the 200 response. A 401 (session missing or expired, checked before the batch) and a transient 503 (a concurrent write holds the database) say the same thing: nothing was applied, and the batch is sent again identically, after signing back in for the first.
          */
         post: operations["syncOperations"];
         delete?: never;
@@ -957,8 +957,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lit un deck VDB par son identifiant
-         * @description Va chercher le deck `vdb_deck_id` chez VDB (`https://vdb.im/api/deck/<id>`, adresse fixée par le serveur) et rend son nom, son auteur, sa description et ses cartes par identifiant VEKN, sans rien enregistrer ni apparier. En ligne seulement : hors connexion, une liste exportée de VDB s'importe dans le navigateur. 404 quand VDB ne connaît pas le deck ; 502 quand VDB est injoignable, dépasse le délai ou rend une réponse inattendue ; 429 au-delà de la limite de débit ; 422 pour un identifiant hors motif, sans appel sortant.
+         * Read a VDB deck by its identifier
+         * @description Fetches deck `vdb_deck_id` from VDB (`https://vdb.im/api/deck/<id>`, address fixed by the server) and returns its name, author, description and cards by VEKN identifier, without saving or matching anything. Online only: offline, a list exported from VDB is imported in the browser. 404 when VDB does not know the deck; 502 when VDB is unreachable, times out or returns an unexpected response; 429 beyond the rate limit; 422 for an identifier outside the pattern, without any outgoing call.
          */
         get: operations["readVdbDeck"];
         put?: never;
@@ -977,14 +977,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Liens publics d'un deck
-         * @description Les liens du deck, du plus récent au plus ancien, chacun avec son jeton. Lisible pour un deck supprimé, qui ne garde que ses liens figés (les vivants sont révoqués avec lui, P5). En ligne seulement, hors du miroir.
+         * Public links of a deck
+         * @description The links of the deck, most recent first, each with its token. Readable for a deleted deck, which only keeps its frozen links (live ones are revoked with it, P5). Online only, outside the mirror.
          */
         get: operations["listDeckShares"];
         put?: never;
         /**
-         * Crée un lien public vers la liste d'un deck
-         * @description Tire un jeton de huit caractères et crée un lien `live` (suit le deck) ou `frozen` (copie la liste courante, ou la version jouée `deck_version_number`, avec le nom, l'archétype et, si `show_notes`, les notes du moment). Un deck archivé se partage ; un deck supprimé, non (409). 404 pour un deck inconnu ou d'un autre compte, et pour un numéro de version que le deck n'a pas ; 422 pour `deck_version_number` sur un lien vivant. En ligne seulement, hors `/sync` : le serveur fige la liste qu'il connaît (P4).
+         * Create a public link to the list of a deck
+         * @description Draws an eight-character token and creates a `live` link (follows the deck) or a `frozen` one (copies the current list, or the played version `deck_version_number`, with the name, the archetype and, if `show_notes`, the notes of the moment). An archived deck can be shared; a deleted deck cannot (409). 404 for an unknown or another account's deck, and for a version number the deck does not have; 422 for `deck_version_number` on a live link. Online only, outside `/sync`: the server freezes the list it knows (P4).
          */
         post: operations["createDeckShare"];
         delete?: never;
@@ -1001,15 +1001,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Tous les liens publics du compte
-         * @description Tous les liens du compte, decks supprimés compris, du plus récent au plus ancien, chacun avec l'état de son deck (`deck.archived_at`, `deck.deleted_at`) : l'écran Compte les groupe par deck et range à part ceux des decks supprimés (P5).
+         * All the public links of the account
+         * @description All the links of the account, deleted decks included, most recent first, each with the state of its deck (`deck.archived_at`, `deck.deleted_at`): the Account screen groups them by deck and sets apart those of deleted decks (P5).
          */
         get: operations["listMyShares"];
         put?: never;
         post?: never;
         /**
-         * Purge des liens publics
-         * @description Seul moyen de révoquer un lien (P5) ; un lien purgé rend 404 à sa lecture publique, dans la minute (cache). `scope=selected` : les liens `share_id`, decks supprimés compris, tous refusés si l'un est inconnu ou d'un autre compte (404 « Lien N introuvable. »), rien n'étant alors purgé. `scope=deleted_decks` : les liens figés des decks supprimés. `scope=all` : tous les liens du compte. Ces deux dernières sont idempotentes (`revoked` à 0 au second appel). Rend le nombre de liens purgés.
+         * Revoke public links
+         * @description The only way to revoke a link (P5); a revoked link returns 404 on public reading, within a minute (cache). `scope=selected`: the `share_id` links, deleted decks included, all refused if one is unknown or belongs to another account (404 “Link N not found.”), nothing then being revoked. `scope=deleted_decks`: the frozen links of deleted decks. `scope=all`: all the links of the account. These last two are idempotent (`revoked` at 0 on the second call). Returns the number of links revoked.
          */
         delete: operations["purgeShares"];
         options?: never;
@@ -1025,8 +1025,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lit une liste partagée (publique)
-         * @description **Publique** : ni session ni cookie, et un cookie envoyé n'y change rien. Nom du deck sans discriminant, archétype, nom d'utilisateur du propriétaire, notes si le lien les montre, et cartes entières avec leurs quantités ; jamais de langue, d'extension, de proxy ni rien de la collection. 422 pour un jeton hors motif, avant toute lecture ; 429 au-delà de la limite de débit par adresse IP ; 404 « Liste introuvable. », le même pour un jeton inconnu, purgé ou dont le deck a été supprimé (lien vivant).
+         * Read a shared list (public)
+         * @description **Public**: no session and no cookie, and a cookie sent changes nothing. Name of the deck without discriminator, archetype, username of the owner, notes if the link shows them, and whole cards with their quantities; never language, set, proxy or anything from the collection. 422 for a token that does not match the pattern, before any reading; 429 beyond the rate limit by IP address; 404 “List not found.”, the same for an unknown or revoked token or one whose deck was deleted (live link).
          */
         get: operations["readSharedDecklist"];
         put?: never;
@@ -1045,8 +1045,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Compte-rendu d'un tournoi
-         * @description Réglages, lien et versions (sans leurs instantanés). 404 pour un tournoi inconnu ou d'un autre compte, et pour un tournoi sans compte-rendu.
+         * Report of a tournament
+         * @description Settings, link and versions (without their snapshots). 404 for an unknown or another account's tournament, and for a tournament without a report.
          */
         get: operations["readTournamentReport"];
         put?: never;
@@ -1055,8 +1055,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Réglages en ligne d'un compte-rendu
-         * @description Dit si les versions antérieures se lisent par le lien public (P9). En ligne seulement. L'inclusion des notes sur les adversaires, elle, voyage avec la demande de mise à jour (`PATCH /tournois/{id}`, champ `report`).
+         * Online settings of a report
+         * @description Says whether earlier versions can be read through the public link (P9). Online only. The inclusion of notes about opponents travels with the update request (`PATCH /tournois/{id}`, field `report`).
          */
         patch: operations["updateTournamentReportSettings"];
         trace?: never;
@@ -1069,8 +1069,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Une version d'un compte-rendu
-         * @description La version `number` et son instantané, figé par le serveur. Une version ne change jamais. 404 pour un numéro que le compte-rendu n'a pas.
+         * One version of a report
+         * @description Version `number` and its snapshot, frozen by the server. A version never changes. 404 for a number the report does not have.
          */
         get: operations["readTournamentReportVersion"];
         put?: never;
@@ -1091,13 +1091,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Crée le lien public d'un compte-rendu
-         * @description Tire un jeton de huit caractères et rend le compte-rendu avec son `token` ; rend le lien existant s'il y en a déjà un. Le lien montre toujours la dernière version. 409 tant qu'aucune version n'est coupée.
+         * Create the public link of a report
+         * @description Draws an eight-character token and returns the report with its `token`; returns the existing link if there is one already. The link always shows the latest version. 409 as long as no version is cut.
          */
         post: operations["shareTournamentReport"];
         /**
-         * Purge le lien public d'un compte-rendu
-         * @description Seul moyen de révoquer le lien (P8) : il rend 404 à sa lecture publique, dans la minute (cache). Idempotente. Un nouveau partage tire un jeton neuf.
+         * Revoke the public link of a report
+         * @description The only way to revoke the link (P8): its public reading returns 404, within a minute (cache). Idempotent. A new share draws a new token.
          */
         delete: operations["revokeTournamentReportLink"];
         options?: never;
@@ -1113,8 +1113,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Comptes-rendus du compte
-         * @description Les comptes-rendus du compte, du tournoi le plus récent au plus ancien, avec leur lien et leur dernière version (écran Compte, « Partages »).
+         * Reports of the account
+         * @description The reports of the account, from the most recent tournament to the oldest, with their link and latest version (Account screen, “Shares”).
          */
         get: operations["listMyTournamentReports"];
         put?: never;
@@ -1133,8 +1133,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lit un compte-rendu partagé (publique)
-         * @description **Publique** : ni session ni cookie. Nom d'utilisateur de l'auteur, instantané de la version (noms des adversaires et decks joués compris, notes sur les adversaires seulement si l'auteur les inclut) et faits des cartes des listes jouées. 422 pour un jeton hors motif ; 429 au-delà de la limite de débit par adresse IP ; 404 « Compte-rendu introuvable. », le même pour un jeton inconnu ou purgé.
+         * Read a shared report (public)
+         * @description **Public**: no session and no cookie. Username of the author, snapshot of the version (names of opponents and played decks included, notes on opponents only if the author includes them) and facts of the cards of the played lists. 422 for a token outside the pattern; 429 beyond the rate limit per IP address; 404 “Report not found.”, the same for an unknown or purged token.
          */
         get: operations["readPublicTournamentReport"];
         put?: never;
@@ -1153,8 +1153,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lit une version d'un compte-rendu partagé (publique)
-         * @description **Publique** : ni session ni cookie. Nom d'utilisateur de l'auteur, instantané de la version (noms des adversaires et decks joués compris, notes sur les adversaires seulement si l'auteur les inclut) et faits des cartes des listes jouées. 422 pour un jeton hors motif ; 429 au-delà de la limite de débit par adresse IP ; 404 « Compte-rendu introuvable. », le même pour un jeton inconnu ou purgé, et pour une version antérieure quand l'auteur ne les montre pas (P9).
+         * Read a version of a shared report (public)
+         * @description **Public**: no session and no cookie. Username of the author, snapshot of the version (names of opponents and played decks included, notes on opponents only if the author includes them) and facts of the cards of the played lists. 422 for a token outside the pattern; 429 beyond the rate limit per IP address; 404 “Report not found.”, the same for an unknown or purged token, and for an earlier version when the author does not show them (P9).
          */
         get: operations["readPublicTournamentReportVersion"];
         put?: never;
@@ -1173,8 +1173,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Progression des tutoriels du compte
-         * @description Une ligne par tutoriel dont l'issue est connue (`completed` ou `dismissed`), par clé croissante. Un tutoriel absent n'a jamais été terminé ni quitté : c'est ce qui le fait proposer au premier lancement de l'accueil guidé.
+         * Tutorial progress of the account
+         * @description One row per tutorial whose outcome is known (`completed` or `dismissed`), by increasing key. A tutorial that is absent was never finished nor left: this is what gets it offered at the first launch of the guided home.
          */
         get: operations["listTutorialProgress"];
         put?: never;
@@ -1194,8 +1194,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Enregistrer l'issue d'un tutoriel
-         * @description Enregistre `completed` ou `dismissed` pour le tutoriel du chemin, en gardant le plus avancé : un `dismissed` ne défait jamais un `completed`, et renvoyer le même statut ne change rien. Rend l'état après fusion. Idempotente et indifférente à l'ordre, d'où le `PUT`. 409 si le compte a déjà son plafond de tutoriels et que la clé est nouvelle. Équivalent hors ligne : `tutorial.record`.
+         * Record the outcome of a tutorial
+         * @description Records `completed` or `dismissed` for the tutorial of the path, keeping the most advanced: a `dismissed` never undoes a `completed`, and sending the same status again changes nothing. Returns the state after merging. Idempotent and independent of order, hence the `PUT`. 409 if the account already has its limit of tutorials and the key is new. Offline equivalent: `tutorial.record`.
          */
         put: operations["recordTutorialProgress"];
         post?: never;
@@ -1211,24 +1211,24 @@ export interface components {
     schemas: {
         /**
          * AccountExport
-         * @description Toutes les données d'un compte, lisibles sans la base (P3, A4).
+         * @description All the data of an account, readable without the database (P3, A4).
          */
         AccountExport: {
             /**
              * Format Version
-             * @description Version de la forme du fichier ; change si un champ est retiré ou renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens publics (`shares`), 3 depuis celui des comptes-rendus (`tournament_reports`), 4 depuis les rangements (`inventories`, `collection[].inventory`), 5 depuis les prêts (`loans`) ; les formes antérieures restent décrites, sans ces champs.
+             * @description Version of the file form; changes if a field is removed or renamed, not when a field is added. 2 since the addition of public links (`shares`), 3 since that of reports (`tournament_reports`), 4 since storages (`inventories`, `collection[].inventory`), 5 since loans (`loans`); the earlier forms remain described, without these fields.
              * @enum {integer}
              */
             format_version: 1 | 2 | 3 | 4 | 5;
             /**
              * Exported At
              * Format: date-time
-             * @description Instant de l'export, en UTC.
+             * @description Instant of the export, in UTC.
              */
             exported_at: string;
             /**
              * Schema Revision
-             * @description Révision Alembic de la base au moment de l'export.
+             * @description Alembic revision of the database at the time of the export.
              */
             schema_revision: string;
             account: components["schemas"]["ExportedAccount"];
@@ -1279,7 +1279,7 @@ export interface components {
             tournament_reports: components["schemas"]["ExportedTournamentReport"][];
             /**
              * Loans
-             * @description Prêts et emprunts, en cours et rendus (Lot 14b, forme 5).
+             * @description Loans and borrowings, ongoing and returned (Lot 14b, form 5).
              * @default []
              */
             loans: components["schemas"]["ExportedLoan"][];
@@ -1296,13 +1296,13 @@ export interface components {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -1314,7 +1314,7 @@ export interface components {
         };
         /**
          * BundleCardRead
-         * @description Une ligne du contenu d'un produit : une carte, en n exemplaires.
+         * @description One line of a product's content: a card, in n copies.
          */
         BundleCardRead: {
             card: components["schemas"]["CardSummary"];
@@ -1323,17 +1323,16 @@ export interface components {
         };
         /**
          * BundleContentRead
-         * @description Contenu complet d'un produit.
+         * @description Full content of a product.
          *
-         *     Réponse d'un futur `GET /bundles/{id}` (Lot 2). Deux usages la motivent :
-         *     savoir quel produit acheter pour compléter un deck, et verser ce contenu
-         *     dans la collection — `cards` a exactement la forme qu'attend une création
-         *     d'entrées de stock (carte + quantité), à laquelle il ne manque que la
-         *     langue de l'exemplaire acheté.
+         *     Response of a future `GET /bundles/{id}` (Lot 2). Two uses motivate it: knowing
+         *     which product to buy to complete a deck, and adding this content to the
+         *     collection; `cards` has exactly the shape expected by the creation of stock
+         *     entries (card + quantity), which only lacks the language of the copy bought.
          *
-         *     Le service assemble ces lignes depuis les occurrences de type « precon »
-         *     du produit ; ce n'est pas une relation ORM directe, la carte se trouvant
-         *     un cran plus loin, derrière l'impression.
+         *     The service assembles these lines from the product's occurrences of type
+         *     "precon"; it is not a direct ORM relationship, the card being one notch further,
+         *     behind the printing.
          */
         BundleContentRead: {
             /** Id */
@@ -1346,7 +1345,7 @@ export interface components {
             name: string | null;
             /**
              * Size
-             * @description Nombre de cartes annoncé par le produit. Déclaratif : ne colle pas toujours exactement au contenu listé.
+             * @description Number of cards announced by the product. Declarative: does not always match the listed content exactly.
              */
             size: number | null;
             /** Release Date */
@@ -1359,47 +1358,45 @@ export interface components {
         };
         /**
          * BundleDeposit
-         * @description Versement du contenu d'un produit dans la collection.
+         * @description Adding the content of a product to the collection.
          *
-         *     Le produit fixe les cartes et leurs exemplaires ; il ne manque que la
-         *     langue de ce qui a été acheté, et le nombre de produits identiques.
-         *     L'extension n'y figure pas (Lot 4) : chaque carte est rangée sous
-         *     l'extension du produit (`BundleRead.card_set_id`), dont elle est toujours
-         *     une impression.
+         *     The product sets the cards and their copies; only the language of what was bought
+         *     is missing, and the number of identical products. The set does not appear (Lot
+         *     4): each card is filed under the product's set (`BundleRead.card_set_id`), of
+         *     which it is always a printing.
          */
         BundleDeposit: {
             /** Language Code */
             language_code: string;
             /**
              * Count
-             * @description Nombre de produits identiques versés d'un coup.
+             * @description Number of identical products added at once.
              * @default 1
              */
             count?: number;
-            /** @description Rangement visé (Lot 14), par identifiant, ou par référence client par `/sync` seulement (422 en ligne). Omis : « Non rangé ». */
+            /** @description Targeted storage (Lot 14), by identifier, or by client reference through `/sync` only (422 online). Omitted: "Non rangé". */
             inventory?: components["schemas"]["InventoryRef"] | null;
         };
         /**
          * BundleDepositOperation
-         * @description Verse le contenu d'un produit dans la collection.
+         * @description Adds the content of a product to the collection.
          *
-         *     L'opération qui justifie à elle seule le journal : hors `/sync`,
-         *     `POST /bundles/{id}/stock` additionne le produit à chaque appel, donc un
-         *     rejeu double le stock. Passée par ici, elle est tranchée une fois pour
-         *     toutes — un second envoi de la même clé d'idempotence est « rejouée », sans
-         *     effet.
+         *     The operation that alone justifies the journal: outside `/sync`, `POST
+         *     /bundles/{id}/stock` adds the product on each call, so a replay doubles the
+         *     stock. Through here, it is decided once and for all: a second sending of the same
+         *     idempotency key is "replayed", without effect.
          */
         BundleDepositOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -1413,11 +1410,11 @@ export interface components {
         };
         /**
          * BundleRead
-         * @description Produit vendu dans une extension (deck préconstruit, boîte…).
+         * @description Product sold in a set (preconstructed deck, box…).
          *
-         *     L'unité d'achat : ce qu'on vise pour compléter un deck, et ce qu'on verse
-         *     dans la collection d'un seul geste. `code` peut être vide — 14 extensions
-         *     n'ont qu'un précon, sans code propre.
+         *     The unit of purchase: what one aims at to complete a deck, and what one adds to
+         *     the collection in a single gesture. `code` may be empty: 14 sets have only one
+         *     precon, without a code of its own.
          */
         BundleRead: {
             /** Id */
@@ -1430,7 +1427,7 @@ export interface components {
             name: string | null;
             /**
              * Size
-             * @description Nombre de cartes annoncé par le produit. Déclaratif : ne colle pas toujours exactement au contenu listé.
+             * @description Number of cards announced by the product. Declarative: does not always match the listed content exactly.
              */
             size: number | null;
             /** Release Date */
@@ -1438,13 +1435,13 @@ export interface components {
         };
         /**
          * CardCategory
-         * @description Les deux moitiés d'un deck VtES (CLAUDE.md §5).
+         * @description The two halves of a VtES deck (CLAUDE.md §5).
          * @enum {string}
          */
         CardCategory: "crypt" | "library";
         /**
          * CardCopyCreate
-         * @description Déclaration d'une entrée de collection.
+         * @description Declaration of a collection entry.
          */
         CardCopyCreate: {
             /** Card Id */
@@ -1453,7 +1450,7 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
             /**
@@ -1463,18 +1460,17 @@ export interface components {
             quantity_owned?: number;
             /** Notes */
             notes?: string | null;
-            /** @description Rangement visé (Lot 14), par identifiant, ou par référence client par `/sync` seulement (422 en ligne). Omis : « Non rangé ». */
+            /** @description Targeted storage (Lot 14), by identifier, or by client reference through `/sync` only (422 online). Omitted: "Non rangé". */
             inventory?: components["schemas"]["InventoryRef"] | null;
         };
         /**
          * CardCopyRead
-         * @description Exemplaires possédés d'une carte, dans une langue, pour une impression,
-         *     dans un rangement.
+         * @description Owned copies of a card, in one language, for one printing, in one storage.
          */
         CardCopyRead: {
             /**
              * Inventory Id
-             * @description Rangement de l'entrée (Lot 14, `GET /inventaires`). Une même carte × langue × extension a une entrée par rangement qui en contient.
+             * @description Storage of the entry (Lot 14, `GET /inventaires`). The same card × language × set has one entry per storage that holds some.
              */
             inventory_id: number;
             /** Card Id */
@@ -1483,12 +1479,12 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression possédée (`GET /extensions`).
+             * @description Set of the owned printing (`GET /extensions`).
              */
             card_set_id: number;
             /**
              * Quantity Owned
-             * @description Nombre d'exemplaires réellement possédés. Une entrée à 0 reste valide — on garde la trace d'une carte vendue ou perdue —, mais jouer une carte en proxy n'en crée aucune : une ligne de deck qui ne consomme aucun exemplaire réel ne passe pas par la collection.
+             * @description Number of copies really owned. An entry at 0 stays valid, keeping track of a card sold or lost, but playing a card as proxy creates none: a deck line that consumes no real copy does not go through the collection.
              */
             quantity_owned: number;
             /** Notes */
@@ -1497,14 +1493,13 @@ export interface components {
         };
         /**
          * CardCopyUpdate
-         * @description Modification d'une entrée de collection.
+         * @description Change of a collection entry.
          *
-         *     Le rangement, la carte, la langue et l'extension forment la clé : ils ne se
-         *     modifient pas, on crée une autre entrée (ou on transfère des exemplaires
-         *     d'un rangement à l'autre, `POST /stock/transferts`). `quantity_owned` est
-         *     facultatif mais non nullable (colonne NOT NULL) ; `notes`, lui, accepte
-         *     `null` pour effacer la note.
-         *     L'autorisation de proxy n'est plus ici : elle appartient au deck.
+         *     Storage, card, language and set form the key: they are not modified, another
+         *     entry is created (or copies are transferred from one storage to another, `POST
+         *     /stock/transferts`). `quantity_owned` is optional but not nullable (NOT NULL
+         *     column); `notes`, however, accepts `null` to clear the note. The proxy permission
+         *     is no longer here: it belongs to the deck.
          */
         CardCopyUpdate: {
             /** Quantity Owned */
@@ -1514,38 +1509,38 @@ export interface components {
         };
         /**
          * CardDisciplineRead
-         * @description Discipline requise par une carte, avec son niveau.
+         * @description Discipline required by a card, with its level.
          */
         CardDisciplineRead: {
             discipline: components["schemas"]["DisciplineRead"];
             /**
              * Superior
-             * @description Niveau supérieur (code en majuscules chez krcg).
+             * @description Superior level (upper-case code at krcg).
              */
             superior: boolean;
         };
         /**
          * CardPrintingOccurrenceRead
-         * @description Comment une carte apparaît dans une extension.
+         * @description How a card appears in a set.
          *
-         *     Les champs renseignés dépendent du type : fréquence et multiplicateur pour
-         *     un booster, produit et exemplaires pour un précon, date pour une promo.
+         *     The filled fields depend on the type: frequency and multiplier for a booster,
+         *     product and copies for a precon, date for a promo.
          */
         CardPrintingOccurrenceRead: {
             occurrence_type: components["schemas"]["PrintOccurrence"];
             /**
              * Frequency
-             * @description Code de rareté en booster (C, U, R, V…).
+             * @description Booster rarity code (C, U, R, V…).
              */
             frequency: string | null;
             /**
              * Multiplier
-             * @description Nombre moyen d'exemplaires par booster (0,5 possible).
+             * @description Average number of copies per booster (0.5 possible).
              */
             multiplier: number | null;
             /**
              * Copies
-             * @description Nombre d'exemplaires dans le produit, pour un précon.
+             * @description Number of copies in the product, for a precon.
              */
             copies: number | null;
             /** Released On */
@@ -1554,13 +1549,13 @@ export interface components {
         };
         /**
          * CardPrintingRead
-         * @description Présence d'une carte dans une extension, et par quels produits.
+         * @description Presence of a card in a set, and through which products.
          */
         CardPrintingRead: {
             card_set: components["schemas"]["CardSetRead"];
             /**
              * Image Url
-             * @description Scan de la carte telle qu'imprimée dans cette extension.
+             * @description Scan of the card as printed in this set.
              */
             image_url: string | null;
             /**
@@ -1571,7 +1566,7 @@ export interface components {
         };
         /**
          * CardRead
-         * @description Fiche complète d'une carte du catalogue.
+         * @description Full sheet of a catalogue card.
          */
         CardRead: {
             /** Id */
@@ -1593,93 +1588,93 @@ export interface components {
             advanced: boolean;
             /**
              * Image Url
-             * @description Scan de la carte (version anglaise de référence).
+             * @description Scan of the card (English reference version).
              */
             image_url: string | null;
             /**
              * Card Set Ids
-             * @description Extensions où la carte a été imprimée (`GET /extensions`), triées par identifiant. Jamais vide : toute carte a au moins une impression, au besoin sous l'extension tampon.
+             * @description Sets where the card was printed (`GET /extensions`), sorted by identifier. Never empty: every card has at least one printing, if need be under the placeholder set.
              * @default []
              */
             card_set_ids: number[];
             /**
              * Latest Card Set Id
-             * @description Extension de la dernière version de la carte, calculée par le serveur : date la plus récente parmi les occurrences de l'impression (à défaut, la date de l'extension) ; à date égale, une extension datée passe avant une extension sans date, puis la première abréviation par ordre alphabétique. L'extension tampon ne compte que si elle est la seule. Impression par défaut quand rien ne désigne laquelle jouer, une carte en proxy par exemple.
+             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. The placeholder set only counts if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
              */
             latest_card_set_id: number;
-            /** @description Secte d'une carte de crypte, dérivée de son texte à l'import (premier mot, ou second après « Advanced » ; « Imbued » pour un imbued). Vide pour une carte de bibliothèque, et pour un vampire dont le texte ne commence pas par une secte connue. */
+            /** @description Sect of a crypt card, derived from its text at import (first word, or second after "Advanced"; "Imbued" for an imbued). Empty for a library card, and for a vampire whose text does not start with a known sect. */
             sect: components["schemas"]["SectRead"] | null;
             /**
              * Title
-             * @description Titre d'un vampire, tel que krcg l'écrit (« Prince », « Inner Circle », « 1 Vote »…) : celui de sa face, pas d'un texte fusionné.
+             * @description Title of a vampire, as krcg writes it ("Prince", "Inner Circle", "1 Vote"…): that of its face, not of a merged text.
              */
             title: string | null;
             /** Path */
             path: string | null;
-            /** @description Nature du coût : une carte n'en a jamais qu'un seul. */
+            /** @description Nature of the cost: a card never has more than one. */
             cost_type: components["schemas"]["CostType"] | null;
             /**
              * Cost Value
-             * @description Montant du coût. Chaîne et non entier : 25 cartes coûtent « X ».
+             * @description Amount of the cost. String and not integer: 25 cards cost "X".
              */
             cost_value: string | null;
             /**
              * Clan Requirement
-             * @description Clan(s) exigé(s) par la carte, joints par « , » (virgule et espace) ; aucun nom de clan ne contient de virgule.
+             * @description Clan(s) required by the card, joined by ", " (comma and space); no clan name contains a comma.
              */
             clan_requirement: string | null;
             /** Path Requirement */
             path_requirement: string | null;
-            /** @description Manière de combiner les disciplines listées : une seule, au choix, ou toutes ensemble. */
+            /** @description How to combine the listed disciplines: a single one, a choice, or all together. */
             discipline_requirement: components["schemas"]["DisciplineRequirement"] | null;
             /**
              * Library Requirement
-             * @description Exigence envers le vampire qui joue la carte, brute, telle que `vteslibmeta.csv` (vtescsv) l'écrit : valeurs séparées par une virgule (« prince,justicar », « sabbat,titled »). Vide quand le fichier n'a pas de ligne pour la carte. Les quatre champs `required_*` et `other_requirements` en sont la lecture.
+             * @description Requirement towards the vampire who plays the card, raw, as `vteslibmeta.csv` (vtescsv) writes it: values separated by a comma ("prince,justicar", "sabbat,titled"). Empty when the file has no row for the card. The four fields `required_*` and `other_requirements` are its reading.
              */
             library_requirement: string | null;
             /**
              * Required Sects
-             * @description Sectes exigées, l'une ou l'autre, noms de la table des sectes (Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued), celles qu'un titre exigé implique comprises (un Prince exige la Camarilla). Une exclusion se lit sur les sectes de vampire : « non-anarch » exige Camarilla, Sabbat, Laibon ou Independent, et « non-anarch,prince » la Camarilla. Vide : aucune secte exigée.
+             * @description Required sects, any one of them, names from the sect table (Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued), including those that a required title implies (a Prince requires the Camarilla). An exclusion reads on vampire sects: "non-anarch" requires Camarilla, Sabbat, Laibon or Independent, and "non-anarch,prince" the Camarilla. Empty: no sect required.
              * @default []
              */
             required_sects: string[];
             /**
              * Required Titles
-             * @description Titres précis exigés, l'un ou l'autre, écrits comme le titre d'un vampire (`title`) : « Prince », « Inner Circle », « 1 Vote »…
+             * @description Precise titles required, any one of them, written like a vampire's title (`title`): "Prince", "Inner Circle", "1 Vote"…
              * @default []
              */
             required_titles: string[];
             /**
              * Requires Titled
-             * @description Exige un vampire titré, quel que soit son titre.
+             * @description Requires a titled vampire, whatever the title.
              * @default false
              */
             requires_titled: boolean;
             /**
              * Requires Non Titled
-             * @description Exige un vampire sans titre.
+             * @description Requires a vampire without a title.
              * @default false
              */
             requires_non_titled: boolean;
             /**
              * Other Requirements
-             * @description Le reste de l'exigence, tel qu'écrit dans le fichier : capacité (« capacity 5 or more »), Gehenna, Black Hand, Seraph, « non-sterile », « non-red list »… Non filtrable au lot Chercher.
+             * @description The rest of the requirement, as written in the file: capacity ("capacity 5 or more"), Gehenna, Black Hand, Seraph, "non-sterile", "non-red list"… Not filterable in the Chercher lot.
              * @default []
              */
             other_requirements: string[];
             /**
              * Card Text
-             * @description Texte anglais de la carte (icônes de discipline « [pot] »).
+             * @description English text of the card (discipline icons "[pot]").
              */
             card_text: string | null;
             /**
              * Banned On
-             * @description Date de bannissement publiée par le VEKN, vide sinon.
+             * @description Ban date published by the VEKN, empty otherwise.
              */
             banned_on: string | null;
             /**
              * Legal From
-             * @description Date d'entrée en légalité en tournoi. Vide = aucune information, donc légale : la liste paraît après la sortie commerciale.
+             * @description Date the card became tournament legal. Empty = no information, hence legal: the list appears after the commercial release.
              */
             legal_from: string | null;
             /**
@@ -1719,11 +1714,11 @@ export interface components {
         };
         /**
          * CardSearchItem
-         * @description Une carte dans les résultats de `GET /cartes` (lot Chercher, A7).
+         * @description A card in the results of `GET /cartes` (Chercher lot, A7).
          *
-         *     Ajoute les noms traduits, que la recherche locale compare au texte saisi.
-         *     Propre à la liste : la fiche (`CardRead`) porte déjà les traductions
-         *     entières et n'en hérite pas.
+         *     Adds the translated names, which local search compares to the typed text.
+         *     Specific to the list: the sheet (`CardRead`) already carries the whole
+         *     translations and does not inherit them.
          */
         CardSearchItem: {
             /** Id */
@@ -1745,93 +1740,93 @@ export interface components {
             advanced: boolean;
             /**
              * Image Url
-             * @description Scan de la carte (version anglaise de référence).
+             * @description Scan of the card (English reference version).
              */
             image_url: string | null;
             /**
              * Card Set Ids
-             * @description Extensions où la carte a été imprimée (`GET /extensions`), triées par identifiant. Jamais vide : toute carte a au moins une impression, au besoin sous l'extension tampon.
+             * @description Sets where the card was printed (`GET /extensions`), sorted by identifier. Never empty: every card has at least one printing, if need be under the placeholder set.
              * @default []
              */
             card_set_ids: number[];
             /**
              * Latest Card Set Id
-             * @description Extension de la dernière version de la carte, calculée par le serveur : date la plus récente parmi les occurrences de l'impression (à défaut, la date de l'extension) ; à date égale, une extension datée passe avant une extension sans date, puis la première abréviation par ordre alphabétique. L'extension tampon ne compte que si elle est la seule. Impression par défaut quand rien ne désigne laquelle jouer, une carte en proxy par exemple.
+             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. The placeholder set only counts if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
              */
             latest_card_set_id: number;
-            /** @description Secte d'une carte de crypte, dérivée de son texte à l'import (premier mot, ou second après « Advanced » ; « Imbued » pour un imbued). Vide pour une carte de bibliothèque, et pour un vampire dont le texte ne commence pas par une secte connue. */
+            /** @description Sect of a crypt card, derived from its text at import (first word, or second after "Advanced"; "Imbued" for an imbued). Empty for a library card, and for a vampire whose text does not start with a known sect. */
             sect: components["schemas"]["SectRead"] | null;
             /**
              * Title
-             * @description Titre d'un vampire, tel que krcg l'écrit (« Prince », « Inner Circle », « 1 Vote »…) : celui de sa face, pas d'un texte fusionné.
+             * @description Title of a vampire, as krcg writes it ("Prince", "Inner Circle", "1 Vote"…): that of its face, not of a merged text.
              */
             title: string | null;
             /** Path */
             path: string | null;
-            /** @description Nature du coût : une carte n'en a jamais qu'un seul. */
+            /** @description Nature of the cost: a card never has more than one. */
             cost_type: components["schemas"]["CostType"] | null;
             /**
              * Cost Value
-             * @description Montant du coût. Chaîne et non entier : 25 cartes coûtent « X ».
+             * @description Amount of the cost. String and not integer: 25 cards cost "X".
              */
             cost_value: string | null;
             /**
              * Clan Requirement
-             * @description Clan(s) exigé(s) par la carte, joints par « , » (virgule et espace) ; aucun nom de clan ne contient de virgule.
+             * @description Clan(s) required by the card, joined by ", " (comma and space); no clan name contains a comma.
              */
             clan_requirement: string | null;
             /** Path Requirement */
             path_requirement: string | null;
-            /** @description Manière de combiner les disciplines listées : une seule, au choix, ou toutes ensemble. */
+            /** @description How to combine the listed disciplines: a single one, a choice, or all together. */
             discipline_requirement: components["schemas"]["DisciplineRequirement"] | null;
             /**
              * Library Requirement
-             * @description Exigence envers le vampire qui joue la carte, brute, telle que `vteslibmeta.csv` (vtescsv) l'écrit : valeurs séparées par une virgule (« prince,justicar », « sabbat,titled »). Vide quand le fichier n'a pas de ligne pour la carte. Les quatre champs `required_*` et `other_requirements` en sont la lecture.
+             * @description Requirement towards the vampire who plays the card, raw, as `vteslibmeta.csv` (vtescsv) writes it: values separated by a comma ("prince,justicar", "sabbat,titled"). Empty when the file has no row for the card. The four fields `required_*` and `other_requirements` are its reading.
              */
             library_requirement: string | null;
             /**
              * Required Sects
-             * @description Sectes exigées, l'une ou l'autre, noms de la table des sectes (Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued), celles qu'un titre exigé implique comprises (un Prince exige la Camarilla). Une exclusion se lit sur les sectes de vampire : « non-anarch » exige Camarilla, Sabbat, Laibon ou Independent, et « non-anarch,prince » la Camarilla. Vide : aucune secte exigée.
+             * @description Required sects, any one of them, names from the sect table (Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued), including those that a required title implies (a Prince requires the Camarilla). An exclusion reads on vampire sects: "non-anarch" requires Camarilla, Sabbat, Laibon or Independent, and "non-anarch,prince" the Camarilla. Empty: no sect required.
              * @default []
              */
             required_sects: string[];
             /**
              * Required Titles
-             * @description Titres précis exigés, l'un ou l'autre, écrits comme le titre d'un vampire (`title`) : « Prince », « Inner Circle », « 1 Vote »…
+             * @description Precise titles required, any one of them, written like a vampire's title (`title`): "Prince", "Inner Circle", "1 Vote"…
              * @default []
              */
             required_titles: string[];
             /**
              * Requires Titled
-             * @description Exige un vampire titré, quel que soit son titre.
+             * @description Requires a titled vampire, whatever the title.
              * @default false
              */
             requires_titled: boolean;
             /**
              * Requires Non Titled
-             * @description Exige un vampire sans titre.
+             * @description Requires a vampire without a title.
              * @default false
              */
             requires_non_titled: boolean;
             /**
              * Other Requirements
-             * @description Le reste de l'exigence, tel qu'écrit dans le fichier : capacité (« capacity 5 or more »), Gehenna, Black Hand, Seraph, « non-sterile », « non-red list »… Non filtrable au lot Chercher.
+             * @description The rest of the requirement, as written in the file: capacity ("capacity 5 or more"), Gehenna, Black Hand, Seraph, "non-sterile", "non-red list"… Not filterable in the Chercher lot.
              * @default []
              */
             other_requirements: string[];
             /**
              * Card Text
-             * @description Texte anglais de la carte (icônes de discipline « [pot] »).
+             * @description English text of the card (discipline icons "[pot]").
              */
             card_text: string | null;
             /**
              * Banned On
-             * @description Date de bannissement publiée par le VEKN, vide sinon.
+             * @description Ban date published by the VEKN, empty otherwise.
              */
             banned_on: string | null;
             /**
              * Legal From
-             * @description Date d'entrée en légalité en tournoi. Vide = aucune information, donc légale : la liste paraît après la sortie commerciale.
+             * @description Date the card became tournament legal. Empty = no information, hence legal: the list appears after the commercial release.
              */
             legal_from: string | null;
             /**
@@ -1846,17 +1841,17 @@ export interface components {
             discipline_links: components["schemas"]["CardDisciplineRead"][];
             /**
              * Translated Names
-             * @description Noms traduits connus (FR et ES aujourd'hui), triés par code de langue. Sans le texte ni l'image, qui restent à la fiche.
+             * @description Known translated names (FR and ES today), sorted by language code. Without the text or the image, which stay on the sheet.
              * @default []
              */
             translated_names: components["schemas"]["CardTranslatedName"][];
         };
         /**
          * CardSetRead
-         * @description Extension.
+         * @description Set.
          *
-         *     Liste servie par `GET /extensions` (Lot 4) : le client hors ligne s'en sert
-         *     pour proposer, et afficher, l'extension d'une entrée de collection.
+         *     List served by `GET /extensions` (Lot 4): the offline client uses it to offer,
+         *     and display, the set of a collection entry.
          */
         CardSetRead: {
             /** Id */
@@ -1871,14 +1866,14 @@ export interface components {
             company: string | null;
             /**
              * Is Placeholder
-             * @description Extension tampon créée par l'import pour une carte publiée sans aucune impression (une seule pour tout le catalogue). Une entrée rangée dessous est à réattribuer à une vraie extension dès que la source sera corrigée.
+             * @description Placeholder set created by the import for a card published without any printing (a single one for the whole catalogue). An entry filed under it is to be reassigned to a real set as soon as the source is fixed.
              * @default false
              */
             is_placeholder: boolean;
         };
         /**
          * CardSummary
-         * @description Vue courte d'une carte, pour les listes et l'autocomplétion.
+         * @description Short view of a card, for lists and autocompletion.
          */
         CardSummary: {
             /** Id */
@@ -1900,18 +1895,18 @@ export interface components {
             advanced: boolean;
             /**
              * Image Url
-             * @description Scan de la carte (version anglaise de référence).
+             * @description Scan of the card (English reference version).
              */
             image_url: string | null;
         };
         /**
          * CardTranslatedName
-         * @description Nom d'une carte dans une langue de traduction (lot Chercher, A7).
+         * @description Name of a card in a translation language (Chercher lot, A7).
          */
         CardTranslatedName: {
             /**
              * Language Code
-             * @description Code de langue, en majuscules.
+             * @description Language code, upper case.
              */
             language_code: string;
             /** Name */
@@ -1919,11 +1914,10 @@ export interface components {
         };
         /**
          * CardTranslationRead
-         * @description Libellés localisés d'une carte.
+         * @description Localised labels of a card.
          *
-         *     Distinct de la collection : traduire une carte ne dit rien sur le fait de
-         *     la posséder, et posséder un exemplaire en français ne suppose pas qu'on
-         *     connaisse sa traduction officielle.
+         *     Distinct from the collection: translating a card says nothing about owning it,
+         *     and owning a copy in French does not imply knowing its official translation.
          */
         CardTranslationRead: {
             /** Language Code */
@@ -1936,13 +1930,13 @@ export interface components {
             flavor_text: string | null;
             /**
              * Image Url
-             * @description Scan de la version localisée, quand il existe.
+             * @description Scan of the localised version, when it exists.
              */
             image_url: string | null;
         };
         /**
          * CardTypeRead
-         * @description Type de carte.
+         * @description Card type.
          */
         CardTypeRead: {
             /** Id */
@@ -1964,42 +1958,39 @@ export interface components {
         };
         /**
          * CostType
-         * @description Nature du coût d'une carte de library.
+         * @description Nature of the cost of a library card.
          *
-         *     krcg n'expose qu'un coût par carte (`{"type": ..., "value": ...}`) : une
-         *     carte ne coûte jamais à la fois du sang et du pool.
+         *     krcg exposes only one cost per card (`{"type": ..., "value": ...}`): a card never
+         *     costs both blood and pool.
          * @enum {string}
          */
         CostType: "pool" | "blood" | "conviction";
         /**
          * DeckArchetype
-         * @description Archétype d'un deck, le mien comme celui d'un adversaire (Lot 8, P5).
+         * @description Archetype of a deck, mine as well as an opponent's (Lot 8, P5).
          *
-         *     Liste fermée, choisie par l'utilisateur pour toute l'application : un axe
-         *     d'analyse qui ne se fragmente pas (« Ministry », « ministry bleed » et
-         *     « Ministère » ne font plus trois groupes). Un deck à cheval sur deux
-         *     archétypes se range sous un seul ; le nom de deck adverse, libre, garde la
-         *     nuance. Les libellés affichés sont ceux des joueurs, en anglais (Bleed,
-         *     Vote…), et ne vivent que côté client.
+         *     Closed list, chosen by the user for the whole application: an analysis axis that
+         *     does not fragment ("Ministry", "ministry bleed" and "Ministère" no longer make
+         *     three groups). A deck straddling two archetypes is filed under one; the free
+         *     opponent deck name keeps the nuance. The displayed labels are those of players,
+         *     in English (Bleed, Vote…), and live only on the client side.
          *
-         *     Remplace le texte libre de `deck.archetype` (Lot 1) : la révision R13
-         *     convertit une valeur égale à un code une fois repliée et refuse de monter
-         *     sur toute autre.
+         *     Replaces the free text of `deck.archetype` (Lot 1): revision R13 converts a value
+         *     equal to a code once folded and refuses to upgrade on any other.
          * @enum {string}
          */
         DeckArchetype: "bleed" | "vote" | "wall" | "toolbox" | "rush" | "combo";
         /**
          * DeckCardCreate
-         * @description Ajout d'une carte à un deck.
+         * @description Adding a card to a deck.
          *
-         *     Les exemplaires réels que la ligne consomme (`quantity - proxy_quantity`)
-         *     doivent être dans la collection pour la langue et l'extension demandées,
-         *     **ou y entrer par cette écriture** : `acquired_quantity` crée ou incrémente
-         *     l'entrée de collection dans la même transaction que la ligne (Lot 4b,
-         *     `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). Une ligne
-         *     entièrement jouée en proxy ne consomme rien et n'a donc pas besoin d'entrée
-         *     du tout ; le deck doit en revanche autoriser les proxies. La vérification de
-         *     disponibilité relève du service.
+         *     The real copies the line consumes (`quantity - proxy_quantity`) must be in the
+         *     collection for the requested language and set, **or enter it through this
+         *     write**: `acquired_quantity` creates or increments the collection entry in the
+         *     same transaction as the line (Lot 4b,
+         *     `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). A line entirely played
+         *     as proxy consumes nothing and therefore needs no entry at all; the deck must
+         *     however allow proxies. Checking availability is the service's job.
          */
         DeckCardCreate: {
             /** Quantity */
@@ -2011,7 +2002,7 @@ export interface components {
             proxy_quantity?: number;
             /**
              * Acquired Quantity
-             * @description Exemplaires physiques que cette écriture **ajoute à la collection** (entrée carte × langue × extension, créée si elle manque), et que la ligne consomme aussitôt. Sert à monter un deck déjà construit à la main, ou à déclarer qu'un proxy est remplacé par une vraie carte (baisser `proxy_quantity` d'autant). Au plus le nombre d'exemplaires réels que l'écriture ajoute à la ligne (`quantity - proxy_quantity`, moins ce que la ligne consommait déjà), sinon 422. 0 par défaut : l'écriture prend alors dans la collection les exemplaires réels qu'elle consomme, qui doivent y être (sinon 409). Une ligne entièrement jouée en proxy (`quantity == proxy_quantity`) n'en consomme aucun : elle n'a besoin ni d'acquisition ni d'entrée de collection, seulement de `proxy_allowed` sur le deck.
+             * @description Physical copies that this write **adds to the collection** (entry card × language × set, created if missing), and that the line consumes at once. Serves to enter a deck already built by hand, or to declare that a proxy is replaced by a real card (lower `proxy_quantity` accordingly). At most the number of real copies that the write adds to the line (`quantity - proxy_quantity`, minus what the line already consumed), otherwise 422. 0 by default: the write then takes from the collection the real copies it consumes, which must be there (otherwise 409). A line entirely played as proxy (`quantity == proxy_quantity`) consumes none: it needs neither acquisition nor collection entry, only `proxy_allowed` on the deck.
              * @default 0
              */
             acquired_quantity?: number;
@@ -2021,25 +2012,25 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
         };
         /**
          * DeckCardDeleteOperation
-         * @description Retire une carte d'un deck.
+         * @description Removes a card from a deck.
          */
         DeckCardDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -2054,13 +2045,13 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
         };
         /**
          * DeckCardRead
-         * @description Une ligne de decklist.
+         * @description One decklist line.
          */
         DeckCardRead: {
             /** Card Id */
@@ -2069,94 +2060,93 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression jouée — celle de l'entrée de collection allouée, quand la ligne consomme des exemplaires réels.
+             * @description Set of the printing played, that of the allocated collection entry when the line consumes real copies.
              */
             card_set_id: number;
             /** Quantity */
             quantity: number;
             /**
              * Proxy Quantity
-             * @description Part des exemplaires ci-dessus jouée en proxy.
+             * @description Share of the copies above played as proxy.
              */
             proxy_quantity: number;
             card: components["schemas"]["CardSummary"] | null;
         };
         /**
          * DeckCardReprint
-         * @description Changement d'impression d'une part d'une ligne de deck (Lot 18, v2.4).
+         * @description Change of printing of part of a deck line (Lot 18, v2.4).
          *
-         *     La ligne d'origine est désignée à part (chemin de la route, champs à plat de
-         *     `deck_card.reprint`) ; ce corps porte la **nouvelle impression** (langue ×
-         *     extension) et ce qui y passe : `proxy_quantity` proxies et `real_quantity`
-         *     exemplaires réels, pris sur la part correspondante de la ligne d'origine.
+         *     The original line is designated separately (route path, flat fields of
+         *     `deck_card.reprint`); this body carries the **new printing** (language × set) and
+         *     what moves to it: `proxy_quantity` proxies and `real_quantity` real copies, taken
+         *     from the matching share of the original line.
          *
-         *     Un **delta**, comme `StockTransfer`, et non l'état des deux lignes : le
-         *     serveur vérifie que la ligne d'origine tient encore ces parts, sinon il
-         *     refuse tout (409) et ne touche à rien. La clé d'idempotence de `/sync`
-         *     empêche de compter deux fois le même changement.
+         *     A **delta**, like `StockTransfer`, and not the state of both lines: the server
+         *     checks that the original line still holds these shares, otherwise it refuses
+         *     everything (409) and touches nothing. The idempotency key of `/sync` prevents
+         *     counting the same change twice.
          *
-         *     Effet, appliqué d'un bloc : la ligne d'origine perd `proxy_quantity +
-         *     real_quantity` exemplaires, dont `proxy_quantity` proxies, et disparaît si
-         *     elle tombe à zéro ; la ligne de la nouvelle impression est créée ou reçoit
-         *     ces exemplaires, possédés et proxies gardés séparés (fusion). Les
-         *     exemplaires réels se prennent dans le rangement d'où le deck puise, comme
-         *     toute ligne ; ceux que la ligne d'origine libère y redeviennent libres.
+         *     Effect, applied as a block: the original line loses `proxy_quantity +
+         *     real_quantity` copies, of which `proxy_quantity` proxies, and disappears if it
+         *     drops to zero; the line of the new printing is created or receives these copies,
+         *     owned and proxies kept apart (merge). The real copies are taken from the storage
+         *     the deck draws from, like any line; those the original line releases become free
+         *     there again.
          */
         DeckCardReprint: {
             /**
              * Language Code
-             * @description Langue de la nouvelle impression.
+             * @description Language of the new printing.
              */
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
             /**
              * Proxy Quantity
-             * @description Proxies de la ligne d'origine qui passent sous la nouvelle impression. Ils ne demandent rien à la collection.
+             * @description Proxies of the original line that move under the new printing. They ask nothing of the collection.
              * @default 0
              */
             proxy_quantity?: number;
             /**
              * Real Quantity
-             * @description Exemplaires réels de la ligne d'origine qui passent sous la nouvelle impression. Ceux de la nouvelle impression doivent être libres dans le rangement d'où le deck puise (409 sinon) ; ceux de l'ancienne y redeviennent libres.
+             * @description Real copies of the original line that move under the new printing. Those of the new printing must be free in the storage the deck draws from (409 otherwise); those of the old one become free there again.
              * @default 0
              */
             real_quantity?: number;
         };
         /**
          * DeckCardReprintOperation
-         * @description Change l'impression (langue × extension) d'une part d'une ligne de deck.
+         * @description Changes the printing (language × set) of part of a deck line.
          *
-         *     La ligne d'origine se désigne à plat, comme pour `deck_card.delete` et comme
-         *     dans le chemin de la route en ligne (`reprintDeckCard`,
-         *     `POST /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`) ;
-         *     `data` porte la nouvelle impression et les parts qui y passent
-         *     (`DeckCardReprint`, le corps de la route).
+         *     The original line is designated flat, as for `deck_card.delete` and as in the
+         *     path of the online route (`reprintDeckCard`, `POST
+         *     /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`); `data`
+         *     carries the new printing and the shares that move to it (`DeckCardReprint`, the
+         *     body of the route).
          *
-         *     Tout ou rien, sous le point de sauvegarde de l'opération : la ligne
-         *     d'origine perd ses parts, disparaît si elle tombe à zéro, et la ligne de la
-         *     nouvelle impression les reçoit (créée, ou fusionnée en gardant possédés et
-         *     proxies séparés). Refusée sans rien écrire si la ligne d'origine n'existe
-         *     plus (`not_found`) ou ne tient plus ces parts (`conflict`), si la nouvelle
-         *     impression n'existe pas (`not_found`) ou n'a pas assez d'exemplaires libres
-         *     pour la part réelle (`conflict`), si elle est l'impression d'origine
-         *     (`invalid`), ou si le deck est archivé ou supprimé (`conflict`). Un delta :
-         *     la clé d'idempotence empêche de l'appliquer deux fois.
+         *     All or nothing, under the operation's savepoint: the original line loses its
+         *     shares, disappears if it drops to zero, and the line of the new printing receives
+         *     them (created, or merged keeping owned and proxies apart). Refused without
+         *     writing anything if the original line no longer exists (`not_found`) or no longer
+         *     holds these shares (`conflict`), if the new printing does not exist (`not_found`)
+         *     or does not have enough free copies for the real share (`conflict`), if it is the
+         *     original printing (`invalid`), or if the deck is archived or deleted
+         *     (`conflict`). A delta: the idempotency key prevents applying it twice.
          */
         DeckCardReprintOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -2169,41 +2159,41 @@ export interface components {
             card_id: number;
             /**
              * Language Code
-             * @description Langue de la ligne d'origine.
+             * @description Language of the original line.
              */
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
             data: components["schemas"]["DeckCardReprint"];
         };
         /**
          * DeckCardReprintResult
-         * @description Les deux lignes après un changement d'impression.
+         * @description The two lines after a change of printing.
          */
         DeckCardReprintResult: {
-            /** @description La ligne d'origine, nulle si le changement l'a vidée (retirée). */
+            /** @description The original line, null if the change emptied it (removed). */
             source: components["schemas"]["DeckCardRead"] | null;
-            /** @description La ligne de la nouvelle impression, créée ou fusionnée. */
+            /** @description The line of the new printing, created or merged. */
             target: components["schemas"]["DeckCardRead"];
         };
         /**
          * DeckCardUpdate
-         * @description Modification d'une ligne de decklist.
+         * @description Change of a decklist line.
          *
-         *     Le contrôle `proxy_quantity <= quantity` n'est complet que si les deux
-         *     valeurs sont fournies. Sinon la comparaison porterait sur une valeur que
-         *     seule la base connaît : **le service du Lot 2 doit refaire la vérification**
-         *     après fusion avec la ligne existante (la contrainte `CHECK` de `deck_card`
-         *     reste le dernier filet, mais elle produirait un 500 plutôt qu'un 422).
+         *     The check `proxy_quantity <= quantity` is only complete if both values are
+         *     provided. Otherwise the comparison would bear on a value only the database knows:
+         *     **the Lot 2 service must redo the check** after merging with the existing line
+         *     (the `CHECK` constraint of `deck_card` remains the last net, but it would produce
+         *     a 500 rather than a 422).
          *
-         *     `acquired_quantity` n'est pas un état de la ligne mais un effet de bord sur
-         *     la collection, borné par ce que la modification ajoute d'exemplaires réels
-         *     à la ligne : c'est au service de le vérifier, lui seul connaît la ligne
-         *     d'avant. Convertir un proxy en vraie carte s'écrit donc
-         *     `{"proxy_quantity": p - n, "acquired_quantity": n}`.
+         *     `acquired_quantity` is not a state of the line but a side effect on the
+         *     collection, bounded by what the change adds in real copies to the line: it is up
+         *     to the service to check, as it alone knows the previous line. Turning a proxy
+         *     into a real card is therefore written `{"proxy_quantity": p - n,
+         *     "acquired_quantity": n}`.
          */
         DeckCardUpdate: {
             /** Quantity */
@@ -2212,42 +2202,40 @@ export interface components {
             proxy_quantity?: number;
             /**
              * Acquired Quantity
-             * @description Exemplaires physiques que cette écriture **ajoute à la collection** (entrée carte × langue × extension, créée si elle manque), et que la ligne consomme aussitôt. Sert à monter un deck déjà construit à la main, ou à déclarer qu'un proxy est remplacé par une vraie carte (baisser `proxy_quantity` d'autant). Au plus le nombre d'exemplaires réels que l'écriture ajoute à la ligne (`quantity - proxy_quantity`, moins ce que la ligne consommait déjà), sinon 422. 0 par défaut : l'écriture prend alors dans la collection les exemplaires réels qu'elle consomme, qui doivent y être (sinon 409). Une ligne entièrement jouée en proxy (`quantity == proxy_quantity`) n'en consomme aucun : elle n'a besoin ni d'acquisition ni d'entrée de collection, seulement de `proxy_allowed` sur le deck.
+             * @description Physical copies that this write **adds to the collection** (entry card × language × set, created if missing), and that the line consumes at once. Serves to enter a deck already built by hand, or to declare that a proxy is replaced by a real card (lower `proxy_quantity` accordingly). At most the number of real copies that the write adds to the line (`quantity - proxy_quantity`, minus what the line already consumed), otherwise 422. 0 by default: the write then takes from the collection the real copies it consumes, which must be there (otherwise 409). A line entirely played as proxy (`quantity == proxy_quantity`) consumes none: it needs neither acquisition nor collection entry, only `proxy_allowed` on the deck.
              * @default 0
              */
             acquired_quantity?: number;
         };
         /**
          * DeckCardUpsertOperation
-         * @description Place une carte dans un deck, ou remplace sa ligne.
+         * @description Places a card in a deck, or replaces its line.
          *
-         *     `data` porte l'état complet voulu de la ligne (`quantity`,
-         *     `proxy_quantity`). Les exemplaires réels que la ligne consomme
-         *     (`quantity - proxy_quantity`) doivent être disponibles en collection dans
-         *     cette langue et cette extension, et un `proxy_quantity` non nul exige un
-         *     deck qui autorise les proxies : sinon `conflict`, comme en ligne. Une ligne
-         *     entièrement jouée en proxy ne consomme rien et n'exige aucune entrée de
-         *     collection. Une extension où la carte n'a pas été imprimée est refusée
+         *     `data` carries the complete desired state of the line (`quantity`,
+         *     `proxy_quantity`). The real copies the line consumes (`quantity -
+         *     proxy_quantity`) must be available in the collection in that language and set,
+         *     and a non-zero `proxy_quantity` requires a deck that allows proxies: otherwise
+         *     `conflict`, as online. A line entirely played as proxy consumes nothing and
+         *     requires no collection entry. A set where the card was not printed is refused
          *     (`not_found`).
          *
-         *     Lot 4b : `data.acquired_quantity` fait entrer des exemplaires physiques en
-         *     collection avec la ligne (entrée créée ou incrémentée, sous le même point
-         *     de sauvegarde que la ligne). Ce n'est pas un état mais un delta : sur une
-         *     ligne existante, il est borné par ce que le remplacement ajoute
-         *     d'exemplaires réels (`invalid` au-delà), et c'est la clé d'idempotence qui
-         *     empêche de le compter deux fois au rejeu, comme pour `bundle.deposit`.
+         *     Lot 4b: `data.acquired_quantity` brings physical copies into the collection with
+         *     the line (entry created or incremented, under the same savepoint as the line).
+         *     This is not a state but a delta: on an existing line, it is bounded by what the
+         *     replacement adds in real copies (`invalid` beyond), and it is the idempotency key
+         *     that prevents counting it twice on replay, as for `bundle.deposit`.
          */
         DeckCardUpsertOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -2260,11 +2248,11 @@ export interface components {
         };
         /**
          * DeckCreate
-         * @description Création d'un deck.
+         * @description Creation of a deck.
          *
-         *     Pas de discriminant : il est tiré par le serveur, qui garantit son unicité
-         *     au sein du nom. Un client qui l'imposerait entrerait en course avec un
-         *     autre, pour un gain nul.
+         *     No discriminator: it is drawn by the server, which guarantees its uniqueness
+         *     within the name. A client imposing it would enter a race with another, for no
+         *     gain.
          */
         DeckCreate: {
             /** Name */
@@ -2273,49 +2261,47 @@ export interface components {
             created_on?: string | null;
             /**
              * @deprecated
-             * @description Déprécié depuis la v2.3 (Lot 17, P11) : accepté et sans effet, le statut étant calculé par le serveur. Gardé pour que les opérations écrites avant la v2.3 et encore en file se rejouent sans refus ni changement d'empreinte. Ne plus l'envoyer.
+             * @description Deprecated since v2.3 (Lot 17, P11): accepted and without effect, the status being computed by the server. Kept so that operations written before v2.3 and still queued replay without refusal or change of fingerprint. Do not send it any more.
              * @default draft
              */
             status?: components["schemas"]["DeckStatus"];
-            /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
+            /** @description One of the six archetypes (Lot 8): `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, or nothing. The displayed labels (Bleed, Vote…) live on the client side. */
             archetype?: components["schemas"]["DeckArchetype"] | null;
             /** Notes */
             notes?: string | null;
             /**
              * Proxy Allowed
-             * @description Autorise à jouer des proxies dans ce deck, selon le tournoi visé (certains les refusent, d'autres les acceptent). Le nombre de proxies est porté par chaque ligne (`proxy_quantity`). Interdit par défaut.
+             * @description Allows playing proxies in this deck, according to the targeted tournament (some refuse them, others accept them). The number of proxies is carried by each line (`proxy_quantity`). Forbidden by default.
              * @default false
              */
             proxy_allowed?: boolean;
             /**
              * Vdb Deck Id
-             * @description Deck VDB dont ce deck est importé par son adresse (Lot 9, P7), à reprendre de `VdbDeckRead.vdb_deck_id` ; omis ou nul pour un deck créé autrement, ou importé d'une liste. Ne se modifie plus ensuite (absent de `DeckUpdate`). Identifiant d'un deck VDB, celui de son adresse `https://vdb.im/decks/<id>` (neuf caractères pour un deck d'utilisateur, un nombre pour un deck de la TWDA, `extension:précon` pour un précon). Lettres, chiffres, `:`, `-` et `_`, 64 caractères au plus.
+             * @description VDB deck this deck is imported from by its address (Lot 9, P7), to be taken from `VdbDeckRead.vdb_deck_id`; omitted or null for a deck created otherwise, or imported from a list. Not modified afterwards (absent from `DeckUpdate`). Identifier of a VDB deck, that of its address `https://vdb.im/decks/<id>` (nine characters for a user's deck, a number for a TWDA deck, `set:precon` for a precon). Letters, digits, `:`, `-` and `_`, at most 64 characters.
              */
             vdb_deck_id?: string | null;
         };
         /**
          * DeckCreateOperation
-         * @description Crée un deck saisi hors ligne.
+         * @description Creates a deck entered offline.
          *
-         *     `client_ref` est **obligatoire** : sans elle, aucune des opérations
-         *     suivantes de la file ne pourrait désigner le deck, puisque son identifiant
-         *     n'existe pas encore. Le discriminant, lui, reste tiré par le serveur
-         *     (`docs/lots/04-inventaire/decisions.md`) — un client ne le fournit jamais, hors
-         *     ligne pas plus
-         *     qu'en ligne. `data.proxy_allowed` fixe l'autorisation de proxy du deck
-         *     (interdite si omise).
+         *     `client_ref` is **mandatory**: without it, none of the following operations of
+         *     the queue could designate the deck, since its identifier does not yet exist. The
+         *     discriminator stays drawn by the server (`docs/lots/04-inventaire/decisions.md`):
+         *     a client never provides it, offline no more than online. `data.proxy_allowed`
+         *     sets the deck's proxy permission (forbidden if omitted).
          */
         DeckCreateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -2325,26 +2311,26 @@ export interface components {
             type: "deck.create";
             /**
              * Client Ref
-             * @description Référence du deck côté client, unique et jamais réutilisée (UUID attendu). Les opérations suivantes s'en servent pour désigner ce deck, dans ce lot comme dans les suivants.
+             * @description Client-side reference of the deck, unique and never reused (UUID expected). The following operations use it to designate this deck, in this batch as in later ones.
              */
             client_ref: string;
             data: components["schemas"]["DeckCreate"];
         };
         /**
          * DeckDeleteOperation
-         * @description Supprime logiquement un deck archivé (cf. `DELETE /decks/{id}`).
+         * @description Soft-deletes an archived deck (see `DELETE /decks/{id}`).
          */
         DeckDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -2356,7 +2342,7 @@ export interface components {
         };
         /**
          * DeckDetailRead
-         * @description Un deck avec sa composition.
+         * @description A deck with its composition.
          */
         DeckDetailRead: {
             /** Id */
@@ -2365,40 +2351,40 @@ export interface components {
             name: string;
             /**
              * Discriminator
-             * @description Quatre chiffres tirés par le serveur, qui distinguent deux decks de même nom. À afficher collé au nom : « Malkavien 2022#8561 ».
+             * @description Four digits drawn by the server, which distinguish two decks with the same name. To be displayed next to the name: "Malkavien 2022#8561".
              */
             discriminator: string;
             /** Created On */
             created_on: string | null;
-            /** @description Calculé par le serveur à chaque lecture (Lot 17, P11) : `active` (complet) si le deck est légal au jour UTC (cf. `/decks/{id}/legalite`) et qu'aucune ligne ne porte de proxy, `draft` (en préparation) sinon. Un deck archivé ou supprimé suit la même règle, sur sa liste vivante ou figée. */
+            /** @description Computed by the server on each read (Lot 17, P11): `active` (complete) if the deck is legal on the UTC day (see `/decks/{id}/legalite`) and no line carries a proxy, `draft` (in preparation) otherwise. An archived or deleted deck follows the same rule, on its live or frozen list. */
             status: components["schemas"]["DeckStatus"];
-            /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
+            /** @description One of the six archetypes (Lot 8): `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, or nothing. The displayed labels (Bleed, Vote…) live on the client side. */
             archetype: components["schemas"]["DeckArchetype"] | null;
             /** Notes */
             notes: string | null;
             /**
              * Proxy Allowed
-             * @description Autorise à jouer des proxies dans ce deck, selon le tournoi visé (certains les refusent, d'autres les acceptent). Le nombre de proxies est porté par chaque ligne (`proxy_quantity`).
+             * @description Allows playing proxies in this deck, according to the targeted tournament (some refuse them, others accept them). The number of proxies is carried by each line (`proxy_quantity`).
              */
             proxy_allowed: boolean;
             /**
              * Archived At
-             * @description Instant d'archivage (UTC), nul si le deck n'est pas archivé. Un deck archivé sort des listes par défaut et n'est plus modifiable.
+             * @description Instant of archiving (UTC), null if the deck is not archived. An archived deck leaves the default lists and can no longer be modified.
              */
             archived_at: string | null;
             /**
              * Deleted At
-             * @description Instant de suppression logique (UTC), nul si le deck n'est pas supprimé. Un deck supprimé n'apparaît dans aucune liste, reste lisible par identifiant et n'est plus modifiable.
+             * @description Instant of soft deletion (UTC), null if the deck is not deleted. A deleted deck appears in no list, stays readable by identifier and can no longer be modified.
              */
             deleted_at: string | null;
             /**
              * Vdb Deck Id
-             * @description Deck VDB dont ce deck a été importé par son adresse (Lot 9), nul sinon. Posé à la création, jamais modifié : il permet de mettre le deck à jour depuis VDB. Identifiant d'un deck VDB, celui de son adresse `https://vdb.im/decks/<id>` (neuf caractères pour un deck d'utilisateur, un nombre pour un deck de la TWDA, `extension:précon` pour un précon). Lettres, chiffres, `:`, `-` et `_`, 64 caractères au plus.
+             * @description VDB deck this deck was imported from by its address (Lot 9), null otherwise. Set at creation, never modified: it allows updating the deck from VDB. Identifier of a VDB deck, that of its address `https://vdb.im/decks/<id>` (nine characters for a user's deck, a number for a TWDA deck, `set:precon` for a precon). Letters, digits, `:`, `-` and `_`, at most 64 characters.
              */
             vdb_deck_id: string | null;
             /**
              * Inventory Id
-             * @description Rangement d'où le deck puise ses exemplaires réels (Lot 14), nul pour un deck supprimé. Toujours « Non rangé » au Lot 14 ; il se choisit au Lot 15 et ne s'écrit pas encore.
+             * @description Storage the deck draws its real copies from (Lot 14), null for a deleted deck. Always "Non rangé" in Lot 14; it is chosen in Lot 15 and is not written yet.
              */
             inventory_id: number | null;
             /**
@@ -2419,16 +2405,15 @@ export interface components {
         };
         /**
          * DeckLegality
-         * @description Verdict de légalité d'un deck (CLAUDE.md §5).
+         * @description Legality verdict of a deck (CLAUDE.md §5).
          *
-         *     Règles vérifiées : crypt ≥ 12 ; crypt sur deux groupes adjacents au plus
-         *     (« Any » neutre) ; library entre 60 et 90 ; aucune carte bannie ; aucune
-         *     carte pas encore légale. Les seuils voyagent dans la réponse pour que le
-         *     front affiche « 58 / 60 » sans les redéfinir de son côté ; `issues` dit, en
-         *     clair, chaque règle enfreinte.
+         *     Rules checked: crypt ≥ 12; crypt on at most two adjacent groups ("Any" neutral);
+         *     library between 60 and 90; no banned card; no card not yet legal. The thresholds
+         *     travel in the response so that the front end can show "58 / 60" without
+         *     redefining them on its side; `issues` says, in plain words, each rule broken.
          *
-         *     Le verdict est daté (`evaluated_on`) : bannissements et entrées en légalité
-         *     dépendent du jour où l'on regarde.
+         *     The verdict is dated (`evaluated_on`): bans and legality dates depend on the day
+         *     one looks.
          */
         DeckLegality: {
             /** Deck Id */
@@ -2436,7 +2421,7 @@ export interface components {
             /**
              * Evaluated On
              * Format: date
-             * @description Date à laquelle le verdict a été rendu (bans, légalité).
+             * @description Date on which the verdict was given (bans, legality).
              */
             evaluated_on: string;
             /** Crypt Count */
@@ -2451,19 +2436,19 @@ export interface components {
             library_maximum: number;
             /**
              * Crypt Groups
-             * @description Groupes présents dans la crypt, au format des cartes (« G2 »), sans doublon, triés par numéro, « Any » exclu.
+             * @description Groups present in the crypt, in the format of the cards ("G2"), without duplicates, sorted by number, "Any" excluded.
              * @default []
              */
             crypt_groups: string[];
             /**
              * Banned Cards
-             * @description Cartes du deck bannies à la date d'évaluation. Des cartes entières et non des noms : « Theo Bell » ne désigne rien sans son groupe.
+             * @description Cards of the deck banned on the evaluation date. Whole cards and not names: "Theo Bell" designates nothing without its group.
              * @default []
              */
             banned_cards: components["schemas"]["CardSummary"][];
             /**
              * Not Yet Legal Cards
-             * @description Cartes dont la date d'entrée en légalité est postérieure à la date d'évaluation : imprimées, mais pas encore jouables.
+             * @description Cards whose legality date is after the evaluation date: printed, but not yet playable.
              * @default []
              */
             not_yet_legal_cards: components["schemas"]["CardSummary"][];
@@ -2474,25 +2459,31 @@ export interface components {
              * @default []
              */
             issues: string[];
+            /**
+             * Issue Details
+             * @description The same reasons as `issues`, in the same order, each with its `code` and `params` (`contracts/error-codes.json`) and its English sentence.
+             * @default []
+             */
+            issue_details: components["schemas"]["ErrorCause"][];
         };
         /**
          * DeckListState
-         * @description Quels decks une liste renvoie.
+         * @description Which decks a list returns.
          *
-         *     Purement contractuel (pas de colonne en face) : l'archivage est une date,
-         *     pas un statut. Les decks supprimés ne sont dans aucun de ces trois cas.
+         *     Purely contractual (no matching column): archiving is a date, not a status.
+         *     Deleted decks are in none of these three cases.
          * @enum {string}
          */
         DeckListState: "active" | "archived" | "all";
         /**
          * DeckPolicy
-         * @description Contrainte de deck d'un tournoi (CLAUDE.md §5, « mono / multi-deck »).
+         * @description Deck constraint of a tournament (CLAUDE.md §5, "single / multi-deck").
          * @enum {string}
          */
         DeckPolicy: "mono" | "multi";
         /**
          * DeckRead
-         * @description Un deck, sans sa composition.
+         * @description A deck, without its composition.
          */
         DeckRead: {
             /** Id */
@@ -2501,40 +2492,40 @@ export interface components {
             name: string;
             /**
              * Discriminator
-             * @description Quatre chiffres tirés par le serveur, qui distinguent deux decks de même nom. À afficher collé au nom : « Malkavien 2022#8561 ».
+             * @description Four digits drawn by the server, which distinguish two decks with the same name. To be displayed next to the name: "Malkavien 2022#8561".
              */
             discriminator: string;
             /** Created On */
             created_on: string | null;
-            /** @description Calculé par le serveur à chaque lecture (Lot 17, P11) : `active` (complet) si le deck est légal au jour UTC (cf. `/decks/{id}/legalite`) et qu'aucune ligne ne porte de proxy, `draft` (en préparation) sinon. Un deck archivé ou supprimé suit la même règle, sur sa liste vivante ou figée. */
+            /** @description Computed by the server on each read (Lot 17, P11): `active` (complete) if the deck is legal on the UTC day (see `/decks/{id}/legalite`) and no line carries a proxy, `draft` (in preparation) otherwise. An archived or deleted deck follows the same rule, on its live or frozen list. */
             status: components["schemas"]["DeckStatus"];
-            /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
+            /** @description One of the six archetypes (Lot 8): `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, or nothing. The displayed labels (Bleed, Vote…) live on the client side. */
             archetype: components["schemas"]["DeckArchetype"] | null;
             /** Notes */
             notes: string | null;
             /**
              * Proxy Allowed
-             * @description Autorise à jouer des proxies dans ce deck, selon le tournoi visé (certains les refusent, d'autres les acceptent). Le nombre de proxies est porté par chaque ligne (`proxy_quantity`).
+             * @description Allows playing proxies in this deck, according to the targeted tournament (some refuse them, others accept them). The number of proxies is carried by each line (`proxy_quantity`).
              */
             proxy_allowed: boolean;
             /**
              * Archived At
-             * @description Instant d'archivage (UTC), nul si le deck n'est pas archivé. Un deck archivé sort des listes par défaut et n'est plus modifiable.
+             * @description Instant of archiving (UTC), null if the deck is not archived. An archived deck leaves the default lists and can no longer be modified.
              */
             archived_at: string | null;
             /**
              * Deleted At
-             * @description Instant de suppression logique (UTC), nul si le deck n'est pas supprimé. Un deck supprimé n'apparaît dans aucune liste, reste lisible par identifiant et n'est plus modifiable.
+             * @description Instant of soft deletion (UTC), null if the deck is not deleted. A deleted deck appears in no list, stays readable by identifier and can no longer be modified.
              */
             deleted_at: string | null;
             /**
              * Vdb Deck Id
-             * @description Deck VDB dont ce deck a été importé par son adresse (Lot 9), nul sinon. Posé à la création, jamais modifié : il permet de mettre le deck à jour depuis VDB. Identifiant d'un deck VDB, celui de son adresse `https://vdb.im/decks/<id>` (neuf caractères pour un deck d'utilisateur, un nombre pour un deck de la TWDA, `extension:précon` pour un précon). Lettres, chiffres, `:`, `-` et `_`, 64 caractères au plus.
+             * @description VDB deck this deck was imported from by its address (Lot 9), null otherwise. Set at creation, never modified: it allows updating the deck from VDB. Identifier of a VDB deck, that of its address `https://vdb.im/decks/<id>` (nine characters for a user's deck, a number for a TWDA deck, `set:precon` for a precon). Letters, digits, `:`, `-` and `_`, at most 64 characters.
              */
             vdb_deck_id: string | null;
             /**
              * Inventory Id
-             * @description Rangement d'où le deck puise ses exemplaires réels (Lot 14), nul pour un deck supprimé. Toujours « Non rangé » au Lot 14 ; il se choisit au Lot 15 et ne s'écrit pas encore.
+             * @description Storage the deck draws its real copies from (Lot 14), null for a deleted deck. Always "Non rangé" in Lot 14; it is chosen in Lot 15 and is not written yet.
              */
             inventory_id: number | null;
             /**
@@ -2550,119 +2541,118 @@ export interface components {
         };
         /**
          * DeckRef
-         * @description Désignation d'un deck : son identifiant serveur, ou sa référence client.
+         * @description Designation of a deck: its server identifier, or its client reference.
          *
-         *     Exactement l'un des deux. `deck_id` pour un deck que le client a déjà vu
-         *     revenir du serveur ; `client_ref` pour un deck créé hors ligne, dont
-         *     l'identifiant n'existe pas encore au moment où la file est constituée.
+         *     Exactly one of the two. `deck_id` for a deck the client has already seen come
+         *     back from the server; `client_ref` for a deck created offline, whose identifier
+         *     does not yet exist when the queue is built.
          */
         DeckRef: {
             /** Deck Id */
             deck_id?: number | null;
             /**
              * Client Ref
-             * @description Référence donnée par le client au deck lors de sa création hors ligne (`deck.create`). Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             * @description Reference given by the client to the deck when creating it offline (`deck.create`). Resolved by the server, in this batch or an earlier one.
              */
             client_ref?: string | null;
         };
         /**
          * DeckShareCreate
-         * @description Corps de `POST /decks/{id}/partages` : un lien neuf (P1, P2).
+         * @description Body of `POST /decks/{id}/partages`: a new link (P1, P2).
          *
-         *     Le nom du deck, son archétype et le nom d'utilisateur sont montrés sur
-         *     tout lien, sans option ; seules les notes se choisissent. Pour figer une
-         *     version jouée (Lot 8) plutôt que la liste courante, `deck_version_number`
-         *     la désigne.
+         *     The deck name, its archetype and the username are shown on every link, without
+         *     option; only the notes are chosen. To freeze a played version (Lot 8) rather than
+         *     the current list, `deck_version_number` designates it.
          */
         DeckShareCreate: {
-            /** @description `live` : le lien suit le deck, la page montre sa composition au moment de la lecture. `frozen` : la page montre la liste copiée à la création du lien, avec le nom, l'archétype et les notes de ce moment. */
+            /** @description `live`: the link follows the deck, the page shows its composition at the time of reading. `frozen`: the page shows the list copied when the link was created, with the name, archetype and notes of that moment. */
             kind: components["schemas"]["DeckShareKind"];
             /**
              * Show Notes
-             * @description Montre les notes sur la page publique : celles du deck, lues à chaque consultation pour un vivant, copiées à la création pour un figé. Faux par défaut, les notes pouvant porter des remarques privées.
+             * @description Shows the notes on the public page: those of the deck, read at each view for a live link, copied at creation for a frozen one. False by default, as the notes may carry private remarks.
              * @default false
              */
             show_notes?: boolean;
             /**
              * Deck Version Number
-             * @description Numéro de la version jouée à figer (« v3 »), pour un lien `frozen` seulement ; omis ou nul, le figé copie la liste courante du deck. 422 sur un lien `live`, 404 pour un numéro que le deck n'a pas.
+             * @description Number of the played version to freeze ("v3"), for a `frozen` link only; omitted or null, the frozen link copies the current list of the deck. 422 on a `live` link, 404 for a number the deck does not have.
              */
             deck_version_number?: number | null;
         };
         /**
          * DeckShareKind
-         * @description Genre d'un lien public vers une decklist (Lot 13, P1).
+         * @description Kind of a public link to a decklist (Lot 13, P1).
          *
-         *     `LIVE` suit le deck : chaque consultation montre sa composition du moment.
-         *     `FROZEN` montre la liste copiée à la création du lien (`deck_share_card`),
-         *     avec le nom, l'archétype et les notes de ce moment ; une version jouée se
-         *     partage toujours en figé.
+         *     `LIVE` follows the deck: each view shows its composition of the moment. `FROZEN`
+         *     shows the list copied when the link was created (`deck_share_card`), with the
+         *     name, archetype and notes of that moment; a played version is always shared as
+         *     frozen.
          * @enum {string}
          */
         DeckShareKind: "live" | "frozen";
         /**
          * DeckShareRead
-         * @description Un lien du compte, avec son jeton, pour son propriétaire seulement.
+         * @description A link of the account, with its token, for its owner only.
          *
-         *     Rendu par `POST /decks/{id}/partages`, `GET /decks/{id}/partages` et
-         *     `GET /moi/partages`. Le jeton est en clair (P3) : le propriétaire peut
-         *     recopier son lien à tout moment.
+         *     Returned by `POST /decks/{id}/partages`, `GET /decks/{id}/partages` and `GET
+         *     /moi/partages`. The token is in clear (P3): the owner can copy their link again
+         *     at any time.
          */
         DeckShareRead: {
             /** Id */
             id: number;
             /**
              * Token
-             * @description Jeton du lien, huit caractères parmi les lettres des deux casses, les chiffres et `_` (`aB3x_9pQ`). La casse compte. Il est l'adresse publique de la liste (`#/liste/<jeton>` côté client) : quiconque le connaît la lit.
+             * @description Token of the link, eight characters among letters of both cases, digits and `_` (`aB3x_9pQ`). Case matters. It is the public address of the list (`#/liste/<token>` on the client side): whoever knows it reads it.
              */
             token: string;
-            /** @description `live` : le lien suit le deck, la page montre sa composition au moment de la lecture. `frozen` : la page montre la liste copiée à la création du lien, avec le nom, l'archétype et les notes de ce moment. */
+            /** @description `live`: the link follows the deck, the page shows its composition at the time of reading. `frozen`: the page shows the list copied when the link was created, with the name, archetype and notes of that moment. */
             kind: components["schemas"]["DeckShareKind"];
             /**
              * Show Notes
-             * @description Vrai si la page publique montre les notes.
+             * @description True if the public page shows the notes.
              */
             show_notes: boolean;
             /**
              * Created At
              * Format: date-time
-             * @description Création du lien (UTC) ; pour un figé, date de la liste copiée.
+             * @description Creation of the link (UTC); for a frozen one, date of the copied list.
              */
             created_at: string;
             /**
              * Frozen Name
-             * @description Nom du deck copié à la création d'un figé, celui que montre la page publique ; nul pour un vivant, qui montre le nom actuel du deck.
+             * @description Name of the deck copied when a frozen link was created, the one the public page shows; null for a live one, which shows the current deck name.
              */
             frozen_name: string | null;
             /**
              * Deck Version Number
-             * @description Numéro de la version jouée qu'un figé a copiée (« v3 ») ; nul pour un vivant et pour un figé de la liste courante.
+             * @description Number of the played version a frozen link copied ("v3"); null for a live one and for a frozen one of the current list.
              */
             deck_version_number: number | null;
             deck: components["schemas"]["SharedDeckState"];
         };
         /**
          * DeckStatus
-         * @description Statut d'un deck, calculé par le serveur à chaque lecture (Lot 17, P11).
+         * @description Status of a deck, computed by the server on each read (Lot 17, P11).
          *
-         *     `active` (« Complet ») : le deck est légal au jour UTC et ne joue aucun
-         *     proxy ; `draft` (« En préparation ») : tout autre deck. Le statut ne se
-         *     saisit pas : il se déduit de la liste, et un bannissement ou une entrée en
-         *     légalité le change le jour dit, sans écriture. « Rangé » et « supprimé » ne
-         *     sont pas des statuts mais des dates (`deck.archived_at`, `deck.deleted_at`).
+         *     `active` ("Complete"): the deck is legal on the UTC day and plays no proxy;
+         *     `draft` ("In preparation"): any other deck. The status is not entered: it is
+         *     derived from the list, and a ban or a card becoming legal changes it on the day,
+         *     with no write. "Archived" and "deleted" are not statuses but dates
+         *     (`deck.archived_at`, `deck.deleted_at`).
          * @enum {string}
          */
         DeckStatus: "draft" | "active";
         /**
          * DeckUpdate
-         * @description Modification partielle d'un deck.
+         * @description Partial change of a deck.
          *
-         *     `name`, `proxy_allowed` et `archived` sont facultatifs mais non nullables ;
-         *     `created_on`, `archetype` et `notes` acceptent `null` pour effacer la
-         *     valeur. `status` est déprécié depuis la v2.3 : accepté, sans effet, le
-         *     statut étant calculé par le serveur (Lot 17, P11). Le discriminant ne se
-         *     modifie pas : renommer un deck ne change pas son identité (le serveur n'en
-         *     retire un autre que si le nouveau couple est déjà pris).
+         *     `name`, `proxy_allowed` and `archived` are optional but not nullable;
+         *     `created_on`, `archetype` and `notes` accept `null` to clear the value. `status`
+         *     has been deprecated since v2.3: accepted, without effect, the status being
+         *     computed by the server (Lot 17, P11). The discriminator is not modified: renaming
+         *     a deck does not change its identity (the server only draws another if the new
+         *     pair is already taken).
          */
         DeckUpdate: {
             /** Name */
@@ -2671,46 +2661,46 @@ export interface components {
             created_on?: string | null;
             /**
              * @deprecated
-             * @description Déprécié depuis la v2.3 (Lot 17, P11) : accepté et sans effet, le statut étant calculé par le serveur. Gardé pour que les opérations écrites avant la v2.3 et encore en file se rejouent sans refus ni changement d'empreinte. Ne plus l'envoyer.
+             * @description Deprecated since v2.3 (Lot 17, P11): accepted and without effect, the status being computed by the server. Kept so that operations written before v2.3 and still queued replay without refusal or change of fingerprint. Do not send it any more.
              */
             status?: components["schemas"]["DeckStatus"];
-            /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
+            /** @description One of the six archetypes (Lot 8): `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, or nothing. The displayed labels (Bleed, Vote…) live on the client side. */
             archetype?: components["schemas"]["DeckArchetype"] | null;
             /** Notes */
             notes?: string | null;
             /**
              * Proxy Allowed
-             * @description Autorise (`true`) ou interdit (`false`) les proxies dans ce deck. Interdire est refusé tant qu'une ligne du deck en joue.
+             * @description Allows (`true`) or forbids (`false`) proxies in this deck. Forbidding is refused while a line of the deck plays one.
              */
             proxy_allowed?: boolean;
             /**
              * Archived
-             * @description Range le deck (`true`) ou le sort de l'archive (`false`). Pose ou efface `archived_at` ; un deck archivé n'est plus modifiable.
+             * @description Puts the deck away (`true`) or takes it out of the archive (`false`). Sets or clears `archived_at`; an archived deck can no longer be modified.
              */
             archived?: boolean;
         };
         /**
          * DeckUpdateOperation
-         * @description Modifie un deck — y compris pour l'archiver ou le désarchiver.
+         * @description Modifies a deck, including to archive or unarchive it.
          *
-         *     `data` suit la sémantique de `PATCH /decks/{id}` : seuls les champs fournis
-         *     sont appliqués, et `archived` range ou sort de l'archive. Passer
-         *     `proxy_allowed` à `false` est refusé (`conflict`) tant qu'une ligne du deck
-         *     joue un proxy. `status` est accepté et sans effet depuis la v2.3 (Lot 17,
-         *     P11) : le statut se calcule à la lecture, et une opération qui ne porte que
-         *     lui est appliquée sans rien écrire, même sur un deck archivé.
+         *     `data` follows the semantics of `PATCH /decks/{id}`: only the fields provided are
+         *     applied, and `archived` puts into or takes out of the archive. Setting
+         *     `proxy_allowed` to `false` is refused (`conflict`) as long as a line of the deck
+         *     plays a proxy. `status` has been accepted and without effect since v2.3 (Lot 17,
+         *     P11): the status is computed on read, and an operation that carries only that is
+         *     applied without writing anything, even on an archived deck.
          */
         DeckUpdateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -2723,11 +2713,11 @@ export interface components {
         };
         /**
          * DeckVersionCardRead
-         * @description Une carte d'une version figée, avec sa quantité totale (Lot 8, P2).
+         * @description A card of a frozen version, with its total quantity (Lot 8, P2).
          *
-         *     Ni langue, ni extension, ni proxy : deux versions ne se distinguent que par
-         *     carte × quantité, et c'est tout ce qu'une liste de tournoi demande. Le
-         *     client lit le reste de la carte dans son miroir du catalogue.
+         *     Neither language, set nor proxy: two versions are only distinguished by card ×
+         *     quantity, and that is all a tournament list asks. The client reads the rest of
+         *     the card in its catalogue mirror.
          */
         DeckVersionCardRead: {
             /** Card Id */
@@ -2737,12 +2727,12 @@ export interface components {
         };
         /**
          * DeckVersionLegality
-         * @description Verdict de légalité d'une version jouée, à une date choisie (Lot 8, P11).
+         * @description Legality verdict of a played version, on a chosen date (Lot 8, P11).
          *
-         *     Mêmes règles et mêmes champs que `DeckLegality`, évaluées sur la liste figée
-         *     et non sur la composition vivante : « la liste jouée était-elle légale le jour
-         *     du tournoi ? ». Une version ne retient ni langue ni proxy, les proxies
-         *     comptant de toute façon dans les effectifs.
+         *     Same rules and same fields as `DeckLegality`, evaluated on the frozen list and
+         *     not on the live composition: "was the list played legal on the day of the
+         *     tournament?". A version keeps neither language nor proxy, proxies counting in the
+         *     numbers anyway.
          */
         DeckVersionLegality: {
             /** Deck Id */
@@ -2750,7 +2740,7 @@ export interface components {
             /**
              * Evaluated On
              * Format: date
-             * @description Date à laquelle le verdict a été rendu (bans, légalité).
+             * @description Date on which the verdict was given (bans, legality).
              */
             evaluated_on: string;
             /** Crypt Count */
@@ -2765,19 +2755,19 @@ export interface components {
             library_maximum: number;
             /**
              * Crypt Groups
-             * @description Groupes présents dans la crypt, au format des cartes (« G2 »), sans doublon, triés par numéro, « Any » exclu.
+             * @description Groups present in the crypt, in the format of the cards ("G2"), without duplicates, sorted by number, "Any" excluded.
              * @default []
              */
             crypt_groups: string[];
             /**
              * Banned Cards
-             * @description Cartes du deck bannies à la date d'évaluation. Des cartes entières et non des noms : « Theo Bell » ne désigne rien sans son groupe.
+             * @description Cards of the deck banned on the evaluation date. Whole cards and not names: "Theo Bell" designates nothing without its group.
              * @default []
              */
             banned_cards: components["schemas"]["CardSummary"][];
             /**
              * Not Yet Legal Cards
-             * @description Cartes dont la date d'entrée en légalité est postérieure à la date d'évaluation : imprimées, mais pas encore jouables.
+             * @description Cards whose legality date is after the evaluation date: printed, but not yet playable.
              * @default []
              */
             not_yet_legal_cards: components["schemas"]["CardSummary"][];
@@ -2788,22 +2778,28 @@ export interface components {
              * @default []
              */
             issues: string[];
+            /**
+             * Issue Details
+             * @description The same reasons as `issues`, in the same order, each with its `code` and `params` (`contracts/error-codes.json`) and its English sentence.
+             * @default []
+             */
+            issue_details: components["schemas"]["ErrorCause"][];
             /** Deck Version Id */
             deck_version_id: number;
             /**
              * Number
-             * @description Numéro de la version évaluée (« v3 »).
+             * @description Number of the evaluated version ("v3").
              */
             number: number;
         };
         /**
          * DeckVersionRead
-         * @description Une liste d'un deck telle qu'elle a été jouée (Lot 8, P1).
+         * @description A list of a deck as it was played (Lot 8, P1).
          *
-         *     Coupée par le serveur quand une partie désigne le deck et que sa liste
-         *     diffère de la dernière version, ou quand la partie apporte une liste jouée
-         *     nouvelle (Lot 20). Sa liste ne change jamais ; son numéro peut avancer d'un,
-         *     `id` la désigne donc seul durablement. Un deck jamais joué n'a aucune version.
+         *     Cut by the server when a game designates the deck and its list differs from the
+         *     last version, or when the game brings a new played list (Lot 20). Its list never
+         *     changes; its number may move up by one, so only `id` designates it durably. A
+         *     deck never played has no version.
          */
         DeckVersionRead: {
             /** Id */
@@ -2812,28 +2808,28 @@ export interface components {
             deck_id: number;
             /**
              * Number
-             * @description Numéro de la version dans son deck, à partir de 1 (« v3 »).
+             * @description Number of the version within its deck, from 1 ("v3").
              */
             number: number;
             /**
              * Created At
              * Format: date-time
-             * @description Instant où la version a été figée (UTC).
+             * @description Instant the version was frozen (UTC).
              */
             created_at: string;
             /**
              * Crypt Count
-             * @description Cartes de crypte, quantités comprises.
+             * @description Crypt cards, quantities included.
              */
             crypt_count: number;
             /**
              * Library Count
-             * @description Cartes de bibliothèque, quantités comprises.
+             * @description Library cards, quantities included.
              */
             library_count: number;
             /**
              * Cards
-             * @description Les cartes de la version, par identifiant de carte croissant ; vide pour un deck joué sans aucune ligne.
+             * @description The cards of the version, by increasing card identifier; empty for a deck played without any line.
              * @default []
              */
             cards: components["schemas"]["DeckVersionCardRead"][];
@@ -2852,12 +2848,11 @@ export interface components {
         };
         /**
          * DisciplineRequirement
-         * @description Manière dont une carte de library combine ses disciplines requises.
+         * @description How a library card combines its required disciplines.
          *
-         *     `MONO` : une seule discipline (ou aucune). `CHOICE` : l'une au choix
-         *     parmi plusieurs. `COMBO` : toutes exigées ensemble. Remplace le champ
-         *     textuel brut qu'imposaient les CSV, où « / » et « & » portaient cette
-         *     nuance.
+         *     `MONO`: a single discipline (or none). `CHOICE`: one among several. `COMBO`: all
+         *     required together. Replaces the raw text field that the CSVs imposed, where "/"
+         *     and "&" carried this nuance.
          * @enum {string}
          */
         DisciplineRequirement: "mono" | "choice" | "combo";
@@ -2917,17 +2912,17 @@ export interface components {
         };
         /**
          * EventTier
-         * @description Niveau d'un tournoi, au sens où le règlement VEKN le distingue (Lot 7, A11).
+         * @description Level of a tournament, as the VEKN rules distinguish it (Lot 7, A11).
          *
-         *     Le niveau ne sert qu'à une règle : le multi-deck est interdit en championnat
-         *     national, en Grand Prix et en championnat continental (VEKN 3.1.5, CLAUDE.md
-         *     §5). Tout autre tournoi est `standard`, valeur par défaut.
+         *     The level serves only one rule: multi-deck is forbidden in a national
+         *     championship, a Grand Prix and a continental championship (VEKN 3.1.5, CLAUDE.md
+         *     §5). Any other tournament is `standard`, the default value.
          * @enum {string}
          */
         EventTier: "standard" | "national_championship" | "grand_prix" | "continental_championship";
         /**
          * ExportedAccount
-         * @description Le compte, sans identifiant, hachage ni session.
+         * @description The account, without identifier, hash or session.
          */
         ExportedAccount: {
             /** Email */
@@ -2942,7 +2937,7 @@ export interface components {
             created_at: string;
             /**
              * Display Name
-             * @description Nom à afficher dans les comptes-rendus (v1.2.2, A10), nul s'il n'a pas été choisi ; champ ajouté sans changer `format_version`.
+             * @description Display name in reports (v1.2.2, A10), null if it has not been chosen; field added without changing `format_version`.
              */
             display_name: string | null;
             /** @description Interface language, null if never chosen; added without changing `format_version`. */
@@ -2950,29 +2945,29 @@ export interface components {
         };
         /**
          * ExportedCollectionEntry
-         * @description Une entrée de collection : rangement × carte × langue × extension.
+         * @description A collection entry: storage × card × language × set.
          */
         ExportedCollectionEntry: {
             /**
              * Inventory
-             * @description Nom du rangement de l'entrée (Lot 14, forme 4), unique par compte : il désigne un élément d'`inventories`.
+             * @description Name of the entry's storage (Lot 14, form 4), unique per account: it designates an element of `inventories`.
              */
             inventory: string;
             /**
              * Vekn Id
-             * @description Identifiant VEKN de la carte, stable d'une base à l'autre.
+             * @description VEKN identifier of the card, stable from one database to another.
              */
             vekn_id: number;
             /**
              * Card Name
-             * @description Nom anglais de la carte, tel que le catalogue le porte.
+             * @description English name of the card, as the catalogue carries it.
              */
             card_name: string;
             /** Language Code */
             language_code: string;
             /**
              * Card Set Abbrev
-             * @description Abréviation de l'extension de l'impression (« KoT »).
+             * @description Abbreviation of the printing's set ("KoT").
              */
             card_set_abbrev: string;
             /** Quantity Owned */
@@ -2982,19 +2977,19 @@ export interface components {
         };
         /**
          * ExportedDeck
-         * @description Un deck, archivé et supprimé compris, avec ses lignes et ses versions.
+         * @description A deck, archived and deleted included, with its lines and versions.
          */
         ExportedDeck: {
             /**
              * Id
-             * @description Identifiant du deck, valable dans ce fichier.
+             * @description Deck identifier, valid within this file.
              */
             id: number;
             /** Name */
             name: string;
             /** Discriminator */
             discriminator: string;
-            /** @description Calculé à l'export comme à toute lecture (Lot 17, P11) : `active` (complet) si le deck est légal ce jour et ne joue aucun proxy, `draft` (en préparation) sinon ; pour un deck supprimé, sur sa liste figée. */
+            /** @description Computed at export as on any read (Lot 17, P11): `active` (complete) if the deck is legal that day and plays no proxy, `draft` (in preparation) otherwise; for a deleted deck, on its frozen list. */
             status: components["schemas"]["DeckStatus"];
             archetype: components["schemas"]["DeckArchetype"] | null;
             /** Notes */
@@ -3021,37 +3016,37 @@ export interface components {
             updated_at: string;
             /**
              * Cards
-             * @description Composition du deck ; pour un deck supprimé, sa liste figée à la suppression.
+             * @description Composition of the deck; for a deleted deck, its list frozen at deletion.
              * @default []
              */
             cards: components["schemas"]["ExportedDeckLine"][];
             /**
              * Versions
-             * @description Versions jouées, par numéro croissant.
+             * @description Played versions, by increasing number.
              * @default []
              */
             versions: components["schemas"]["ExportedDeckVersion"][];
         };
         /**
          * ExportedDeckLine
-         * @description Une ligne de deck. Pour un deck supprimé, une ligne de sa liste figée.
+         * @description A deck line. For a deleted deck, a line of its frozen list.
          */
         ExportedDeckLine: {
             /**
              * Vekn Id
-             * @description Identifiant VEKN de la carte, stable d'une base à l'autre.
+             * @description VEKN identifier of the card, stable from one database to another.
              */
             vekn_id: number;
             /**
              * Card Name
-             * @description Nom anglais de la carte, tel que le catalogue le porte.
+             * @description English name of the card, as the catalogue carries it.
              */
             card_name: string;
             /** Language Code */
             language_code: string;
             /**
              * Card Set Abbrev
-             * @description Abréviation de l'extension de l'impression (« KoT »).
+             * @description Abbreviation of the printing's set ("KoT").
              */
             card_set_abbrev: string;
             /** Quantity */
@@ -3061,17 +3056,17 @@ export interface components {
         };
         /**
          * ExportedDeckShare
-         * @description Un lien public du compte (Lot 13), sans son jeton.
+         * @description A public link of the account (Lot 13), without its token.
          */
         ExportedDeckShare: {
             /**
              * Id
-             * @description Identifiant du lien, valable dans ce fichier.
+             * @description Link identifier, valid within this file.
              */
             id: number;
             /**
              * Deck Id
-             * @description Deck du lien (`decks[].id` de ce fichier).
+             * @description Deck of the link (`decks[].id` of this file).
              */
             deck_id: number;
             kind: components["schemas"]["DeckShareKind"];
@@ -3089,29 +3084,29 @@ export interface components {
             frozen_notes: string | null;
             /**
              * Deck Version Number
-             * @description Numéro de la version jouée copiée par un figé, nul sinon.
+             * @description Number of the played version copied by a frozen link, null otherwise.
              */
             deck_version_number: number | null;
             /**
              * Cards
-             * @description Liste copiée d'un lien figé ; vide pour un vivant.
+             * @description Copied list of a frozen link; empty for a live one.
              * @default []
              */
             cards: components["schemas"]["ExportedDeckShareCard"][];
         };
         /**
          * ExportedDeckShareCard
-         * @description Une carte de la liste copiée d'un lien figé.
+         * @description A card of the copied list of a frozen link.
          */
         ExportedDeckShareCard: {
             /**
              * Vekn Id
-             * @description Identifiant VEKN de la carte, stable d'une base à l'autre.
+             * @description VEKN identifier of the card, stable from one database to another.
              */
             vekn_id: number;
             /**
              * Card Name
-             * @description Nom anglais de la carte, tel que le catalogue le porte.
+             * @description English name of the card, as the catalogue carries it.
              */
             card_name: string;
             /** Quantity */
@@ -3119,7 +3114,7 @@ export interface components {
         };
         /**
          * ExportedDeckVersion
-         * @description Une version jouée d'un deck, figée au jeu.
+         * @description A played version of a deck, frozen at play.
          */
         ExportedDeckVersion: {
             /** Number */
@@ -3137,18 +3132,18 @@ export interface components {
         };
         /**
          * ExportedDeckVersionCard
-         * @description Une carte d'une version jouée : carte × quantité, sans langue ni
-         *     extension (Lot 8, P1).
+         * @description A card of a played version: card × quantity, without language or set (Lot 8,
+         *     P1).
          */
         ExportedDeckVersionCard: {
             /**
              * Vekn Id
-             * @description Identifiant VEKN de la carte, stable d'une base à l'autre.
+             * @description VEKN identifier of the card, stable from one database to another.
              */
             vekn_id: number;
             /**
              * Card Name
-             * @description Nom anglais de la carte, tel que le catalogue le porte.
+             * @description English name of the card, as the catalogue carries it.
              */
             card_name: string;
             /** Quantity */
@@ -3156,12 +3151,12 @@ export interface components {
         };
         /**
          * ExportedGame
-         * @description Une partie et sa table.
+         * @description A game and its table.
          */
         ExportedGame: {
             /**
              * Id
-             * @description Identifiant de la partie, valable dans ce fichier.
+             * @description Game identifier, valid within this file.
              */
             id: number;
             /**
@@ -3198,7 +3193,7 @@ export interface components {
         };
         /**
          * ExportedInventory
-         * @description Un rangement de la collection (Lot 14), « Non rangé » compris.
+         * @description A collection storage (Lot 14), "Non rangé" included.
          */
         ExportedInventory: {
             /** Name */
@@ -3216,18 +3211,18 @@ export interface components {
         };
         /**
          * ExportedLoan
-         * @description Un prêt (Lot 14b, forme 5), en cours ou rendu.
+         * @description A loan (Lot 14b, form 5), ongoing or returned.
          */
         ExportedLoan: {
             /**
              * Id
-             * @description Identifiant du prêt, valable dans ce fichier.
+             * @description Loan identifier, valid within this file.
              */
             id: number;
             direction: components["schemas"]["LoanDirection"];
             /**
              * Player Id
-             * @description La personne (`players[].id`).
+             * @description The person (`players[].id`).
              */
             player_id: number;
             /**
@@ -3257,36 +3252,36 @@ export interface components {
         };
         /**
          * ExportedLoanLine
-         * @description Une ligne de prêt : impression, quantité, source et retours.
+         * @description A loan line: printing, quantity, source and returns.
          */
         ExportedLoanLine: {
             /**
              * Vekn Id
-             * @description Identifiant VEKN de la carte, stable d'une base à l'autre.
+             * @description VEKN identifier of the card, stable from one database to another.
              */
             vekn_id: number;
             /**
              * Card Name
-             * @description Nom anglais de la carte, tel que le catalogue le porte.
+             * @description English name of the card, as the catalogue carries it.
              */
             card_name: string;
             /** Language Code */
             language_code: string;
             /**
              * Card Set Abbrev
-             * @description Abréviation de l'extension de l'impression (« KoT »).
+             * @description Abbreviation of the printing's set ("KoT").
              */
             card_set_abbrev: string;
             /** Quantity */
             quantity: number;
             /**
              * Inventory
-             * @description Rangement source d'une ligne prêtée depuis un rangement, par son nom (`inventories[].name`) ; nul sinon.
+             * @description Source storage of a line lent from a storage, by its name (`inventories[].name`); null otherwise.
              */
             inventory: string | null;
             /**
              * Deck Id
-             * @description Deck source d'une ligne prêtée depuis un deck, ou deck que sert la ligne d'un emprunt à la place d'un proxy (D19), par `decks[].id`. La ligne de ce deck compte alors parmi ses exemplaires réels ceux de l'emprunt qui ne sont pas rendus, sans les prendre à la collection.
+             * @description Source deck of a line lent from a deck, or deck that the line of a borrowing serves in place of a proxy (D19), by `decks[].id`. That deck's line then counts among its real copies those of the borrowing that are not returned, without taking them from the collection.
              */
             deck_id: number | null;
             /**
@@ -3297,7 +3292,7 @@ export interface components {
         };
         /**
          * ExportedLoanReturn
-         * @description Un retour d'une ligne de prêt (Lot 14b, D6).
+         * @description A return of a loan line (Lot 14b, D6).
          */
         ExportedLoanReturn: {
             /**
@@ -3310,12 +3305,12 @@ export interface components {
         };
         /**
          * ExportedParticipation
-         * @description Une ligne de la table d'une partie.
+         * @description A line of the table of a game.
          */
         ExportedParticipation: {
             /**
              * Player Id
-             * @description Joueur de la ligne ; nul pour un adversaire non nommé.
+             * @description Player of the line; null for an unnamed opponent.
              */
             player_id: number | null;
             /** Is Me */
@@ -3335,7 +3330,7 @@ export interface components {
             opponent_deck_archetype: components["schemas"]["DeckArchetype"] | null;
             /**
              * Opponent Clan
-             * @description Nom du clan principal du deck adverse.
+             * @description Name of the main clan of the opponent's deck.
              */
             opponent_clan: string | null;
             /** Notes */
@@ -3343,12 +3338,12 @@ export interface components {
         };
         /**
          * ExportedPlayer
-         * @description Un joueur du carnet, « Moi » compris.
+         * @description A player of the address book, "Moi" included.
          */
         ExportedPlayer: {
             /**
              * Id
-             * @description Identifiant du joueur, valable dans ce fichier.
+             * @description Player identifier, valid within this file.
              */
             id: number;
             /** Name */
@@ -3358,12 +3353,12 @@ export interface components {
         };
         /**
          * ExportedTournament
-         * @description Un tournoi, sans bilan : le bilan se recalcule depuis les parties.
+         * @description A tournament, without a record: the record is recomputed from the games.
          */
         ExportedTournament: {
             /**
              * Id
-             * @description Identifiant du tournoi, valable dans ce fichier.
+             * @description Tournament identifier, valid within this file.
              */
             id: number;
             /** Name */
@@ -3407,7 +3402,7 @@ export interface components {
         };
         /**
          * ExportedTournamentDeckVersion
-         * @description La version d'un deck dans un tournoi (Lot 8, A9).
+         * @description The version of a deck in a tournament (Lot 8, A9).
          */
         ExportedTournamentDeckVersion: {
             /** Deck Id */
@@ -3419,8 +3414,8 @@ export interface components {
         };
         /**
          * ExportedTournamentReport
-         * @description Le compte-rendu d'un tournoi, **sans le jeton** de son lien : un jeton
-         *     suffit à le lire, et le fichier peut traîner (comme les liens du Lot 13).
+         * @description The report of a tournament, **without the token** of its link: a token is enough
+         *     to read it, and the file may lie around (like the Lot 13 links).
          */
         ExportedTournamentReport: {
             /** Tournament Id */
@@ -3429,14 +3424,14 @@ export interface components {
             include_opponent_notes: boolean;
             /**
              * Include My Notes
-             * @description Mes notes de table entrent au compte-rendu (v1.2.2, A8) ; champ ajouté sans changer `format_version`.
+             * @description My table notes enter the report (v1.2.2, A8); field added without changing `format_version`.
              */
             include_my_notes: boolean;
             /** Show Previous Versions */
             show_previous_versions: boolean;
             /**
              * Shared
-             * @description Le compte-rendu a un lien public.
+             * @description The report has a public link.
              */
             shared: boolean;
             /**
@@ -3452,7 +3447,7 @@ export interface components {
         };
         /**
          * ExportedTournamentReportVersion
-         * @description Une version d'un compte-rendu et son instantané (lot Compte-rendu).
+         * @description A version of a report and its snapshot (tournament report lot).
          */
         ExportedTournamentReportVersion: {
             /** Number */
@@ -3466,12 +3461,12 @@ export interface components {
         };
         /**
          * ExportedVenue
-         * @description Un lieu.
+         * @description A venue.
          */
         ExportedVenue: {
             /**
              * Id
-             * @description Identifiant du lieu, valable dans ce fichier.
+             * @description Venue identifier, valid within this file.
              */
             id: number;
             /** Name */
@@ -3483,30 +3478,29 @@ export interface components {
         };
         /**
          * FinalDeckRule
-         * @description Règle du deck de finale d'un tournoi multi-deck (VEKN 3.1.5a, Lot 7, A11).
+         * @description Rule for the final deck of a multi-deck tournament (VEKN 3.1.5a, Lot 7, A11).
          *
-         *     Annoncée par l'organisateur avant la première ronde. `BEST_PERFORMING` : le
-         *     deck de la meilleure ronde préliminaire, comparée par GW puis VP (le TP
-         *     n'est pas suivi, CLAUDE.md §5). `FREE_CHOICE` : n'importe quel deck joué en
-         *     préliminaires. Sans objet en mono-deck ; une colonne nulle dit que la règle
-         *     n'est pas (encore) connue.
+         *     Announced by the organiser before the first round. `BEST_PERFORMING`: the deck of
+         *     the best preliminary round, compared by GW then VP (TP is not tracked, CLAUDE.md
+         *     §5). `FREE_CHOICE`: any deck played in the preliminaries. Not applicable in
+         *     single-deck; a null column says the rule is not (yet) known.
          * @enum {string}
          */
         FinalDeckRule: "best_performing" | "free_choice";
         /**
          * GameCreate
-         * @description Création d'une partie, table comprise.
+         * @description Creation of a game, table included.
          *
-         *     Au club, une partie se saisit d'une traite, souvent hors ligne, et la file
-         *     de synchronisation a tout intérêt à rejouer une seule opération plutôt que
-         *     six. Une partie hors tournoi est amicale ; une partie de tournoi est une
-         *     préliminaire numérotée ou une finale (A6, contrôle du service).
+         *     At the club, a game is entered in one go, often offline, and the sync queue has
+         *     every interest in replaying a single operation rather than six. A game outside a
+         *     tournament is casual; a tournament game is a numbered preliminary or a final (A6,
+         *     service check).
          */
         GameCreate: {
             /**
              * Played At
              * Format: date-time
-             * @description Instant de la partie, fuseau obligatoire, normalisé en UTC.
+             * @description Instant of the game, time zone required, normalised to UTC.
              */
             played_at: string;
             venue?: components["schemas"]["VenueRef"] | null;
@@ -3517,37 +3511,37 @@ export interface components {
             round_type?: components["schemas"]["RoundType"];
             /**
              * Player Count
-             * @description Joueurs à la table : 4 ou 5 en tournoi, de 2 à 6 acceptés.
+             * @description Players at the table: 4 or 5 in a tournament, 2 to 6 accepted.
              */
             player_count: number;
             /** Notes */
             notes?: string | null;
             /**
              * Participations
-             * @description La table entière, ma ligne comprise (exactement une). Les adversaires sont facultatifs : une table peut se réduire à ma seule participation.
+             * @description The whole table, my line included (exactly one). Opponents are optional: a table can be reduced to my participation alone.
              */
             participations: components["schemas"]["ParticipationCreate"][];
             /**
              * Played Decklist
-             * @description Liste réellement jouée avec le deck de ma ligne, chaque carte une seule fois (Lot 20). Le serveur la compare aux versions du deck et reprend ou crée la version correspondante, sauf si le tournoi en a déjà une pour ce deck : elle prime. Omise ou nulle, la liste actuelle du deck est figée. 422 si ma ligne n'a pas de deck, 404 pour une carte inconnue.
+             * @description List actually played with the deck of my line, each card only once (Lot 20). The server compares it to the versions of the deck and reuses or creates the matching version, unless the tournament already has one for this deck: that one prevails. Omitted or null, the current list of the deck is frozen. 422 if my line has no deck, 404 for an unknown card.
              */
             played_decklist?: components["schemas"]["PlayedDecklistLine"][] | null;
         };
         /**
          * GameCreateOperation
-         * @description Crée une partie saisie hors ligne, table comprise.
+         * @description Creates a game entered offline, table included.
          */
         GameCreateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -3557,26 +3551,26 @@ export interface components {
             type: "game.create";
             /**
              * Client Ref
-             * @description Référence de la ressource côté client, unique et jamais réutilisée (UUID attendu). Les opérations suivantes s'en servent pour la désigner, dans ce lot comme dans les suivants.
+             * @description Client-side reference of the resource, unique and never reused (UUID expected). The following operations use it to designate it, in this batch as in later ones.
              */
             client_ref: string;
             data: components["schemas"]["GameCreate"];
         };
         /**
          * GameDeleteOperation
-         * @description Supprime une partie et sa table (suppression physique, A9).
+         * @description Deletes a game and its table (physical deletion, A9).
          */
         GameDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -3588,7 +3582,7 @@ export interface components {
         };
         /**
          * GameDetailRead
-         * @description Une partie avec la table complète.
+         * @description A game with the complete table.
          */
         GameDetailRead: {
             /** Id */
@@ -3609,7 +3603,7 @@ export interface components {
             round_type: components["schemas"]["RoundType"];
             /** Player Count */
             player_count: number;
-            /** @description Ma ligne de la table, en résumé. */
+            /** @description My line of the table, in summary. */
             me: components["schemas"]["ParticipationSummary"];
             /** Notes */
             notes: string | null;
@@ -3631,8 +3625,8 @@ export interface components {
         };
         /**
          * GameRead
-         * @description Une partie, telle qu'une liste l'affiche : ma ligne en résumé et le nom
-         *     du tournoi, pour lire une liste sans un appel par partie.
+         * @description A game, as a list displays it: my line in summary and the tournament name, to
+         *     read a list without one call per game.
          */
         GameRead: {
             /** Id */
@@ -3653,7 +3647,7 @@ export interface components {
             round_type: components["schemas"]["RoundType"];
             /** Player Count */
             player_count: number;
-            /** @description Ma ligne de la table, en résumé. */
+            /** @description My line of the table, in summary. */
             me: components["schemas"]["ParticipationSummary"];
             /** Notes */
             notes: string | null;
@@ -3670,45 +3664,43 @@ export interface components {
         };
         /**
          * GameRef
-         * @description Désignation d'une partie : identifiant serveur ou référence client.
+         * @description Designation of a game: server identifier or client reference.
          */
         GameRef: {
             /** Game Id */
             game_id?: number | null;
             /**
              * Client Ref
-             * @description Référence donnée par le client à la ressource lors de sa création hors ligne. Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             * @description Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one.
              */
             client_ref?: string | null;
         };
         /**
          * GameTableReplace
-         * @description Remplacement de la table d'une partie (`PUT /parties/{id}/participations`).
+         * @description Replacement of a game's table (`PUT /parties/{id}/participations`).
          *
-         *     La table se remplace d'un bloc, jamais ligne à ligne (A3) : c'est la seule
-         *     façon de vérifier les règles qui portent sur toute la table sans état
-         *     intermédiaire faux.
+         *     The table is replaced as a block, never line by line (A3): it is the only way to
+         *     check the rules that bear on the whole table without a false intermediate state.
          */
         GameTableReplace: {
             /**
              * Participations
-             * @description La table entière, ma ligne comprise (exactement une). Les adversaires sont facultatifs : une table peut se réduire à ma seule participation.
+             * @description The whole table, my line included (exactly one). Opponents are optional: a table can be reduced to my participation alone.
              */
             participations: components["schemas"]["ParticipationCreate"][];
         };
         /**
          * GameUpdate
-         * @description Modification d'une partie, hors table (`PUT …/participations` pour elle).
+         * @description Change of a game, outside the table (`PUT …/participations` for that).
          *
-         *     `played_at`, `round_type` et `player_count` sont facultatifs mais non
-         *     nullables ; le lieu, le tournoi, la ronde et les notes peuvent, eux, être
-         *     remis à `null`. Tournoi et ronde se contrôlent sur l'état fusionné, au
-         *     service.
+         *     `played_at`, `round_type` and `player_count` are optional but not nullable;
+         *     venue, tournament, round and notes can be reset to `null`. Tournament and round
+         *     are checked on the merged state, in the service.
          *
-         *     `refreeze_decklists` (Lot 8, P3) fige à nouveau les decks de la table sur
-         *     leur liste actuelle : pour une amicale, cette partie seulement ; pour une
-         *     partie de tournoi, toutes les parties du tournoi jouées avec chacun de ces
-         *     decks, la version d'un deck dans un tournoi étant unique.
+         *     `refreeze_decklists` (Lot 8, P3) freezes the decks of the table again on their
+         *     current list: for a casual game, this game only; for a tournament game, all the
+         *     games of the tournament played with each of these decks, the version of a deck in
+         *     a tournament being unique.
          */
         GameUpdate: {
             /**
@@ -3727,32 +3719,32 @@ export interface components {
             notes?: string | null;
             /**
              * Refreeze Decklists
-             * @description Fige à nouveau les decks de la table sur leur liste actuelle (« Figer sur la liste actuelle »). Dans un tournoi, s'applique à toutes les parties du tournoi jouées avec ces decks. Faux par défaut : une modification qui ne change pas le deck d'une ligne garde sa version.
+             * @description Freezes the decks of the table again on their current list ("Freeze on the current list"). In a tournament, applies to all the games of the tournament played with these decks. False by default: a change that does not change the deck of a line keeps its version.
              * @default false
              */
             refreeze_decklists?: boolean;
         };
         /**
          * GameUpdateOperation
-         * @description Modifie une partie, et au besoin remplace sa table.
+         * @description Modifies a game, and if needed replaces its table.
          *
-         *     `data` suit `PATCH /parties/{id}` (omis, rien ne change hors de la table) ;
-         *     `table`, s'il est fourni, est le corps de `PUT /parties/{id}/participations`
-         *     repris tel quel : la table complète voulue (A3). Les deux s'appliquent
-         *     ensemble, sous le même point de sauvegarde et après un seul contrôle de
-         *     l'état final : corriger mes VP et mon GW se fait en une opération.
+         *     `data` follows `PATCH /parties/{id}` (omitted, nothing changes outside the
+         *     table); `table`, if provided, is the body of `PUT /parties/{id}/participations`
+         *     taken as is: the complete desired table (A3). Both apply together, under the same
+         *     savepoint and after a single check of the final state: correcting my VPs and my
+         *     GW is done in one operation.
          */
         GameUpdateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -3762,7 +3754,7 @@ export interface components {
             type: "game.update";
             game: components["schemas"]["GameRef"];
             data?: components["schemas"]["GameUpdate"];
-            /** @description Table complète voulue ; omise, la table ne change pas. */
+            /** @description Complete desired table; omitted, the table does not change. */
             table?: components["schemas"]["GameTableReplace"] | null;
         };
         /** HTTPValidationError */
@@ -3772,81 +3764,79 @@ export interface components {
         };
         /**
          * HealthResponse
-         * @description Réponse de `GET /health`.
+         * @description Response of `GET /health`.
          */
         HealthResponse: {
-            /** @description État courant du service. */
+            /** @description Current state of the service. */
             status: components["schemas"]["HealthStatus"];
             /**
              * Version
-             * @description Version de l'API (depuis pyproject.toml).
+             * @description Version of the API (from pyproject.toml).
              */
             version: string;
         };
         /**
          * HealthStatus
-         * @description État de disponibilité rapporté par l'API.
+         * @description Availability state reported by the API.
          * @enum {string}
          */
         HealthStatus: "ok";
         /**
          * InventoryColor
-         * @description Couleur du pictogramme d'un rangement (Lot 14, P2, liste arrêtée à A1).
+         * @description Colour of a storage icon (Lot 14, P2, list settled at A1).
          *
-         *     Le thème Nocturne (`docs/design/nocturne/`) n'a qu'un accent et une rampe
-         *     neutre : il n'offre pas de teintes à choisir. La liste fixe donc dix noms de
-         *     teinte, dont deux reprennent le thème (`neutral` pour `color-neutral-300`,
-         *     `violet` pour la rampe de l'accent) ; les huit autres deviennent des tokens
-         *     du design system à l'étape D1 (`--color-inventory-<nom>`), un trait de
-         *     pictogramme lisible sur `color-bg` et `color-surface` (4,5:1 au moins),
-         *     jamais un aplat. Le contrat ne porte que le nom ; la valeur vit côté
-         *     client, si bien qu'un rangement s'affiche pareil partout.
+         *     The Nocturne theme (`docs/design/nocturne/`) has only one accent and a neutral
+         *     ramp: it offers no hues to choose from. The list therefore sets ten hue names,
+         *     two of which reuse the theme (`neutral` for `color-neutral-300`, `violet` for the
+         *     accent ramp); the eight others become design system tokens at step D1
+         *     (`--color-inventory-<name>`), an icon stroke readable on `color-bg` and
+         *     `color-surface` (at least 4.5:1), never a fill. The contract only carries the
+         *     name; the value lives on the client side, so a storage looks the same everywhere.
          * @enum {string}
          */
         InventoryColor: "neutral" | "violet" | "blue" | "cyan" | "green" | "yellow" | "orange" | "red" | "pink" | "brown";
         /**
          * InventoryCreate
-         * @description Création d'un rangement.
+         * @description Creation of a storage.
          *
-         *     Le nom est rogné ; il doit être libre dans le compte, casse et accents
-         *     ignorés (409 sinon), « Non rangé » compris. Un pictogramme ou une couleur
-         *     omis reçoivent ceux du genre (`notebook`, `package`, `dresser`, `cube`) et
-         *     `violet`.
+         *     The name is trimmed; it must be free in the account, ignoring case and accents
+         *     (409 otherwise), "Non rangé" included. An omitted icon or colour receives those
+         *     of the kind (`notebook`, `package`, `dresser`, `cube`) and `violet`.
          */
         InventoryCreate: {
             /** Name */
             name: string;
-            /** @description Genre du rangement : `binder` (classeur), `box` (boîte), `drawer` (tiroir) ou `other`. `unsorted` est réservé à « Non rangé », le rangement de toute carte sans rangement, et ne se choisit pas (422). Le genre propose le pictogramme par défaut et l'ordre d'affichage. */
+            /** @description Kind of storage: `binder`, `box`, `drawer` or `other`. `unsorted` is reserved for "Non rangé", the storage of every card without a storage, and is not chosen (422). The kind suggests the default icon and the display order. */
             kind: components["schemas"]["InventoryKind"];
-            /** @description Pictogramme, parmi les trente-deux de la bibliothèque d'icônes de l'application (nom Phosphor en `snake_case`). Omis ou nul : celui du genre. */
+            /** @description Icon, among the thirty-two of the application's icon library (Phosphor name in `snake_case`). Omitted or null: that of the kind. */
             icon?: components["schemas"]["InventoryIcon"] | null;
-            /** @description Couleur du pictogramme, parmi dix teintes ; la valeur affichée vit côté client. Omise ou nulle : `violet`. */
+            /** @description Colour of the icon, among ten hues; the displayed value lives on the client side. Omitted or null: `violet`. */
             color?: components["schemas"]["InventoryColor"] | null;
             /** Notes */
             notes?: string | null;
         };
         /**
          * InventoryCreateOperation
-         * @description Crée un rangement saisi hors ligne.
+         * @description Creates a storage entered offline.
          *
-         *     Upsert par nom, comme `player.create` et `venue.create` (P5 du Lot 7) : si
-         *     le compte a déjà un rangement de ce nom (casse et accents ignorés),
-         *     l'opération est appliquée sans rien écrire et la référence client est liée
-         *     au rangement existant. Un nom qui est celui de « Non rangé » est refusé
-         *     (`conflict`) plutôt que lié : la référence d'un classeur ne doit pas
-         *     désigner le rangement réservé.
+         *     Upsert by name, like `player.create` and `venue.create` (P5 of Lot 7): if the
+         *     account already has a storage with this name (case and accents ignored), the
+         *     operation is applied without writing anything and the client reference is linked
+         *     to the existing storage. A name that is that of "Non rangé" is refused
+         *     (`conflict`) rather than linked: the reference of a binder must not designate the
+         *     reserved storage.
          */
         InventoryCreateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -3856,28 +3846,27 @@ export interface components {
             type: "inventory.create";
             /**
              * Client Ref
-             * @description Référence de la ressource côté client, unique et jamais réutilisée (UUID attendu). Les opérations suivantes s'en servent pour la désigner, dans ce lot comme dans les suivants.
+             * @description Client-side reference of the resource, unique and never reused (UUID expected). The following operations use it to designate it, in this batch as in later ones.
              */
             client_ref: string;
             data: components["schemas"]["InventoryCreate"];
         };
         /**
          * InventoryDeleteOperation
-         * @description Supprime un rangement et verse son contenu dans « Non rangé » (P6), en
-         *     une seule opération, comme `DELETE /inventaires/{id}`. Refusée (`conflict`)
-         *     pour « Non rangé ».
+         * @description Deletes a storage and pours its content into "Non rangé" (P6), in a single
+         *     operation, like `DELETE /inventaires/{id}`. Refused (`conflict`) for "Non rangé".
          */
         InventoryDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -3889,68 +3878,66 @@ export interface components {
         };
         /**
          * InventoryDeleteResult
-         * @description Ce que la suppression d'un rangement a versé dans « Non rangé » (P6).
+         * @description What deleting a storage poured into "Non rangé" (P6).
          *
-         *     Chaque entrée du rangement supprimé est versée dans « Non rangé » : ajoutée
-         *     à l'entrée de même clé si elle existe (quantités additionnées, notes
-         *     rapprochées), créée sinon. Les deux nombres disent ce qui est parti, pour
-         *     que le client le confirme sans relire toute la collection.
+         *     Each entry of the deleted storage is poured into "Non rangé": added to the entry
+         *     with the same key if it exists (quantities summed, notes brought together),
+         *     created otherwise. The two numbers say what moved, so that the client confirms it
+         *     without rereading the whole collection.
          */
         InventoryDeleteResult: {
             /**
              * Unsorted Inventory Id
-             * @description Le « Non rangé » du compte, qui a reçu le contenu.
+             * @description The account's "Non rangé", which received the content.
              */
             unsorted_inventory_id: number;
             /**
              * Moved Entries
-             * @description Entrées versées dans « Non rangé ».
+             * @description Entries poured into "Non rangé".
              */
             moved_entries: number;
             /**
              * Moved Copies
-             * @description Exemplaires versés dans « Non rangé ».
+             * @description Copies poured into "Non rangé".
              */
             moved_copies: number;
         };
         /**
          * InventoryIcon
-         * @description Pictogramme d'un rangement (Lot 14, P2, liste arrêtée à A1).
+         * @description Icon of a storage (Lot 14, P2, list settled at A1).
          *
-         *     Trente-deux pictogrammes de la bibliothèque d'icônes du client,
-         *     `@phosphor-icons/react` (2.1.10) : chaque valeur est le nom d'un composant
-         *     Phosphor en `snake_case` (`treasure_chest` pour `TreasureChestIcon`), et le
-         *     client fait la correspondance. Une liste fermée plutôt qu'un nom libre : le
-         *     rendu est le même sur tous les appareils, hors ligne compris, puisque les
-         *     icônes sont dans le paquet de l'application.
+         *     Thirty-two icons of the client's icon library, `@phosphor-icons/react` (2.1.10):
+         *     each value is the name of a Phosphor component in `snake_case` (`treasure_chest`
+         *     for `TreasureChestIcon`), and the client does the mapping. A closed list rather
+         *     than a free name: the rendering is the same on all devices, offline included,
+         *     since the icons are in the application bundle.
          *
-         *     Deux pictogrammes de l'application en sont exclus exprès : `Stack`, qui
-         *     désigne la Collection dans la barre d'onglets, et `Cards`, qui désigne les
-         *     decks et que la Collection affiche pour un deck vu comme une zone calculée
-         *     (P4) ; un rangement ne doit pas se confondre avec eux. Ajouter une valeur
-         *     demande une révision (CHECK nommé), c'est le prix d'une liste fermée.
+         *     Two icons of the application are deliberately excluded: `Stack`, which designates
+         *     the Collection in the tab bar, and `Cards`, which designates the decks and which
+         *     the Collection shows for a deck seen as a computed zone (P4); a storage must not
+         *     be confused with them. Adding a value requires a revision (named CHECK), the
+         *     price of a closed list.
          *
-         *     Quatre groupes, dans l'ordre de la grille de choix : contenants, lieux,
-         *     échanges, marques.
+         *     Four groups, in the order of the picker grid: containers, places, exchanges,
+         *     marks.
          * @enum {string}
          */
         InventoryIcon: "notebook" | "books" | "book_open" | "folder" | "archive" | "package" | "cube" | "tray" | "dresser" | "lockers" | "toolbox" | "treasure_chest" | "vault" | "briefcase" | "suitcase" | "backpack" | "house" | "desk" | "storefront" | "handshake" | "tag" | "gift" | "star" | "heart" | "crown" | "trophy" | "sword" | "shield" | "skull" | "drop" | "moon" | "flame";
         /**
          * InventoryKind
-         * @description Genre d'un rangement de la collection (Lot 14, P2 et A1).
+         * @description Kind of a collection storage (Lot 14, P2 and A1).
          *
-         *     `UNSORTED` est le rangement réservé « Non rangé », un par compte, créé avec
-         *     le compte et par la révision R20 : il reçoit toute carte sans rangement et
-         *     ne se choisit pas. Les quatre autres genres sont ceux que l'utilisateur
-         *     donne à ses rangements ; le genre propose le pictogramme par défaut
-         *     (`app.models.inventory.DEFAULT_ICON_BY_KIND`) et l'ordre d'affichage, dans
-         *     l'ordre de cette énumération.
+         *     `UNSORTED` is the reserved storage "Non rangé", one per account, created with the
+         *     account and by revision R20: it receives every card without a storage and is not
+         *     chosen. The four other kinds are those the user gives their storages; the kind
+         *     suggests the default icon (`app.models.inventory.DEFAULT_ICON_BY_KIND`) and the
+         *     display order, in the order of this enumeration.
          * @enum {string}
          */
         InventoryKind: "unsorted" | "binder" | "box" | "drawer" | "other";
         /**
          * InventoryRead
-         * @description Un rangement, avec ses compteurs calculés par le serveur.
+         * @description A storage, with its counters computed by the server.
          */
         InventoryRead: {
             /** Id */
@@ -3958,25 +3945,25 @@ export interface components {
             /** Name */
             name: string;
             kind: components["schemas"]["InventoryKind"];
-            /** @description Nul pour « Non rangé », seul à n'en pas avoir. */
+            /** @description Null for "Non rangé", the only one without any. */
             icon: components["schemas"]["InventoryIcon"] | null;
-            /** @description Nulle pour « Non rangé ». */
+            /** @description Null for "Non rangé". */
             color: components["schemas"]["InventoryColor"] | null;
             /** Notes */
             notes: string | null;
             /**
              * Entry Count
-             * @description Entrées de collection (carte × langue × extension) rangées ici.
+             * @description Collection entries (card × language × set) stored here.
              */
             entry_count: number;
             /**
              * Copy Count
-             * @description Exemplaires possédés rangés ici (somme de `quantity_owned`).
+             * @description Owned copies stored here (sum of `quantity_owned`).
              */
             copy_count: number;
             /**
              * Deck Count
-             * @description Decks non supprimés, archivés compris, qui puisent dans ce rangement.
+             * @description Non-deleted decks, archived included, that draw from this storage.
              */
             deck_count: number;
             /**
@@ -3992,62 +3979,62 @@ export interface components {
         };
         /**
          * InventoryRef
-         * @description Désignation d'un rangement : identifiant serveur ou référence client
-         *     (Lot 14, A6 et A7).
+         * @description Designation of a storage: server identifier or client reference (Lot 14, A6 and
+         *     A7).
          *
-         *     Facultative partout où elle apparaît (`CardCopyCreate.inventory`,
-         *     `BundleDeposit.inventory`, `StockDeleteOperation.inventory`) : omise, elle
-         *     vaut « Non rangé », le rangement réservé du compte, là où toute la
-         *     collection se trouvait avant le Lot 14. C'est ce qui garde une opération
-         *     saisie avant le lot rejouable telle quelle. La référence client désigne un
-         *     rangement créé hors ligne (`inventory.create`) ; une route en ligne la
-         *     refuse (422), comme les autres références.
+         *     Optional wherever it appears (`CardCopyCreate.inventory`,
+         *     `BundleDeposit.inventory`, `StockDeleteOperation.inventory`): omitted, it means
+         *     "Non rangé", the reserved storage of the account, where the whole collection was
+         *     before Lot 14. This is what keeps an operation entered before the lot replayable
+         *     as is. The client reference designates a storage created offline
+         *     (`inventory.create`); an online route refuses it (422), like the other
+         *     references.
          */
         InventoryRef: {
             /** Inventory Id */
             inventory_id?: number | null;
             /**
              * Client Ref
-             * @description Référence donnée par le client à la ressource lors de sa création hors ligne. Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             * @description Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one.
              */
             client_ref?: string | null;
         };
         /**
          * InventoryUpdate
-         * @description Modification partielle d'un rangement.
+         * @description Partial change of a storage.
          *
-         *     `name`, `kind`, `icon` et `color` sont facultatifs mais non nullables ;
-         *     `notes` accepte `null` pour effacer. Sur « Non rangé », seules les notes se
-         *     modifient : tout autre champ fourni est refusé (409, service).
+         *     `name`, `kind`, `icon` and `color` are optional but not nullable; `notes` accepts
+         *     `null` to clear. On "Non rangé", only the notes can be modified: any other field
+         *     provided is refused (409, service).
          */
         InventoryUpdate: {
             /** Name */
             name?: string;
-            /** @description Genre du rangement : `binder` (classeur), `box` (boîte), `drawer` (tiroir) ou `other`. `unsorted` est réservé à « Non rangé », le rangement de toute carte sans rangement, et ne se choisit pas (422). Le genre propose le pictogramme par défaut et l'ordre d'affichage. */
+            /** @description Kind of storage: `binder`, `box`, `drawer` or `other`. `unsorted` is reserved for "Non rangé", the storage of every card without a storage, and is not chosen (422). The kind suggests the default icon and the display order. */
             kind?: components["schemas"]["InventoryKind"];
-            /** @description Pictogramme, parmi les trente-deux de la bibliothèque d'icônes de l'application (nom Phosphor en `snake_case`). */
+            /** @description Icon, among the thirty-two of the application's icon library (Phosphor name in `snake_case`). */
             icon?: components["schemas"]["InventoryIcon"];
-            /** @description Couleur du pictogramme, parmi dix teintes ; la valeur affichée vit côté client. */
+            /** @description Colour of the icon, among ten hues; the displayed value lives on the client side. */
             color?: components["schemas"]["InventoryColor"];
             /** Notes */
             notes?: string | null;
         };
         /**
          * InventoryUpdateOperation
-         * @description Modifie un rangement (cf. `PATCH /inventaires/{id}`) ; sur « Non rangé »,
-         *     seules les notes.
+         * @description Modifies a storage (see `PATCH /inventaires/{id}`); on "Non rangé", only the
+         *     notes.
          */
         InventoryUpdateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -4060,7 +4047,7 @@ export interface components {
         };
         /**
          * LanguageCreate
-         * @description Ajout d'une langue.
+         * @description Adding a language.
          */
         LanguageCreate: {
             /** Code */
@@ -4069,104 +4056,103 @@ export interface components {
             label: string;
             /**
              * Sort Order
-             * @description Rang d'affichage, croissant. Le dernier entier borné du contrat.
+             * @description Display rank, increasing. The last bounded integer of the contract.
              * @default 0
              */
             sort_order?: number;
         };
         /**
          * LanguageRead
-         * @description Une langue d'exemplaire.
+         * @description A language of copies.
          *
-         *     Liste ouverte servie par l'API plutôt que codée en dur dans le front : le
-         *     jeu exact des langues reste à confirmer (`docs/lots/00-02-socle/decisions.md`
-         *     (décision 2)), et une
-         *     langue ajoutée en base doit apparaître dans l'UI sans redéploiement.
+         *     Open list served by the API rather than hard-coded in the front end: the exact
+         *     set of languages remains to be confirmed (`docs/lots/00-02-socle/decisions.md`
+         *     (decision 2)), and a language added to the database must appear in the UI without
+         *     redeployment.
          */
         LanguageRead: {
             /**
              * Code
-             * @description Code court de la langue (EN, FR, ES, XX…).
+             * @description Short code of the language (EN, FR, ES, XX…).
              */
             code: string;
             /**
              * Label
-             * @description Libellé affichable.
+             * @description Displayable label.
              */
             label: string;
             /**
              * Sort Order
-             * @description Ordre d'affichage dans les sélecteurs.
+             * @description Display order in pickers.
              */
             sort_order: number;
         };
         /**
          * LoanCreate
-         * @description Création d'un prêt, lignes comprises (et retours déjà faits, pour un prêt
-         *     saisi après coup).
+         * @description Creation of a loan, lines included (and returns already made, for a loan entered
+         *     after the fact).
          *
-         *     Le serveur vérifie, avant toute écriture : la personne (404 ; 422 pour
-         *     « Moi »), les dates (422 pour une date prévue ou un retour avant le prêt),
-         *     chaque impression et sa langue (404), chaque source (404 ; 409 pour un deck
-         *     supprimé), les exemplaires libres du rangement source et les exemplaires
-         *     réels non prêtés de la ligne du deck source (409), et qu'aucune partie déjà
-         *     enregistrée ne joue un deck source en championnat national, en Grand Prix ou
-         *     en championnat continental pendant le prêt (409, D12). Pour un emprunt qui
-         *     sert un deck (D19) : deck du compte (404), ni archivé ni supprimé (409), et
-         *     ligne du deck de la même impression avec assez de proxies (409). Aucun
-         *     contrôle de D20 : il se fait à la saisie d'une partie.
+         *     The server checks, before any write: the person (404; 422 for "Moi"), the dates
+         *     (422 for an expected date or a return before the loan), each printing and its
+         *     language (404), each source (404; 409 for a deleted deck), the free copies of the
+         *     source storage and the real copies not on loan of the source deck line (409), and
+         *     that no already recorded game plays a source deck in a national championship, a
+         *     Grand Prix or a continental championship during the loan (409, D12). For a
+         *     borrowing that serves a deck (D19): deck of the account (404), neither archived
+         *     nor deleted (409), and deck line of the same printing with enough proxies (409).
+         *     No D20 check: it is made when a game is entered.
          */
         LoanCreate: {
-            /** @description Sens du prêt : `out`, je prête des cartes de ma collection ; `in`, on me prête des cartes. Fixé à la création, il ne se modifie pas. */
+            /** @description Direction of the loan: `out`, I lend cards of my collection; `in`, cards are lent to me. Set at creation, it cannot be modified. */
             direction: components["schemas"]["LoanDirection"];
-            /** @description La personne du carnet (D3) : par identifiant, ou par référence client d'un `player.create` de la même file. Pas « Moi » (422). */
+            /** @description The person of the address book (D3): by identifier, or by client reference of a `player.create` of the same queue. Not "Moi" (422). */
             player: components["schemas"]["PlayerRef"];
             /**
              * Lent On
              * Format: date
-             * @description Jour du prêt.
+             * @description Day of the loan.
              */
             lent_on: string;
             /**
              * Due On
-             * @description Jour de retour prévu, facultatif ; pas avant le prêt (422, service). Passé sans que tout soit rendu, le prêt est en retard (D9).
+             * @description Expected return day, optional; not before the loan (422, service). Once passed without everything returned, the loan is overdue (D9).
              */
             due_on?: string | null;
             /** Notes */
             notes?: string | null;
             /**
              * Lines
-             * @description Les cartes du prêt, une ligne par impression et source.
+             * @description The cards of the loan, one line per printing and source.
              */
             lines: components["schemas"]["LoanLineWrite"][];
         };
         /**
          * LoanCreateOperation
-         * @description Crée un prêt saisi hors ligne, lignes comprises.
+         * @description Creates a loan entered offline, lines included.
          *
-         *     La personne se désigne par identifiant ou par la référence client d'un
-         *     `player.create` rangé plus haut dans la file (D3). Pas d'upsert : deux prêts
-         *     identiques sont deux prêts. Refusée sans rien écrire si la personne, une
-         *     impression, une langue ou une source n'existe pas (`not_found`), si un deck
-         *     source est supprimé, si les exemplaires libres du rangement source ou les
-         *     exemplaires réels non prêtés de la ligne du deck source ne suffisent pas, ou
-         *     si une partie déjà enregistrée joue un deck source en championnat national,
-         *     en Grand Prix ou en championnat continental pendant le prêt (`conflict`,
-         *     D12), et pour « Moi » ou une date avant le prêt (`invalid`). Un emprunt qui
-         *     sert un deck (D19) est refusé (`conflict`) si ce deck est archivé ou
-         *     supprimé, ou si sa ligne de la même impression n'a pas assez de proxies.
+         *     The person is designated by identifier or by the client reference of a
+         *     `player.create` placed earlier in the queue (D3). No upsert: two identical loans
+         *     are two loans. Refused without writing anything if the person, a printing, a
+         *     language or a source does not exist (`not_found`), if a source deck is deleted,
+         *     if the free copies of the source storage or the real copies not on loan of the
+         *     source deck line do not suffice, or if an already recorded game plays a source
+         *     deck in a national championship, a Grand Prix or a continental championship
+         *     during the loan (`conflict`, D12), and for "Moi" or a date before the loan
+         *     (`invalid`). A borrowing that serves a deck (D19) is refused (`conflict`) if this
+         *     deck is archived or deleted, or if its line of the same printing does not have
+         *     enough proxies.
          */
         LoanCreateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -4176,32 +4162,31 @@ export interface components {
             type: "loan.create";
             /**
              * Client Ref
-             * @description Référence de la ressource côté client, unique et jamais réutilisée (UUID attendu). Les opérations suivantes s'en servent pour la désigner, dans ce lot comme dans les suivants.
+             * @description Client-side reference of the resource, unique and never reused (UUID expected). The following operations use it to designate it, in this batch as in later ones.
              */
             client_ref: string;
             data: components["schemas"]["LoanCreate"];
         };
         /**
          * LoanDeleteOperation
-         * @description Supprime un prêt, en cours ou rendu, ses lignes et ses retours (D11).
+         * @description Deletes a loan, ongoing or returned, its lines and its returns (D11).
          *
-         *     Les exemplaires d'un prêt sortant qui couraient encore redeviennent libres
-         *     là d'où ils étaient partis ; ceux d'un emprunt quittent « Mes prêts », et
-         *     redeviennent des proxies dans le deck qu'ils servaient (D19).
-         *     Jamais refusée pour une règle : seulement `not_found` pour un prêt qui
-         *     n'existe plus.
+         *     The copies of an outgoing loan that were still running become free again where
+         *     they left from; those of a borrowing leave "My loans", and become proxies again
+         *     in the deck they served (D19). Never refused for a rule: only `not_found` for a
+         *     loan that no longer exists.
          */
         LoanDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -4213,22 +4198,20 @@ export interface components {
         };
         /**
          * LoanDirection
-         * @description Sens d'un prêt de cartes (Lot 14b, v2.5, C1 de l'étape A1).
+         * @description Direction of a card loan (Lot 14b, v2.5, C1 of step A1).
          *
-         *     `OUT` : je prête des cartes de ma collection, prises dans un rangement ou
-         *     dans un deck (D4) ; elles sortent temporairement de la collection et
-         *     entrent dans « Mes prêts » jusqu'à leur retour (D2). `IN` : on me prête
-         *     des cartes ; elles entrent dans « Mes prêts » sans entrer dans la
-         *     collection (D5), et peuvent tenir dans un deck la place d'un proxy jusqu'à
-         *     leur retour (D19). Le sens d'un prêt ne change jamais : il est recopié sur
-         *     chacune de ses lignes, dont il décide la source (`loan_line`, CHECK
-         *     `source_by_direction`).
+         *     `OUT`: I lend cards of my collection, taken from a storage or from a deck (D4);
+         *     they temporarily leave the collection and enter "My loans" until their return
+         *     (D2). `IN`: cards are lent to me; they enter "My loans" without entering the
+         *     collection (D5), and may take the place of a proxy in a deck until their return
+         *     (D19). The direction of a loan never changes: it is copied onto each of its
+         *     lines, whose source it decides (`loan_line`, CHECK `source_by_direction`).
          * @enum {string}
          */
         LoanDirection: "out" | "in";
         /**
          * LoanLineRead
-         * @description Une ligne d'un prêt, avec ses retours.
+         * @description A line of a loan, with its returns.
          */
         LoanLineRead: {
             /** Card Id */
@@ -4239,27 +4222,27 @@ export interface components {
             card_set_id: number;
             /**
              * Quantity
-             * @description Exemplaires prêtés sur cette ligne.
+             * @description Copies lent on this line.
              */
             quantity: number;
             /**
              * Inventory Id
-             * @description Rangement source d'une ligne prêtée depuis un rangement ; nul pour une ligne prêtée depuis un deck et pour un emprunt.
+             * @description Source storage of a line lent from a storage; null for a line lent from a deck and for a borrowing.
              */
             inventory_id: number | null;
             /**
              * Deck Id
-             * @description Deck source d'une ligne prêtée depuis un deck (D12). Une ligne dont le deck a baissé sous ses exemplaires prêtés passe en partie sur le rangement d'où le deck puise (D14). Sur un emprunt, le deck que la carte sert à la place d'un proxy (D19) ; ce que la ligne du deck ne peut plus tenir passe sur une ligne du même emprunt sans deck.
+             * @description Source deck of a line lent from a deck (D12). A line whose deck dropped below its lent copies moves partly to the storage the deck draws from (D14). On a borrowing, the deck that the card serves in place of a proxy (D19); what the deck line can no longer hold moves to a line of the same borrowing without a deck.
              */
             deck_id: number | null;
             /**
              * Returned Quantity
-             * @description Exemplaires déjà rendus (somme de `returns`) ; la ligne court tant qu'il en reste.
+             * @description Copies already returned (sum of `returns`); the line runs as long as some remain.
              */
             returned_quantity: number;
             /**
              * Returns
-             * @description Retours, par date croissante.
+             * @description Returns, by increasing date.
              * @default []
              */
             returns: components["schemas"]["LoanReturnRead"][];
@@ -4267,8 +4250,7 @@ export interface components {
         };
         /**
          * LoanLineWrite
-         * @description Une ligne d'un prêt : une impression, sa quantité, sa source et ses
-         *     retours.
+         * @description A line of a loan: a printing, its quantity, its source and its returns.
          */
         LoanLineWrite: {
             /** Card Id */
@@ -4277,36 +4259,36 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
             /**
              * Quantity
-             * @description Exemplaires prêtés sur cette ligne.
+             * @description Copies lent on this line.
              */
             quantity: number;
-            /** @description Prêt sortant seulement : le rangement d'où partent les cartes, par identifiant, ou par référence client par `/sync` seulement (422 en ligne). Ses exemplaires prêtés n'y sont plus libres jusqu'à leur retour. Omis avec `deck` : « Non rangé ». Interdit sur un emprunt (422). */
+            /** @description Outgoing loan only: the storage the cards leave from, by identifier, or by client reference through `/sync` only (422 online). Its lent copies are no longer free there until their return. Omitted along with `deck`: "Non rangé". Forbidden on a borrowing (422). */
             inventory?: components["schemas"]["InventoryRef"] | null;
-            /** @description Prêt sortant : le deck d'où partent les cartes. Elles restent comptées dans le deck, comme possédées, pendant tout le prêt (D12), et la ligne du deck doit avoir assez d'exemplaires réels possédés non prêtés (409 sinon). Exclusif de `inventory`. Emprunt (D19) : le deck que les cartes servent, facultatif ; elles y remplacent autant de proxies de la même impression (`proxy_quantity` de la ligne du deck baisse de ce qui n'est pas rendu), et la ligne doit en avoir assez (409 sinon), dans un deck ni archivé ni supprimé (409). Leur retour y remet des proxies. */
+            /** @description Outgoing loan: the deck the cards leave from. They stay counted in the deck, as owned, for the whole loan (D12), and the deck line must have enough real owned copies not on loan (409 otherwise). Exclusive with `inventory`. Borrowing (D19): the deck the cards serve, optional; they replace as many proxies of the same printing in it (`proxy_quantity` of the deck line drops by what is not returned), and the line must have enough of them (409 otherwise), in a deck neither archived nor deleted (409). Their return puts proxies back. */
             deck?: components["schemas"]["DeckRef"] | null;
             /**
              * Returns
-             * @description Retours déjà faits, un par jour au plus ; leur somme ne dépasse pas `quantity`. Vide pour une ligne qui court encore entièrement.
+             * @description Returns already made, one per day at most; their sum does not exceed `quantity`. Empty for a line still entirely running.
              */
             returns?: components["schemas"]["LoanReturnWrite"][];
         };
         /**
          * LoanRead
-         * @description Un prêt, ses lignes et leurs retours.
+         * @description A loan, its lines and their returns.
          */
         LoanRead: {
             /** Id */
             id: number;
-            /** @description Sens du prêt : `out`, je prête des cartes de ma collection ; `in`, on me prête des cartes. Fixé à la création, il ne se modifie pas. */
+            /** @description Direction of the loan: `out`, I lend cards of my collection; `in`, cards are lent to me. Set at creation, it cannot be modified. */
             direction: components["schemas"]["LoanDirection"];
             /**
              * Player Id
-             * @description La personne du carnet (`GET /joueurs`).
+             * @description The person of the address book (`GET /joueurs`).
              */
             player_id: number;
             /**
@@ -4336,39 +4318,37 @@ export interface components {
         };
         /**
          * LoanRef
-         * @description Désignation d'un prêt : identifiant serveur ou référence client
-         *     (Lot 14b, A1).
+         * @description Designation of a loan: server identifier or client reference (Lot 14b, A1).
          *
-         *     La référence client désigne un prêt saisi hors ligne (`loan.create`), que
-         *     les opérations suivantes de la file modifient, rendent ou suppriment avant
-         *     même que le serveur l'ait vu (D7). Une route en ligne la refuse (422),
-         *     comme les autres références.
+         *     The client reference designates a loan entered offline (`loan.create`), which the
+         *     following operations of the queue change, return or delete even before the server
+         *     has seen it (D7). An online route refuses it (422), like the other references.
          */
         LoanRef: {
             /** Loan Id */
             loan_id?: number | null;
             /**
              * Client Ref
-             * @description Référence donnée par le client à la ressource lors de sa création hors ligne. Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             * @description Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one.
              */
             client_ref?: string | null;
         };
         /**
          * LoanReturnCreate
-         * @description Un retour, partiel ou complet, d'un prêt (D6) : un delta.
+         * @description A return, partial or complete, of a loan (D6): a delta.
          *
-         *     Chaque ligne désignée reçoit un retour à `returned_on`, ajouté au retour du
-         *     même jour s'il en existe un. Une ligne qui n'existe pas rend 404, une
-         *     quantité au-delà de ce qui court encore 409, un retour avant le prêt 422
-         *     (service). Jamais d'autre refus : une carte empruntée rendue depuis un deck
-         *     y redevient un proxy (D19), que le deck soit archivé ou non.
-         *     La clé d'idempotence de `/sync` empêche de le compter deux fois.
+         *     Each designated line receives a return on `returned_on`, added to the return of
+         *     the same day if there is one. A line that does not exist returns 404, a quantity
+         *     beyond what is still running 409, a return before the loan 422 (service). No
+         *     other refusal ever: a borrowed card returned from a deck becomes a proxy there
+         *     again (D19), whether the deck is archived or not. The idempotency key of `/sync`
+         *     prevents counting it twice.
          */
         LoanReturnCreate: {
             /**
              * Returned On
              * Format: date
-             * @description Jour du retour ; le jour même par défaut dans l'interface.
+             * @description Day of the return; the current day by default in the interface.
              */
             returned_on: string;
             /** Lines */
@@ -4376,8 +4356,8 @@ export interface components {
         };
         /**
          * LoanReturnLine
-         * @description Une ligne du prêt à rendre, désignée par son impression et sa source,
-         *     et ce qu'on en rend.
+         * @description A line of the loan to return, designated by its printing and source, and what is
+         *     returned of it.
          */
         LoanReturnLine: {
             /** Card Id */
@@ -4386,41 +4366,40 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
-            /** @description Source de la ligne d'un prêt sortant, comme à sa saisie ; omise avec `deck`, « Non rangé ». Omise pour un emprunt, qui n'a jamais de rangement. */
+            /** @description Source of the line of an outgoing loan, as when it was entered; omitted along with `deck`, "Non rangé". Omitted for a borrowing, which never has a storage. */
             inventory?: components["schemas"]["InventoryRef"] | null;
-            /** @description Deck source de la ligne d'un prêt sortant, ou deck que sert la ligne d'un emprunt (D19) : c'est ainsi qu'on rend une carte depuis sa ligne de deck. Le retour d'une carte empruntée y remet autant de proxies. */
+            /** @description Source deck of the line of an outgoing loan, or deck served by the line of a borrowing (D19): this is how a card is returned from its deck line. Returning a borrowed card puts as many proxies back. */
             deck?: components["schemas"]["DeckRef"] | null;
             /**
              * Quantity
-             * @description Exemplaires rendus ; au plus ce qui court encore (409 sinon).
+             * @description Copies returned; at most what is still running (409 otherwise).
              */
             quantity: number;
         };
         /**
          * LoanReturnOperation
-         * @description Rend tout ou partie d'un prêt (D6, cf. `POST /prets/{id}/retours`).
+         * @description Returns all or part of a loan (D6, see `POST /prets/{id}/retours`).
          *
-         *     Un delta, comme `stock.transfer` : la clé d'idempotence empêche de compter
-         *     deux fois le même retour. Refusée si une ligne désignée n'existe pas
-         *     (`not_found`), si elle ne court plus d'autant (`conflict`) ou si le retour
-         *     précède le prêt (`invalid`). Une ligne d'emprunt qui sert un deck se désigne
-         *     par ce deck : c'est le « Rendre » de la ligne du deck, qui y remet autant de
-         *     proxies (D19).
+         *     A delta, like `stock.transfer`: the idempotency key prevents counting the same
+         *     return twice. Refused if a designated line does not exist (`not_found`), if it no
+         *     longer has that much running (`conflict`) or if the return precedes the loan
+         *     (`invalid`). A borrowing line that serves a deck is designated by that deck: this
+         *     is the "Return" of the deck line, which puts as many proxies back (D19).
          */
         LoanReturnOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -4433,7 +4412,7 @@ export interface components {
         };
         /**
          * LoanReturnRead
-         * @description Un retour d'une ligne.
+         * @description A return of a line.
          */
         LoanReturnRead: {
             /**
@@ -4446,102 +4425,100 @@ export interface components {
         };
         /**
          * LoanReturnWrite
-         * @description Un retour d'une ligne : combien d'exemplaires, quel jour.
+         * @description A return of a line: how many copies, on which day.
          */
         LoanReturnWrite: {
             /**
              * Returned On
              * Format: date
-             * @description Jour du retour. L'interface propose le jour même ; il se change à la saisie comme à la modification (D6). Pas avant le prêt (422, service).
+             * @description Day of the return. The interface suggests the current day; it can be changed when entering as when editing (D6). Not before the loan (422, service).
              */
             returned_on: string;
             /**
              * Quantity
-             * @description Exemplaires rendus.
+             * @description Copies returned.
              */
             quantity: number;
         };
         /**
          * LoanUpdate
-         * @description Modification partielle d'un prêt.
+         * @description Partial change of a loan.
          *
-         *     `player`, `lent_on` et `lines` sont facultatifs mais non nullables ;
-         *     `due_on` et `notes` acceptent `null` pour effacer. Le sens ne se modifie pas
-         *     (champ inconnu, 422). `lines`, s'il est fourni, est la liste **complète**
-         *     voulue, retours compris : elle remplace celle du prêt, et se contrôle comme
-         *     à la création, sur l'état final et sans compter ce que le prêt prélevait
-         *     avant (409 si les libres ne suffisent plus, D12 compris). Sur un emprunt,
-         *     un rangement est un 422 du service (le sens n'est pas dans le corps) ; ce
-         *     qu'il cesse de tenir dans un deck y redevient proxy, jamais refusé, et ce
-         *     qu'il y ajoute doit y trouver des proxies (409), comme à la création (D19).
+         *     `player`, `lent_on` and `lines` are optional but not nullable; `due_on` and
+         *     `notes` accept `null` to clear. The direction cannot be modified (unknown field,
+         *     422). `lines`, if provided, is the **complete** wanted list, returns included: it
+         *     replaces the loan's, and is checked as at creation, on the final state and
+         *     without counting what the loan drew before (409 if the free copies no longer
+         *     suffice, D12 included). On a borrowing, a storage is a 422 from the service (the
+         *     direction is not in the body); what it stops holding in a deck becomes proxy
+         *     there again, never refused, and what it adds there must find proxies (409), as at
+         *     creation (D19).
          *
-         *     **D37 (v2.5.1).** `base_lines`, facultatif et seulement avec `lines`, est
-         *     l'état des lignes d'où `lines` a été calculé. Le service fusionne alors
-         *     ligne à ligne, une ligne étant désignée par son impression et sa source :
-         *     une ligne que le client n'a pas changée (même valeur dans `base_lines` et
-         *     dans `lines`) garde la version du serveur, retours compris ; une ligne
-         *     changée, ajoutée ou retirée par le client prend la valeur de `lines`, à
-         *     condition que le serveur ait encore celle de `base_lines` (ou déjà celle de
-         *     `lines`) ; une ligne que le serveur a seul est gardée. Sinon tout est
-         *     refusé (409, `conflict` par `/sync`), et le message nomme les lignes qui
-         *     ont changé. Les contrôles portent sur l'état fusionné. Sans `base_lines`,
-         *     `lines` est l'état complet, dernière écriture gagnante, comme en v2.5.0.
-         *     Les autres champs du prêt ne sont pas gardés ainsi.
+         *     **D37 (v2.5.1).** `base_lines`, optional and only with `lines`, is the state of
+         *     the lines from which `lines` was computed. The service then merges line by line,
+         *     a line being designated by its printing and source: a line the client did not
+         *     change (same value in `base_lines` and in `lines`) keeps the server's version,
+         *     returns included; a line changed, added or removed by the client takes the value
+         *     of `lines`, provided the server still has that of `base_lines` (or already that
+         *     of `lines`); a line only the server has is kept. Otherwise everything is refused
+         *     (409, `conflict` through `/sync`), and the message names the lines that changed.
+         *     The checks apply to the merged state. Without `base_lines`, `lines` is the
+         *     complete state, last write wins, as in v2.5.0. The other fields of the loan are
+         *     not guarded this way.
          */
         LoanUpdate: {
-            /** @description La personne du carnet. */
+            /** @description The person of the address book. */
             player?: components["schemas"]["PlayerRef"];
             /**
              * Lent On
              * Format: date
-             * @description Jour du prêt.
+             * @description Day of the loan.
              */
             lent_on?: string;
             /**
              * Due On
-             * @description Jour de retour prévu ; `null` l'efface.
+             * @description Expected return day; `null` clears it.
              */
             due_on?: string | null;
             /** Notes */
             notes?: string | null;
             /**
              * Lines
-             * @description Toutes les lignes voulues, retours compris ; omis, inchangées. Avec `base_lines`, fusionnées ligne à ligne avec l'état du serveur (D37).
+             * @description All the wanted lines, returns included; omitted, unchanged. With `base_lines`, merged line by line with the server's state (D37).
              */
             lines?: components["schemas"]["LoanLineWrite"][];
             /**
              * Base Lines
-             * @description Facultatif, avec `lines` seulement (422 sinon) : les lignes du prêt et leurs retours tels que le client les voyait quand il a calculé `lines`, dans la même forme (D37, v2.5.1). Une ligne se désigne par son impression (langue normalisée) et sa source résolue (références client admises par `/sync`, rangement omis valant « Non rangé » sur un prêt sortant) ; l'ordre des lignes et des retours ne compte pas. Le serveur fusionne ligne à ligne avec l'état du prêt au moment de l'appliquer : une ligne de même valeur dans `base_lines` et dans `lines` garde la version du serveur ; une ligne changée, ajoutée ou retirée prend celle de `lines`, si le serveur a encore celle de `base_lines` ou déjà celle de `lines` ; une ligne que le serveur a seul est gardée. Sinon, rien n'est écrit : 409, ou `conflict` par `/sync`, avec les lignes qui ont changé. Une désignation de `base_lines` qui ne mène à rien compte comme un changement. Omis, `lines` remplace toutes les lignes sans ce contrôle, comme en v2.5.0.
+             * @description Optional, with `lines` only (422 otherwise): the loan lines and their returns as the client saw them when it computed `lines`, in the same shape (D37, v2.5.1). A line is designated by its printing (normalised language) and its resolved source (client references accepted through `/sync`, omitted storage meaning "Non rangé" on an outgoing loan); the order of lines and returns does not matter. The server merges line by line with the state of the loan at the time of applying it: a line with the same value in `base_lines` and in `lines` keeps the server's version; a line changed, added or removed takes that of `lines`, if the server still has that of `base_lines` or already that of `lines`; a line only the server has is kept. Otherwise, nothing is written: 409, or `conflict` through `/sync`, with the lines that changed. A designation of `base_lines` that leads to nothing counts as a change. Omitted, `lines` replaces all lines without this check, as in v2.5.0.
              */
             base_lines?: components["schemas"]["LoanLineWrite"][];
         };
         /**
          * LoanUpdateOperation
-         * @description Modifie un prêt (cf. `PATCH /prets/{id}`).
+         * @description Modifies a loan (see `PATCH /prets/{id}`).
          *
-         *     `data` suit la sémantique de la route : seuls les champs fournis changent,
-         *     et `lines`, s'il est fourni, est l'état complet voulu des lignes, retours
-         *     compris, contrôlé comme à la création sans compter ce que le prêt prélevait
-         *     avant. Un état et non un delta : sans `base_lines`, la dernière écriture
-         *     de la file gagne. Depuis la v2.5.1 (D37), `base_lines` donne l'état d'où
-         *     `lines` a été calculé : seules les lignes que le client a changées sont
-         *     réécrites, et l'opération est `conflict`, sans rien écrire, si l'une
-         *     d'elles a changé ailleurs depuis (un retour saisi sur un autre appareil,
-         *     par exemple). C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck
-         *     (D19), ou en sort sans être rendu ; un rangement sur une ligne d'emprunt est
-         *     `invalid`.
+         *     `data` follows the semantics of the route: only the fields provided change, and
+         *     `lines`, if provided, is the complete desired state of the lines, returns
+         *     included, checked as at creation without counting what the loan drew before. A
+         *     state and not a delta: without `base_lines`, the last write of the queue wins.
+         *     Since v2.5.1 (D37), `base_lines` gives the state from which `lines` was computed:
+         *     only the lines the client changed are rewritten, and the operation is `conflict`,
+         *     without writing anything, if one of them has changed elsewhere since (a return
+         *     entered on another device, for example). This is also how an already entered
+         *     borrowing moves into a deck (D19), or leaves it without being returned; a storage
+         *     on a borrowing line is `invalid`.
          */
         LoanUpdateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -4573,7 +4550,7 @@ export interface components {
         };
         /**
          * MyTournamentReportRead
-         * @description Un compte-rendu du compte, pour l'écran Compte (« Partages »).
+         * @description A report of the account, for the Account screen ("Shares").
          */
         MyTournamentReportRead: {
             /** Tournament Id */
@@ -4592,48 +4569,46 @@ export interface components {
         };
         /**
          * ParticipantRef
-         * @description Le joueur d'une ligne de table : moi, ou un joueur désigné.
+         * @description The player of a table line: me, or a designated player.
          *
-         *     `{"me": true}` désigne le « Moi » du compte, que le serveur résout : le
-         *     client n'a pas besoin de son identifiant pour saisir sa première partie,
-         *     hors ligne compris. Un adversaire se désigne par `player_id`, ou par
-         *     `client_ref` s'il a été créé hors ligne (`player.create`). Exactement l'un
-         *     des trois.
+         *     `{"me": true}` designates the account's "Moi", which the server resolves: the
+         *     client does not need its identifier to enter its first game, offline included. An
+         *     opponent is designated by `player_id`, or by `client_ref` if created offline
+         *     (`player.create`). Exactly one of the three.
          */
         ParticipantRef: {
             /**
              * Me
-             * @description Vrai pour désigner le « Moi » du compte ; à omettre sinon.
+             * @description True to designate the account's "Moi"; omit otherwise.
              */
             me?: true | null;
             /** Player Id */
             player_id?: number | null;
             /**
              * Client Ref
-             * @description Référence donnée par le client à la ressource lors de sa création hors ligne. Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             * @description Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one.
              */
             client_ref?: string | null;
         };
         /**
          * ParticipationCreate
-         * @description Une ligne de la table, dans une partie saisie ou remplacée d'un bloc.
+         * @description A table line, in a game entered or replaced as a block.
          *
-         *     `player` désigne le joueur : `{"me": true}`, un adversaire par `player_id`,
-         *     ou, par `/sync`, un adversaire créé hors ligne par `client_ref`. Omis, la
-         *     ligne est celle d'un adversaire non nommé (Lot 8, P6), qui doit alors
-         *     porter un siège ou un deck. `deck` est mon deck sur ma ligne, un deck prêté
-         *     sur celle d'un adversaire (P4). `victory_points` et `game_win` ne sont
-         *     acceptés que sur ma ligne (A13) ; laissé vide, le GW est posé par le
-         *     serveur quand il est certain (A4). Les trois champs `opponent_*` ne sont
-         *     acceptés que sur une ligne d'adversaire sans deck prêté (P5). Table
-         *     (exactement une ligne « Moi », joueurs et sièges distincts), bornes
-         *     relatives à la table, GW et champs adverses : contrôles du service, après
-         *     résolution des joueurs (`vtes_rules.table_issues`).
+         *     `player` designates the player: `{"me": true}`, an opponent by `player_id`, or,
+         *     through `/sync`, an opponent created offline by `client_ref`. Omitted, the line
+         *     is that of an unnamed opponent (Lot 8, P6), which must then carry a seat or a
+         *     deck. `deck` is my deck on my line, a lent deck on an opponent's (P4).
+         *     `victory_points` and `game_win` are only accepted on my line (A13); left empty,
+         *     the GW is set by the server when it is certain (A4). The three `opponent_*`
+         *     fields are only accepted on an opponent line without a lent deck (P5). Table
+         *     (exactly one "Moi" line, distinct players and seats), bounds relative to the
+         *     table, GW and opponent fields: checks of the service, after resolving the players
+         *     (`vtes_rules.table_issues`).
          *
-         *     Pas de version de deck : le serveur la fige lui-même (Lot 8, P3).
+         *     No deck version: the server freezes it itself (Lot 8, P3).
          */
         ParticipationCreate: {
-            /** @description Joueur de la ligne ; à omettre pour un adversaire non nommé. */
+            /** @description Player of the line; omit for an unnamed opponent. */
             player?: components["schemas"]["ParticipantRef"] | null;
             deck?: components["schemas"]["DeckRef"] | null;
             /** Seat */
@@ -4644,14 +4619,14 @@ export interface components {
             game_win?: boolean | null;
             /**
              * Opponent Deck Name
-             * @description Nom du deck d'un adversaire, gardé pour mémoire ; n'entre dans aucun axe d'analyse. Seulement sur une ligne d'adversaire qui ne joue pas un de mes decks.
+             * @description Name of an opponent's deck, kept for the record; enters no analysis axis. Only on an opponent line that does not play one of my decks.
              */
             opponent_deck_name?: string | null;
-            /** @description Archétype du deck d'un adversaire, parmi les six. Mêmes conditions que le nom de deck adverse. */
+            /** @description Archetype of an opponent's deck, among the six. Same conditions as the opponent deck name. */
             opponent_deck_archetype?: components["schemas"]["DeckArchetype"] | null;
             /**
              * Opponent Clan Id
-             * @description Clan principal du deck d'un adversaire, parmi les clans du catalogue. Mêmes conditions que le nom de deck adverse.
+             * @description Main clan of an opponent's deck, among the clans of the catalogue. Same conditions as the opponent deck name.
              */
             opponent_clan_id?: number | null;
             /** Notes */
@@ -4659,12 +4634,12 @@ export interface components {
         };
         /**
          * ParticipationRead
-         * @description La place d'un joueur sur une partie.
+         * @description The place of a player in a game.
          *
-         *     Seule ma ligne porte un résultat (VP, GW) : on ne suit pas la performance
-         *     des joueurs rencontrés (A13). Une ligne d'adversaire peut porter l'un de mes
-         *     decks, prêté pour la partie (P4), ou la description du deck adverse (Lot 8,
-         *     P5), et peut ne désigner aucun joueur (P6).
+         *     Only my line carries a result (VP, GW): the performance of the players met is not
+         *     tracked (A13). An opponent line may carry one of my decks, lent for the game
+         *     (P4), or the description of the opponent's deck (Lot 8, P5), and may designate no
+         *     player (P6).
          */
         ParticipationRead: {
             /** Id */
@@ -4673,51 +4648,51 @@ export interface components {
             game_id: number;
             /**
              * Player Id
-             * @description Joueur de la ligne ; nul pour un adversaire non nommé.
+             * @description Player of the line; null for an unnamed opponent.
              */
             player_id: number | null;
             /**
              * Is Me
-             * @description Vrai pour ma ligne, la seule à porter VP et GW.
+             * @description True for my line, the only one to carry VP and GW.
              */
             is_me: boolean;
             /** Deck Id */
             deck_id: number | null;
             /**
              * Deck Version Id
-             * @description Version figée du deck joué (`GET /decks/{id}/versions`), posée par le serveur ; nulle sans deck, ou tant que la partie n'est pas figée.
+             * @description Frozen version of the deck played (`GET /decks/{id}/versions`), set by the server; null without a deck, or as long as the game is not frozen.
              */
             deck_version_id: number | null;
             /**
              * Deck Version Number
-             * @description Numéro de cette version dans son deck (« v3 »).
+             * @description Number of this version within its deck ("v3").
              */
             deck_version_number: number | null;
             /**
              * Seat
-             * @description Siège à la table, 1 = premier joueur.
+             * @description Seat at the table, 1 = first player.
              */
             seat: number | null;
             /**
              * Victory Points
-             * @description Mes VP, par demi-points ; toujours nul sur une ligne d'adversaire.
+             * @description My VPs, in half points; always null on an opponent line.
              */
             victory_points: number | null;
             /**
              * Game Win
-             * @description Mon Game Win ; toujours nul sur une ligne d'adversaire.
+             * @description My Game Win; always null on an opponent line.
              */
             game_win: boolean | null;
             /**
              * Opponent Deck Name
-             * @description Nom du deck d'un adversaire, gardé pour mémoire ; n'entre dans aucun axe d'analyse. Seulement sur une ligne d'adversaire qui ne joue pas un de mes decks.
+             * @description Name of an opponent's deck, kept for the record; enters no analysis axis. Only on an opponent line that does not play one of my decks.
              */
             opponent_deck_name: string | null;
-            /** @description Archétype du deck d'un adversaire, parmi les six. Mêmes conditions que le nom de deck adverse. */
+            /** @description Archetype of an opponent's deck, among the six. Same conditions as the opponent deck name. */
             opponent_deck_archetype: components["schemas"]["DeckArchetype"] | null;
             /**
              * Opponent Clan Id
-             * @description Clan principal du deck d'un adversaire, parmi les clans du catalogue. Mêmes conditions que le nom de deck adverse.
+             * @description Main clan of an opponent's deck, among the clans of the catalogue. Same conditions as the opponent deck name.
              */
             opponent_clan_id: number | null;
             /** Notes */
@@ -4725,19 +4700,19 @@ export interface components {
         };
         /**
          * ParticipationSummary
-         * @description Ma ligne d'une partie, en résumé : ce qu'une liste affiche.
+         * @description My line of a game, in summary: what a list displays.
          */
         ParticipationSummary: {
             /** Deck Id */
             deck_id: number | null;
             /**
              * Deck Version Id
-             * @description Version figée du deck joué (`GET /decks/{id}/versions`), posée par le serveur ; nulle sans deck, ou tant que la partie n'est pas figée.
+             * @description Frozen version of the deck played (`GET /decks/{id}/versions`), set by the server; null without a deck, or as long as the game is not frozen.
              */
             deck_version_id: number | null;
             /**
              * Deck Version Number
-             * @description Numéro de cette version dans son deck (« v3 »).
+             * @description Number of this version within its deck ("v3").
              */
             deck_version_number: number | null;
             /** Seat */
@@ -4749,31 +4724,30 @@ export interface components {
         };
         /**
          * PasswordChange
-         * @description Corps de `POST /moi/mot-de-passe`.
+         * @description Body of `POST /moi/mot-de-passe`.
          *
-         *     L'actuel est un `SubmittedPassword`, sans règle de complexité, comme à la
-         *     connexion : un secret posé sous une règle plus ancienne doit pouvoir être
-         *     remplacé. Le nouveau suit la règle de l'inscription. Un actuel faux rend
-         *     **422**, jamais 401 : le client lit un 401 comme une session perdue (pause
-         *     du moteur de sync, bandeau de reconnexion), alors que la session est
-         *     intacte.
+         *     The current one is a `SubmittedPassword`, without a complexity rule, as at
+         *     sign-in: a secret set under an older rule must be replaceable. The new one
+         *     follows the sign-up rule. A wrong current one returns **422**, never 401: the
+         *     client reads a 401 as a lost session (sync engine paused, reconnection banner),
+         *     while the session is intact.
          */
         PasswordChange: {
             /**
              * Current Password
-             * @description Mot de passe du compte, tel quel. Seule la longueur est bornée : la règle de complexité ne s'applique qu'au choix d'un mot de passe.
+             * @description Account password, as is. Only the length is bounded: the complexity rule only applies when choosing a password.
              */
             current_password: string;
             /**
              * New Password
-             * @description Au moins 12 caractères, dont une minuscule, une majuscule, un chiffre et un symbole ; 128 au plus.
+             * @description At least 12 characters, including a lower-case letter, an upper-case letter, a digit and a symbol; 128 at most.
              */
             new_password: string;
         };
         /**
          * PlayedDecklistLine
-         * @description Une carte de la liste jouée et sa quantité totale (Lot 20, P11), dans la
-         *     forme des versions : ni langue, ni extension, ni proxy.
+         * @description A card of the played list and its total quantity (Lot 20, P11), in the shape of
+         *     versions: neither language, set nor proxy.
          */
         PlayedDecklistLine: {
             /** Card Id */
@@ -4783,7 +4757,7 @@ export interface components {
         };
         /**
          * PlayerCreate
-         * @description Création d'un adversaire. Le « Moi » existe déjà (A1).
+         * @description Creation of an opponent. "Moi" already exists (A1).
          */
         PlayerCreate: {
             /** Name */
@@ -4791,27 +4765,27 @@ export interface components {
         };
         /**
          * PlayerCreateOperation
-         * @description Crée un adversaire saisi hors ligne.
+         * @description Creates an opponent entered offline.
          *
-         *     Upsert par nom (P5) : si le compte a déjà un adversaire de ce nom (comparé
-         *     par `fold_text`, comme la recherche), l'opération est appliquée sans rien
-         *     écrire et la référence client est liée à l'adversaire existant. Deux
-         *     saisies de « Marc » sur deux appareils ne laissent pas en plan les parties
-         *     qui désignent la seconde. Le « Moi » est exclu de l'upsert : un nom qui est
-         *     le sien est refusé (`conflict`, « nom déjà porté par votre joueur Moi »),
-         *     sans quoi la référence d'un adversaire désignerait « Moi ».
+         *     Upsert by name (P5): if the account already has an opponent with this name
+         *     (compared by `fold_text`, like search), the operation is applied without writing
+         *     anything and the client reference is linked to the existing opponent. Two entries
+         *     of "Marc" on two devices do not leave stranded the games that designate the
+         *     second. "Moi" is excluded from the upsert: a name that is its own is refused
+         *     (`conflict`, name already taken by your "Moi" player), otherwise the reference of
+         *     an opponent would designate "Moi".
          */
         PlayerCreateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -4821,27 +4795,27 @@ export interface components {
             type: "player.create";
             /**
              * Client Ref
-             * @description Référence de la ressource côté client, unique et jamais réutilisée (UUID attendu). Les opérations suivantes s'en servent pour la désigner, dans ce lot comme dans les suivants.
+             * @description Client-side reference of the resource, unique and never reused (UUID expected). The following operations use it to designate it, in this batch as in later ones.
              */
             client_ref: string;
             data: components["schemas"]["PlayerCreate"];
         };
         /**
          * PlayerDeleteOperation
-         * @description Supprime un adversaire ; refusée (`conflict`) pour « Moi » ou pour un
-         *     joueur présent à une table.
+         * @description Deletes an opponent; refused (`conflict`) for "Moi" or for a player present at a
+         *     table.
          */
         PlayerDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -4853,7 +4827,7 @@ export interface components {
         };
         /**
          * PlayerRead
-         * @description Un joueur : le « Moi » du compte, ou un adversaire nommé.
+         * @description A player: the account's "Moi", or a named opponent.
          */
         PlayerRead: {
             /** Id */
@@ -4862,39 +4836,38 @@ export interface components {
             name: string;
             /**
              * Is Me
-             * @description Vrai pour le seul joueur qui est l'utilisateur. Créé par le serveur, il ne se crée ni ne se supprime par l'API.
+             * @description True only for the player who is the user. Created by the server, it is neither created nor deleted through the API.
              */
             is_me: boolean;
             /**
              * Game Count
-             * @description Parties où ce joueur figure à la table, calculé par le serveur. Un adversaire qui figure à une table ne se supprime pas.
+             * @description Games where this player sits at the table, computed by the server. An opponent who sits at a table is not deleted.
              */
             game_count: number;
             /**
              * Loan Count
-             * @description Prêts, en cours ou rendus, faits à ce joueur ou par lui (Lot 14b), calculé par le serveur. Un joueur qui a un prêt ne se supprime pas.
+             * @description Loans, ongoing or returned, made to or by this player (Lot 14b), computed by the server. A player with a loan is not deleted.
              * @default 0
              */
             loan_count: number;
         };
         /**
          * PlayerRef
-         * @description Désignation d'un joueur : identifiant serveur ou référence client.
+         * @description Designation of a player: server identifier or client reference.
          */
         PlayerRef: {
             /** Player Id */
             player_id?: number | null;
             /**
              * Client Ref
-             * @description Référence donnée par le client à la ressource lors de sa création hors ligne. Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             * @description Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one.
              */
             client_ref?: string | null;
         };
         /**
          * PlayerUpdate
-         * @description Renommage d'un joueur, « Moi » compris. Le nom est facultatif mais non
-         *     nullable : la colonne est NOT NULL, donc facultatif ne veut pas dire
-         *     « effaçable ».
+         * @description Renaming a player, "Moi" included. The name is optional but not nullable: the
+         *     column is NOT NULL, so optional does not mean "clearable".
          */
         PlayerUpdate: {
             /** Name */
@@ -4902,19 +4875,19 @@ export interface components {
         };
         /**
          * PlayerUpdateOperation
-         * @description Renomme un joueur, « Moi » compris (cf. `PATCH /joueurs/{id}`).
+         * @description Renames a player, "Moi" included (see `PATCH /joueurs/{id}`).
          */
         PlayerUpdateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -4927,22 +4900,21 @@ export interface components {
         };
         /**
          * PrintOccurrence
-         * @description Manière dont une carte apparaît dans une extension.
+         * @description How a card appears in a set.
          *
-         *     Les trois cas sont disjoints dans le catalogue krcg et n'utilisent pas les
-         *     mêmes champs : `RARITY` porte une fréquence et un multiplicateur (booster),
-         *     `PRECON` un produit et un nombre d'exemplaires, `SINGLE` une date de mise
-         *     en vente (promo, impression à la demande).
+         *     The three cases are disjoint in the krcg catalogue and do not use the same
+         *     fields: `RARITY` carries a frequency and a multiplier (booster), `PRECON` a
+         *     product and a number of copies, `SINGLE` a release date (promo, print on demand).
          * @enum {string}
          */
         PrintOccurrence: "rarity" | "precon" | "single";
         /**
          * PublicTournamentReportRead
-         * @description Une version d'un compte-rendu lue par son lien, sans session (P8, P9).
+         * @description A version of a report read through its link, without a session (P8, P9).
          *
-         *     `versions` liste les versions lisibles par le lien : toutes si le
-         *     propriétaire l'autorise, sinon la dernière seule. `cards` porte les faits
-         *     des cartes des listes jouées, sous la forme de `GET /cartes`.
+         *     `versions` lists the versions readable through the link: all of them if the owner
+         *     allows it, otherwise the last only. `cards` carries the facts of the cards of the
+         *     played lists, in the shape of `GET /cartes`.
          */
         PublicTournamentReportRead: {
             /** Author */
@@ -4970,9 +4942,9 @@ export interface components {
         };
         /**
          * ReportDeck
-         * @description Un de mes decks joué dans le tournoi, avec la liste que la version montre
-         *     (la version du Lot 8 qu'il a dans ce tournoi), copiée. Nom sans
-         *     discriminant, comme sur une page publique du Lot 13.
+         * @description One of my decks played in the tournament, with the list the version shows (the
+         *     Lot 8 version it has in this tournament), copied. Name without discriminator, as
+         *     on a public page of Lot 13.
          */
         ReportDeck: {
             /** Deck Id */
@@ -4982,7 +4954,7 @@ export interface components {
             archetype: components["schemas"]["DeckArchetype"] | null;
             /**
              * Version Number
-             * @description Numéro de la version jouée (Lot 8) ; nul si aucune n'est figée.
+             * @description Number of the version played (Lot 8); null if none is frozen.
              */
             version_number: number | null;
             /**
@@ -4993,7 +4965,7 @@ export interface components {
         };
         /**
          * ReportDeckCard
-         * @description Une carte d'une liste jouée, avec sa quantité totale.
+         * @description A card of a played list, with its total quantity.
          */
         ReportDeckCard: {
             /** Card Id */
@@ -5003,7 +4975,7 @@ export interface components {
         };
         /**
          * ReportRound
-         * @description Une ronde préliminaire ou la finale : sa table et ses notes.
+         * @description A preliminary round or the final: its table and its notes.
          */
         ReportRound: {
             round_type: components["schemas"]["RoundType"];
@@ -5026,15 +4998,14 @@ export interface components {
         };
         /**
          * ReportSeat
-         * @description Une ligne de la table d'une ronde, dans l'ordre des sièges.
+         * @description A line of the table of a round, in seat order.
          *
-         *     Ma ligne porte `is_me`, le deck que j'y joue (`deck_id`, qui renvoie à
-         *     `ReportSnapshot.decks`), mes VP et mon GW. Une ligne d'adversaire porte son
-         *     nom (nul pour un joueur non nommé) et son deck : un de mes decks prêté
-         *     (`deck_name`, `deck_archetype`) ou un deck adverse (`clan_name`,
-         *     `deck_archetype`, `deck_name`). Ses notes n'y sont que si le compte-rendu
-         *     les inclut (P4) ; les miennes, que s'il inclut mes notes de table (A8 de
-         *     la v1.2.2, case cochée par défaut).
+         *     My line carries `is_me`, the deck I play (`deck_id`, which refers to
+         *     `ReportSnapshot.decks`), my VPs and my GW. An opponent line carries its name
+         *     (null for an unnamed player) and its deck: one of my lent decks (`deck_name`,
+         *     `deck_archetype`) or an opponent's deck (`clan_name`, `deck_archetype`,
+         *     `deck_name`). Its notes are only there if the report includes them (P4); mine,
+         *     only if it includes my table notes (A8 of v1.2.2, box ticked by default).
          */
         ReportSeat: {
             /** Seat */
@@ -5059,37 +5030,37 @@ export interface components {
         };
         /**
          * ReportSnapshot
-         * @description Tout ce que montre une version du compte-rendu (P3, P6, A3).
+         * @description Everything a version of the report shows (P3, P6, A3).
          */
         ReportSnapshot: {
             /**
              * Format Version
-             * @description Forme de l'instantané (1).
+             * @description Shape of the snapshot (1).
              */
             format_version: number;
             tournament: components["schemas"]["ReportTournament"];
             summary: components["schemas"]["ReportSummary"];
             /**
              * Decks
-             * @description Mes decks joués, dans l'ordre de leur première ronde.
+             * @description My decks played, in the order of their first round.
              * @default []
              */
             decks: components["schemas"]["ReportDeck"][];
             /**
              * Rounds
-             * @description Les rondes dans l'ordre, la finale en dernier.
+             * @description The rounds in order, the final last.
              * @default []
              */
             rounds: components["schemas"]["ReportRound"][];
             /**
              * My Display Name
-             * @description Nom à afficher de l'auteur au moment de la version (v1.2.2, A11), nul s'il n'en avait pas : ma ligne le porte, à défaut `@pseudo`. Absent d'une version figée avant la v1.2.2, qui se lit avec nul ; omis du texte canonique quand il est nul, pour qu'un compte sans nom ne fasse couper aucune version.
+             * @description Display name of the author at the time of the version (v1.2.2, A11), null if they had none: my line carries it, failing that `@username`. Absent from a version frozen before v1.2.2, which reads as null; omitted from the canonical text when null, so that an account without a name causes no version to be cut.
              */
             my_display_name: string | null;
         };
         /**
          * ReportSummary
-         * @description Mon bilan, celui de `TournamentRead.my_summary` au moment de la version.
+         * @description My record, that of `TournamentRead.my_summary` at the time of the version.
          */
         ReportSummary: {
             /** Preliminary Game Wins */
@@ -5105,7 +5076,7 @@ export interface components {
         };
         /**
          * ReportTournament
-         * @description Le tournoi, tel que la trame l'affiche en tête (P3).
+         * @description The tournament, as the template displays it in the header (P3).
          */
         ReportTournament: {
             /** Name */
@@ -5133,7 +5104,7 @@ export interface components {
         };
         /**
          * ReportVenue
-         * @description Le lieu du tournoi : nom et ville, jamais ses notes (P4).
+         * @description The tournament venue: name and city, never its notes (P4).
          */
         ReportVenue: {
             /** Name */
@@ -5143,7 +5114,7 @@ export interface components {
         };
         /**
          * RoundType
-         * @description Nature d'une partie dans un tournoi (ou hors tournoi).
+         * @description Nature of a game in a tournament (or outside one).
          * @enum {string}
          */
         RoundType: "casual" | "preliminary" | "final";
@@ -5159,11 +5130,11 @@ export interface components {
         };
         /**
          * SessionRead
-         * @description Une session ouverte du compte : `GET /moi/sessions` (P1).
+         * @description An open session of the account: `GET /moi/sessions` (P1).
          *
-         *     Ni jeton ni empreinte. `user_agent` est l'en-tête brut noté à la
-         *     connexion : le client en tire le libellé lisible (« Chrome sur Android »),
-         *     qui aide à reconnaître un appareil sans rien prouver.
+         *     Neither token nor hash. `user_agent` is the raw header noted at sign-in: the
+         *     client derives the readable label from it ("Chrome on Android"), which helps
+         *     recognise a device without proving anything.
          */
         SessionRead: {
             /** Id */
@@ -5171,168 +5142,166 @@ export interface components {
             /**
              * Created At
              * Format: date-time
-             * @description Ouverture de la session, en UTC.
+             * @description Session opening, in UTC.
              */
             created_at: string;
             /**
              * Last Used At
              * Format: date-time
-             * @description Dernière utilisation notée, au jour près (le renouvellement l'écrit au plus une fois par jour) ; égale à `created_at` pour une session jamais renouvelée.
+             * @description Last use recorded, to the day (renewal writes it at most once a day); equal to `created_at` for a session never renewed.
              */
             last_used_at: string;
             /**
              * Expires At
              * Format: date-time
-             * @description Échéance du moment, en UTC : repoussée à l'usage (14 jours sans usage), jamais au-delà de 90 jours après l'ouverture.
+             * @description Current expiry, in UTC: pushed back on use (14 days without use), never beyond 90 days after opening.
              */
             expires_at: string;
             /**
              * User Agent
-             * @description En-tête `User-Agent` de la connexion qui a ouvert la session, coupé à 256 caractères ; nul pour une session ouverte avant le Lot 12 ou sans en-tête (« appareil inconnu »).
+             * @description `User-Agent` header of the sign-in that opened the session, cut to 256 characters; null for a session opened before Lot 12 or without the header ("unknown device").
              */
             user_agent: string | null;
             /**
              * Current
-             * @description Vrai pour la session de la requête, et pour elle seule. Elle se ferme par `POST /deconnexion`, jamais par `DELETE /moi/sessions/{id}`.
+             * @description True for the session of the request, and only it. It is closed with `POST /deconnexion`, never with `DELETE /moi/sessions/{id}`.
              */
             current: boolean;
         };
         /**
          * SharePurgeResult
-         * @description Réponse de `DELETE /moi/partages` : le nombre de liens purgés.
+         * @description Response of `DELETE /moi/partages`: the number of links purged.
          */
         SharePurgeResult: {
             /**
              * Revoked
-             * @description Liens supprimés par la purge. 0 au second appel d'une purge `deleted_decks` ou `all`, qui sont idempotentes.
+             * @description Links deleted by the purge. 0 on the second call of a `deleted_decks` or `all` purge, which are idempotent.
              */
             revoked: number;
         };
         /**
          * SharePurgeScope
-         * @description Portée d'une purge de liens (P5), seul moyen de révoquer un lien.
+         * @description Scope of a purge of links (P5), the only way to revoke a link.
          *
-         *     `SELECTED` : les liens désignés par `share_id`, decks supprimés compris.
-         *     `DELETED_DECKS` : les liens figés survivants des decks
-         *     supprimés (leurs vivants sont tombés avec le deck). `ALL` : tous les liens
-         *     du compte.
+         *     `SELECTED`: the links designated by `share_id`, deleted decks included.
+         *     `DELETED_DECKS`: the surviving frozen links of deleted decks (their live ones
+         *     fell with the deck). `ALL`: all the links of the account.
          * @enum {string}
          */
         SharePurgeScope: "selected" | "deleted_decks" | "all";
         /**
          * SharedDeckCardRead
-         * @description Une carte d'une liste partagée, avec sa quantité totale.
+         * @description A card of a shared list, with its total quantity.
          *
-         *     La carte entière (`CardSearchItem`, la forme de `GET /cartes`) : la page
-         *     publique n'a pas de miroir du catalogue, et en tire seule ses tableaux et
-         *     ses exports.
+         *     The whole card (`CardSearchItem`, the shape of `GET /cartes`): the public page
+         *     has no catalogue mirror, and draws its tables and exports from it alone.
          */
         SharedDeckCardRead: {
             card: components["schemas"]["CardSearchItem"];
             /**
              * Quantity
-             * @description Exemplaires, toutes impressions confondues.
+             * @description Copies, all printings combined.
              */
             quantity: number;
         };
         /**
          * SharedDeckState
-         * @description Le deck d'un lien, tel que son propriétaire le voit (écran Compte, P5).
+         * @description The deck of a link, as its owner sees it (Account screen, P5).
          *
-         *     `deleted_at` dit au client de ranger à part les liens d'un deck supprimé,
-         *     qui se purgent aussi à l'unité (P5 amendée à F).
+         *     `deleted_at` tells the client to file apart the links of a deleted deck, which
+         *     are also purged one by one (P5 amended at F).
          */
         SharedDeckState: {
             /** Id */
             id: number;
             /**
              * Name
-             * @description Nom actuel du deck.
+             * @description Current name of the deck.
              */
             name: string;
             /**
              * Discriminator
-             * @description Discriminant du deck, à coller au nom (« Banu Princes#1234 »).
+             * @description Discriminator of the deck, to be appended to the name ("Banu Princes#1234").
              */
             discriminator: string;
             /**
              * Archived At
-             * @description Instant d'archivage (UTC), nul sinon.
+             * @description Instant of archiving (UTC), null otherwise.
              */
             archived_at: string | null;
             /**
              * Deleted At
-             * @description Instant de suppression logique (UTC), nul sinon. Un deck supprimé ne garde que ses liens figés.
+             * @description Instant of soft deletion (UTC), null otherwise. A deleted deck keeps only its frozen links.
              */
             deleted_at: string | null;
         };
         /**
          * SharedDecklistRead
-         * @description Une liste partagée, lue sans session par `GET /listes/{token}` (P2).
+         * @description A shared list, read without a session through `GET /listes/{token}` (P2).
          *
-         *     Jamais : langue, extension, proxies, disponibilités, versions, parties, ni
-         *     rien de la collection. Pour un vivant, nom, archétype, notes et cartes sont
-         *     ceux du deck au moment de la lecture ; pour un figé, ceux copiés à la
-         *     création du lien.
+         *     Never: language, set, proxies, availability, versions, games, or anything from
+         *     the collection. For a live link, name, archetype, notes and cards are those of
+         *     the deck at the time of reading; for a frozen one, those copied when the link was
+         *     created.
          */
         SharedDecklistRead: {
             /**
              * Name
-             * @description Nom du deck, sans son discriminant.
+             * @description Name of the deck, without its discriminator.
              */
             name: string;
-            /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
+            /** @description One of the six archetypes (Lot 8): `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, or nothing. The displayed labels (Bleed, Vote…) live on the client side. */
             archetype: components["schemas"]["DeckArchetype"] | null;
-            /** @description `live` : le lien suit le deck, la page montre sa composition au moment de la lecture. `frozen` : la page montre la liste copiée à la création du lien, avec le nom, l'archétype et les notes de ce moment. */
+            /** @description `live`: the link follows the deck, the page shows its composition at the time of reading. `frozen`: the page shows the list copied when the link was created, with the name, archetype and notes of that moment. */
             kind: components["schemas"]["DeckShareKind"];
             /**
              * Frozen At
-             * @description Date de la liste copiée (UTC) pour un figé ; nul pour un vivant.
+             * @description Date of the copied list (UTC) for a frozen link; null for a live one.
              */
             frozen_at: string | null;
             /**
              * Author
-             * @description Nom d'utilisateur du propriétaire (son handle public), toujours montré et lu à la consultation.
+             * @description Username of the owner (their public handle), always shown and read at view time.
              */
             author: string;
             /**
              * Notes
-             * @description Notes du deck (copiées pour un figé), si le lien les montre ; nul sinon.
+             * @description Notes of the deck (copied for a frozen link), if the link shows them; null otherwise.
              */
             notes: string | null;
             /**
              * Cards
-             * @description Carte × quantité totale, langues et extensions confondues, par identifiant de carte croissant. Vide pour un deck sans carte.
+             * @description Card × total quantity, languages and sets combined, by increasing card identifier. Empty for a deck without cards.
              * @default []
              */
             cards: components["schemas"]["SharedDeckCardRead"][];
             /**
              * Reprinted Card Ids
-             * @description Identifiants (`card.id`) des cartes de crypte non *advanced* de la liste dont le nom est porté par une autre carte de crypte non *advanced* du catalogue, de plus petit identifiant VEKN : la version récente d'un vampire réimprimé, que l'export marque de son groupe (« (G6) »), comme VDB. Triés par identifiant croissant.
+             * @description Identifiers (`card.id`) of the non-*advanced* crypt cards of the list whose name is carried by another non-*advanced* crypt card of the catalogue, with a smaller VEKN identifier: the recent version of a reprinted vampire, which the export marks with its group ("(G6)"), like VDB. Sorted by increasing identifier.
              * @default []
              */
             reprinted_card_ids: number[];
         };
         /**
          * StockDeleteOperation
-         * @description Retire une entrée de collection.
+         * @description Removes a collection entry.
          *
-         *     Refusée (`conflict`) tant qu'un deck vivant l'utilise, comme
-         *     `DELETE /stock/{card_id}/{language_code}/{card_set_id}`. Depuis le Lot 14,
-         *     l'entrée est celle du rangement `inventory`, « Non rangé » s'il est omis :
-         *     une opération saisie avant le lot se rejoue là où elle aurait porté.
+         *     Refused (`conflict`) as long as a live deck uses it, like `DELETE
+         *     /stock/{card_id}/{language_code}/{card_set_id}`. Since Lot 14, the entry is that
+         *     of the `inventory` storage, "Non rangé" if omitted: an operation entered before
+         *     the lot replays where it would have applied.
          */
         StockDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -5346,28 +5315,27 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
-            /** @description Rangement visé (Lot 14), par identifiant, ou par référence client par `/sync` seulement (422 en ligne). Omis : « Non rangé ». */
+            /** @description Targeted storage (Lot 14), by identifier, or by client reference through `/sync` only (422 online). Omitted: "Non rangé". */
             inventory?: components["schemas"]["InventoryRef"] | null;
         };
         /**
          * StockTransfer
-         * @description Transfert d'exemplaires d'un rangement à un autre (Lot 14, A5).
+         * @description Transfer of copies from one storage to another (Lot 14, A5).
          *
-         *     Un **delta**, comme le versement d'un produit, et non un état : `quantity`
-         *     exemplaires de la carte × langue × extension quittent `source` et arrivent
-         *     dans `destination`. L'entrée de destination est créée au besoin ; celle de
-         *     la source, vidée, est supprimée et sa note rapprochée de la destination
-         *     (P5). 409 si `quantity` dépasse ce qui est disponible à la source (une
-         *     carte jouée dans un deck ne se transfère pas) ; 422 si source et
-         *     destination désignent le même rangement.
+         *     A **delta**, like adding a product, and not a state: `quantity` copies of the
+         *     card × language × set leave `source` and arrive in `destination`. The destination
+         *     entry is created as needed; that of the source, if emptied, is deleted and its
+         *     note brought over to the destination (P5). 409 if `quantity` exceeds what is
+         *     available at the source (a card played in a deck is not transferred); 422 if
+         *     source and destination designate the same storage.
          */
         StockTransfer: {
-            /** @description Rangement d'où partent les exemplaires. */
+            /** @description Storage the copies leave from. */
             source: components["schemas"]["InventoryRef"];
-            /** @description Rangement où ils arrivent, entrée créée au besoin. */
+            /** @description Storage they arrive in, entry created as needed. */
             destination: components["schemas"]["InventoryRef"];
             /** Card Id */
             card_id: number;
@@ -5375,35 +5343,34 @@ export interface components {
             language_code: string;
             /**
              * Card Set Id
-             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             * @description Set of the printing (`GET /extensions`). The card × set pair must be a printing of the catalogue (`CardRead.card_set_ids`), otherwise 404.
              */
             card_set_id: number;
             /**
              * Quantity
-             * @description Exemplaires transférés.
+             * @description Copies transferred.
              */
             quantity: number;
         };
         /**
          * StockTransferOperation
-         * @description Transfère des exemplaires d'un rangement à un autre (A5).
+         * @description Transfers copies from one storage to another (A5).
          *
-         *     Un delta, comme `bundle.deposit` : la clé d'idempotence empêche de le
-         *     compter deux fois au rejeu. Refusée (`conflict`) si la quantité dépasse le
-         *     disponible à la source, (`not_found`) si un rangement a été supprimé
-         *     entre-temps par un autre appareil.
+         *     A delta, like `bundle.deposit`: the idempotency key prevents counting it twice on
+         *     replay. Refused (`conflict`) if the quantity exceeds what is available at the
+         *     source, (`not_found`) if a storage has been deleted meanwhile by another device.
          */
         StockTransferOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -5415,40 +5382,38 @@ export interface components {
         };
         /**
          * StockTransferResult
-         * @description Les deux entrées après un transfert.
+         * @description The two entries after a transfer.
          */
         StockTransferResult: {
-            /** @description L'entrée d'origine, nulle si le transfert l'a vidée (supprimée). */
+            /** @description The original entry, null if the transfer emptied it (deleted). */
             source: components["schemas"]["CardCopyRead"] | null;
             destination: components["schemas"]["CardCopyRead"];
         };
         /**
          * StockUpsertOperation
-         * @description Crée ou remplace une entrée de collection (carte × langue × extension).
+         * @description Creates or replaces a collection entry (card × language × set).
          *
-         *     `data` porte l'**état complet voulu** de l'entrée : les champs omis
-         *     reprennent leur valeur par défaut (0 exemplaire, pas de note), ils ne
-         *     conservent pas ce que le serveur avait. C'est ce qui rend l'opération
-         *     indifférente à l'ordre du rejeu.
+         *     `data` carries the **complete desired state** of the entry: omitted fields take
+         *     their default value (0 copies, no note), they do not keep what the server had.
+         *     This is what makes the operation indifferent to replay order.
          *
-         *     Les règles de stock restent celles du serveur : descendre
-         *     `quantity_owned` sous ce que les decks ont déjà alloué est refusé
-         *     (`conflict`), et une extension où la carte n'a pas été imprimée est
-         *     refusée (`not_found`), comme une carte ou une langue inconnue.
-         *     L'autorisation de proxy n'est plus une propriété de l'entrée de collection
-         *     (Lot 4) : elle voyage avec le deck (`deck.create`, `deck.update`).
+         *     The stock rules remain the server's: lowering `quantity_owned` below what the
+         *     decks have already allocated is refused (`conflict`), and a set where the card
+         *     was not printed is refused (`not_found`), like an unknown card or language.
+         *     Permission for proxies is no longer a property of the collection entry (Lot 4):
+         *     it travels with the deck (`deck.create`, `deck.update`).
          */
         StockUpsertOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -5460,34 +5425,32 @@ export interface components {
         };
         /**
          * SyncErrorCode
-         * @description Motif de refus d'une opération, lisible par la machine.
+         * @description Reason an operation was refused, machine-readable.
          *
-         *     Les trois premiers reprennent les erreurs métier des services
-         *     (`app.services.errors`), qui restent la seule autorité sur les règles :
-         *     `not_found` ← `NotFoundError`, `conflict` ← `ConflictError`, `invalid` ←
-         *     `InvalidRequestError`. Les deux derniers sont propres à la
-         *     synchronisation.
+         *     The first three reuse the business errors of the services
+         *     (`app.services.errors`), which stay the only authority on the rules: `not_found`
+         *     ← `NotFoundError`, `conflict` ← `ConflictError`, `invalid` ←
+         *     `InvalidRequestError`. The last two are specific to synchronisation.
          * @enum {string}
          */
         SyncErrorCode: "not_found" | "conflict" | "invalid" | "unresolved_client_ref" | "mismatched_replay";
         /**
          * SyncOperationError
-         * @description Motif de refus d'une opération.
+         * @description Reason an operation was rejected.
          *
-         *     `code` est fait pour le code du client (router l'opération vers une file
-         *     « à corriger », par exemple), `message` pour l'utilisateur : c'est le texte
-         *     du service qui a refusé, celui-là même que la route en ligne aurait mis
-         *     dans son 404 ou son 409.
+         *     `code` is meant for the client's code (routing the operation to a "to fix" queue,
+         *     for example), `message` for the user: it is the text of the service that refused,
+         *     the very one the online route would have put in its 404 or 409.
          *
-         *     `reason`, `params` and `causes` (R24) are the `code`, `params` and `causes`
-         *     of the online route's `ErrorResponse`: `code` was already taken here. All
-         *     three are null for a refusal recorded before R24.
+         *     `reason`, `params` and `causes` (R24) are the `code`, `params` and `causes` of
+         *     the online route's `ErrorResponse`: `code` was already taken here. All three are
+         *     null for a refusal recorded before R24.
          */
         SyncOperationError: {
             code: components["schemas"]["SyncErrorCode"];
             /**
              * Message
-             * @description Texte du refus, le même que le `detail` de la route en ligne : plusieurs motifs se séparent par un saut de ligne (`\n`), un motif par ligne (v2.5.1, D25).
+             * @description Text of the refusal, the same as the `detail` of the online route: several reasons are separated by a line break (`\n`), one reason per line (v2.5.1, D25).
              */
             message: string;
             /**
@@ -5510,7 +5473,7 @@ export interface components {
         };
         /**
          * SyncOperationResult
-         * @description Verdict rendu sur une opération du lot.
+         * @description Verdict given on an operation of the batch.
          */
         SyncOperationResult: {
             /**
@@ -5522,88 +5485,86 @@ export interface components {
             outcome: components["schemas"]["SyncOutcome"];
             /**
              * Client Ref
-             * @description Référence client de l'opération, renvoyée telle quelle. Avec l'identifiant du genre de la ressource créée (`resource.deck_id`, `player_id`, `venue_id`, `tournament_id`, `game_id`, `inventory_id` ou `loan_id`), c'est la correspondance que le client doit enregistrer pour ses prochaines requêtes.
+             * @description Client reference of the operation, returned as is. With the identifier of the kind of resource created (`resource.deck_id`, `player_id`, `venue_id`, `tournament_id`, `game_id`, `inventory_id` or `loan_id`), this is the mapping the client must record for its next requests.
              */
             client_ref: string | null;
-            /** @description Ressource touchée ; nul si l'opération a été refusée. */
+            /** @description Resource touched; null if the operation was rejected. */
             resource: components["schemas"]["SyncResourceRef"] | null;
-            /** @description Motif du refus ; nul si l'opération a abouti. Une opération `replayed` peut en porter un : c'est alors le refus mémorisé. */
+            /** @description Reason for the refusal; null if the operation succeeded. A `replayed` operation may carry one: it is then the memorised refusal. */
             error: components["schemas"]["SyncOperationError"] | null;
             /**
              * Processed At
              * Format: date-time
-             * @description Instant du verdict (UTC). Pour une opération rejouée, c'est celui du verdict d'origine, pas celui de ce rejeu.
+             * @description Instant of the verdict (UTC). For a replayed operation, it is that of the original verdict, not of this replay.
              */
             processed_at: string;
         };
         /**
          * SyncOperationType
-         * @description Écritures qu'une file hors ligne peut rejouer par `POST /sync` (Lot 3).
+         * @description Writes that an offline queue can replay through `POST /sync` (Lot 3).
          *
-         *     Une valeur par intention de l'utilisateur : collection, decks, composition,
-         *     versement d'un produit, et depuis le Lot 7 joueurs, lieux, tournois et
-         *     parties. Le catalogue reste en lecture seule (il ne bouge que par l'import,
-         *     `docs/lots/00-02-socle/decisions.md`). Les douze valeurs du Lot 7 sont entrées dans
-         *     la contrainte
-         *     de la base par la révision R10, avant que `/sync` sache les appliquer :
-         *     élargir ce CHECK oblige à recréer le journal, et on ne le fait qu'une fois.
-         *     Une participation n'a pas d'opération propre : la table d'une partie se
-         *     remplace d'un bloc avec la partie (`game.create`, `game.update`).
+         *     One value per user intention: collection, decks, composition, adding a product,
+         *     and since Lot 7 players, venues, tournaments and games. The catalogue stays
+         *     read-only (it only moves through the import,
+         *     `docs/lots/00-02-socle/decisions.md`). The twelve values of Lot 7 entered the
+         *     database constraint with revision R10, before `/sync` could apply them: widening
+         *     this CHECK forces recreating the journal, and that is done only once. A
+         *     participation has no operation of its own: the table of a game is replaced as a
+         *     block with the game (`game.create`, `game.update`).
          *
-         *     Les langues n'y sont pas non plus : `POST /langues` reste une écriture en
-         *     ligne. Une saisie hors ligne dans une langue inconnue du serveur doit se
-         *     rabattre sur « XX » (autre), cf. le point ouvert du rapport de lot.
+         *     Languages are not in it either: `POST /langues` stays an online write. An offline
+         *     entry in a language unknown to the server must fall back to "XX" (other), see the
+         *     open point of the lot report.
          *
-         *     Deux nuances de vocabulaire par rapport aux routes REST :
+         *     Two vocabulary nuances compared with the REST routes:
          *
-         *     * `stock.upsert` et `deck_card.upsert` créent **ou** remplacent l'entrée,
-         *       là où REST distingue `POST` et `PATCH`. Une file rejouée n'a pas de
-         *       garantie sur ce que le serveur possède déjà ; l'upsert rend l'ordre des
-         *       opérations indifférent et la charge utile porte l'état complet voulu.
-         *     * il n'y a pas d'opération d'archivage : archiver, c'est `deck.update` avec
-         *       `archived`, exactement comme `PATCH /decks/{id}`.
+         *     * `stock.upsert` and `deck_card.upsert` create **or** replace the entry, where
+         *       REST distinguishes `POST` and `PATCH`. A replayed queue has no guarantee about
+         *       what the server already holds; the upsert makes the order of operations
+         *       irrelevant and the payload carries the complete desired state.
+         *     * there is no archive operation: archiving is `deck.update` with `archived`,
+         *       exactly like `PATCH /decks/{id}`.
          * @enum {string}
          */
         SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint" | "loan.create" | "loan.update" | "loan.return" | "loan.delete" | "tutorial.record" | "account.set_locale";
         /**
          * SyncOutcome
-         * @description Issue d'une opération, du point de vue du client.
+         * @description Outcome of an operation, from the client's point of view.
          *
-         *     `REPLAYED` n'est pas un état stocké (le journal ne connaît que « appliquée »
-         *     et « refusée ») : c'est la façon dont le serveur a répondu — il a retrouvé
-         *     la clé d'idempotence et rendu le verdict d'alors sans rien refaire. Ce
-         *     verdict peut très bien avoir été un refus : `error` le dit.
+         *     `REPLAYED` is not a stored state (the journal only knows "applied" and
+         *     "rejected"): it is the way the server answered: it found the idempotency key
+         *     again and returned the verdict of the time without redoing anything. That verdict
+         *     may well have been a refusal: `error` says so.
          * @enum {string}
          */
         SyncOutcome: "applied" | "replayed" | "rejected";
         /**
          * SyncRequest
-         * @description Un lot d'opérations à rejouer, dans l'ordre où elles ont été saisies.
+         * @description A batch of operations to replay, in the order they were entered.
          */
         SyncRequest: {
             /**
              * Operations
-             * @description Opérations à appliquer dans l'ordre donné. L'ordre compte : une carte ne s'ajoute qu'à un deck déjà créé.
+             * @description Operations to apply in the given order. Order matters: a card is only added to a deck already created.
              */
             operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"] | components["schemas"]["LoanCreateOperation"] | components["schemas"]["LoanUpdateOperation"] | components["schemas"]["LoanReturnOperation"] | components["schemas"]["LoanDeleteOperation"] | components["schemas"]["TutorialRecordOperation"] | components["schemas"]["AccountSetLocaleOperation"])[];
         };
         /**
          * SyncResourceKind
-         * @description Nature de la ressource touchée par une opération de synchronisation.
+         * @description Nature of the resource touched by a sync operation.
          * @enum {string}
          */
         SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game" | "inventory" | "loan" | "tutorial" | "account";
         /**
          * SyncResourceRef
-         * @description Identité de la ressource touchée par une opération.
+         * @description Identity of the resource touched by an operation.
          *
-         *     Volontairement réduite à des identifiants : la réponse ne renvoie pas les
-         *     objets. Un versement de produit touche des centaines d'entrées de
-         *     collection, et le client est en ligne au moment où il synchronise — il
-         *     rafraîchit par les `GET` existants. Ce dont il a réellement besoin ici,
-         *     c'est de l'identifiant attribué à ce qu'il a créé hors ligne : un deck, et
-         *     depuis le Lot 7 un joueur, un lieu, un tournoi ou une partie, chacun dans
-         *     la colonne de son genre (A10).
+         *     Deliberately reduced to identifiers: the response does not return the objects.
+         *     Adding a product touches hundreds of collection entries, and the client is online
+         *     when it synchronises: it refreshes through the existing `GET`s. What it really
+         *     needs here is the identifier assigned to what it created offline: a deck, and
+         *     since Lot 7 a player, a venue, a tournament or a game, each in the column of its
+         *     kind (A10).
          */
         SyncResourceRef: {
             kind: components["schemas"]["SyncResourceKind"];
@@ -5615,7 +5576,7 @@ export interface components {
             language_code: string | null;
             /**
              * Card Set Id
-             * @description Extension de l'entrée touchée (`stock.*`, `deck_card.*`). Nulle pour un deck, un versement de produit, ou une opération journalisée avant le Lot 4.
+             * @description Set of the touched entry (`stock.*`, `deck_card.*`). Null for a deck, a product deposit, or an operation journalled before Lot 4.
              */
             card_set_id: number | null;
             /** Bundle Id */
@@ -5642,61 +5603,61 @@ export interface components {
             game_id: number | null;
             /**
              * Inventory Id
-             * @description Rangement touché (Lot 14) : le rangement lui-même pour `inventory.*`, celui de l'entrée pour `stock.*` et `bundle.deposit`, la destination pour `stock.transfer`. Nul pour une opération journalisée avant le Lot 14.
+             * @description Storage touched (Lot 14): the storage itself for `inventory.*`, that of the entry for `stock.*` and `bundle.deposit`, the destination for `stock.transfer`. Null for an operation journalled before Lot 14.
              */
             inventory_id: number | null;
             /**
              * Loan Id
-             * @description Prêt touché par `loan.*` (Lot 14b), celui que désigne la référence client d'un `loan.create`. Nul pour toute autre opération.
+             * @description Loan touched by `loan.*` (Lot 14b), the one designated by the client reference of a `loan.create`. Null for every other operation.
              */
             loan_id: number | null;
         };
         /**
          * SyncResult
-         * @description Réponse de `POST /sync` : un verdict par opération, dans le même ordre.
+         * @description Response of `POST /sync`: one verdict per operation, in the same order.
          */
         SyncResult: {
             /**
              * Batch Id
              * Format: uuid
-             * @description Identifiant de ce traitement, tiré par le serveur. Sans valeur métier : il sert à relier une trace client à ce qui a été journalisé côté serveur.
+             * @description Identifier of this processing, drawn by the server. No business value: it serves to link a client trace to what was journalled on the server side.
              */
             batch_id: string;
             /**
              * Synced At
              * Format: date-time
-             * @description Instant du traitement du lot (UTC).
+             * @description Instant the batch was processed (UTC).
              */
             synced_at: string;
             /**
              * Applied
-             * @description Opérations appliquées maintenant.
+             * @description Operations applied now.
              */
             applied: number;
             /**
              * Replayed
-             * @description Opérations déjà connues, non réappliquées.
+             * @description Operations already known, not applied again.
              */
             replayed: number;
             /**
              * Rejected
-             * @description Opérations refusées, motif à l'appui.
+             * @description Operations rejected, with the reason.
              */
             rejected: number;
             /**
              * Results
-             * @description Un résultat par opération reçue, dans l'ordre de la requête.
+             * @description One result per operation received, in the order of the request.
              * @default []
              */
             results: components["schemas"]["SyncOperationResult"][];
         };
         /**
          * TournamentCreate
-         * @description Création d'un tournoi.
+         * @description Creation of a tournament.
          *
-         *     Niveau et multi-deck, règle de finale, dates et classement se contrôlent au
-         *     service (A11, A12), comme pour une modification, qui se contrôle en plus
-         *     sur l'état fusionné et contre les parties.
+         *     Level and multi-deck, final rule, dates and standings are checked in the service
+         *     (A11, A12), as for a change, which is additionally checked on the merged state
+         *     and against the games.
          */
         TournamentCreate: {
             /** Name */
@@ -5727,19 +5688,19 @@ export interface components {
         };
         /**
          * TournamentCreateOperation
-         * @description Crée un tournoi saisi hors ligne ; son lieu se désigne par référence.
+         * @description Creates a tournament entered offline; its venue is designated by reference.
          */
         TournamentCreateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -5749,17 +5710,17 @@ export interface components {
             type: "tournament.create";
             /**
              * Client Ref
-             * @description Référence de la ressource côté client, unique et jamais réutilisée (UUID attendu). Les opérations suivantes s'en servent pour la désigner, dans ce lot comme dans les suivants.
+             * @description Client-side reference of the resource, unique and never reused (UUID expected). The following operations use it to designate it, in this batch as in later ones.
              */
             client_ref: string;
             data: components["schemas"]["TournamentCreate"];
         };
         /**
          * TournamentDeckVersionRead
-         * @description La version d'un deck dans un tournoi, et la partie qui l'a figée (A9).
+         * @description The version of a deck in a tournament, and the game that froze it (A9).
          *
-         *     Dans un tournoi, un deck n'a qu'une version : la liste figée à la première
-         *     partie où il a été joué, ou au dernier « Figer sur la liste actuelle ».
+         *     In a tournament, a deck has only one version: the list frozen at the first game
+         *     where it was played, or at the last "Freeze on the current list".
          */
         TournamentDeckVersionRead: {
             /** Deck Id */
@@ -5768,30 +5729,30 @@ export interface components {
             deck_version_id: number;
             /**
              * Deck Version Number
-             * @description Numéro de cette version dans son deck (« v3 »).
+             * @description Number of this version within its deck ("v3").
              */
             deck_version_number: number;
             /**
              * Frozen By Game Id
-             * @description Partie à laquelle la liste est rattachée (« figée à la ronde 2 ») : la première figée, pas forcément la plus petite ronde ; elle passe à la partie suivante du tournoi avec ce deck quand celle-ci est supprimée ou ne le joue plus, et un regel la remplace par la partie regelée.
+             * @description Game the list is attached to ("frozen at round 2"): the first one frozen, not necessarily the smallest round; it moves to the next game of the tournament with this deck when that one is deleted or no longer plays it, and a refreeze replaces it with the refrozen game.
              */
             frozen_by_game_id: number;
         };
         /**
          * TournamentDeleteOperation
-         * @description Supprime un tournoi ; refusée (`conflict`) s'il contient des parties.
+         * @description Deletes a tournament; refused (`conflict`) if it contains games.
          */
         TournamentDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -5803,8 +5764,8 @@ export interface components {
         };
         /**
          * TournamentDetailRead
-         * @description Un tournoi, mes parties dans l'ordre des rondes (finale en dernier), les
-         *     decks admis en finale et la version de chaque deck joué.
+         * @description A tournament, my games in round order (final last), the decks admitted to the
+         *     final and the version of each deck played.
          */
         TournamentDetailRead: {
             /** Id */
@@ -5820,18 +5781,18 @@ export interface components {
             end_date: string | null;
             /** Venue Id */
             venue_id: number | null;
-            /** @description Mono-deck : le même deck sur toutes mes rondes, finale comprise. Multi : deck libre par ronde. */
+            /** @description Single-deck: the same deck on all my rounds, final included. Multi: deck free per round. */
             deck_policy: components["schemas"]["DeckPolicy"];
             format: components["schemas"]["TournamentFormat"];
-            /** @description Niveau du tournoi. Le multi-deck est interdit en championnat national, en Grand Prix et en championnat continental. */
+            /** @description Level of the tournament. Multi-deck is forbidden in a national championship, a Grand Prix and a continental championship. */
             event_tier: components["schemas"]["EventTier"];
-            /** @description Règle du deck de finale annoncée par l'organisateur, en multi-deck seulement ; nulle tant qu'elle n'est pas connue. */
+            /** @description Final deck rule announced by the organiser, in multi-deck only; null as long as it is not known. */
             final_deck_rule: components["schemas"]["FinalDeckRule"] | null;
             /** Round Count */
             round_count: number | null;
             /**
              * Player Count
-             * @description Nombre de joueurs du tournoi, souvent inconnu à l'arrivée.
+             * @description Number of players of the tournament, often unknown on arrival.
              */
             player_count: number | null;
             /** My Ranking */
@@ -5856,30 +5817,30 @@ export interface components {
             games: components["schemas"]["GameRead"][];
             /**
              * Admissible Final Decks
-             * @description Decks que ma finale peut jouer, en multi-deck selon la règle annoncée ; nul quand rien n'est contrôlable (mono-deck, règle inconnue, aucune préliminaire jouée avec un deck).
+             * @description Decks my final may play, in multi-deck according to the announced rule; null when nothing can be checked (single-deck, unknown rule, no preliminary played with a deck).
              */
             admissible_final_decks: number[] | null;
             /**
              * Deck Versions
-             * @description Une ligne par deck joué dans le tournoi, prêts compris, avec sa version et la partie qui l'a figée.
+             * @description One line per deck played in the tournament, lent ones included, with its version and the game that froze it.
              * @default []
              */
             deck_versions: components["schemas"]["TournamentDeckVersionRead"][];
-            /** @description Le compte-rendu du tournoi (lot Compte-rendu), sans les instantanés de ses versions ; nul tant qu'aucun n'a été demandé. */
+            /** @description The tournament report (tournament report lot), without the snapshots of its versions; null as long as none has been asked for. */
             report: components["schemas"]["TournamentReportRead"] | null;
         };
         /**
          * TournamentFormat
-         * @description Format de tournoi.
+         * @description Tournament format.
          *
-         *     [à confirmer] La liste des formats sanctionnés VEKN dépasse peut-être
-         *     construit/draft ; `OTHER` sert de soupape en attendant vérification.
+         *     [to be confirmed] The list of VEKN sanctioned formats may go beyond
+         *     constructed/draft; `OTHER` serves as a safety valve pending verification.
          * @enum {string}
          */
         TournamentFormat: "constructed" | "draft" | "other";
         /**
          * TournamentRead
-         * @description Un tournoi et mon bilan.
+         * @description A tournament and my record.
          */
         TournamentRead: {
             /** Id */
@@ -5895,18 +5856,18 @@ export interface components {
             end_date: string | null;
             /** Venue Id */
             venue_id: number | null;
-            /** @description Mono-deck : le même deck sur toutes mes rondes, finale comprise. Multi : deck libre par ronde. */
+            /** @description Single-deck: the same deck on all my rounds, final included. Multi: deck free per round. */
             deck_policy: components["schemas"]["DeckPolicy"];
             format: components["schemas"]["TournamentFormat"];
-            /** @description Niveau du tournoi. Le multi-deck est interdit en championnat national, en Grand Prix et en championnat continental. */
+            /** @description Level of the tournament. Multi-deck is forbidden in a national championship, a Grand Prix and a continental championship. */
             event_tier: components["schemas"]["EventTier"];
-            /** @description Règle du deck de finale annoncée par l'organisateur, en multi-deck seulement ; nulle tant qu'elle n'est pas connue. */
+            /** @description Final deck rule announced by the organiser, in multi-deck only; null as long as it is not known. */
             final_deck_rule: components["schemas"]["FinalDeckRule"] | null;
             /** Round Count */
             round_count: number | null;
             /**
              * Player Count
-             * @description Nombre de joueurs du tournoi, souvent inconnu à l'arrivée.
+             * @description Number of players of the tournament, often unknown on arrival.
              */
             player_count: number | null;
             /** My Ranking */
@@ -5927,20 +5888,20 @@ export interface components {
         };
         /**
          * TournamentRef
-         * @description Désignation d'un tournoi : identifiant serveur ou référence client.
+         * @description Designation of a tournament: server identifier or client reference.
          */
         TournamentRef: {
             /** Tournament Id */
             tournament_id?: number | null;
             /**
              * Client Ref
-             * @description Référence donnée par le client à la ressource lors de sa création hors ligne. Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             * @description Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one.
              */
             client_ref?: string | null;
         };
         /**
          * TournamentReportRead
-         * @description Le compte-rendu d'un tournoi : réglages, lien et versions.
+         * @description The report of a tournament: settings, link and versions.
          */
         TournamentReportRead: {
             /** Tournament Id */
@@ -5949,17 +5910,17 @@ export interface components {
             include_opponent_notes: boolean;
             /**
              * Include My Notes
-             * @description Mes notes de table entrent au compte-rendu (v1.2.2, A8).
+             * @description My table notes enter the report (v1.2.2, A8).
              */
             include_my_notes: boolean;
             /**
              * Show Previous Versions
-             * @description Les versions antérieures se lisent par le lien public (P9).
+             * @description Earlier versions can be read through the public link (P9).
              */
             show_previous_versions: boolean;
             /**
              * Token
-             * @description Jeton du lien public (`#/compte-rendu/<jeton>`), nul tant que le compte-rendu n'est pas partagé ou après une purge.
+             * @description Token of the public link (`#/compte-rendu/<token>`), null as long as the report is not shared or after a purge.
              */
             token: string | null;
             /**
@@ -5969,20 +5930,19 @@ export interface components {
             created_at: string;
             /**
              * Versions
-             * @description Les versions, par numéro croissant.
+             * @description The versions, by increasing number.
              * @default []
              */
             versions: components["schemas"]["TournamentReportVersionSummary"][];
         };
         /**
          * TournamentReportRequest
-         * @description Champ `report` de `TournamentUpdate` : ce que le compte-rendu doit faire.
+         * @description `report` field of `TournamentUpdate`: what the report must do.
          *
-         *     `update` (« Mettre à jour le compte-rendu ») crée le compte-rendu s'il
-         *     n'existe pas, applique `include_opponent_notes` et `include_my_notes`
-         *     s'ils sont fournis, puis coupe une version si l'instantané diffère de la
-         *     dernière (P5). `delete` supprime le compte-rendu, ses versions et son lien
-         *     (P10). Les deux s'appliquent après les autres champs de la même écriture.
+         *     `update` ("Update the report") creates the report if it does not exist, applies
+         *     `include_opponent_notes` and `include_my_notes` if provided, then cuts a version
+         *     if the snapshot differs from the last one (P5). `delete` deletes the report, its
+         *     versions and its link (P10). Both apply after the other fields of the same write.
          */
         TournamentReportRequest: {
             /**
@@ -5992,18 +5952,18 @@ export interface components {
             action: "update" | "delete";
             /**
              * Include Opponent Notes
-             * @description Inclure les notes sur les adversaires (P4), avec `update` seulement ; omis, le réglage ne change pas (faux à la création).
+             * @description Include the notes on opponents (P4), with `update` only; omitted, the setting does not change (false at creation).
              */
             include_opponent_notes?: boolean | null;
             /**
              * Include My Notes
-             * @description Inclure mes notes de table, celles de ma ligne (v1.2.2, A8), avec `update` seulement ; omis, le réglage ne change pas (vrai à la création).
+             * @description Include my table notes, those of my line (v1.2.2, A8), with `update` only; omitted, the setting does not change (true at creation).
              */
             include_my_notes?: boolean | null;
         };
         /**
          * TournamentReportSettings
-         * @description Corps de `PATCH /tournois/{id}/compte-rendu` : réglages en ligne (P7).
+         * @description Body of `PATCH /tournois/{id}/compte-rendu`: online settings (P7).
          */
         TournamentReportSettings: {
             /** Show Previous Versions */
@@ -6011,7 +5971,7 @@ export interface components {
         };
         /**
          * TournamentReportVersionRead
-         * @description Une version et son instantané.
+         * @description A version and its snapshot.
          */
         TournamentReportVersionRead: {
             /** Number */
@@ -6025,7 +5985,7 @@ export interface components {
         };
         /**
          * TournamentReportVersionSummary
-         * @description Une version, sans son instantané : numéro et date.
+         * @description A version, without its snapshot: number and date.
          */
         TournamentReportVersionSummary: {
             /** Number */
@@ -6038,11 +5998,11 @@ export interface components {
         };
         /**
          * TournamentSummary
-         * @description Mon bilan d'un tournoi (A12), calculé par le serveur.
+         * @description My record of a tournament (A12), computed by the server.
          *
-         *     GW puis VP des préliminaires, dans l'ordre du classement VEKN réduit à ses
-         *     deux premiers critères (pas de points de tournoi, P7) ; puis le nombre de
-         *     rondes jouées et la finale. Des VP non saisis comptent pour 0.
+         *     GW then VP of the preliminaries, in the order of the VEKN standings reduced to
+         *     their first two criteria (no tournament points, P7); then the number of rounds
+         *     played and the final. VPs not entered count as 0.
          */
         TournamentSummary: {
             /** Preliminary Game Wins */
@@ -6051,28 +6011,27 @@ export interface components {
             preliminary_victory_points: number;
             /**
              * Rounds Played
-             * @description Rondes préliminaires jouées.
+             * @description Preliminary rounds played.
              */
             rounds_played: number;
             /**
              * Final Victory Points
-             * @description Mes VP en finale ; nul sans finale.
+             * @description My VPs in the final; null without a final.
              */
             final_victory_points: number | null;
             /**
              * Final Game Win
-             * @description Mon GW en finale ; nul sans finale.
+             * @description My GW in the final; null without a final.
              */
             final_game_win: boolean | null;
         };
         /**
          * TournamentUpdate
-         * @description Modification partielle d'un tournoi.
+         * @description Partial change of a tournament.
          *
-         *     `name`, `start_date`, `deck_policy`, `format` et `event_tier` sont
-         *     facultatifs mais non nullables ; la date de fin, le lieu, la règle du deck
-         *     de finale, le nombre de rondes, le nombre de joueurs, le classement et les
-         *     notes acceptent `null`.
+         *     `name`, `start_date`, `deck_policy`, `format` and `event_tier` are optional but
+         *     not nullable; end date, venue, final deck rule, number of rounds, number of
+         *     players, standing and notes accept `null`.
          */
         TournamentUpdate: {
             /** Name */
@@ -6097,31 +6056,31 @@ export interface components {
             my_ranking?: number | null;
             /** Notes */
             notes?: string | null;
-            /** @description Compte-rendu du tournoi : `update` coupe une version si quelque chose a changé (« Mettre à jour le compte-rendu »), `delete` le supprime. Appliqué après les autres champs. Omis, rien ne change. */
+            /** @description Tournament report: `update` cuts a version if something has changed ("Update the report"), `delete` deletes it. Applied after the other fields. Omitted, nothing changes. */
             report?: components["schemas"]["TournamentReportRequest"] | null;
         };
         /**
          * TournamentUpdateOperation
-         * @description Modifie un tournoi (cf. `PATCH /tournois/{id}`).
+         * @description Modifies a tournament (see `PATCH /tournois/{id}`).
          *
-         *     Les contrôles portent sur l'état fusionné et sur les parties déjà
-         *     enregistrées : passer en mono-deck un tournoi joué avec deux decks, ou
-         *     changer la règle de finale après la finale, est refusé (`conflict`), comme
-         *     un niveau ou des dates de championnat qui font jouer à ma ligne un deck à
-         *     carte prêtée (D12) et un passage à un niveau de championnat d'un tournoi
-         *     où ma ligne a joué un deck qui porte un proxy (D20).
+         *     The checks bear on the merged state and on the games already recorded: switching
+         *     to single-deck a tournament played with two decks, or changing the final rule
+         *     after the final, is refused (`conflict`), as are a level or championship dates
+         *     that make my line play a deck with a lent card (D12) and a change to a
+         *     championship level of a tournament where my line played a deck that carries a
+         *     proxy (D20).
          */
         TournamentUpdateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -6134,7 +6093,7 @@ export interface components {
         };
         /**
          * TutorialProgressRead
-         * @description Issue enregistrée d'un tutoriel pour le compte de la session.
+         * @description Recorded outcome of a tutorial for the account of the session.
          */
         TutorialProgressRead: {
             /** Tutorial Key */
@@ -6143,47 +6102,46 @@ export interface components {
             /**
              * Created At
              * Format: date-time
-             * @description Première issue enregistrée (UTC).
+             * @description First outcome recorded (UTC).
              */
             created_at: string;
             /**
              * Updated At
              * Format: date-time
-             * @description Dernier changement de statut (UTC), à l'horloge du serveur.
+             * @description Last change of status (UTC), on the server's clock.
              */
             updated_at: string;
         };
         /**
          * TutorialProgressWrite
-         * @description Issue d'un tutoriel à enregistrer pour le compte de la session.
+         * @description Outcome of a tutorial to record for the account of the session.
          */
         TutorialProgressWrite: {
-            /** @description `completed` (terminé) ou `dismissed` (quitté, ou proposition refusée). Le serveur garde le plus avancé des deux : un `dismissed` ne défait jamais un `completed`. */
+            /** @description `completed` (finished) or `dismissed` (left, or offer declined). The server keeps the further of the two: a `dismissed` never undoes a `completed`. */
             status: components["schemas"]["TutorialStatus"];
         };
         /**
          * TutorialRecordOperation
-         * @description Enregistre l'issue d'un tutoriel pour le compte de la session.
+         * @description Records the outcome of a tutorial for the account of the session.
          *
-         *     Équivalent de `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
-         *     corps repris tel quel dans `data`. Un état, pas un delta, et monotone : le
-         *     serveur garde l'issue la plus avancée (`completed` l'emporte sur
-         *     `dismissed`), si bien que l'opération est sans effet quand elle n'apporte
-         *     rien, et que deux appareils qui synchronisent dans n'importe quel ordre
-         *     aboutissent au même état. Seul refus : `conflict` quand la clé est nouvelle
-         *     et que le compte a atteint son plafond de tutoriels.
+         *     Equivalent of `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
+         *     body taken as is in `data`. A state, not a delta, and monotonic: the server keeps
+         *     the most advanced outcome (`completed` prevails over `dismissed`), so the
+         *     operation has no effect when it brings nothing, and two devices that synchronise
+         *     in any order end up in the same state. Only refusal: `conflict` when the key is
+         *     new and the account has reached its cap of tutorials.
          */
         TutorialRecordOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -6193,7 +6151,7 @@ export interface components {
             type: "tutorial.record";
             /**
              * Tutorial Key
-             * @description Clé stable du tutoriel, tenue par le client : minuscules, chiffres et tirets simples, 64 caractères au plus.
+             * @description Stable key of the tutorial, held by the client: lower-case letters, digits and single hyphens, at most 64 characters.
              * @example decouvrir-l-application
              */
             tutorial_key: string;
@@ -6201,30 +6159,28 @@ export interface components {
         };
         /**
          * TutorialStatus
-         * @description Issue d'un tutoriel pour un compte (Lot 19, D4).
+         * @description Outcome of a tutorial for an account (Lot 19, D4).
          *
-         *     Deux valeurs, ordonnées : `DISMISSED` (« quitté » : l'utilisateur a refusé
-         *     la proposition ou fermé le tutoriel avant la fin) puis `COMPLETED`
-         *     (« terminé »). L'état d'un tutoriel ne fait que monter dans cet ordre
-         *     (`rank`) : un « quitté » reçu après un « terminé » ne le défait pas, d'où
-         *     qu'il vienne et dans quelque ordre que les appareils synchronisent. Un
-         *     tutoriel en cours n'a pas de ligne : sa progression étape par étape reste
-         *     sur l'appareil.
+         *     Two values, ordered: `DISMISSED` ("left": the user declined the offer or closed
+         *     the tutorial before the end) then `COMPLETED` ("finished"). The state of a
+         *     tutorial only goes up in this order (`rank`): a "left" received after a
+         *     "finished" does not undo it, wherever it comes from and in whatever order the
+         *     devices synchronise. A tutorial in progress has no row: its step-by-step progress
+         *     stays on the device.
          * @enum {string}
          */
         TutorialStatus: "dismissed" | "completed";
         /**
          * UserLogIn
-         * @description Corps de `POST /connexion`.
+         * @description Body of `POST /connexion`.
          *
-         *     Une adresse inconnue et un mauvais mot de passe rendent le même 401, au
-         *     même coût (P1) : rien dans ce schéma ne doit permettre de les distinguer,
-         *     d'où l'absence de règle de complexité sur le mot de passe.
+         *     An unknown address and a wrong password return the same 401, at the same cost
+         *     (P1): nothing in this schema must allow telling them apart, hence the absence of
+         *     a complexity rule on the password.
          *
-         *     `identifier` (correctif après la v1.1.0) accepte l'adresse ou le nom
-         *     d'utilisateur. `email`, seul champ jusque-là, reste accepté pour qu'une
-         *     coquille v1.1.0 encore en cache se connecte jusqu'à sa mise à jour ; il
-         *     faut exactement l'un des deux.
+         *     `identifier` (fix after v1.1.0) accepts the address or the username. `email`, the
+         *     only field until then, stays accepted so that a v1.1.0 shell still cached can
+         *     sign in until it updates; exactly one of the two is needed.
          */
         UserLogIn: {
             /** Identifier */
@@ -6232,46 +6188,45 @@ export interface components {
             /**
              * Email
              * @deprecated
-             * @description Ancienne forme : adresse e-mail seule. Préférer `identifier`, qui accepte aussi le nom d'utilisateur.
+             * @description Old form: email address only. Prefer `identifier`, which also accepts the username.
              */
             email?: string | null;
             /**
              * Password
-             * @description Mot de passe du compte, tel quel. Seule la longueur est bornée : la règle de complexité ne s'applique qu'au choix d'un mot de passe.
+             * @description Account password, as is. Only the length is bounded: the complexity rule only applies when choosing a password.
              */
             password: string;
         };
         /**
          * UserRead
-         * @description Le compte de la session : `GET /moi`, et la réponse d'une inscription ou
-         *     d'une connexion réussie.
+         * @description The account of the session: `GET /moi`, and the answer to a successful sign-up or
+         *     sign-in.
          *
-         *     Jamais d'empreinte de mot de passe ni de jeton. `email` est une chaîne et
-         *     non un `EmailStr` en sortie : l'adresse provisoire du compte historique
-         *     (domaine `.invalid`) doit pouvoir être relue telle quelle avant que
-         *     `claim-legacy` ne la remplace.
+         *     Never a password hash or a token. `email` is a string and not an `EmailStr` on
+         *     output: the temporary address of the legacy account (`.invalid` domain) must be
+         *     readable as is before `claim-legacy` replaces it.
          */
         UserRead: {
             /** Id */
             id: number;
             /**
              * Email
-             * @description Adresse e-mail, en minuscules.
+             * @description Email address, lower case.
              */
             email: string;
             /** Username */
             username: string;
-            /** @description Rôle du compte. `admin` ouvre `POST /langues` ; aucune route ne le modifie. */
+            /** @description Account role. `admin` opens `POST /langues`; no route changes it. */
             role: components["schemas"]["UserRole"];
             /**
              * Created At
              * Format: date-time
-             * @description Création du compte, en UTC.
+             * @description Account creation, in UTC.
              */
             created_at: string;
             /**
              * Display Name
-             * @description Nom à afficher dans les comptes-rendus de tournoi (v1.2.2), rogné, 1 à 64 caractères ; nul s'il n'a pas été choisi. Se règle par `PATCH /moi`.
+             * @description Display name in tournament reports (v1.2.2), trimmed, 1 to 64 characters; null if it has not been chosen. Set by `PATCH /moi`.
              */
             display_name: string | null;
             /** @description Interface language chosen by the account; null if it never chose one. Set by `PUT /moi/langue` or, offline, `account.set_locale`. */
@@ -6279,46 +6234,45 @@ export interface components {
         };
         /**
          * UserRole
-         * @description Rôle d'un compte, par niveau d'accès croissant (Lot 6, décision P4).
+         * @description Role of an account, by increasing access level (Lot 6, decision P4).
          *
-         *     Patron repris de barrins-project (`apps/barrins_api/app/core/roles.py`) :
-         *     une `StrEnum` dont chaque membre a un **niveau**, et toute autorisation se
-         *     décide en comparant des niveaux (`role.level >= minimum.level`), jamais des
-         *     noms. Deux niveaux seulement ici — les intermédiaires de Barrin
-         *     (`moderator`, `ml_developer`) n'ont pas d'usage dans le pilote —, mais un
-         *     rôle intermédiaire pourra s'insérer plus tard en renumérotant `level`,
-         *     sans toucher aux dépendances qui comparent.
+         *     Pattern taken from barrins-project (`apps/barrins_api/app/core/roles.py`): a
+         *     `StrEnum` whose members each have a **level**, and every authorisation is decided
+         *     by comparing levels (`role.level >= minimum.level`), never names. Only two levels
+         *     here (Barrin's intermediate ones, `moderator` and `ml_developer`, have no use in
+         *     the pilot), but an intermediate role can be inserted later by renumbering
+         *     `level`, without touching the dependencies that compare.
          *
-         *     Dans ce lot, `admin` ne sert qu'à `POST /langues`. Le rôle n'est jamais
-         *     fourni par le client : le serveur pose `user` à l'inscription, et seul le
-         *     script `manage_accounts.py set-role` le change.
+         *     In this lot, `admin` only serves `POST /langues`. The role is never supplied by
+         *     the client: the server sets `user` at sign-up, and only the script
+         *     `manage_accounts.py set-role` changes it.
          * @enum {string}
          */
         UserRole: "user" | "admin";
         /**
          * UserSignUp
-         * @description Corps de `POST /inscription`.
+         * @description Body of `POST /inscription`.
          *
-         *     Pas de champ `role` : le serveur pose `user` lui-même (P2), et
-         *     `extra="forbid"` (hérité de `WriteModel`) fait d'un `role` envoyé — comme
-         *     de tout champ inconnu — un 422 explicite plutôt qu'une valeur ignorée en
-         *     silence. Même défense que le `UserSignup` de Barrin.
+         *     No `role` field: the server sets `user` itself (P2), and `extra="forbid"`
+         *     (inherited from `WriteModel`) turns a sent `role`, like any unknown field, into
+         *     an explicit 422 rather than a silently ignored value. Same defence as Barrin's
+         *     `UserSignup`.
          */
         UserSignUp: {
             /**
              * Email
              * Format: email
-             * @description Adresse e-mail, identifiant de connexion. Comparée sans tenir compte de la casse : le serveur la ramène en minuscules.
+             * @description Email address, sign-in identifier. Compared ignoring case: the server converts it to lower case.
              */
             email: string;
             /**
              * Username
-             * @description De 3 à 32 caractères : lettres non accentuées, chiffres, tiret ou tiret bas.
+             * @description 3 to 32 characters: unaccented letters, digits, hyphen or underscore.
              */
             username: string;
             /**
              * Password
-             * @description Au moins 12 caractères, dont une minuscule, une majuscule, un chiffre et un symbole ; 128 au plus.
+             * @description At least 12 characters, including a lower-case letter, an upper-case letter, a digit and a symbol; 128 at most.
              */
             password: string;
             /** @description Interface language chosen before signing up; omitted or null, the account has none until `PUT /moi/langue`. */
@@ -6326,17 +6280,17 @@ export interface components {
         };
         /**
          * UserUpdate
-         * @description Corps de `PATCH /moi` (A10) : modification partielle du compte.
+         * @description Body of `PATCH /moi` (A10): partial change of the account.
          *
-         *     Un seul champ aujourd'hui, `display_name`. Omis, il ne change pas ; `null`,
-         *     vide ou blanc, il efface le nom. Tout autre champ (`username`, `email`,
-         *     `role`…) rend 422 (`extra="forbid"`) : aucune route ne modifie l'identité
-         *     de connexion ni le rôle.
+         *     A single field today, `display_name`. Omitted, it does not change; `null`, empty
+         *     or blank, it clears the name. Any other field (`username`, `email`, `role`…)
+         *     returns 422 (`extra="forbid"`): no route changes the sign-in identity or the
+         *     role.
          */
         UserUpdate: {
             /**
              * Display Name
-             * @description Nom à afficher dans les comptes-rendus, rogné, 64 caractères au plus, sur une seule ligne : un caractère de contrôle (catégorie Unicode `Cc`, saut de ligne et tabulation compris) restant après le rognage rend 422. `null`, une chaîne vide ou blanche l'efface ; omis, il ne change pas.
+             * @description Display name in reports, trimmed, 64 characters at most, on a single line: a control character (Unicode category `Cc`, line break and tab included) remaining after trimming returns 422. `null`, an empty or blank string clears it; omitted, it does not change.
              */
             display_name?: string | null;
         };
@@ -6355,75 +6309,75 @@ export interface components {
         };
         /**
          * VdbDeckCardRead
-         * @description Une carte d'un deck VDB : identifiant VEKN et nombre d'exemplaires.
+         * @description A card of a VDB deck: VEKN identifier and number of copies.
          *
-         *     Crypte et bibliothèque mêlées, comme VDB les rend. Un identifiant inconnu
-         *     du catalogue est relayé tel quel : c'est le navigateur qui le signale à
-         *     l'appariement (règle 1 de P4).
+         *     Crypt and library mixed, as VDB returns them. An identifier unknown to the
+         *     catalogue is relayed as is: it is the browser that reports it at matching (rule 1
+         *     of P4).
          */
         VdbDeckCardRead: {
             /**
              * Vekn Id
-             * @description Identifiant VEKN (`CardRead.vekn_id`).
+             * @description VEKN identifier (`CardRead.vekn_id`).
              */
             vekn_id: number;
             /**
              * Quantity
-             * @description Nombre d'exemplaires dans le deck.
+             * @description Number of copies in the deck.
              */
             quantity: number;
         };
         /**
          * VdbDeckRead
-         * @description Un deck tel que l'API de VDB le rend, réduit aux champs communs aux
-         *     trois genres de deck (d'utilisateur, de la TWDA, précon).
+         * @description A deck as the VDB API returns it, reduced to the fields common to the three kinds
+         *     of deck (user's, TWDA, precon).
          *
-         *     Les étiquettes de VDB (`tags`) ne sont pas reprises : l'archétype se
-         *     choisit à l'import (P7). Rien n'est stocké : la route relaie une lecture.
+         *     VDB's tags are not taken: the archetype is chosen at import (P7). Nothing is
+         *     stored: the route relays a read.
          */
         VdbDeckRead: {
             /**
              * Vdb Deck Id
-             * @description Identifiant du deck tel que VDB le rend (`deckid`), à garder dans `DeckCreate.vdb_deck_id`. Identifiant d'un deck VDB, celui de son adresse `https://vdb.im/decks/<id>` (neuf caractères pour un deck d'utilisateur, un nombre pour un deck de la TWDA, `extension:précon` pour un précon). Lettres, chiffres, `:`, `-` et `_`, 64 caractères au plus.
+             * @description Identifier of the deck as VDB returns it (`deckid`), to keep in `DeckCreate.vdb_deck_id`. Identifier of a VDB deck, that of its address `https://vdb.im/decks/<id>` (nine characters for a user's deck, a number for a TWDA deck, `set:precon` for a precon). Letters, digits, `:`, `-` and `_`, at most 64 characters.
              */
             vdb_deck_id: string;
             /**
              * Name
-             * @description Nom du deck chez VDB.
+             * @description Name of the deck at VDB.
              */
             name: string;
             /**
              * Author
-             * @description Auteur déclaré chez VDB, nul s'il est vide.
+             * @description Author declared at VDB, null if empty.
              */
             author: string | null;
             /**
              * Description
-             * @description Description du deck, telle quelle (plusieurs lignes, Markdown possible), nulle si elle est vide. Pour un deck de la TWDA, VDB y compose la date, le nombre de joueurs, l'événement et le lieu.
+             * @description Description of the deck, as is (several lines, Markdown possible), null if empty. For a TWDA deck, VDB composes there the date, number of players, event and venue.
              */
             description: string | null;
             /**
              * Cards
-             * @description Les cartes du deck, par identifiant VEKN croissant.
+             * @description The cards of the deck, by increasing VEKN identifier.
              * @default []
              */
             cards: components["schemas"]["VdbDeckCardRead"][];
             /**
              * Snapshot
-             * @description Copie figée d'un deck (« Snapshot URL » de VDB) : elle ne suivra aucune modification, l'import ne garde donc pas de lien. Toujours faux pour un deck de la TWDA ou un précon (Lot 20).
+             * @description Frozen copy of a deck (VDB's "Snapshot URL"): it will follow no change, so the import keeps no link. Always false for a TWDA deck or a precon (Lot 20).
              * @default false
              */
             snapshot: boolean;
             /**
              * Fetched At
              * Format: date-time
-             * @description Instant (UTC) où le serveur a lu le deck chez VDB.
+             * @description Instant (UTC) at which the server read the deck from VDB.
              */
             fetched_at: string;
         };
         /**
          * VenueCreate
-         * @description Création d'un lieu.
+         * @description Creation of a venue.
          */
         VenueCreate: {
             /** Name */
@@ -6435,19 +6389,19 @@ export interface components {
         };
         /**
          * VenueCreateOperation
-         * @description Crée un lieu saisi hors ligne ; upsert par nom, comme `player.create`.
+         * @description Creates a venue entered offline; upsert by name, like `player.create`.
          */
         VenueCreateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -6457,26 +6411,26 @@ export interface components {
             type: "venue.create";
             /**
              * Client Ref
-             * @description Référence de la ressource côté client, unique et jamais réutilisée (UUID attendu). Les opérations suivantes s'en servent pour la désigner, dans ce lot comme dans les suivants.
+             * @description Client-side reference of the resource, unique and never reused (UUID expected). The following operations use it to designate it, in this batch as in later ones.
              */
             client_ref: string;
             data: components["schemas"]["VenueCreate"];
         };
         /**
          * VenueDeleteOperation
-         * @description Supprime un lieu ; refusée (`conflict`) s'il est référencé.
+         * @description Deletes a venue; refused (`conflict`) if it is referenced.
          */
         VenueDeleteOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -6488,7 +6442,7 @@ export interface components {
         };
         /**
          * VenueRead
-         * @description Lieu de jeu, privé au compte (Lot 6).
+         * @description Play venue, private to the account (Lot 6).
          */
         VenueRead: {
             /** Id */
@@ -6501,34 +6455,34 @@ export interface components {
             notes: string | null;
             /**
              * Game Count
-             * @description Parties jouées dans ce lieu, calculé par le serveur (Lot 7). Un lieu référencé ne se supprime pas.
+             * @description Games played at this venue, computed by the server (Lot 7). A referenced venue is not deleted.
              */
             game_count: number;
             /**
              * Tournament Count
-             * @description Tournois tenus dans ce lieu, calculé par le serveur (Lot 7).
+             * @description Tournaments held at this venue, computed by the server (Lot 7).
              */
             tournament_count: number;
         };
         /**
          * VenueRef
-         * @description Désignation d'un lieu : identifiant serveur ou référence client.
+         * @description Designation of a venue: server identifier or client reference.
          */
         VenueRef: {
             /** Venue Id */
             venue_id?: number | null;
             /**
              * Client Ref
-             * @description Référence donnée par le client à la ressource lors de sa création hors ligne. Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             * @description Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one.
              */
             client_ref?: string | null;
         };
         /**
          * VenueUpdate
-         * @description Modification partielle d'un lieu.
+         * @description Partial change of a venue.
          *
-         *     `name` est facultatif mais non nullable : la colonne est NOT NULL, donc
-         *     `{"name": null}` est refusé à l'entrée plutôt qu'au niveau de la base.
+         *     `name` is optional but not nullable: the column is NOT NULL, so `{"name": null}`
+         *     is refused on input rather than at the database level.
          */
         VenueUpdate: {
             /** Name */
@@ -6540,19 +6494,19 @@ export interface components {
         };
         /**
          * VenueUpdateOperation
-         * @description Modifie un lieu (cf. `PATCH /lieux/{id}`).
+         * @description Modifies a venue (see `PATCH /lieux/{id}`).
          */
         VenueUpdateOperation: {
             /**
              * Operation Id
              * Format: uuid
-             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
              */
             operation_id: string;
             /**
              * Recorded At
              * Format: date-time
-             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
              */
             recorded_at: string;
             /**
@@ -6605,10 +6559,10 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Compte créé, session ouverte. */
+            /** @description Account created, session opened. */
             201: {
                 headers: {
-                    /** @description Cookie de session (`__Host-gurchon_session`), `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, `Max-Age` égal à la durée restante de la session. Le jeton ne circule que là, jamais dans un corps. */
+                    /** @description Session cookie (`__Host-gurchon_session`), `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, `Max-Age` equal to the remaining duration of the session. The token only travels there, never in a body. */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
@@ -6616,7 +6570,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserRead"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6625,7 +6579,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6643,10 +6597,10 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`. */
+            /** @description Too many attempts from this IP address: try again after the delay of the `Retry-After` header. */
             429: {
                 headers: {
-                    /** @description Délai avant une nouvelle tentative, en secondes. */
+                    /** @description Delay before a new attempt, in seconds. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };
@@ -6672,7 +6626,7 @@ export interface operations {
             /** @description Session ouverte. */
             200: {
                 headers: {
-                    /** @description Cookie de session (`__Host-gurchon_session`), `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, `Max-Age` égal à la durée restante de la session. Le jeton ne circule que là, jamais dans un corps. */
+                    /** @description Session cookie (`__Host-gurchon_session`), `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, `Max-Age` equal to the remaining duration of the session. The token only travels there, never in a body. */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
@@ -6680,7 +6634,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserRead"];
                 };
             };
-            /** @description Identifiants invalides (sans dire lequel). */
+            /** @description Invalid credentials (without saying which). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6689,7 +6643,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6707,10 +6661,10 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`. */
+            /** @description Too many attempts from this IP address: try again after the delay of the `Retry-After` header. */
             429: {
                 headers: {
-                    /** @description Délai avant une nouvelle tentative, en secondes. */
+                    /** @description Delay before a new attempt, in seconds. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };
@@ -6729,16 +6683,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Session fermée (ou déjà absente). */
+            /** @description Session closed (or already gone). */
             204: {
                 headers: {
-                    /** @description Efface le cookie de session (`Max-Age=0`). */
+                    /** @description Clears the session cookie (`Max-Age=0`). */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6767,7 +6721,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6800,7 +6754,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6809,7 +6763,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6851,7 +6805,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6860,7 +6814,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6893,14 +6847,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Mot de passe changé, autres sessions fermées. */
+            /** @description Password changed, other sessions closed. */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6909,7 +6863,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6927,10 +6881,10 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`. */
+            /** @description Too many attempts from this IP address: try again after the delay of the `Retry-After` header. */
             429: {
                 headers: {
-                    /** @description Délai avant une nouvelle tentative, en secondes. */
+                    /** @description Delay before a new attempt, in seconds. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };
@@ -6958,7 +6912,7 @@ export interface operations {
                     "application/json": components["schemas"]["SessionRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6978,14 +6932,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Autres sessions fermées. */
+            /** @description Other sessions closed. */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6994,7 +6948,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7016,14 +6970,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Session fermée. */
+            /** @description Session closed. */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7032,7 +6986,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7041,7 +6995,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7050,7 +7004,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7079,10 +7033,10 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Export du compte, en pièce jointe. */
+            /** @description Export of the account, as an attachment. */
             200: {
                 headers: {
-                    /** @description `attachment; filename="gurchon-hall-<username>-<AAAA-MM-JJ>.json"` : le navigateur enregistre le fichier au lieu de l'afficher. */
+                    /** @description `attachment; filename="gurchon-hall-<username>-<YYYY-MM-DD>.json"`: the browser saves the file instead of displaying it. */
                     "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
@@ -7090,7 +7044,7 @@ export interface operations {
                     "application/json": components["schemas"]["AccountExport"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7109,7 +7063,7 @@ export interface operations {
                 clan_id?: number | null;
                 limit?: number;
                 offset?: number;
-                /** @description Identifiants de cartes (`id`, pas `vekn_id`), répété (`ids=12&ids=40`), de 1 à 200 (Lot 13) : ne rend que ces cartes, un identifiant inconnu étant simplement absent. Se combine aux autres filtres ; `limit` et `offset` s'appliquent encore, à porter au nombre d'identifiants. */
+                /** @description Card identifiers (`id`, not `vekn_id`), repeated (`ids=12&ids=40`), from 1 to 200 (Lot 13): returns only those cards, an unknown identifier being simply absent. Combines with the other filters; `limit` and `offset` still apply, raise them to the number of identifiers. */
                 ids?: number[] | null;
             };
             header?: never;
@@ -7158,7 +7112,7 @@ export interface operations {
                     "application/json": components["schemas"]["CardRead"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7250,7 +7204,7 @@ export interface operations {
                     "application/json": components["schemas"]["BundleContentRead"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7294,7 +7248,7 @@ export interface operations {
                     "application/json": components["schemas"]["CardCopyRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7303,7 +7257,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7312,7 +7266,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7321,7 +7275,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7383,7 +7337,7 @@ export interface operations {
                     "application/json": components["schemas"]["LanguageRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7392,7 +7346,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Droits insuffisants (rôle `admin` requis), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            /** @description Insufficient rights (`admin` role required), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7401,7 +7355,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7430,7 +7384,7 @@ export interface operations {
                 q?: string | null;
                 limit?: number;
                 offset?: number;
-                /** @description Restreint la liste à un rangement (Lot 14) ; omis, tous les rangements. 404 pour un rangement inconnu ou d'un autre compte. */
+                /** @description Restricts the list to one storage (Lot 14); omitted, all storages. 404 for an unknown or another account's storage. */
                 inventory_id?: number | null;
             };
             header?: never;
@@ -7448,7 +7402,7 @@ export interface operations {
                     "application/json": components["schemas"]["CardCopyRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7490,7 +7444,7 @@ export interface operations {
                     "application/json": components["schemas"]["CardCopyRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7499,7 +7453,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7508,7 +7462,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7517,7 +7471,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7559,7 +7513,7 @@ export interface operations {
                     "application/json": components["schemas"]["StockTransferResult"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7568,7 +7522,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7577,7 +7531,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7586,7 +7540,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7609,7 +7563,7 @@ export interface operations {
     getStockEntry: {
         parameters: {
             query?: {
-                /** @description Rangement de l'entrée (Lot 14, `GET /inventaires`). Omis : « Non rangé », où se trouvait toute la collection avant le lot. 404 pour un rangement inconnu ou d'un autre compte. */
+                /** @description Storage of the entry (Lot 14, `GET /inventaires`). Omitted: “Non rangé”, where the whole collection was before the lot. 404 for an unknown or another account's storage. */
                 inventory_id?: number | null;
             };
             header?: never;
@@ -7631,7 +7585,7 @@ export interface operations {
                     "application/json": components["schemas"]["CardCopyRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7640,7 +7594,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7663,7 +7617,7 @@ export interface operations {
     deleteStockEntry: {
         parameters: {
             query?: {
-                /** @description Rangement de l'entrée (Lot 14, `GET /inventaires`). Omis : « Non rangé », où se trouvait toute la collection avant le lot. 404 pour un rangement inconnu ou d'un autre compte. */
+                /** @description Storage of the entry (Lot 14, `GET /inventaires`). Omitted: “Non rangé”, where the whole collection was before the lot. 404 for an unknown or another account's storage. */
                 inventory_id?: number | null;
             };
             header?: never;
@@ -7683,7 +7637,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7692,7 +7646,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7701,7 +7655,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7710,7 +7664,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7733,7 +7687,7 @@ export interface operations {
     updateStockEntry: {
         parameters: {
             query?: {
-                /** @description Rangement de l'entrée (Lot 14, `GET /inventaires`). Omis : « Non rangé », où se trouvait toute la collection avant le lot. 404 pour un rangement inconnu ou d'un autre compte. */
+                /** @description Storage of the entry (Lot 14, `GET /inventaires`). Omitted: “Non rangé”, where the whole collection was before the lot. 404 for an unknown or another account's storage. */
                 inventory_id?: number | null;
             };
             header?: never;
@@ -7759,7 +7713,7 @@ export interface operations {
                     "application/json": components["schemas"]["CardCopyRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7768,7 +7722,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7777,7 +7731,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7786,7 +7740,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7824,7 +7778,7 @@ export interface operations {
                     "application/json": components["schemas"]["InventoryRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7857,7 +7811,7 @@ export interface operations {
                     "application/json": components["schemas"]["InventoryRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7866,7 +7820,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7875,7 +7829,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7915,7 +7869,7 @@ export interface operations {
                     "application/json": components["schemas"]["InventoryRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7924,7 +7878,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7964,7 +7918,7 @@ export interface operations {
                     "application/json": components["schemas"]["InventoryDeleteResult"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7973,7 +7927,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7982,7 +7936,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7991,7 +7945,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8035,7 +7989,7 @@ export interface operations {
                     "application/json": components["schemas"]["InventoryRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8044,7 +7998,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8053,7 +8007,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8062,7 +8016,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8100,7 +8054,7 @@ export interface operations {
                     "application/json": components["schemas"]["LoanRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8133,7 +8087,7 @@ export interface operations {
                     "application/json": components["schemas"]["LoanRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8142,7 +8096,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8151,7 +8105,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8160,7 +8114,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8200,7 +8154,7 @@ export interface operations {
                     "application/json": components["schemas"]["LoanRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8209,7 +8163,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8247,7 +8201,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8256,7 +8210,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8265,7 +8219,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8309,7 +8263,7 @@ export interface operations {
                     "application/json": components["schemas"]["LoanRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8318,7 +8272,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8327,7 +8281,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8336,7 +8290,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8380,7 +8334,7 @@ export interface operations {
                     "application/json": components["schemas"]["LoanRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8389,7 +8343,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8398,7 +8352,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8407,7 +8361,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8449,7 +8403,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8491,7 +8445,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8500,7 +8454,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8509,7 +8463,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8549,7 +8503,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckDetailRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8558,7 +8512,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8596,7 +8550,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8605,7 +8559,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8614,7 +8568,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8623,7 +8577,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8667,7 +8621,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8676,7 +8630,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8685,7 +8639,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8694,7 +8648,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8734,7 +8688,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckLegality"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8743,7 +8697,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8752,7 +8706,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8792,7 +8746,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckVersionRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8801,7 +8755,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8824,7 +8778,7 @@ export interface operations {
     getDeckVersionLegality: {
         parameters: {
             query?: {
-                /** @description Date d'évaluation, `AAAA-MM-JJ` ; le jour UTC par défaut. */
+                /** @description Evaluation date, `YYYY-MM-DD`; the UTC day by default. */
                 on?: string | null;
             };
             header?: never;
@@ -8845,7 +8799,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckVersionLegality"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8854,7 +8808,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8898,7 +8852,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckCardRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8907,7 +8861,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8916,7 +8870,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8925,7 +8879,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8966,7 +8920,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8975,7 +8929,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8984,7 +8938,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8993,7 +8947,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9040,7 +8994,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckCardRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9049,7 +9003,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9058,7 +9012,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9067,7 +9021,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9114,7 +9068,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckCardReprintResult"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9123,7 +9077,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9132,7 +9086,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9141,7 +9095,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9181,7 +9135,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9223,7 +9177,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9232,7 +9186,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9241,7 +9195,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9281,7 +9235,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9290,7 +9244,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9328,7 +9282,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9337,7 +9291,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9346,7 +9300,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9355,7 +9309,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9399,7 +9353,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9408,7 +9362,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9417,7 +9371,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9426,7 +9380,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9466,7 +9420,7 @@ export interface operations {
                     "application/json": components["schemas"]["VenueRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9508,7 +9462,7 @@ export interface operations {
                     "application/json": components["schemas"]["VenueRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9517,7 +9471,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9526,7 +9480,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9566,7 +9520,7 @@ export interface operations {
                     "application/json": components["schemas"]["VenueRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9575,7 +9529,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9613,7 +9567,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9622,7 +9576,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9631,7 +9585,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9640,7 +9594,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9684,7 +9638,7 @@ export interface operations {
                     "application/json": components["schemas"]["VenueRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9693,7 +9647,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9702,7 +9656,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9711,7 +9665,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9753,7 +9707,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9795,7 +9749,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9804,7 +9758,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9813,7 +9767,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9822,7 +9776,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9862,7 +9816,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentDetailRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9871,7 +9825,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9909,7 +9863,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9918,7 +9872,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9927,7 +9881,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9936,7 +9890,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9980,7 +9934,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9989,7 +9943,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9998,7 +9952,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10007,7 +9961,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10052,7 +10006,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10094,7 +10048,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameDetailRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10103,7 +10057,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10112,7 +10066,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10121,7 +10075,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10161,7 +10115,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameDetailRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10170,7 +10124,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10208,7 +10162,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10217,7 +10171,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10226,7 +10180,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10235,7 +10189,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10279,7 +10233,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameDetailRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10288,7 +10242,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10297,7 +10251,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10306,7 +10260,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10350,7 +10304,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameDetailRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10359,7 +10313,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10368,7 +10322,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10377,7 +10331,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10419,7 +10373,7 @@ export interface operations {
                     "application/json": components["schemas"]["SyncResult"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10428,7 +10382,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10446,10 +10400,10 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Une autre écriture tient la base : rien n'a été appliqué. Erreur transitoire, jamais un refus — la requête se renvoie telle quelle, après le délai de l'en-tête `Retry-After`. */
+            /** @description Another write holds the database: nothing was applied. A transient error, never a refusal: the request is sent again unchanged, after the delay of the `Retry-After` header. */
             503: {
                 headers: {
-                    /** @description Délai conseillé avant de renvoyer la requête, en secondes. */
+                    /** @description Delay advised before sending the request again, in seconds. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };
@@ -10464,7 +10418,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Identifiant d'un deck VDB, celui de son adresse `https://vdb.im/decks/<id>` (neuf caractères pour un deck d'utilisateur, un nombre pour un deck de la TWDA, `extension:précon` pour un précon). Lettres, chiffres, `:`, `-` et `_`, 64 caractères au plus. */
+                /** @description Identifier of a VDB deck, that of its address `https://vdb.im/decks/<id>` (nine characters for a user's deck, a number for a TWDA deck, `set:precon` for a precon). Letters, digits, `:`, `-` and `_`, at most 64 characters. */
                 vdb_deck_id: string;
             };
             cookie?: never;
@@ -10480,7 +10434,7 @@ export interface operations {
                     "application/json": components["schemas"]["VdbDeckRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10489,7 +10443,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10507,10 +10461,10 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`. */
+            /** @description Too many attempts from this IP address: try again after the delay of the `Retry-After` header. */
             429: {
                 headers: {
-                    /** @description Délai avant une nouvelle tentative, en secondes. */
+                    /** @description Delay before a new attempt, in seconds. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };
@@ -10518,7 +10472,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Le service tiers que la route relaie (VDB, Lot 9) est injoignable, a dépassé le délai, ou a rendu une réponse inattendue. Rien n'a été enregistré ; la requête peut se renvoyer plus tard. */
+            /** @description The third-party service the route relays (VDB, Lot 9) is unreachable, timed out, or returned an unexpected response. Nothing was saved; the request can be sent again later. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -10549,7 +10503,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckShareRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10558,7 +10512,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10602,7 +10556,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckShareRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10611,7 +10565,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10620,7 +10574,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10629,7 +10583,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10667,7 +10621,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeckShareRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10681,9 +10635,9 @@ export interface operations {
     purgeShares: {
         parameters: {
             query: {
-                /** @description `selected` (les liens `share_id`), `deleted_decks` (les liens des decks supprimés) ou `all` (tous). */
+                /** @description `selected` (the `share_id` links), `deleted_decks` (the links of deleted decks) or `all` (all of them). */
                 scope: components["schemas"]["SharePurgeScope"];
-                /** @description Liens à purger, répété (`share_id=3&share_id=7`), de 1 à 200, avec `scope=selected` seulement : 422 s'il manque, ou s'il accompagne une autre portée. */
+                /** @description Links to revoke, repeated (`share_id=3&share_id=7`), from 1 to 200, with `scope=selected` only: 422 if it is missing, or if it comes with another scope. */
                 share_id?: number[] | null;
             };
             header?: never;
@@ -10701,7 +10655,7 @@ export interface operations {
                     "application/json": components["schemas"]["SharePurgeResult"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10710,7 +10664,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10719,7 +10673,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10728,7 +10682,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10753,19 +10707,19 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Jeton du lien, huit caractères parmi les lettres des deux casses, les chiffres et `_` (`aB3x_9pQ`). La casse compte. Il est l'adresse publique de la liste (`#/liste/<jeton>` côté client) : quiconque le connaît la lit. */
+                /** @description Token of the link, eight characters among letters of both cases, digits and `_` (`aB3x_9pQ`). Case matters. It is the public address of the list (`#/liste/<token>` on the client side): whoever knows it reads it. */
                 token: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description La liste partagée. */
+            /** @description The shared list. */
             200: {
                 headers: {
-                    /** @description `public, max-age=60` : une purge prend effet en une minute au plus (A4). Jamais `private` : la réponse ne dépend d'aucune session. */
+                    /** @description `public, max-age=60`: a revocation takes effect within a minute at most (A4). Never `private`: the response depends on no session. */
                     "Cache-Control"?: string;
-                    /** @description `noindex` : une liste partagée ne s'indexe pas. */
+                    /** @description `noindex`: a shared list is not indexed. */
                     "X-Robots-Tag"?: string;
                     [name: string]: unknown;
                 };
@@ -10773,7 +10727,7 @@ export interface operations {
                     "application/json": components["schemas"]["SharedDecklistRead"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10791,10 +10745,10 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`. */
+            /** @description Too many attempts from this IP address: try again after the delay of the `Retry-After` header. */
             429: {
                 headers: {
-                    /** @description Délai avant une nouvelle tentative, en secondes. */
+                    /** @description Delay before a new attempt, in seconds. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };
@@ -10824,7 +10778,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentReportRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10833,7 +10787,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10877,7 +10831,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentReportRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10886,7 +10840,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10895,7 +10849,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10904,7 +10858,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10945,7 +10899,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentReportVersionRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10954,7 +10908,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10994,7 +10948,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentReportRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11003,7 +10957,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11012,7 +10966,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11021,7 +10975,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11061,7 +11015,7 @@ export interface operations {
                     "application/json": components["schemas"]["TournamentReportRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11070,7 +11024,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11079,7 +11033,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11088,7 +11042,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11126,7 +11080,7 @@ export interface operations {
                     "application/json": components["schemas"]["MyTournamentReportRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11142,19 +11096,19 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Jeton du lien, huit caractères parmi les lettres des deux casses, les chiffres et `_`. La casse compte. Adresse publique du compte-rendu (`#/compte-rendu/<jeton>` côté client). */
+                /** @description Link token, eight characters among letters of both cases, digits and `_`. Case matters. Public address of the report (`#/compte-rendu/<token>` on the client side). */
                 token: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description La dernière version. */
+            /** @description The latest version. */
             200: {
                 headers: {
-                    /** @description `public, max-age=60` : une purge prend effet en une minute au plus. */
+                    /** @description `public, max-age=60`: a revocation takes effect within a minute at most. */
                     "Cache-Control"?: string;
-                    /** @description `noindex` : un compte-rendu ne s'indexe pas. */
+                    /** @description `noindex`: a report is not indexed. */
                     "X-Robots-Tag"?: string;
                     [name: string]: unknown;
                 };
@@ -11162,7 +11116,7 @@ export interface operations {
                     "application/json": components["schemas"]["PublicTournamentReportRead"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11180,10 +11134,10 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`. */
+            /** @description Too many attempts from this IP address: try again after the delay of the `Retry-After` header. */
             429: {
                 headers: {
-                    /** @description Délai avant une nouvelle tentative, en secondes. */
+                    /** @description Delay before a new attempt, in seconds. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };
@@ -11198,7 +11152,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Jeton du lien, huit caractères parmi les lettres des deux casses, les chiffres et `_`. La casse compte. Adresse publique du compte-rendu (`#/compte-rendu/<jeton>` côté client). */
+                /** @description Link token, eight characters among letters of both cases, digits and `_`. Case matters. Public address of the report (`#/compte-rendu/<token>` on the client side). */
                 token: string;
                 number: number;
             };
@@ -11206,12 +11160,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description La version demandée. */
+            /** @description The requested version. */
             200: {
                 headers: {
-                    /** @description `public, max-age=60` : une purge prend effet en une minute au plus. */
+                    /** @description `public, max-age=60`: a revocation takes effect within a minute at most. */
                     "Cache-Control"?: string;
-                    /** @description `noindex` : un compte-rendu ne s'indexe pas. */
+                    /** @description `noindex`: a report is not indexed. */
                     "X-Robots-Tag"?: string;
                     [name: string]: unknown;
                 };
@@ -11219,7 +11173,7 @@ export interface operations {
                     "application/json": components["schemas"]["PublicTournamentReportRead"];
                 };
             };
-            /** @description Ressource introuvable. */
+            /** @description Resource not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11237,10 +11191,10 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`. */
+            /** @description Too many attempts from this IP address: try again after the delay of the `Retry-After` header. */
             429: {
                 headers: {
-                    /** @description Délai avant une nouvelle tentative, en secondes. */
+                    /** @description Delay before a new attempt, in seconds. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };
@@ -11268,7 +11222,7 @@ export interface operations {
                     "application/json": components["schemas"]["TutorialProgressRead"][];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11284,7 +11238,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Clé stable du tutoriel : minuscules, chiffres et tirets simples, 64 caractères au plus. */
+                /** @description Stable key of the tutorial: lowercase letters, digits and single hyphens, 64 characters at most. */
                 tutorial_key: string;
             };
             cookie?: never;
@@ -11304,7 +11258,7 @@ export interface operations {
                     "application/json": components["schemas"]["TutorialProgressRead"];
                 };
             };
-            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11313,7 +11267,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11322,7 +11276,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
                 headers: {
                     [name: string]: unknown;

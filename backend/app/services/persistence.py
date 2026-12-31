@@ -15,9 +15,9 @@ from app.services.errors import ConflictError
 
 
 @contextmanager
-def integrity_as_conflict(db: Session, refusal: ConflictError | str) -> Iterator[None]:
-    """Turns an `IntegrityError` raised in the block into `refusal`: the error to
-    raise, code included, or a plain sentence for a service without codes yet.
+def integrity_as_conflict(db: Session, refusal: ConflictError) -> Iterator[None]:
+    """Turns an `IntegrityError` raised in the block into `refusal`, the error to
+    raise, code included.
 
     The session is rolled back first, so that it stays usable.
     """
@@ -25,12 +25,10 @@ def integrity_as_conflict(db: Session, refusal: ConflictError | str) -> Iterator
         yield
     except IntegrityError as error:
         db.rollback()
-        if isinstance(refusal, str):
-            refusal = ConflictError(refusal)
         raise refusal from error
 
 
-def commit_or_conflict(db: Session, refusal: ConflictError | str) -> None:
+def commit_or_conflict(db: Session, refusal: ConflictError) -> None:
     """`db.commit()`, an integrity refusal being raised as `refusal` (409)."""
     with integrity_as_conflict(db, refusal):
         db.commit()

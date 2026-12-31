@@ -1,22 +1,22 @@
-"""Modèles SQLAlchemy 2.0 du suivi VtES.
+"""SQLAlchemy 2.0 models of the VtES tracker.
 
-Importer ce package suffit à peupler `Base.metadata` avec toutes les tables :
-c'est ce dont dépendent l'autogenerate d'Alembic (`migrations/env.py`) et les
-tests qui créent un schéma en mémoire.
+Importing this package is enough to fill `Base.metadata` with every table: Alembic
+autogenerate (`migrations/env.py`) and the tests that create an in-memory schema
+depend on it.
 
-Découpage :
+Layout:
 
-* `reference` — listes de référence (langues, clans, disciplines, extensions…) ;
-* `catalog`   — le catalogue VEKN, identité de carte sans langue ;
-* `collection`— la collection possédée (langue, proxy) et les decks ;
-* `inventory` — les rangements de la collection (Lot 14) ;
-* `loan`      — les prêts de cartes, leurs lignes et leurs retours (Lot 14b) ;
-* `play`      — joueurs, parties, tournois, participations ;
-* `sync`      — journal d'idempotence de la file hors ligne (`POST /sync`) ;
-* `share`     — liens publics vers une decklist (Lot 13) ;
-* `report`    — comptes-rendus de tournoi et leurs versions (lot Compte-rendu) ;
-* `tutorial`  — progression des tutoriels, par compte (Lot 19) ;
-* `account`   — comptes et sessions (Lot 6), propriétaires de tout le reste.
+* `reference` — reference lists (languages, clans, disciplines, sets…);
+* `catalog`   — the VEKN catalogue, card identity without language;
+* `collection`— the owned collection (language, proxy) and the decks;
+* `inventory` — the collection's storages (Lot 14);
+* `loan`      — card loans, their lines and their returns (Lot 14b);
+* `play`      — players, games, tournaments, participations;
+* `sync`      — idempotency journal of the offline queue (`POST /sync`);
+* `share`     — public links to a decklist (Lot 13);
+* `report`    — tournament reports and their versions (tournament report lot);
+* `tutorial`  — tutorial progress, per account (Lot 19);
+* `account`   — accounts and sessions (Lot 6), owners of everything else.
 """
 
 from app.models.account import AuthSession, UserAccount

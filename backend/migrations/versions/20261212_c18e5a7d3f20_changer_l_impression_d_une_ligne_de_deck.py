@@ -1,41 +1,37 @@
-"""Changer l'impression d'une ligne de deck
+"""Changing the printing of a deck line
 
-Vingt et unième révision, seule du Lot 18 (v2.4,
-`docs/lots/18-impression-proxy/plan.md`, A1). Elle n'ajoute ni table ni
-colonne : le CHECK `ck_sync_operation_sync_operation_type` du journal gagne le
-type `deck_card.reprint`, qui change d'un bloc l'impression (langue ×
-extension) d'une part d'une ligne de deck. Aucun genre nouveau : l'opération
-touche une ligne de deck (`deck_card`), et le journal garde la ligne de la
-nouvelle impression dans ses colonnes existantes.
+Twenty-first revision, only one of Lot 18 (v2.4,
+`docs/lots/18-impression-proxy/plan.md`, A1). It adds neither table nor column: the
+CHECK `ck_sync_operation_sync_operation_type` of the journal gains the type
+`deck_card.reprint`, which changes in one block the printing (language × set) of a
+share of a deck line. No new kind: the operation touches a deck line (`deck_card`),
+and the journal keeps the line of the new printing in its existing columns.
 
-Le modèle reste à 33 tables ; il passe à vingt et une révisions.
+The model stays at 33 tables; it goes to twenty-one revisions.
 
-**Recréation à la main, pas de mode batch**, comme R7 à R20 : un CHECK ne se
-change pas par `ALTER TABLE` sous SQLite, et le mode batch recopie les
-contraintes dans un ordre qui varie d'un processus à l'autre (mesuré à
-`f3a91c47b2de`), si bien que l'aller-retour comparé au texte près ne serait vert
-qu'une fois sur deux. Supprimer les deux index nommés, renommer la table
-(`sync_operation_avant_c18e5a7d3f20`), créer la nouvelle avec le DDL fixe de R20
-(seule la liste des types change), recopier les lignes (`INSERT … SELECT`, toutes
-les colonnes, identifiants compris), supprimer l'ancienne. Aucune table ne vise
-`sync_operation` (le journal n'a aucune clé étrangère, dans un sens comme dans
-l'autre) : le renommage ne réécrit rien ailleurs, `legacy_alter_table` n'est pas
-nécessaire.
+**Recreation by hand, no batch mode**, like R7 to R20: a CHECK cannot be changed by
+`ALTER TABLE` under SQLite, and batch mode copies constraints back in an order that
+varies from one process to another (measured at `f3a91c47b2de`), so that the round
+trip compared to the character would only be green one time in two. Drop the two
+named indexes, rename the table (`sync_operation_avant_c18e5a7d3f20`), create the new
+one with the fixed DDL of R20 (only the list of types changes), copy the rows
+(`INSERT … SELECT`, all columns, identifiers included), drop the old one. No table
+targets `sync_operation` (the journal has no foreign key, in either direction): the
+rename rewrites nothing elsewhere, `legacy_alter_table` is not necessary.
 
-**Hors ligne.** La montée n'a pas de garde et ne lit rien : elle se rend hors
-ligne (`upgrade af86e280b054:c18e5a7d3f20 --sql`).
+**Offline.** The upgrade has no guard and reads nothing: it renders offline (`upgrade
+af86e280b054:c18e5a7d3f20 --sql`).
 
-**Descente** : refusée (`RuntimeError`, avant toute modification, nombre à
-l'appui) dès qu'une opération `deck_card.reprint` figure au journal. Le CHECK de
-R20 ne la sait pas représenter, et la supprimer du journal ferait d'un rejeu une
-seconde application (un changement d'impression est un delta). Sinon, le journal
-est recréé sous sa forme de R20, au caractère près, lignes recopiées à
-l'identique. Elle ne se rend pas hors ligne : sa garde lit les données.
+**Downgrade**: refused (`RuntimeError`, before any change, number quoted) as soon as
+a `deck_card.reprint` operation appears in the journal. The CHECK of R20 cannot
+represent it, and removing it from the journal would turn a replay into a second
+application (a printing change is a delta). Otherwise, the journal is recreated in
+its R20 shape, to the character, rows copied identically. It does not render offline:
+its guard reads the data.
 
 Revision ID: c18e5a7d3f20
 Revises: af86e280b054
 Create Date: 2026-12-12 10:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -43,7 +39,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'c18e5a7d3f20'
 down_revision: str | Sequence[str] | None = 'af86e280b054'
 branch_labels: str | Sequence[str] | None = None
@@ -53,8 +49,8 @@ OLD_SUFFIX = '_avant_c18e5a7d3f20'
 
 APPLIED_CLIENT_REF = sa.text("client_ref IS NOT NULL AND status = 'applied'")
 
-# Valeurs d'énumération, dans l'ordre de `SyncOperationType`
-# (`app.models.enums`), que reproduit le texte du CHECK.
+# Enumeration values, in the order of `SyncOperationType` (`app.models.enums`), which
+# the text of the CHECK reproduces.
 SYNC_OPERATION_TYPES_R20 = (
     'stock.upsert',
     'stock.delete',
@@ -133,7 +129,7 @@ def _enum(name: str, values: Sequence[str]) -> sa.Enum:
 
 
 def _create_sync_operation(*, lot18: bool) -> None:
-    """Le journal sous sa forme de R20, à la liste des types près."""
+    """The journal in its R20 shape, apart from the list of types."""
     operation_types = SYNC_OPERATION_TYPES_R20 + (
         SYNC_OPERATION_TYPES_LOT18 if lot18 else ()
     )
@@ -207,7 +203,7 @@ def _create_sync_operation(*, lot18: bool) -> None:
 
 
 def _rebuild_sync_operation(*, to_lot18: bool) -> None:
-    """Recrée le journal, lignes recopiées à l'identique dans les deux sens."""
+    """Recreates the journal, rows copied identically in both directions."""
     op.drop_index('ux_sync_operation_client_ref', table_name='sync_operation')
     op.drop_index('ix_sync_operation_batch_id', table_name='sync_operation')
     old = f'sync_operation{OLD_SUFFIX}'
@@ -220,25 +216,25 @@ def _rebuild_sync_operation(*, to_lot18: bool) -> None:
 
 _IN_LOT18_TYPES = ', '.join(f"'{value}'" for value in SYNC_OPERATION_TYPES_LOT18)
 LOT18_DATA = {
-    "changement(s) d'impression au journal": (
+    "printing change(s) in the journal": (
         f'SELECT COUNT(*) FROM sync_operation WHERE operation_type IN ({_IN_LOT18_TYPES})'
     ),
 }
 
 
 def _require_no_reprint() -> None:
-    """Refuse la descente dès qu'un changement d'impression est journalisé.
+    """Refuses the downgrade as soon as a printing change is journalled.
 
-    Le CHECK de R20 ne connaît pas `deck_card.reprint`, et retirer ces lignes du
-    journal ferait rejouer comme neuve une opération déjà appliquée (un delta,
-    appliqué deux fois). La garde précède toute modification.
+    The CHECK of R20 does not know `deck_card.reprint`, and removing these rows from
+    the journal would make an already applied operation (a delta, applied twice)
+    replay as new. The guard precedes any change.
     """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration c18e5a7d3f20 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il doit d'abord vérifier qu'aucun changement "
-            "d'impression n'est journalisé. Redescendez sur une connexion réelle. "
-            'La montée, elle, se rend hors ligne.'
+            'Migration c18e5a7d3f20 (downgrade): this direction does not render '
+            "offline (`--sql`). It must first check that no printing "
+            "change is journalled. Downgrade on a real connection. "
+            'The upgrade does render offline.'
         )
     bind = op.get_bind()
     found = {}
@@ -248,12 +244,12 @@ def _require_no_reprint() -> None:
             found[label] = count
     if not found:
         return
-    detail = ', '.join(f'{label} : {count}' for label, count in found.items())
+    detail = ', '.join(f'{label}: {count}' for label, count in found.items())
     raise RuntimeError(
-        'Migration c18e5a7d3f20 (downgrade) interrompue avant toute '
-        f'modification : le journal de /sync contient des opérations du Lot 18 '
-        f"({detail}). Le schéma d'avant ne sait pas les représenter, et les "
-        'retirer du journal ferait réappliquer leur rejeu.'
+        'Migration c18e5a7d3f20 (downgrade) aborted before any '
+        f'change: the /sync journal holds Lot 18 operations '
+        f"({detail}). The previous schema cannot represent them, and "
+        'removing them from the journal would make their replay apply again.'
     )
 
 

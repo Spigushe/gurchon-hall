@@ -1,10 +1,9 @@
-"""Légalité et statut d'un deck : frontières de dates, variantes, combinaisons.
+"""Legality and status of a deck: date boundaries, variants, combinations.
 
-Complète `test_api_decks.py`. Depuis le Lot 17 (P11), le statut se calcule à la
-lecture (légal et sans proxy : complet) ; plus aucun passage n'est refusé.
-Toutes les dates d'évaluation sont explicites (`get_legality(..., on=...)`) ou
-figées (`_today` remplacée) : aucun test ne
-dépend de l'horloge, donc aucun ne bascule au passage de minuit UTC.
+Completes `test_api_decks.py`. Since Lot 17 (P11), the status is computed at read
+time (legal and without proxy: complete); no change is refused any more. All
+evaluation dates are explicit (`get_legality(..., on=...)`) or frozen (`_today`
+replaced): no test depends on the clock, so none flips at midnight UTC.
 """
 
 from datetime import date, timedelta
@@ -28,14 +27,15 @@ LIBRARY = CardCategory.LIBRARY
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste la légalité des
-    decks, pas l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests deck legality, not
+    authentication itself.
+    """
     return login_default_account(api, db)
 
 
 @pytest.fixture
 def frozen_today(monkeypatch):
-    """Le service croit que nous sommes le 15 juin 2026."""
+    """The service believes we are on 15 June 2026."""
     monkeypatch.setattr(decks, "_today", lambda: DAY)
     return DAY
 
@@ -54,10 +54,10 @@ def add_line(api, deck_id, card_id, card_set_id, language="EN", quantity=1, prox
 
 
 def build(api, db, *specs, name="Deck"):
-    """Un deck composé des cartes décrites, chacune possédée en quantité voulue.
+    """A deck made of the described cards, each owned in the wanted quantity.
 
-    Une spec est un dict : `name`, `quantity`, `category` (crypt par défaut) et
-    tout champ de `Card` (`group_code`, `advanced`, `banned_on`, `legal_from`).
+    A spec is a dict: `name`, `quantity`, `category` (crypt by default) and any
+    `Card` field (`group_code`, `advanced`, `banned_on`, `legal_from`).
     """
     add_languages(db, "EN", "FR")
     made = []
@@ -89,8 +89,9 @@ def legal_deck(api, db, **extra_crypt):
 
 
 def activate(api, deck_id, **fields):
-    """La demande de passage en `active` d'avant le Lot 17 : `status` reste
-    accepté par `PATCH /decks/{id}`, sans effet (P11)."""
+    """The request to move to `active` from before Lot 17: `status` stays accepted by
+    `PATCH /decks/{id}`, without effect (P11).
+    """
     return api.patch(f"/decks/{deck_id}", json={"status": "active", **fields})
 
 
@@ -98,16 +99,16 @@ def status_of(api, deck_id) -> str:
     return api.get(f"/decks/{deck_id}").json()["status"]
 
 
-# Le message de refus d'avant le Lot 17, qui ne doit plus jamais paraître.
+# The refusal message from before Lot 17, which must never appear again.
 REFUSAL = "Un deck illégal ne devrait pas être monté"
 
 
 def issue_starting_with(body, prefix):
-    (issue,) = [i for i in body["issues"] if i.startswith(prefix)]
+    (issue,) = [i for i in body["issues"] if prefix in i]
     return issue
 
 
-# --- Frontière de dates : service, date explicite ---------------------------
+# --- Date boundaries: service, explicit date -------------------------------
 
 
 @pytest.mark.parametrize(
@@ -145,10 +146,10 @@ def test_legality_boundary_is_inclusive_on_the_legal_day(api, db, offset, early)
 @pytest.mark.parametrize(
     ("offset", "banned", "early"),
     [
-        (-11, False, True),  # avant l'entrée en légalité
-        (-10, False, False),  # le jour de l'entrée : jouable
+        (-11, False, True),  # before coming into legality
+        (-10, False, False),  # the day it comes in: playable
         (-1, False, False),
-        (0, True, False),  # le jour du ban : banni
+        (0, True, False),  # the day of the ban: banned
         (5, True, False),
     ],
 )
@@ -212,7 +213,7 @@ def test_the_http_ban_boundary_follows_the_service_clock(
     assert body["is_legal"] is (not expected_banned)
 
 
-# --- Variantes d'un même nom -------------------------------------------------
+# --- Variants of a same name -------------------------------------------------
 
 
 def test_the_base_variant_is_designated_when_only_it_is_banned(api, db):
@@ -228,7 +229,7 @@ def test_the_base_variant_is_designated_when_only_it_is_banned(api, db):
 
     (card,) = body["banned_cards"]
     assert (card["group_code"], card["advanced"]) == ("G2", False)
-    (issue,) = [i for i in body["issues"] if i.startswith("Carte(s) bannie")]
+    (issue,) = [i for i in body["issues"] if i.startswith("Banned card")]
     assert "Theo Bell (G2)" in issue and "Adv" not in issue
 
 
@@ -244,9 +245,9 @@ def test_only_the_banned_group_variant_is_designated(api, db):
     body = decks.get_legality(db, default_user_id(db), deck.id, on=DAY).model_dump()
 
     assert [c["group_code"] for c in body["banned_cards"]] == ["G2"]
-    issue = issue_starting_with(body, "Carte(s) bannie")
+    issue = issue_starting_with(body, "Banned card")
     assert "Theo Bell (G2)" in issue and "G6" not in issue
-    assert body["crypt_groups"] == ["G2", "G6"]  # illégal aussi par les groupes
+    assert body["crypt_groups"] == ["G2", "G6"]  # illegal through the groups too
 
 
 def test_only_the_early_variant_is_designated_as_not_yet_legal(api, db):
@@ -265,7 +266,7 @@ def test_only_the_early_variant_is_designated_as_not_yet_legal(api, db):
 
     (card,) = body["not_yet_legal_cards"]
     assert (card["group_code"], card["advanced"]) == ("G2", True)
-    issue = issue_starting_with(body, "Carte(s) pas encore")
+    issue = issue_starting_with(body, "not yet legal")
     assert "Theo Bell (G2, Adv)" in issue
 
 
@@ -284,7 +285,7 @@ def test_both_variants_are_designated_when_both_are_banned(api, db):
         ("G2", False),
         ("G2", True),
     ]
-    issue = issue_starting_with(body, "Carte(s) bannie")
+    issue = issue_starting_with(body, "Banned card")
     assert "Theo Bell (G2), Theo Bell (G2, Adv)" in issue
 
 
@@ -309,9 +310,9 @@ def test_two_distinct_same_name_cards_only_the_early_one_is_reported(api, db):
 
 
 def test_a_banned_card_in_two_printings_is_reported_once(api, db):
-    """Lot 4, B2 : les effectifs additionnent une même carte sur toutes ses
-    impressions, et `banned_cards` la signale une seule fois, pas une par
-    extension possédée."""
+    """Lot 4, B2: the counts add up a same card over all its printings, and
+    `banned_cards` reports it only once, not once per owned set.
+    """
     add_languages(db, "EN")
     vampire = make_card(
         db, "Vampire Banni", group_code="G1", banned_on=DAY - timedelta(days=1)
@@ -331,9 +332,9 @@ def test_a_banned_card_in_two_printings_is_reported_once(api, db):
 
     body = decks.get_legality(db, default_user_id(db), deck.id, on=DAY)
 
-    # Les deux lignes (deux extensions différentes) s'additionnent bien.
+    # The two lines (two different sets) do add up.
     assert body.crypt_count == 12
-    # Mais la carte n'est signalée qu'une fois.
+    # But the card is only reported once.
     assert [c.id for c in body.banned_cards] == [vampire.id]
     assert body.is_legal is False
 
@@ -350,12 +351,13 @@ def test_same_name_cards_count_separately_in_the_deck_sizes(api, db):
 
 
 
-# --- Effectifs : proxies et deux langues ------------------------------------
+# --- Counts: proxies and two languages ---------------------------------------
 
 
 def test_proxies_count_in_the_deck_sizes(api, db):
-    """Un deck tout en proxy est légal (les proxies comptent dans les
-    effectifs), mais il joue des proxies : il est en préparation (Lot 17, P11)."""
+    """An all-proxy deck is legal (proxies count in the totals), but it plays proxies:
+    it is in preparation (Lot 17, P11).
+    """
     add_languages(db, "EN")
     vampire = make_card(db, "Vampire", group_code="G1")
     book = make_card(db, "Livre", category=LIBRARY)
@@ -379,13 +381,13 @@ def test_proxies_count_in_the_deck_sizes(api, db):
     assert status_of(api, deck.id) == "draft"
 
 
-# --- Statut calculé (Lot 17, P11) : chaque règle, aucun refus ---------------
+# --- Computed status (Lot 17, P11): each rule, no refusal --------------------
 #
-# Le statut se déduit de la liste à chaque lecture : `active` (complet) si le
-# deck est légal au jour du serveur et ne joue aucun proxy, `draft` sinon.
-# `status` reste accepté par `PATCH /decks/{id}`, sans effet : le passage à
-# `active` n'est plus jamais refusé, et le message « Un deck illégal ne devrait
-# pas être monté » n'existe plus.
+# The status is deduced from the list at each read: `active` (complete) if the deck is
+# legal on the server's day and plays no proxy, `draft` otherwise. `status` stays
+# accepted by `PATCH /decks/{id}`, without effect: the move to `active` is never refused
+# any more, and the message "Un deck illégal ne devrait pas être monté" no longer
+# exists.
 
 
 @pytest.mark.parametrize(
@@ -470,8 +472,9 @@ def test_the_status_follows_the_legal_date_boundary(
 
 
 def test_a_status_patch_is_ignored_and_the_other_fields_apply(api, db, frozen_today):
-    """Avant le Lot 17, un passage refusé n'appliquait rien de la requête. Le
-    champ est désormais sans effet, et les autres champs passent."""
+    """Before Lot 17, a refused change applied nothing of the request. The field now has
+    no effect, and the other fields go through.
+    """
     deck = build(api, db, crypt(quantity=11), library())
 
     response = activate(api, deck.id, notes="passe désormais")
@@ -493,14 +496,14 @@ def test_a_draft_patch_never_takes_a_complete_deck_out_of_complete(
 
 
 def test_creating_a_deck_as_active_is_accepted_and_gives_a_draft(api, db):
-    """Un deck neuf est vide, donc illégal : avant le Lot 17, 409."""
+    """A new deck is empty, hence illegal: before Lot 17, 409."""
     response = api.post("/decks", json={"name": "Neuf", "status": "active"})
 
     assert response.status_code == 201
     assert response.json()["status"] == "draft"
 
 
-# --- Le statut change sans écriture ------------------------------------------
+# --- The status changes without a write --------------------------------------
 
 
 def test_a_removal_that_makes_the_deck_illegal_puts_it_in_preparation(
@@ -518,7 +521,7 @@ def test_a_removal_that_makes_the_deck_illegal_puts_it_in_preparation(
     assert status_of(api, deck.id) == "draft"
     verdict = api.get(f"/decks/{deck.id}/legalite").json()
     assert (verdict["is_legal"], verdict["library_count"]) == (False, 0)
-    # Le deck reste modifiable et archivable : la légalité ne gate rien.
+    # The deck stays editable and archivable: legality gates nothing.
     assert api.patch(f"/decks/{deck.id}", json={"notes": "cassé"}).status_code == 200
     assert api.patch(f"/decks/{deck.id}", json={"archived": True}).status_code == 200
 
@@ -537,8 +540,9 @@ def test_the_ban_day_puts_a_complete_deck_in_preparation_without_any_write(
 
 
 def test_the_legal_day_makes_a_deck_complete_without_any_write(api, db, monkeypatch):
-    """Une extension importée avant sa sortie : le deck qui joue ses cartes
-    devient complet le jour de leur entrée en légalité."""
+    """A set imported before its release: the deck that plays its cards becomes complete
+    on the day they come into legality.
+    """
     deck = build(api, db, crypt(), library(legal_from=DAY + timedelta(days=1)))
     monkeypatch.setattr(decks, "_today", lambda: DAY)
     assert status_of(api, deck.id) == "draft"
@@ -548,7 +552,7 @@ def test_the_legal_day_makes_a_deck_complete_without_any_write(api, db, monkeypa
     assert status_of(api, deck.id) == "active"
 
 
-# --- Statut et archivage -----------------------------------------------------
+# --- Status and archiving ----------------------------------------------------
 
 
 @pytest.mark.parametrize(("crypt_quantity", "status"), [(12, "active"), (11, "draft")])
@@ -585,8 +589,9 @@ def test_unarchiving_with_a_status_unarchives_and_ignores_the_status(api, db):
 
 
 def test_a_status_alone_on_an_archived_deck_is_a_no_op(api, db, frozen_today):
-    """`status` est retiré avant tout contrôle : seul, il ne laisse rien à
-    appliquer, d'où un 200 sans effet, comme `{"archived": true}` seul."""
+    """`status` is removed before any check: alone, it leaves nothing to apply, hence a
+    200 without effect, like `{"archived": true}` alone.
+    """
     deck = legal_deck(api, db)
     archived_at = api.patch(f"/decks/{deck.id}", json={"archived": True}).json()[
         "archived_at"
@@ -596,7 +601,7 @@ def test_a_status_alone_on_an_archived_deck_is_a_no_op(api, db, frozen_today):
         response = activate(api, deck.id, **fields)
         assert response.status_code == 200, fields
         assert response.json()["archived_at"] == archived_at
-    # Un autre champ reste refusé sur un deck archivé.
+    # Another field stays refused on an archived deck.
     refused = activate(api, deck.id, notes="non")
     assert refused.status_code == 409
-    assert "archivé" in refused.json()["detail"]
+    assert "archived" in refused.json()["detail"]

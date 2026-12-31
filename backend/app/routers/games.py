@@ -1,9 +1,9 @@
-"""Parties : `/parties` et `/parties/{id}/participations` (Lot 7, B2).
+"""Games: `/parties` and `/parties/{id}/participations` (Lot 7, B2).
 
-Sous session et scopé au compte : la partie, le tournoi, le lieu, le joueur ou le
-deck d'un autre compte rend 404, avec le message d'un identifiant inconnu. Une
-écriture désigne par identifiant (une `client_ref` rend 422 : seule `/sync` connaît
-les références d'un objet créé hors ligne), et `{"me": true}` désigne le « Moi ».
+With a session and scoped to the account: the game, tournament, venue, player or deck of
+another account returns 404, with the message of an unknown identifier. A write
+designates by identifier (a `client_ref` returns 422: only `/sync` knows the references
+of an object created offline), and `{"me": true}` designates “Moi”.
 """
 
 from datetime import datetime
@@ -33,18 +33,17 @@ from app.services import games
 router = APIRouter(prefix="/parties", tags=["parties"], responses=UNAUTHENTICATED)
 
 _WRITE_RULES = (
-    "422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas "
-    "(exactement ma ligne, joueurs et sièges distincts), VP hors table ou par "
-    "quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. "
-    "409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit "
-    "le tournoi (mono-deck, deck de finale, classement), ou qui jouerait en "
-    "championnat national, en Grand Prix ou en championnat continental un deck "
-    "de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue "
-    "un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le "
-    "tournoi ou que le deck de ma ligne change, et pas pour un tournoi déjà "
-    "terminé, dont le dernier jour est avant le jour UTC du serveur : D22). "
-    "404 : une ressource "
-    "désignée est inconnue ou d'un autre compte."
+    "422: round or final inconsistent with the tournament, table that does not hold "
+    "together (exactly my line, distinct players and seats), VP off the table or by "
+    "quarters, Game Win contradicted by my VP, VP or GW on an opponent's line. "
+    "409: round or final already recorded, deleted deck, or write that contradicts "
+    "the tournament (single-deck, final deck, ranking), or that would play in a "
+    "national championship, a Grand Prix or a continental championship a deck of my "
+    "line of which a card is lent during the tournament (D12) or that plays a proxy "
+    "(D20, VEKN 4.5; checked when the game enters the tournament or the deck of my "
+    "line changes, and not for a tournament already over, whose last day is before "
+    "the server's UTC day: D22). "
+    "404: a designated resource is unknown or belongs to another account."
 )
 
 
@@ -52,12 +51,12 @@ _WRITE_RULES = (
     "",
     response_model=list[GameRead],
     operation_id="listGames",
-    summary="Liste les parties",
+    summary="List the games",
     description=(
-        "De la plus récente à la plus ancienne. `casual` vrai : parties amicales ; "
-        "faux : parties de tournoi. `deck_id` ne regarde que mon deck, pas un deck "
-        "prêté. `from` et `to` sont des instants avec fuseau, bornes incluses. "
-        "Chaque partie porte ma ligne en résumé et le nom de son tournoi."
+        "Most recent first. `casual` true: casual games; false: tournament games. "
+        "`deck_id` only looks at my deck, not a lent deck. `from` and `to` are "
+        "instants with a time zone, bounds included. Each game carries my line in "
+        "summary and the name of its tournament."
     ),
 )
 def list_games(
@@ -87,11 +86,11 @@ def list_games(
     response_model=GameDetailRead,
     status_code=201,
     operation_id="createGame",
-    summary="Crée une partie, table comprise",
+    summary="Create a game, table included",
     description=(
-        "Une partie se saisit d'une traite : sa table entière comprise, avec "
-        "exactement ma ligne. Laissé vide, mon Game Win est posé par le serveur "
-        "quand il est certain. " + _WRITE_RULES
+        "A game is entered in one go: its whole table included, with exactly my "
+        "line. Left empty, my Game Win is set by the server when it is certain. "
+        + _WRITE_RULES
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -103,8 +102,8 @@ def create_game(payload: GameCreate, db: DbSession, user: CurrentUser):
     "/{game_id}",
     response_model=GameDetailRead,
     operation_id="getGame",
-    summary="Lit une partie et sa table",
-    description="La table est triée par siège, les lignes sans siège en dernier.",
+    summary="Read a game and its table",
+    description="The table is sorted by seat, lines without a seat last.",
     responses={**NOT_FOUND},
 )
 def get_game(game_id: PathId, db: DbSession, user: CurrentUser):
@@ -115,12 +114,12 @@ def get_game(game_id: PathId, db: DbSession, user: CurrentUser):
     "/{game_id}",
     response_model=GameDetailRead,
     operation_id="updateGame",
-    summary="Modifie une partie, hors table",
+    summary="Change a game, table excluded",
     description=(
-        "Modification partielle ; `venue`, `tournament`, `round_number` et `notes` "
-        "envoyés à `null` sont remis à zéro. Les règles se contrôlent sur l'état "
-        "fusionné : changer `player_count` revérifie la table existante. La table "
-        "se corrige par `PUT /parties/{id}/participations`. " + _WRITE_RULES
+        "Partial update; `venue`, `tournament`, `round_number` and `notes` sent as "
+        "`null` are reset. The rules are checked on the merged state: changing "
+        "`player_count` rechecks the existing table. The table is corrected with "
+        "`PUT /parties/{id}/participations`. " + _WRITE_RULES
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -132,10 +131,10 @@ def update_game(game_id: PathId, payload: GameUpdate, db: DbSession, user: Curre
     "/{game_id}/participations",
     response_model=GameDetailRead,
     operation_id="replaceGameParticipations",
-    summary="Remplace la table d'une partie",
+    summary="Replace the table of a game",
     description=(
-        "La table se remplace d'un bloc, jamais ligne à ligne : exactement ma "
-        "ligne, les adversaires facultatifs. " + _WRITE_RULES
+        "The table is replaced in one block, never line by line: exactly my line, "
+        "opponents optional. " + _WRITE_RULES
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -149,10 +148,10 @@ def replace_game_participations(
     "/{game_id}",
     status_code=204,
     operation_id="deleteGame",
-    summary="Supprime une partie",
+    summary="Delete a game",
     description=(
-        "Suppression physique, table comprise. 409 si retirer une préliminaire "
-        "rend illégal le deck de la finale."
+        "Physical deletion, table included. 409 if removing a preliminary makes the "
+        "deck of the final illegal."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

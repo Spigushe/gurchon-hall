@@ -1,22 +1,20 @@
-"""Bases communes aux schémas Pydantic v2.
+"""Common bases of the Pydantic v2 schemas.
 
-Convention de nommage, qui devient telle quelle le nom des schémas dans
-l'OpenAPI puis dans le client TypeScript généré :
+Naming convention, which becomes as is the name of the schemas in OpenAPI then in the
+generated TypeScript client:
 
-* `<Entité>Read`   — ce que l'API renvoie (mappé depuis l'ORM) ;
-* `<Entité>Create` — charge utile de création ;
-* `<Entité>Update` — modification partielle : tous les champs optionnels, et
-  `None` explicite signifie « efface la valeur », d'où `exclude_unset` à
-  l'application côté service.
+* `<Entity>Read`: what the API returns (mapped from the ORM);
+* `<Entity>Create`: creation payload;
+* `<Entity>Update`: partial change: all fields optional, and an explicit `None` means
+  "clear the value", hence `exclude_unset` when applying on the service side.
 
-Corollaire du « `None` efface » : un champ adossé à une colonne NOT NULL ne
-doit **pas** accepter `null`, sinon le service écrirait NULL et la base
-répondrait par une erreur d'intégrité (500) là où le client méritait un 422.
-Ces champs-là s'écrivent `champ: str = UNSET` : facultatifs, mais non
-nullables. Voir `UNSET` ci-dessous.
+Corollary of "`None` clears": a field backed by a NOT NULL column must **not** accept
+`null`, otherwise the service would write NULL and the database would answer with an
+integrity error (500) where the client deserved a 422. Those fields are written
+`field: str = UNSET`: optional, but not nullable. See `UNSET` below.
 
-Aucun de ces schémas n'est branché à une route au Lot 1 : ils décrivent le
-contrat que le Lot 2 implémentera, sans encore l'exposer.
+None of these schemas is wired to a route in Lot 1: they describe the contract that
+Lot 2 will implement, without exposing it yet.
 """
 
 from datetime import UTC, datetime
@@ -31,83 +29,79 @@ from pydantic import (
 )
 
 UNSET: Any = None
-"""Sentinelle « champ non fourni » pour les champs facultatifs non nullables.
+""""Field not provided" sentinel for optional non-nullable fields.
 
-Pydantic ne valide pas les valeurs par défaut : `champ: str = UNSET` est donc
-absent par défaut (`model_fields_set` ne le contient pas, `exclude_unset`
-l'omet) tout en refusant `{"champ": null}` à l'entrée, puisque `null` n'est
-pas un `str`. Le typage `Any` est là pour que l'annotation reste honnête —
-`str`, et non `str | None` — jusque dans l'OpenAPI et le client TypeScript.
+Pydantic does not validate default values: `field: str = UNSET` is therefore absent
+by default (`model_fields_set` does not contain it, `exclude_unset` omits it) while
+refusing `{"field": null}` on input, since `null` is not a `str`. The `Any` typing is
+there so that the annotation stays honest (`str`, and not `str | None`) all the way
+into OpenAPI and the TypeScript client.
 """
 
 RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-"""Texte de saisie obligatoire : rogné des espaces de bord, puis non vide.
+"""Required text input: trimmed of surrounding spaces, then non-empty.
 
-`min_length=1` seul laissait passer `"   "` — un deck nommé de trois espaces,
-introuvable à la recherche et invisible dans une liste. L'ordre compte : le
-rognage précède les deux contrôles de longueur, donc `" Grinder "` devient
-`"Grinder"` et `"  " + "x" * 120` est refusé comme trop long, pas accepté
-parce que ses bords ne comptent pas.
+`min_length=1` alone let `"   "` through: a deck named with three spaces, impossible
+to find by search and invisible in a list. Order matters: trimming comes before both
+length checks, so `" Grinder "` becomes `"Grinder"` and `"  " + "x" * 120` is refused
+as too long, not accepted because its edges do not count.
 
-Le plafond reste porté par le champ (`Field(max_length=…)`), qui varie d'une
-colonne à l'autre ; il s'ajoute à ces contraintes au lieu de les remplacer.
-Réservé aux champs **obligatoires et non nullables** : un champ facultatif
-effaçable (`notes`, `archetype`, `city`) doit pouvoir valoir `null`, et une
-chaîne vide y reste une façon légitime de dire « rien ».
+The cap stays carried by the field (`Field(max_length=…)`), which varies from one
+column to another; it adds to these constraints instead of replacing them. Reserved
+for **required and non-nullable** fields: an optional clearable field (`notes`,
+`archetype`, `city`) must be able to be `null`, and an empty string remains a
+legitimate way of saying "nothing" there.
 
-Vaut aussi pour les codes, pas seulement pour les libellés affichés : un code
-de langue blanc (`"  "`) n'est pas une langue — une carte a toujours une langue
-d'impression — et passait jusqu'ici la validation pour ressortir en 404
-« langue inconnue », loin de la saisie fautive.
+Also applies to codes, not only displayed labels: a blank language code (`"  "`) is
+not a language (a card always has a printed language) and until now passed validation
+to come out as a 404 "unknown language", far from the faulty input.
 """
 
 MAX_DB_INT = 2**31 - 1
-"""Plus grand entier qu'une colonne `INTEGER` accepte partout (SQLite, Postgres).
+"""Largest integer an `INTEGER` column accepts everywhere (SQLite, Postgres).
 
-Plafond des entiers entrants : un identifiant ou une quantité au-delà n'a
-aucune chance d'exister en base, et sans borne il part jusqu'au pilote, qui le
-refuse par une erreur d'exécution (500). Borné ici, le client reçoit un 422.
+Cap of incoming integers: an identifier or a quantity beyond it has no chance of
+existing in the database, and without a bound it goes all the way to the driver,
+which refuses it with a runtime error (500). Bounded here, the client gets a 422.
 """
 
 
 def _to_utc(value: datetime) -> datetime:
-    """Refuse un instant sans fuseau, et normalise le reste en UTC."""
+    """Refuses an instant without a time zone, and normalises the rest to UTC."""
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError(
-            "un fuseau est obligatoire (ex. 2026-02-01T20:00:00+01:00 ou "
-            "2026-02-01T19:00:00Z) : sans lui, l'instant est ambigu."
+            "a time zone is required (e.g. 2026-02-01T20:00:00+01:00 or "
+            "2026-02-01T19:00:00Z): without it, the instant is ambiguous."
         )
     try:
         return value.astimezone(UTC)
-    except OverflowError as error:  # 0001-01-01T00:00:00+14:00, par exemple
-        raise ValueError("instant hors des bornes représentables.") from error
+    except OverflowError as error:  # 0001-01-01T00:00:00+14:00, for example
+        raise ValueError("instant outside the representable bounds.") from error
 
 
 AwareDateTime = Annotated[datetime, AfterValidator(_to_utc)]
-"""Date-heure d'entrée : fuseau obligatoire, normalisée en UTC.
+"""Input date-time: time zone required, normalised to UTC.
 
-Posée ici, et non dans un seul module de schémas, parce que deux familles de
-charges utiles en dépendent : l'instant d'une partie (`app.schemas.play`) et
-celui d'une saisie hors ligne rejouée (`app.schemas.sync`). Ce sont justement
-les deux cas où la valeur traverse un fuseau — saisie au club le soir,
-synchronisée ailleurs le lendemain.
+Set here, and not in a single schema module, because two families of payloads depend
+on it: the instant of a game (`app.schemas.play`) and that of a replayed offline
+entry (`app.schemas.sync`). These are precisely the two cases where the value crosses
+a time zone: entered at the club in the evening, synchronised elsewhere the next day.
 """
 
 
 class ReadModel(BaseModel):
-    """Schéma de lecture, alimenté depuis un objet SQLAlchemy.
+    """Read schema, fed from a SQLAlchemy object.
 
-    `json_schema_serialization_defaults_required` règle un travers du contrat :
-    un champ à valeur par défaut (`cards: list[...] = []`, `archived_at: ... =
-    None`) est *facultatif* à la validation, mais la réponse le contient
-    **toujours** — la sérialisation part d'un modèle complet. Sans l'option,
-    l'OpenAPI les déclare non requis et le client TypeScript les rend
-    optionnels : le front écrit alors des `?.` et des gardes pour des champs
-    qui ne manquent jamais.
+    `json_schema_serialization_defaults_required` fixes a quirk of the contract: a
+    field with a default value (`cards: list[...] = []`, `archived_at: ... = None`)
+    is *optional* at validation, but the response **always** contains it:
+    serialisation starts from a complete model. Without the option, OpenAPI declares
+    them not required and the TypeScript client makes them optional: the front end
+    then writes `?.` and guards for fields that are never missing.
 
-    L'option n'agit que sur le schéma de *sérialisation*, celui que FastAPI
-    utilise pour les réponses ; les schémas d'entrée (`WriteModel`) gardent
-    leurs champs facultatifs. Vérifié sur Pydantic 2.13 / FastAPI 0.141.
+    The option only acts on the *serialization* schema, the one FastAPI uses for
+    responses; input schemas (`WriteModel`) keep their optional fields. Checked on
+    Pydantic 2.13 / FastAPI 0.141.
     """
 
     model_config = ConfigDict(
@@ -118,21 +112,20 @@ class ReadModel(BaseModel):
     @field_validator("*", mode="after")
     @classmethod
     def _datetimes_are_explicit_utc(cls, value: Any) -> Any:
-        """Toute date-heure sortante est un instant UTC, suffixé « Z ».
+        """Every outgoing date-time is a UTC instant, suffixed "Z".
 
-        Le correctif est posé ici, et non dans `UtcDateTime`, parce que le
-        défaut est un défaut de *contrat* : la même colonne sortait tantôt
-        « …T17:47:27Z » (valeur posée en Python par `utcnow()`, donc *aware*),
-        tantôt « …T17:47:27 » (même valeur relue depuis SQLite, donc naïve).
-        Pydantic n'écrit le « Z » que sur un instant *aware*. Normaliser à
-        l'entrée du schéma de lecture rend les deux chemins identiques sans
-        toucher à la convention de stockage (UTC naïf, cf.
-        `app.models.types`), aux comparaisons côté service, ni au JSON Schema
-        produit (`format: date-time` dans les deux cas).
+        The fix is set here, and not in `UtcDateTime`, because the defect is a
+        *contract* defect: the same column came out sometimes as "…T17:47:27Z" (value
+        set in Python by `utcnow()`, hence *aware*), sometimes as "…T17:47:27" (the
+        same value read back from SQLite, hence naive). Pydantic only writes the "Z"
+        on an *aware* instant. Normalising on entry into the read schema makes both
+        paths identical without touching the storage convention (naive UTC, see
+        `app.models.types`), the comparisons on the service side, or the produced
+        JSON Schema (`format: date-time` in both cases).
 
-        Une valeur naïve est de l'UTC par convention : on lui attache le
-        fuseau. Une valeur déjà *aware* est ramenée à UTC, pour qu'aucune
-        réponse ne sorte en « +02:00 ».
+        A naive value is UTC by convention: the time zone is attached to it. An
+        already *aware* value is brought back to UTC, so that no response comes out
+        in "+02:00".
         """
         if isinstance(value, datetime):
             if value.tzinfo is None:
@@ -142,12 +135,11 @@ class ReadModel(BaseModel):
 
 
 class WriteModel(BaseModel):
-    """Schéma d'écriture.
+    """Write schema.
 
-    `extra="forbid"` fait échouer une charge utile qui contient un champ
-    inconnu, au lieu de l'ignorer en silence — précieux face à un client
-    offline qui rejoue une file d'attente construite par une version
-    antérieure du front.
+    `extra="forbid"` makes a payload containing an unknown field fail, instead of
+    silently ignoring it: valuable against an offline client that replays a queue
+    built by an earlier version of the front end.
     """
 
     model_config = ConfigDict(extra="forbid")

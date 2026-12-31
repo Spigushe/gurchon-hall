@@ -1,31 +1,29 @@
-"""Lot 14b (v2.5), étape A1 : prêts de cartes.
+"""Lot 14b (v2.5), step A1: card loans.
 
-Le plan du lot (`docs/lots/14b-prets/plan.md`, « Décisions de conception
-(A1) » et « Table de cas ») fixe le contrat de `/prets` et des quatre types
-`/sync` (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), le
-prélèvement des cartes prêtées (C5 à C8) et la règle D12 à la saisie (C9,
-C10).
+The lot plan (`docs/lots/14b-prets/plan.md`, the design decisions (A1) and case table
+sections) fixes the contract of `/prets` and of the four `/sync` types
+(`loan.create`, `loan.update`, `loan.return`, `loan.delete`), the taking of lent
+cards (C5 to C8) and rule D12 at entry (C9, C10).
 
-Les tests du contrat passent dès A1. Ceux de la table de cas ont été écrits
-contre les stubs de `app.services.loans` (en échec attendu strict jusqu'à
-l'étape B1, qui a retiré la marque sans changer aucun verdict). Chaque cas porte
-le numéro de la table du plan (N1…, R1…).
+The contract tests pass from A1. Those of the case table were written against the
+stubs of `app.services.loans` (strict expected failure until step B1, which removed
+the mark without changing any verdict). Each case carries the number of the plan
+table (N1…, R1…).
 
-Étape A2 (D19, D20, C19 à C28 du plan) : une carte empruntée qui sert un deck
-et les proxies en championnat. Les cas N14 à N27 et R12 à R20, en fin de
-fichier, ont été écrits en échec attendu strict jusqu'à l'étape B2, qui a
-retiré la marque ; N22, N24 et N25, qui disent ce qui ne doit **pas** changer,
-étaient verts dès A2. Deux verdicts ont changé à B2, sur la réponse de
-l'utilisateur du 2026-12-23 (D21, qui remplace C22) : N21 et R19. D22 (pas de
-contrôle de D20 pour un tournoi terminé) a ses cas en fin de fichier.
+Step A2 (D19, D20, C19 to C28 of the plan): a borrowed card that serves a deck and
+proxies in championship. Cases N14 to N27 and R12 to R20, at the end of the file,
+were written as strict expected failure until step B2, which removed the mark; N22,
+N24 and N25, which say what must **not** change, were green from A2. Two verdicts
+changed at B2, on the user's answer of 2026-12-23 (D21, which replaces C22): N21 and
+R19. D22 (no D20 check for a finished tournament) has its cases at the end of the
+file.
 
-Étape A3 (D23, décidée après la clôture, C30 à C36 du plan) : une carte
-empruntée qui sort d'une ligne gardée dans le deck y laisse un proxy, et
-l'autorisation part devant. Le client décide de l'échange, le serveur applique
-la ligne écrite : ses cas (N28 à N36, R21, table commune
-`fixtures/borrowed_swap_cases.json`) sont verts dès A3, sans marque d'échec
-attendu, parce qu'aucun code du serveur ne change. Ils fixent ce sur quoi le
-client s'appuie.
+Step A3 (D23, decided after the close, C30 to C36 of the plan): a borrowed card that
+leaves a line kept in the deck leaves a proxy there, and the permission goes first.
+The client decides the swap, the server applies the written line: its cases (N28 to
+N36, R21, common table `fixtures/borrowed_swap_cases.json`) are green from A3,
+without expected-failure mark, because no server code changes. They fix what the
+client relies on.
 """
 
 import json
@@ -89,14 +87,15 @@ def api(api, db):
     user_id = default_user_id(db)
     players.get_or_create_me(db, user_id, "defaut")
     unsorted_inventory_id(db)
-    db.commit()  # sinon SQLite rend « database is locked » à l'écriture de l'API
+    db.commit()  # otherwise SQLite returns "database is locked" on the API's write
     return api
 
 
 @pytest.fixture
 def world(db):
-    """Une carte de bibliothèque sous une impression, trois exemplaires dans
-    « Non rangé », un deck qui en joue deux en réel, et une amie au carnet."""
+    """A library card under one printing, three copies in "Non rangé", a deck that plays
+    two for real, and a friend in the address book.
+    """
     add_languages(db, "EN", "FR")
     card = make_card(db, "Govern the Unaligned", CardCategory.LIBRARY)
     printing = make_printing(db, card)
@@ -122,7 +121,7 @@ def world(db):
 
 
 # --------------------------------------------------------------------------
-# Opérations et relevés
+# Operations and readings
 # --------------------------------------------------------------------------
 
 
@@ -192,14 +191,14 @@ def give_back(loan_id: int, world, quantity: int, returned_on="2026-12-05", **so
     )
 
 
-def DECK(world) -> dict:  # noqa: N802 (une désignation, comme `{"deck_id": …}`)
+def DECK(world) -> dict:  # noqa: N802 (a designation, like `{"deck_id": …}`)
     return {"deck_id": world.deck_id}
 
 
 def free(db, world, inventory_id=None) -> int:
-    """Exemplaires libres de l'impression dans un rangement (« Non rangé » par
-    défaut) : possédés moins ce que prennent les decks et, depuis B1, les prêts
-    tirés de ce rangement (C5)."""
+    """Free copies of the printing in a storage ("Non rangé" by default): owned minus
+    what the decks take and, since B1, the loans drawn from that storage (C5).
+    """
     db.expire_all()
     user_id = default_user_id(db)
     if inventory_id is None:
@@ -215,7 +214,7 @@ def free(db, world, inventory_id=None) -> int:
 
 
 def loan_lines(db, loan_id: int) -> list[tuple]:
-    """(quantité, rangement, deck, rendus) de chaque ligne, relu en base."""
+    """(quantity, storage, deck, returned) of each line, reread from the database."""
     db.expire_all()
     found = db.scalars(
         select(LoanLine).where(LoanLine.loan_id == loan_id).order_by(LoanLine.id)
@@ -260,7 +259,7 @@ def play(api, tournament_id: int, deck_id: int, number: int = 1):
 
 
 # --------------------------------------------------------------------------
-# Contrat (passe dès A1)
+# Contract (passes from A1)
 # --------------------------------------------------------------------------
 
 
@@ -324,7 +323,7 @@ def test_a_line_read_names_its_source_and_its_returns():
 
 
 def test_the_model_ties_a_line_to_the_direction_of_its_loan():
-    """C1 : la clé composite (`loan_id`, `user_id`, `direction`)."""
+    """C1: the composite key (`loan_id`, `user_id`, `direction`)."""
     [fk] = [
         fk
         for fk in LoanLine.__table__.foreign_key_constraints
@@ -355,13 +354,13 @@ LOAN = {
     [
         (
             {"lines": [LINE | {"inventory": {"inventory_id": 1}, "deck": DECK_1}]},
-            "pas des deux",
+            "not both",
         ),
         (
             {"direction": "in", "lines": [LINE | {"inventory": {"inventory_id": 1}}]},
-            "un emprunt n'a pas de rangement",
+            "a borrowing has no storage",
         ),
-        ({"lines": [LINE, LINE | {"language_code": "en"}]}, "même carte"),
+        ({"lines": [LINE, LINE | {"language_code": "en"}]}, "same card"),
         (
             {
                 "lines": [
@@ -374,25 +373,26 @@ LOAN = {
                     }
                 ]
             },
-            "deux retours le même jour",
+            "two returns on the same day",
         ),
         (
             {"lines": [LINE | {"returns": [RETURNED | {"quantity": 3}]}]},
-            "on ne rend pas plus",
+            "cannot return more",
         ),
         ({"lines": []}, "at least 1"),
     ],
 )
 def test_r9_the_schema_refuses_what_a_correct_client_never_sends(change, message):
-    """R9 : refus du schéma, donc 422 du lot entier par `/sync`."""
+    """R9: schema refusal, hence a 422 of the whole batch through `/sync`."""
     with pytest.raises(ValidationError) as refused:
         LoanCreate.model_validate(LOAN | change)
     assert message in str(refused.value)
 
 
 def test_a2_a_borrowing_line_may_name_the_deck_it_serves():
-    """D19 : `deck` sur une ligne d'emprunt est une forme valide (A2) ; le
-    service contrôle le deck et ses proxies (étape B2)."""
+    """D19: `deck` on a borrowing line is a valid shape (A2); the service checks the
+    deck and its proxies (step B2).
+    """
     LoanCreate.model_validate(
         LOAN | {"direction": "in", "lines": [LINE, LINE | {"deck": DECK_1}]}
     )
@@ -412,8 +412,9 @@ def test_a2_the_contract_says_where_a_borrowed_card_goes():
 
 
 def test_r9_the_schema_leaves_dates_to_the_service():
-    """Une date prévue ou un retour avant le prêt est une règle du service
-    (verdict `invalid` d'une seule opération), pas un refus de forme."""
+    """A due date or a return before the loan is a service rule (`invalid` verdict of a
+    single operation), not a shape refusal.
+    """
     LoanCreate.model_validate(
         LOAN
         | {
@@ -469,14 +470,15 @@ def _three_writes(loan: dict) -> list[dict]:
 
 
 def test_an_unresolved_loan_reference_is_refused_before_the_service(api):
-    """Une `client_ref` de prêt jamais créée se résout par
-    `refs.resolve_loan_id`, avant le service : le verdict tient dès A1."""
+    """A `client_ref` of a loan never created is resolved by `refs.resolve_loan_id`,
+    before the service: the verdict holds from A1.
+    """
     results = send(api, *_three_writes({"client_ref": "jamais-cree"}))
     assert outcomes(results) == ["rejected:unresolved_client_ref"] * 3
 
 
 def test_r11_an_unknown_loan_is_not_found(api):
-    """Un identifiant inconnu passe la résolution ; le service rend 404."""
+    """An unknown identifier passes resolution; the service returns 404."""
     results = send(api, *_three_writes({"loan_id": 999999}))
     assert outcomes(results) == ["rejected:not_found"] * 3
 
@@ -486,7 +488,7 @@ def test_the_direction_enum_is_closed():
 
 
 # --------------------------------------------------------------------------
-# Table de cas (étape B1)
+# Case table (step B1)
 # --------------------------------------------------------------------------
 
 
@@ -501,8 +503,9 @@ def test_n1_a_loan_from_unsorted_takes_free_copies(api, db, world):
 
 
 def test_n2_a_loan_from_a_deck_keeps_the_copies_in_the_deck(api, db, world):
-    """D12 : la ligne du deck garde ses deux exemplaires réels ; le libre de
-    « Non rangé » ne bouge pas."""
+    """D12: the deck line keeps its two real copies; the free of "Non rangé" does not
+    move.
+    """
     [created] = send(api, lend(world, line(world, 1, deck={"deck_id": world.deck_id})))
     assert outcomes([created]) == ["applied"]
     assert loan_lines(db, created["resource"]["loan_id"]) == [
@@ -519,7 +522,7 @@ def test_n3_a_borrowed_card_enters_neither_the_stock_nor_a_deck(api, db, world):
     assert outcomes([created]) == ["applied"]
     assert loan_lines(db, created["resource"]["loan_id"]) == [(4, None, None, 0)]
     assert free(db, world) == 1
-    # D13 : ce qu'on m'a prêté ne se prend pas au stock.
+    # D13: what was lent to me is not taken from stock.
     [taken] = send(
         api,
         op(
@@ -545,8 +548,9 @@ def test_n4_a_loan_names_a_person_created_in_the_same_batch(api, db, world):
 
 
 def test_n5_a_partial_return_then_the_last_one(api, db, world):
-    """D6 : un retour partiel laisse courir la ligne ; le dernier la solde et
-    rend ses exemplaires libres."""
+    """D6: a partial return leaves the line running; the last one settles it and frees
+    its copies.
+    """
     [created] = send(api, lend(world, line(world, 1), line(world, 2, deck=DECK(world))))
     loan_id = created["resource"]["loan_id"]
     partial = give_back(loan_id, world, 1, deck=DECK(world))
@@ -610,8 +614,9 @@ def test_n9_a_replayed_return_counts_once(api, db, world):
 def test_n10_a_deck_line_lowered_under_its_lent_copies_moves_them_to_unsorted(
     api, db, world
 ):
-    """D14, C7 : la ligne passe de 2 à 1 avec 2 prêtés : un prêté reste au
-    deck, l'autre passe sur une ligne du même prêt tirée de « Non rangé »."""
+    """D14, C7: the line goes from 2 to 1 with 2 lent: one lent stays with the deck, the
+    other moves to a line of the same loan drawn from "Non rangé".
+    """
     [created] = send(api, lend(world, line(world, 2, deck={"deck_id": world.deck_id})))
     loan_id = created["resource"]["loan_id"]
     lowered = op(
@@ -630,13 +635,13 @@ def test_n10_a_deck_line_lowered_under_its_lent_copies_moves_them_to_unsorted(
         (1, None, world.deck_id, 0),
         (1, unsorted_inventory_id(db), None, 0),
     ]
-    assert free(db, world) == 1  # 3 possédés, 1 au deck, 1 prêté depuis le rangement
+    assert free(db, world) == 1  # 3 owned, 1 in the deck, 1 lent from the storage
 
 
 def test_n11_deleting_the_deck_moves_every_lent_copy_to_unsorted(api, db, world):
     [created] = send(api, lend(world, line(world, 2, deck={"deck_id": world.deck_id})))
     loan_id = created["resource"]["loan_id"]
-    # La suppression d'un deck ne se fait que depuis l'archive.
+    # A deck can only be deleted from the archive.
     archived = api.patch(f"/decks/{world.deck_id}", json={"archived": True})
     assert archived.status_code == 200
     assert api.delete(f"/decks/{world.deck_id}").status_code == 204
@@ -717,7 +722,7 @@ def test_r7_a_deck_with_a_running_loan_is_refused_at_a_championship(
     send(api, lend(world, line(world, 1, deck={"deck_id": world.deck_id})))
     played = play(api, tournament(api, tier), world.deck_id)
     assert played.status_code == 409
-    assert "carte prêtée" in played.text
+    assert "lent card" in played.text
 
 
 def test_r7_raising_the_tier_of_a_played_tournament_is_refused(api, db, world):
@@ -726,11 +731,11 @@ def test_r7_raising_the_tier_of_a_played_tournament_is_refused(api, db, world):
     assert play(api, tournament_id, world.deck_id).status_code == 201
     raised = api.patch(f"/tournois/{tournament_id}", json={"event_tier": "grand_prix"})
     assert raised.status_code == 409
-    assert "carte prêtée" in raised.text
+    assert "lent card" in raised.text
 
 
 def test_r8_a_loan_cannot_cover_a_recorded_championship_game(api, db, world):
-    """D12 à rebours (C10) : la partie de Grand Prix est déjà saisie."""
+    """D12 backwards (C10): the Grand Prix game is already entered."""
     assert play(api, tournament(api, "grand_prix"), world.deck_id).status_code == 201
     loan = lend(world, line(world, 1, deck={"deck_id": world.deck_id}))
     assert outcomes(send(api, loan)) == ["rejected:conflict"]
@@ -763,7 +768,7 @@ def test_r11_another_accounts_loan_is_not_found(api, db, world, api_client_facto
 
 
 # --------------------------------------------------------------------------
-# Routes en ligne (B1)
+# Online routes (B1)
 # --------------------------------------------------------------------------
 
 ALIEN = {"Origin": "https://attacker.example"}
@@ -875,10 +880,10 @@ def test_the_online_routes_of_another_account_answer_404(
         ]
 
     assert answers(loan_id) == answers(unknown) == [404] * 4
-    # Le message ne dit que l'identifiant demandé : rien ne distingue le prêt
-    # d'un autre compte d'un prêt qui n'existe pas.
+    # The message only says the requested identifier: nothing distinguishes another
+    # account's loan from a loan that does not exist.
     assert other.get(f"/prets/{loan_id}").json()["detail"] == (
-        f"Prêt {loan_id} introuvable."
+        f"Loan {loan_id} not found."
     )
     assert other.get("/prets").json() == []
     assert api.get(f"/prets/{loan_id}").status_code == 200
@@ -893,7 +898,7 @@ def test_another_accounts_person_or_source_is_not_found(
     db.commit()
     other = api_client_factory()
     log_in(other, "autre-source@example.com")
-    # Le compte voisin désigne la personne et le deck du premier : 404.
+    # The neighbour account designates the person and the deck of the first: 404.
     foreign_person = other.post("/prets", json=online_body(world))
     assert foreign_person.status_code == 404
     mine = online_body(world)["lines"][0] | {"deck": {"deck_id": world.deck_id}}
@@ -917,7 +922,7 @@ def test_the_list_puts_running_before_returned_and_loans_before_borrowings(
 def test_a_deleted_deck_cannot_lend_and_a_missing_source_is_not_found(api, db, world):
     archived = api.patch(f"/decks/{world.deck_id}", json={"archived": True})
     assert archived.status_code == 200
-    # Un deck archivé peut prêter (C6).
+    # An archived deck may lend (C6).
     lent = line(world, 1, deck={"deck_id": world.deck_id})
     body = online_body(world)
     assert api.post("/prets", json=body | {"lines": [lent]}).status_code == 201
@@ -928,14 +933,13 @@ def test_a_deleted_deck_cannot_lend_and_a_missing_source_is_not_found(api, db, w
 
 
 # --------------------------------------------------------------------------
-# D14, rangements, D12 au rejeu, export (B1)
+# D14, storages, D12 on replay, export (B1)
 # --------------------------------------------------------------------------
 
 
 @pytest.fixture
 def second_printing(db, world):
-    """Une seconde impression de la même carte, avec deux exemplaires en
-    « Non rangé »."""
+    """A second printing of the same card, with two copies in "Non rangé"."""
     printing = make_printing(db, world.card)
     make_copy(db, world.card, "EN", quantity_owned=2, card_set_id=printing.card_set_id)
     db.commit()
@@ -953,8 +957,9 @@ def lent_lines(api, loan_id: int) -> list[tuple]:
 def test_n10_reprinting_a_lent_deck_line_moves_the_surplus(
     api, db, world, second_printing
 ):
-    """D14 depuis `reprint_card` : la ligne passe de 2 à 1 sous l'ancienne
-    impression, un exemplaire prêté passe sur « Non rangé » dans l'ancienne."""
+    """D14 from `reprint_card`: the line goes from 2 to 1 under the old printing, one
+    lent copy moves to "Non rangé" in the old one.
+    """
     loan_id = api.post(
         "/prets",
         json=online_body(world) | {"lines": [line(world, 2, deck=DECK(world))]},
@@ -1031,7 +1036,7 @@ def test_a_returned_part_stays_on_the_deck_line_when_the_rest_moves(api, db, wor
     )
     read = api.get(f"/prets/{loan_id}").json()["lines"]
     by_source = {row["deck_id"]: row for row in read}
-    # La ligne d'origine garde son exemplaire rendu ; l'autre part l'a quittée.
+    # The original line keeps its returned copy; the other share left it.
     assert by_source[world.deck_id]["quantity"] == 1
     assert by_source[world.deck_id]["returned_quantity"] == 1
     assert by_source[None]["quantity"] == 1
@@ -1077,11 +1082,11 @@ def test_deleting_an_inventory_moves_its_lent_lines_to_unsorted(api, db, world):
     assert api.delete(f"/inventaires/{binder}").status_code == 200
     unsorted = unsorted_inventory_id(db)
     read = api.get(f"/prets/{loan_id}").json()["lines"]
-    # Les deux lignes se fondent en une, quantités et retours additionnés.
+    # The two lines merge into one, quantities and returns added up.
     assert len(read) == 1
     assert (read[0]["inventory_id"], read[0]["quantity"]) == (unsorted, 2)
     assert read[0]["returns"] == [{"returned_on": "2026-12-04", "quantity": 1}]
-    assert free(db, world) == 2  # 5 possédés, 2 au deck, 1 encore prêté
+    assert free(db, world) == 2  # 5 owned, 2 in the deck, 1 still lent
 
 
 def test_deleting_an_inventory_keeps_a_lent_line_without_twin(api, db, world):
@@ -1132,7 +1137,7 @@ def test_d12_is_judged_again_when_a_game_is_replayed_by_sync(api, db, world):
     standard = tournament(api, "standard")
     refused = send(api, sync_game(world, grand_prix))
     assert outcomes(refused) == ["rejected:conflict"]
-    assert "carte prêtée" in refused[0]["error"]["message"]
+    assert "lent card" in refused[0]["error"]["message"]
     assert outcomes(send(api, sync_game(world, standard))) == ["applied"]
 
 
@@ -1146,7 +1151,7 @@ def test_d12_is_judged_when_a_synced_tournament_changes_tier_or_dates(api, db, w
         data={"event_tier": "continental_championship"},
     )
     assert outcomes(send(api, raise_tier)) == ["rejected:conflict"]
-    # Un tournoi qui n'est pas de championnat ne change rien aux dates.
+    # A tournament that is not championship changes nothing about the dates.
     moved = op(
         "tournament.update",
         tournament={"tournament_id": tournament_id},
@@ -1156,7 +1161,7 @@ def test_d12_is_judged_when_a_synced_tournament_changes_tier_or_dates(api, db, w
 
 
 def test_d12_judges_the_whole_tournament_not_the_day_of_the_game(api, db, world):
-    """D15 : une carte rendue le second jour d'un tournoi de deux jours."""
+    """D15: a card returned on the second day of a two-day tournament."""
     [created] = send(api, lend(world, line(world, 1, deck=DECK(world))))
     loan_id = created["resource"]["loan_id"]
     send(api, give_back(loan_id, world, 1, "2026-12-11", deck=DECK(world)))
@@ -1167,7 +1172,7 @@ def test_d12_judges_the_whole_tournament_not_the_day_of_the_game(api, db, world)
 
 
 def test_d12_ignores_a_deck_played_by_an_opponent(api, db, world):
-    """D16 : seul le deck de ma ligne est contrôlé."""
+    """D16: only the deck of my line is checked."""
     send(api, lend(world, line(world, 1, deck=DECK(world))))
     other = make_deck(db, "Brujah")
     db.commit()
@@ -1219,8 +1224,8 @@ def test_an_update_that_lengthens_a_loan_over_a_recorded_game_is_refused(
 def test_an_update_checks_the_draw_without_counting_what_the_loan_took(api, db, world):
     [created] = send(api, lend(world, line(world, 1)))
     loan_id = created["resource"]["loan_id"]
-    # Le prêt prend déjà l'unique libre : le garder à l'identique passe,
-    # en prendre deux de plus non.
+    # The loan already takes the only free one: keeping it identical passes, taking two
+    # more does not.
     ref = {"loan_id": loan_id}
     same = op("loan.update", loan=ref, data={"lines": [line(world, 1)]})
     assert outcomes(send(api, same)) == ["applied"]
@@ -1263,27 +1268,26 @@ def test_the_export_carries_loans_with_their_lines_and_returns(api, db, world):
 
 
 # --------------------------------------------------------------------------
-# Étape A2 : emprunt qui sert un deck (D19) et proxies en championnat (D20)
+# Step A2: borrowing that serves a deck (D19) and proxies in championship (D20)
 # --------------------------------------------------------------------------
 #
-# Table de cas N14 à N27 et R12 à R20 du plan (C19 à C28). Départ commun, sauf
-# mention : celui de B1, le deck autorisant les proxies et jouant un troisième
-# exemplaire en proxy, ligne (3, 1) : deux réels pris à « Non rangé », un
-# libre.
+# Case table N14 to N27 and R12 to R20 of the plan (C19 to C28). Common start, unless
+# mentioned: that of B1, the deck allowing proxies and playing a third copy as proxy,
+# line (3, 1): two real taken from "Non rangé", one free.
 
 
 @pytest.fixture(autouse=True)
 def clock(monkeypatch):
-    """Le jour UTC du serveur (D22) : le 10 décembre 2026, premier jour des
-    tournois de ce fichier. Un tournoi dont le dernier jour est avant cette date
-    est terminé, et D20 ne le contrôle pas."""
+    """The server's UTC day (D22): 10 December 2026, first day of this file's
+    tournaments. A tournament whose last day is before this date is finished, and D20
+    does not check it.
+    """
     monkeypatch.setattr(loans, "_today", lambda: date(2026, 12, 10))
 
 
 @pytest.fixture
 def proxied(db, world):
-    """Le départ commun, avec une ligne de deck (3, 1) qui autorise les
-    proxies."""
+    """The common start, with a deck line (3, 1) that allows proxies."""
     db.expire_all()
     db.get(Deck, world.deck_id).proxy_allowed = True
     deck_line = db.get(
@@ -1295,7 +1299,7 @@ def proxied(db, world):
 
 
 def deck_line_of(db, world) -> tuple[int, int] | None:
-    """(quantité, proxies) de la ligne du deck, relue en base."""
+    """(quantity, proxies) of the deck line, reread from the database."""
     db.expire_all()
     found = db.get(
         DeckCard, (world.deck_id, world.card.id, "EN", world.printing.card_set_id)
@@ -1308,7 +1312,7 @@ def borrow(world, *lines: dict, lent_on="2026-12-01", **fields) -> dict:
 
 
 def served(world, quantity: int = 1) -> dict:
-    """Une ligne d'emprunt qui sert le deck (D19)."""
+    """A borrowing line that serves the deck (D19)."""
     return line(world, quantity, deck=DECK(world))
 
 
@@ -1341,7 +1345,7 @@ def test_n14_a_borrowed_card_takes_the_place_of_a_proxy(api, db, proxied):
     loan_id = borrowed_into_deck(api, db, proxied)
     assert loan_lines(db, loan_id) == [(1, None, proxied.deck_id, 0)]
     assert deck_line_of(db, proxied) == (3, 0)
-    # La carte empruntée ne prend rien à la collection (C20).
+    # The borrowed card takes nothing from the collection (C20).
     assert free(db, proxied) == 1
 
 
@@ -1374,7 +1378,7 @@ def test_n17_an_update_puts_a_running_borrowing_into_the_deck(api, db, proxied):
     )
     assert outcomes(send(api, split)) == ["applied"]
     assert deck_line_of(db, proxied) == (3, 0)
-    # Et l'inverse : sorti du deck sans être rendu, le proxy revient.
+    # And the reverse: out of the deck without being returned, the proxy comes back.
     back = op(
         "loan.update", loan={"loan_id": loan_id}, data={"lines": [line(proxied, 2)]}
     )
@@ -1385,7 +1389,7 @@ def test_n17_an_update_puts_a_running_borrowing_into_the_deck(api, db, proxied):
 def test_n18_a_deck_line_lowered_under_its_borrowed_copies_lets_them_go(
     api, db, proxied
 ):
-    """C23 : la ligne passe tout en proxy ; l'emprunt reste en cours, sans deck."""
+    """C23: the line goes all proxy; the borrowing stays ongoing, without deck."""
     loan_id = borrowed_into_deck(api, db, proxied)
     assert outcomes(send(api, upsert_deck_line(proxied, 3, 3))) == ["applied"]
     assert deck_line_of(db, proxied) == (3, 3)
@@ -1393,8 +1397,9 @@ def test_n18_a_deck_line_lowered_under_its_borrowed_copies_lets_them_go(
 
 
 def test_n19_borrowed_copies_keep_their_place_before_lent_ones(api, db, proxied):
-    """C23 : une ligne (3, 0) qui tient un emprunté et a prêté un possédé
-    descend à (1, 0) : l'emprunté reste, le prêté passe sur « Non rangé »."""
+    """C23: a line (3, 0) that holds one borrowed and has lent one owned goes down to
+    (1, 0): the borrowed one stays, the lent one moves to "Non rangé".
+    """
     borrowed_id = borrowed_into_deck(api, db, proxied)
     [lent] = send(api, lend(proxied, line(proxied, 1, deck=DECK(proxied))))
     assert outcomes([lent]) == ["applied"]
@@ -1413,18 +1418,19 @@ def test_n20_deleting_the_deck_lets_its_borrowed_copies_go(api, db, proxied):
     [frozen] = db.scalars(
         select(DeletedDeckCard).where(DeletedDeckCard.deck_id == proxied.deck_id)
     )
-    # La liste figée garde la ligne telle qu'elle était (C23).
+    # The frozen list keeps the line as it was (C23).
     assert (frozen.quantity, frozen.proxy_quantity) == (3, 0)
 
 
 def test_n21_the_permission_follows_the_lot_17_rule_with_a_borrowed_card(
     api, db, proxied
 ):
-    """D21 (Q3, qui remplace C22) : la carte empruntée compte comme réelle. Le
-    deck de départ n'est pas légal, il reste « En préparation » : l'entrée ne
-    lui retire pas l'autorisation, et `proxy_allowed: false` est accepté tant
-    que la ligne n'a plus de proxy. Le retour remet un proxy et rend
-    l'autorisation d'office."""
+    """D21 (Q3, which replaces C22): the borrowed card counts as real. The starting deck
+    is not legal, it stays "En préparation": the entry does not remove its
+    permission, and `proxy_allowed: false` is accepted as long as the line has no
+    proxy any more. The return puts a proxy back and gives the permission back by
+    itself.
+    """
     loan_id = borrowed_into_deck(api, db, proxied)
     assert allows_proxies(db, proxied.deck_id) is True
     assert outcomes(send(api, upsert_deck_line(proxied, 3, 0))) == ["applied"]
@@ -1439,9 +1445,10 @@ def test_n21_the_permission_follows_the_lot_17_rule_with_a_borrowed_card(
 def test_n21_an_online_borrowing_that_completes_a_deck_drops_the_permission(
     api, db, legal_cards
 ):
-    """D21, en ligne : le dernier proxy d'un deck légal remplacé par une carte
-    empruntée rend le deck « Complet », qui perd son autorisation comme tout
-    deck complété ; le retour la rend d'office."""
+    """D21, online: the last proxy of a legal deck replaced by a borrowed card makes the
+    deck "Complet", which loses its permission like any completed deck; the return
+    gives it back by itself.
+    """
     cards = legal_cards
     deck = deck_with(db, cards)
     friend = make_player(db, "Léa")
@@ -1479,9 +1486,10 @@ def test_n21_an_online_borrowing_that_completes_a_deck_drops_the_permission(
 
 @pytest.fixture
 def legal_cards(db):
-    """Les cartes du Lot 17 (`tests/test_lot17_proxy_drop.py`) : 12 vampires
-    et 59 Livre possédés, un Govern possédé, pour un deck légal dont le Govern
-    se joue en proxy (`deck_with`)."""
+    """The cards of Lot 17 (`tests/test_lot17_proxy_drop.py`): 12 vampires and 59
+    library cards owned, one Govern owned, for a legal deck whose Govern is played as
+    proxy (`deck_with`).
+    """
     add_languages(db, "EN")
     vampire = make_printing(db, make_card(db, "Vampire", group_code="G1"))
     livre = make_printing(db, make_card(db, "Livre", CardCategory.LIBRARY))
@@ -1496,10 +1504,11 @@ def legal_cards(db):
 def test_n21_a_batch_completing_a_deck_by_a_borrowing_drops_the_permission(
     api, db, legal_cards
 ):
-    """D21, par `/sync` : un deck légal dont le seul proxy est remplacé par une
-    carte empruntée, dans un lot qui écrit aussi une ligne. La veille du Lot 17
-    note le deck « En préparation » à la première écriture ; en fin de lot, il
-    est « Complet » : l'autorisation tombe, comme pour tout deck complété."""
+    """D21, through `/sync`: a legal deck whose only proxy is replaced by a borrowed
+    card, in a batch that also writes a line. The Lot 17 watch notes the deck "En
+    préparation" at the first write; at the end of the batch it is "Complet": the
+    permission drops, as for any completed deck.
+    """
     cards = legal_cards
     deck = deck_with(db, cards)
     borrowing = served_by(db, cards, deck)
@@ -1510,7 +1519,9 @@ def test_n21_a_batch_completing_a_deck_by_a_borrowing_drops_the_permission(
 
 
 def served_by(db, cards, deck, lent_on="2026-12-01") -> dict:
-    """`loan.create` d'un emprunt du Govern qui sert le deck de `deck_with`."""
+    """`loan.create` of a borrowing of the Govern that serves the deck of
+    `deck_with`.
+    """
     friend = make_player(db, f"Ami {uuid4().hex[:8]}")
     db.commit()
     return op(
@@ -1555,16 +1566,17 @@ def give_back_govern(loan_id, cards, deck) -> dict:
 def test_n21_entry_then_return_in_one_batch_leaves_the_permission(
     api, db, legal_cards
 ):
-    """D21 par `/sync`, l'enchaînement dans un même lot : l'entrée puis le
-    retour. Le résultat du lot est celui d'avant (« En préparation », un
-    proxy) : l'autorisation reste, comme pour toute opération intermédiaire
-    que la veille du Lot 17 ne juge pas."""
+    """D21 through `/sync`, the chain in a same batch: the entry then the return. The
+    result of the batch is the one before ("En préparation", one proxy): the
+    permission stays, as for any intermediate operation that the Lot 17 watch does
+    not judge.
+    """
     cards = legal_cards
     deck = deck_with(db, cards)
     entry = served_by(db, cards, deck)
     results = send(api, entry)
     loan_id = results[0]["resource"]["loan_id"]
-    # Le lot de l'entrée l'a rendu « Complet » : autorisation retirée.
+    # The entry batch made it "Complet": permission removed.
     assert allows_proxies(db, deck.id) is False
     leave = give_back_govern(loan_id, cards, deck)
     assert outcomes(send(api, leave)) == ["applied"]
@@ -1575,11 +1587,11 @@ def test_n21_entry_then_return_in_one_batch_leaves_the_permission(
 def test_n21_return_then_entry_in_one_batch_keeps_the_restored_permission(
     api, db, legal_cards
 ):
-    """L'inverse, dans un même lot : le retour d'un emprunt qui rendait le deck
-    « Complet » puis un nouvel emprunt. Le deck est « Complet » au début comme à
-    la fin du lot : la veille ne décide rien (rien n'est passé de « En
-    préparation » à « Complet »), et le retour a rendu l'autorisation d'office :
-    elle reste."""
+    """The reverse, in a same batch: the return of a borrowing that made the deck
+    "Complet" then a new borrowing. The deck is "Complet" at the start as at the end
+    of the batch: the watch decides nothing (nothing went from "En préparation" to
+    "Complet"), and the return gave the permission back by itself: it stays.
+    """
     cards = legal_cards
     deck = deck_with(db, cards)
     [created] = send(api, served_by(db, cards, deck))
@@ -1594,8 +1606,9 @@ def test_n21_return_then_entry_in_one_batch_keeps_the_restored_permission(
 
 
 def test_n22_a_deck_with_a_proxy_plays_a_standard_tournament(api, db, proxied):
-    """D20 ne touche que les trois niveaux de championnat : vert dès A2, et
-    doit le rester."""
+    """D20 only touches the three championship levels: green from A2, and must stay
+    so.
+    """
     assert play(api, tournament(api, "standard"), proxied.deck_id).status_code == 201
 
 
@@ -1611,10 +1624,10 @@ def test_n23_a_borrowing_over_the_whole_tournament_counts_as_real(
 def test_n24_editing_a_recorded_championship_game_does_not_judge_d20(
     api, db, world
 ):
-    """C26 : une partie de Grand Prix saisie quand le deck n'avait pas de
-    proxy ; le deck en a gagné un depuis. Corriger les notes, mes VP par la
-    table (même deck) ou les dates du tournoi ne la rejuge pas. Vert dès A2,
-    et doit le rester."""
+    """C26: a Grand Prix game entered when the deck had no proxy; the deck gained one
+    since. Correcting the notes, my VP through the table (same deck) or the
+    tournament dates does not judge it again. Green from A2, and must stay so.
+    """
     grand_prix = tournament(api, "grand_prix")
     played = play(api, grand_prix, world.deck_id)
     assert played.status_code == 201
@@ -1646,7 +1659,7 @@ def test_n24_editing_a_recorded_championship_game_does_not_judge_d20(
 
 
 def test_n25_d20_ignores_my_deck_played_by_an_opponent(api, db, proxied):
-    """D16 vaut pour D20 : vert dès A2, et doit le rester."""
+    """D16 holds for D20: green from A2, and must stay so."""
     other = make_deck(db, "Brujah")
     db.commit()
     response = api.post(
@@ -1684,8 +1697,7 @@ def test_n27_the_export_names_the_deck_a_borrowing_serves(api, db, proxied):
 
 
 def test_r12_a_borrowing_needs_proxies_of_the_same_printing(api, db, world):
-    """Le deck de départ n'a aucun proxy ; une autre impression n'a pas de
-    ligne dans le deck."""
+    """The starting deck has no proxy; another printing has no line in the deck."""
     assert outcomes(send(api, borrow(world, served(world)))) == ["rejected:conflict"]
     other = make_printing(db, world.card)
     db.commit()
@@ -1729,8 +1741,9 @@ def test_r15_a_deck_with_a_proxy_is_refused_at_a_championship(
 
 
 def test_r16_a_borrowing_must_cover_the_whole_tournament(api, db, proxied):
-    """Empruntée le second jour d'un Grand Prix de deux jours : refusé ; un
-    Grand Prix d'un jour, ce second jour : admis."""
+    """Borrowed on the second day of a two-day Grand Prix: refused; a one-day Grand
+    Prix, that second day: admitted.
+    """
     borrowed_into_deck(api, db, proxied, lent_on="2026-12-11")
     two_days = tournament(api, "grand_prix", start="2026-12-10", end="2026-12-11")
     assert play(api, two_days, proxied.deck_id).status_code == 409
@@ -1767,15 +1780,17 @@ def test_r18_d20_is_judged_when_a_game_is_replayed_by_sync(api, db, proxied):
 def test_r19_the_permission_is_refused_only_while_a_line_plays_a_proxy(
     api, db, proxied
 ):
-    """D21 change le verdict de A2 : une carte empruntée ne retient plus
-    l'autorisation. `proxy_allowed: false` reste refusé (409) tant qu'une ligne
-    joue un proxy, empruntée ou non pour les autres lignes."""
+    """D21 changes the verdict of A2: a borrowed card no longer holds the permission.
+    `proxy_allowed: false` stays refused (409) as long as a line plays a proxy,
+    borrowed or not for the other lines.
+    """
     loan_id = borrowed_into_deck(api, db, proxied)
-    # La ligne n'a plus de proxy : l'autorisation se retire (200).
+    # The line has no proxy any more: the permission is removed (200).
     assert api.patch(
         f"/decks/{proxied.deck_id}", json={"proxy_allowed": False}
     ).is_success
-    # Le retour remet un proxy et rend l'autorisation d'office, sans refus.
+    # The return puts a proxy back and gives the permission back by itself, without
+    # refusal.
     send(api, give_back(loan_id, proxied, 1, deck=DECK(proxied)))
     assert allows_proxies(db, proxied.deck_id) is True
     refused = api.patch(f"/decks/{proxied.deck_id}", json={"proxy_allowed": False})
@@ -1784,7 +1799,7 @@ def test_r19_the_permission_is_refused_only_while_a_line_plays_a_proxy(
 
 
 def test_r20_a_deck_does_not_lend_a_borrowed_card(api, db, proxied):
-    """Ligne (3, 0) dont un emprunté : deux possédés seulement à prêter."""
+    """Line (3, 0) with one borrowed: only two owned to lend."""
     borrowed_into_deck(api, db, proxied)
     three = lend(proxied, line(proxied, 3, deck=DECK(proxied)))
     assert outcomes(send(api, three)) == ["rejected:conflict"]
@@ -1793,7 +1808,7 @@ def test_r20_a_deck_does_not_lend_a_borrowed_card(api, db, proxied):
 
 
 # --------------------------------------------------------------------------
-# D22 : pas de contrôle rétroactif de D20 (réponse à Q4, 2026-12-23)
+# D22: no retroactive D20 check (answer to Q4, 2026-12-23)
 # --------------------------------------------------------------------------
 
 
@@ -1804,9 +1819,9 @@ def set_today(monkeypatch, day: date) -> None:
 def test_d22_a_game_of_a_finished_championship_is_not_judged(
     api, db, proxied, monkeypatch
 ):
-    """Le Grand Prix s'est fini le 10 décembre ; nous sommes le 11 : la partie
-    avec un deck à proxies est acceptée, à la création comme à la
-    modification."""
+    """The Grand Prix ended on 10 December; we are on the 11th: the game with a proxy
+    deck is accepted, at creation as on update.
+    """
     set_today(monkeypatch, date(2026, 12, 11))
     finished = tournament(api, "grand_prix", start="2026-12-09", end="2026-12-10")
     played = play(api, finished, proxied.deck_id)
@@ -1843,8 +1858,9 @@ def test_d22_the_same_game_is_refused_for_a_running_or_coming_tournament(
 
 
 def test_d22_the_last_day_itself_is_still_judged(api, db, proxied, monkeypatch):
-    """Le dernier jour est « aujourd'hui » : le tournoi n'est pas terminé. Sans
-    `end_date`, c'est `start_date`."""
+    """The last day is "today": the tournament is not finished. Without `end_date`, it
+    is `start_date`.
+    """
     set_today(monkeypatch, date(2026, 12, 10))
     one_day = tournament(api, "continental_championship", start="2026-12-10")
     assert play(api, one_day, proxied.deck_id).status_code == 409
@@ -1866,8 +1882,9 @@ def test_d22_raising_a_finished_tournament_is_not_judged(
 def test_d22_d12_keeps_its_exact_control_on_a_finished_tournament(
     api, db, world, monkeypatch
 ):
-    """D12 se juge sur l'historique des retours : un prêt depuis le deck qui
-    couvrait un Grand Prix terminé est toujours refusé (C9, C10)."""
+    """D12 is judged on the history of returns: a loan from the deck that covered a
+    finished Grand Prix is still refused (C9, C10).
+    """
     set_today(monkeypatch, date(2026, 12, 20))
     finished = tournament(api, "grand_prix", start="2026-12-09", end="2026-12-10")
     assert play(api, finished, world.deck_id).status_code == 201
@@ -1876,7 +1893,7 @@ def test_d22_d12_keeps_its_exact_control_on_a_finished_tournament(
 
 
 # --------------------------------------------------------------------------
-# C26 et C27 : la paire (deck de ma ligne, tournoi) décide du contrôle
+# C26 and C27: the pair (deck of my line, tournament) decides the check
 # --------------------------------------------------------------------------
 
 
@@ -1893,7 +1910,7 @@ def test_c26_a_game_moved_to_a_championship_or_given_a_proxy_deck_is_judged(
     )
     assert moved.status_code == 409
     assert "proxy" in moved.text
-    # Un deck sans proxy y entre, puis le deck à proxies le remplace.
+    # A deck without proxy goes in, then the proxy deck replaces it.
     clean = make_deck(db, "Brujah")
     db.commit()
     clean_game = play(api, grand_prix, clean.id)
@@ -1908,9 +1925,10 @@ def test_c26_a_game_moved_to_a_championship_or_given_a_proxy_deck_is_judged(
 def test_c26_a_tournament_passing_from_a_championship_to_another_is_not_rejudged(
     api, db, proxied
 ):
-    """Un deck à proxies joue un tournoi passé en Grand Prix en base (l'état
-    qu'une partie d'avant D20 a pu laisser) : le faire passer à un autre
-    championnat ne rejuge pas, seule l'entrée dans les trois niveaux le fait."""
+    """A proxy deck plays a tournament turned into a Grand Prix in the database (the
+    state a game from before D20 may have left): switching it to another championship
+    does not judge again, only entering the three levels does.
+    """
     from app.models import Tournament
 
     standard = tournament(api, "standard")
@@ -1925,28 +1943,28 @@ def test_c26_a_tournament_passing_from_a_championship_to_another_is_not_rejudged
 
 
 def test_c27_a_notes_correction_no_longer_rejudges_d12(api, db, world):
-    """C27 : D12 se juge avec D20, quand la paire est nouvelle. Un prêt posé
-    depuis le deck après une partie de Grand Prix déjà saisie est refusé à
-    rebours (C10) ; ici l'état est posé en base, et une correction de notes ne
-    le rejuge pas."""
+    """C27: D12 is judged with D20, when the pair is new. A loan set from the deck after
+    a Grand Prix game already entered is refused backwards (C10); here the state is
+    set in the database, and a correction of notes does not judge it again.
+    """
     grand_prix = tournament(api, "grand_prix")
     played = play(api, grand_prix, world.deck_id)
     assert played.status_code == 201
     from_deck = line(world, 1, deck=DECK(world))
     [created] = send(api, lend(world, from_deck, lent_on="2026-12-11"))
-    assert outcomes([created]) == ["applied"]  # prêt daté après le tournoi
+    assert outcomes([created]) == ["applied"]  # loan dated after the tournament
     deck_loan = db.scalars(
         select(LoanLine).where(LoanLine.deck_id == world.deck_id)
     ).one()
     loan = db.get(Loan, deck_loan.loan_id)
-    loan.lent_on = date(2026, 12, 9)  # le prêt couvre maintenant le tournoi
+    loan.lent_on = date(2026, 12, 9)  # the loan now covers the tournament
     db.commit()
     notes = api.patch(f"/parties/{played.json()['id']}", json={"notes": "relu"})
     assert notes.status_code == 200, notes.text
 
 
 # --------------------------------------------------------------------------
-# Routes en ligne, C20 à C23 : ce que la ligne du deck compte
+# Online routes, C20 to C23: what the deck line counts
 # --------------------------------------------------------------------------
 
 
@@ -1984,8 +2002,9 @@ def test_online_a_served_borrowing_then_its_return_move_the_proxy(api, db, proxi
 def test_the_collection_entry_cannot_go_below_the_possessed_cards_of_decks(
     api, db, proxied
 ):
-    """Une carte empruntée ne prend rien à la collection : l'entrée ne doit
-    couvrir que les réels possédés (deux sur trois)."""
+    """A borrowed card takes nothing from the collection: the entry must only cover the
+    owned real ones (two out of three).
+    """
     borrowed_into_deck(api, db, proxied)
     url = f"/stock/{proxied.card.id}/EN/{proxied.printing.card_set_id}"
     assert api.patch(url, json={"quantity_owned": 2}).status_code == 200
@@ -1993,9 +2012,10 @@ def test_the_collection_entry_cannot_go_below_the_possessed_cards_of_decks(
 
 
 def test_c23_changing_the_printing_of_a_line_holding_a_borrowed_card(api, db, proxied):
-    """Une ligne (3, 0) qui tient un emprunté change d'impression pour deux
-    réels : l'emprunté reste sur la ligne d'origine (un réel y reste) ; pour les
-    trois, il quitte le deck, et l'emprunt court."""
+    """A line (3, 0) that holds one borrowed changes printing for two real: the borrowed
+    one stays on the original line (one real stays there); for all three, it leaves
+    the deck, and the borrowing runs.
+    """
     loan_id = borrowed_into_deck(api, db, proxied)
     other = make_printing(db, proxied.card)
     make_copy(db, proxied.card, "EN", quantity_owned=3, card_set_id=other.card_set_id)
@@ -2038,15 +2058,14 @@ def test_c21_an_update_that_lowers_a_served_borrowing_never_fails_on_an_archive(
 
 
 # --------------------------------------------------------------------------
-# Étape A3 (D23, 2026-12-23, après la clôture) : une carte empruntée qui sort
-# d'une ligne gardée dans le deck y laisse un proxy (C30 à C36 du plan)
+# Step A3 (D23, 2026-12-23, after the close): a borrowed card that leaves a line kept in
+# the deck leaves a proxy there (C30 to C36 of the plan)
 # --------------------------------------------------------------------------
 #
-# Verts dès A3 : le client décide de l'échange (C30) et fait passer
-# l'autorisation devant (C31) ; le serveur applique la ligne écrite, la sortie
-# de la carte empruntée étant celle de C23. Départ : celui de B1 (trois
-# exemplaires possédés dans « Non rangé »), la ligne du deck posée à la forme du
-# cas.
+# Green from A3: the client decides the swap (C30) and moves the permission ahead (C31);
+# the server applies the written line, the departure of the borrowed card being that of
+# C23. Start: that of B1 (three copies owned in "Non rangé"), the deck line set to the
+# shape of the case.
 
 SWAP_CASES = json.loads(
     (Path(__file__).parent / "fixtures" / "borrowed_swap_cases.json").read_text(
@@ -2056,7 +2075,7 @@ SWAP_CASES = json.loads(
 
 
 def _leaving(case: dict) -> int:
-    """Les cartes empruntées que le geste d'avant D23 ferait sortir."""
+    """The borrowed cards that the gesture from before D23 would have taken out."""
     write = case["gesture"]["write"]
     real = 0 if write is None else write["quantity"] - write["proxy_quantity"]
     return max(case["line"]["borrowed"] - real, 0)
@@ -2064,11 +2083,12 @@ def _leaving(case: dict) -> int:
 
 @pytest.mark.parametrize("case", SWAP_CASES, ids=[case["id"] for case in SWAP_CASES])
 def test_d23_the_shared_table_is_consistent(case):
-    """La table dit la règle du client (C30, C33) : le geste, plus autant
-    d'exemplaires et de proxies qu'il ferait sortir de cartes empruntées ; le
-    « − » à 1 se lit comme une ligne vidée, (0, 0), et échange donc d'abord
-    (Q6) ; seul le retrait explicite de la ligne reste un retrait (C23) ;
-    l'autorisation passe devant dès que la ligne gagne des proxies (C31)."""
+    """The table states the client's rule (C30, C33): the gesture, plus as many copies
+    and proxies as the borrowed cards it would take out; the "−" at 1 reads as an
+    emptied line, (0, 0), and therefore swaps first (Q6); only the explicit removal
+    of the line stays a removal (C23); the permission goes first as soon as the line
+    gains proxies (C31).
+    """
     leaving = _leaving(case)
     assert case["leaving"] == leaving
     write = case["gesture"]["write"]
@@ -2091,10 +2111,11 @@ def test_d23_the_shared_table_is_consistent(case):
 
 
 def swap_start(api, db, world, case: dict) -> int | None:
-    """La ligne du cas : posée à (quantité, proxies + empruntés), autorisée,
-    puis les cartes empruntées pour le deck (D19) la ramènent à (quantité,
-    proxies) ; l'autorisation est retirée ensuite si le cas le dit, comme D21 la
-    retire à un deck complété. Rend l'emprunt, s'il y en a un."""
+    """The line of the case: set to (quantity, proxies + borrowed), allowed, then the
+    cards borrowed for the deck (D19) bring it back to (quantity, proxies); the
+    permission is then removed if the case says so, as D21 removes it from a
+    completed deck. Returns the borrowing, if there is one.
+    """
     start = case["line"]
     db.expire_all()
     deck = db.get(Deck, world.deck_id)
@@ -2116,7 +2137,7 @@ def swap_start(api, db, world, case: dict) -> int | None:
 
 
 def swap_operations(world, case: dict) -> list[dict]:
-    """Ce que le client range, dans une transaction de la file (C30, C31)."""
+    """What the client files, in a queue transaction (C30, C31)."""
     sent = case["sent"]
     if sent is None:
         return [drop(DECK(world), world.printing)]
@@ -2128,10 +2149,11 @@ def swap_operations(world, case: dict) -> list[dict]:
 
 @pytest.mark.parametrize("case", SWAP_CASES, ids=[case["id"] for case in SWAP_CASES])
 def test_n28_the_server_applies_the_swap_as_written(api, db, world, case):
-    """N28 à N31, N35 et N36 de la table du plan, des cas de la table commune : la
-    ligne est celle que le client a écrite, les cartes empruntées qu'elle ne
-    tient plus passent sur une ligne du même emprunt sans deck (C23), l'emprunt
-    court toujours, les possédés qui sortent reviennent au stock."""
+    """N28 to N31, N35 and N36 of the plan table, cases of the common table: the line is
+    the one the client wrote, the borrowed cards it no longer holds move to a line of
+    the same borrowing without deck (C23), the borrowing still runs, the owned ones
+    that leave go back to stock.
+    """
     loan_id = swap_start(api, db, world, case)
     results = send(api, *swap_operations(world, case))
     assert outcomes(results) == ["applied"] * len(results)
@@ -2147,7 +2169,7 @@ def test_n28_the_server_applies_the_swap_as_written(api, db, world, case):
         lines = loan_lines(db, loan_id)
         off_deck = sum(qty - back for qty, _, deck, back in lines if deck is None)
         assert off_deck == case["leaving"]
-        # L'emprunt court toujours : rien n'est rendu, la carte est dans « Mes prêts ».
+        # The borrowing still runs: nothing is returned, the card is in "Mes prêts".
         assert sum(qty - back for qty, *_, back in lines) == case["line"]["borrowed"]
     owned = (
         0
@@ -2160,9 +2182,10 @@ def test_n28_the_server_applies_the_swap_as_written(api, db, world, case):
 
 
 def test_r21_without_the_permission_first_the_swap_is_refused(api, db, world):
-    """R21 : la ligne seule, sur un deck qui a perdu l'autorisation (D21), est
-    refusée comme tout proxy ; c'est pourquoi le client fait passer
-    l'autorisation devant (C31). Rien ne bouge."""
+    """R21: the line alone, on a deck that lost the permission (D21), is refused like
+    any proxy; that is why the client moves the permission ahead (C31). Nothing
+    moves.
+    """
     case = next(case for case in SWAP_CASES if case["id"] == "no-permission")
     loan_id = swap_start(api, db, world, case)
     sent = case["sent"]
@@ -2176,11 +2199,12 @@ def test_r21_without_the_permission_first_the_swap_is_refused(api, db, world):
 def test_n32_a_deck_completed_by_borrowings_gets_its_permission_back(
     api, db, legal_cards
 ):
-    """N32 : un deck légal dont les deux Govern en proxy sont remplacés par des
-    cartes empruntées devient « Complet » et perd l'autorisation (D21). Le « − »
-    de la ligne fait sortir une carte empruntée, un proxy prend sa place,
-    l'autorisation revient (D23) : le deck repasse « En préparation » et la
-    veille du Lot 17 ne la retire pas, le lot finissant avec un proxy."""
+    """N32: a legal deck whose two Governs as proxy are replaced by borrowed cards
+    becomes "Complet" and loses the permission (D21). The line's "−" takes a borrowed
+    card out, a proxy takes its place, the permission comes back (D23): the deck goes
+    back to "En préparation" and the Lot 17 watch does not remove it, the batch
+    ending with a proxy.
+    """
     cards = legal_cards
     deck = make_deck(db, "Deux Govern", proxy_allowed=True)
     put(db, deck, cards.vampire, 12, 0)
@@ -2222,9 +2246,9 @@ def test_n32_a_deck_completed_by_borrowings_gets_its_permission_back(
 
 
 def test_n33_the_swap_replays_without_letting_a_second_card_go(api, db, world):
-    """N33 : la ligne est un état voulu. Le même lot rejoué rend `replayed` ;
-    les mêmes valeurs sous de nouvelles clés s'appliquent sans faire sortir une
-    seconde carte empruntée."""
+    """N33: the line is a wanted state. The same batch replayed returns `replayed`; the
+    same values under new keys apply without taking a second borrowed card out.
+    """
     case = next(case for case in SWAP_CASES if case["id"] == "minus-all-borrowed")
     loan_id = swap_start(api, db, world, case)
     operations = swap_operations(world, case)
@@ -2237,9 +2261,10 @@ def test_n33_the_swap_replays_without_letting_a_second_card_go(api, db, world):
 
 
 def test_n34_after_the_swap_the_deck_plays_a_proxy_again(api, db, world):
-    """N34 : avant l'échange, les deux cartes empruntées depuis le 1er décembre
-    comptent comme réelles en Grand Prix (D20, N23) ; après, le deck joue un
-    proxy, et une nouvelle paire (deck, Grand Prix) est refusée."""
+    """N34: before the swap, the two cards borrowed since 1 December count as real in
+    Grand Prix (D20, N23); after, the deck plays a proxy, and a new pair (deck, Grand
+    Prix) is refused.
+    """
     case = next(case for case in SWAP_CASES if case["id"] == "minus-all-borrowed")
     swap_start(api, db, world, case)
     assert play(api, tournament(api, "grand_prix"), world.deck_id).status_code == 201

@@ -1,24 +1,24 @@
-"""Les règles VtES traversées par `POST /sync`, une par une.
+"""The VtES rules crossed by `POST /sync`, one by one.
 
-`test_sync_service.py` pose la sémantique de la file ; `test_vtes_rules.py` et
-`test_deck_legality_audit.py` figent les règles elles-mêmes, en ligne. Ici on
-prouve que **chaque règle qui gate une écriture** tient aussi quand l'écriture
-arrive par la file : `/sync` ne les assouplit ni ne les durcit (document de
-contrat, « Politique de conflit »).
+`test_sync_service.py` sets the semantics of the queue; `test_vtes_rules.py` and
+`test_deck_legality_audit.py` freeze the rules themselves, online. Here we prove that
+**each rule that gates a write** also holds when the write arrives through the queue:
+`/sync` neither loosens nor tightens them (contract document, the conflict policy
+section).
 
-Règles couvertes, cf. `docs/reference/regles-vtes.md` :
+Rules covered, see `docs/reference/regles-vtes.md`:
 
-* légalité de deck, cinq règles : crypt ≥ 12, groupes adjacents, library 60 à 90,
-  carte bannie, carte pas encore légale, avec leurs frontières ;
-* depuis le Lot 17 (P11), la légalité ne gate plus rien : elle fait le statut,
-  calculé à la lecture (légal et sans proxy : `active`, sinon `draft`). Une
-  ancienne demande de passage en `active` encore en file est appliquée sans
-  effet, jamais refusée ; les proxies comptent dans les effectifs ;
-* comptabilité du stock : exemplaires réels seulement (les proxies n'en
-  consomment pas), suppression et interdiction du proxy refusées tant qu'un deck
-  en dépend, deck archivé qui retient, deck supprimé qui rend ;
-* aucune règle marquée « [à confirmer] » n'est ici : VP/GW et tournoi mono-deck
-  n'ont pas de route (Lot 4), donc rien à traverser par `/sync`.
+* deck legality, five rules: crypt ≥ 12, adjacent groups, library 60 to 90, banned
+  card, card not yet legal, with their boundaries;
+* since Lot 17 (P11), legality gates nothing any more: it makes the status, computed
+  at read time (legal and without proxy: `active`, otherwise `draft`). An old request
+  to move to `active` still queued is applied without effect, never refused; proxies
+  count in the totals;
+* stock accounting: real copies only (proxies consume none), deletion and forbidding
+  of proxy refused as long as a deck depends on it, archived deck that holds, deleted
+  deck that gives back;
+* no rule marked "[to be confirmed]" is here: VP/GW and single-deck tournament have
+  no route (Lot 4), so nothing to cross through `/sync`.
 """
 
 from datetime import date, timedelta
@@ -38,21 +38,23 @@ from tests.test_sync_service import op, sync_batch
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module rejoue des règles VtES
-    déjà testées en ligne, à travers `/sync`."""
+    """`api` authenticated by default (Lot 6): this module replays VtES rules already
+    tested online, through `/sync`.
+    """
     return login_default_account(api, db)
 
 
 @pytest.fixture
 def frozen_today(monkeypatch):
-    """Le service croit que nous sommes le 15 juin 2026 : aucune horloge réelle."""
+    """The service believes we are on 15 June 2026: no real clock."""
     monkeypatch.setattr(decks, "_today", lambda: DAY)
     return DAY
 
 
 def activate(api, deck_id: int) -> dict:
-    """Une demande de passage en `active` écrite avant le Lot 17 et encore en
-    file : appliquée, sans effet (P11)."""
+    """A request to move to `active` written before Lot 17 and still queued: applied,
+    without effect (P11).
+    """
     return sync_batch(
         api, op("deck.update", deck={"deck_id": deck_id}, data={"status": "active"})
     )["results"][0]
@@ -63,7 +65,7 @@ def status_of(api, deck_id: int) -> str:
 
 
 # --------------------------------------------------------------------------
-# Légalité : le statut calculé traverse les cinq règles
+# Legality: the computed status crosses the five rules
 # --------------------------------------------------------------------------
 
 
@@ -79,11 +81,11 @@ def test_a_legal_deck_is_complete_after_the_queue(api, db, frozen_today):
 @pytest.mark.parametrize(
     ("crypt_quantity", "library_quantity", "legal"),
     [
-        (12, 60, True),  # les deux minimums, inclus
-        (11, 60, False),  # crypt trop petite d'une carte
-        (12, 59, False),  # library trop petite d'une carte
-        (12, 90, True),  # maximum de library, inclus
-        (12, 91, False),  # library trop grande d'une carte
+        (12, 60, True),  # both minimums, included
+        (11, 60, False),  # crypt one card too small
+        (12, 59, False),  # library one card too small
+        (12, 90, True),  # library maximum, included
+        (12, 91, False),  # library one card too big
     ],
 )
 def test_the_size_boundaries_hold_through_the_queue(
@@ -103,18 +105,18 @@ def test_the_size_boundaries_hold_through_the_queue(
 @pytest.mark.parametrize(
     ("groups", "legal"),
     [
-        (["G2"], True),  # un seul groupe
-        (["G2", "G3"], True),  # deux groupes adjacents
-        (["G6", "G7"], True),  # la dernière paire adjacente
-        (["G2", "G4"], False),  # jamais 2 + 4
-        (["G1", "G2", "G3"], False),  # jamais trois groupes
-        (["G3", "ANY"], True),  # « Any » est neutre
+        (["G2"], True),  # a single group
+        (["G2", "G3"], True),  # two adjacent groups
+        (["G6", "G7"], True),  # the last adjacent pair
+        (["G2", "G4"], False),  # never 2 + 4
+        (["G1", "G2", "G3"], False),  # never three groups
+        (["G3", "ANY"], True),  # "Any" is neutral
     ],
 )
 def test_the_adjacent_groups_rule_holds_through_the_queue(
     api, db, frozen_today, groups, legal
 ):
-    """Douze cartes de crypt réparties sur les groupes demandés."""
+    """Twelve crypt cards spread over the requested groups."""
     per_group, remainder = divmod(12, len(groups))
     specs = [
         crypt(
@@ -134,7 +136,7 @@ def test_the_adjacent_groups_rule_holds_through_the_queue(
 
 @pytest.mark.parametrize(
     ("offset", "banned"),
-    # `banned_on` = aujourd'hui + offset : banni à partir de sa date, jour inclus.
+    # `banned_on` = today + offset: banned from its date on, day included.
     [(-1, True), (0, True), (1, False)],
 )
 def test_a_banned_card_keeps_the_deck_in_preparation_from_its_ban_day(
@@ -155,7 +157,7 @@ def test_a_banned_card_keeps_the_deck_in_preparation_from_its_ban_day(
 
 @pytest.mark.parametrize(
     ("offset", "early"),
-    # `legal_from` = aujourd'hui + offset : jouable à partir de sa date, jour inclus.
+    # `legal_from` = today + offset: playable from its date on, day included.
     [(-1, False), (0, False), (1, True)],
 )
 def test_a_card_not_yet_legal_keeps_the_deck_in_preparation_until_its_legal_day(
@@ -189,7 +191,7 @@ def test_a_card_without_dates_is_playable(api, db, frozen_today):
 def test_a_ban_that_starts_after_the_evaluation_day_is_not_a_ban_yet(
     api, db, frozen_today
 ):
-    """`banned_on` s'évalue au jour du serveur : le futur n'interdit rien."""
+    """`banned_on` is evaluated on the server's day: the future forbids nothing."""
     deck = build(
         api,
         db,
@@ -202,12 +204,12 @@ def test_a_ban_that_starts_after_the_evaluation_day_is_not_a_ban_yet(
 
 
 # --------------------------------------------------------------------------
-# La légalité ne gate aucune écriture
+# Legality gates no write
 # --------------------------------------------------------------------------
 
 
 def test_building_an_illegal_deck_is_never_blocked_through_the_queue(api, db, world):
-    """Un brouillon est incomplet par nature : la composition n'est pas gardée."""
+    """A draft is incomplete by nature: composition is not guarded."""
     card = make_card(db, "Carte seule", LIBRARY)
     copy = make_copy(db, card, "EN", quantity_owned=1)
     db.commit()
@@ -237,7 +239,7 @@ def test_building_an_illegal_deck_is_never_blocked_through_the_queue(api, db, wo
 def test_a_complete_deck_that_turns_illegal_stays_editable_through_the_queue(
     api, db, frozen_today
 ):
-    """Le deck reste modifiable ; son statut suit la liste (Lot 17, P11)."""
+    """The deck stays editable; its status follows the list (Lot 17, P11)."""
     deck = build(api, db, crypt(quantity=12), library(quantity=60))
     assert status_of(api, deck.id) == "active"
     line = api.get(f"/decks/{deck.id}").json()["cards"][0]
@@ -265,7 +267,7 @@ def test_a_complete_deck_that_turns_illegal_stays_editable_through_the_queue(
 
 
 def test_proxies_count_in_the_deck_sizes_through_the_queue(api, db, frozen_today):
-    """Douze vampires de crypt dont six proxies : l'effectif est de douze."""
+    """Twelve crypt vampires of which six proxies: the total is twelve."""
     deck = build(api, db, crypt(quantity=12), library(quantity=60))
     lines = api.get(f"/decks/{deck.id}").json()["cards"]
     crypt_line = next(line for line in lines if line["quantity"] == 12)
@@ -282,13 +284,13 @@ def test_proxies_count_in_the_deck_sizes_through_the_queue(api, db, frozen_today
             },
         )
 
-    # Douze exemplaires alloués : on ne peut pas en posséder six...
+    # Twelve copies allocated: one cannot own six of them...
     assert sync_batch(api, own(6))["results"][0]["error"]["code"] == "conflict"
-    # ... sauf à en mettre six en proxy dans le deck, d'abord (le deck doit
-    # d'abord autoriser les proxies — Lot 4 : propriété du deck).
+    # ... unless six are first put as proxy in the deck (the deck must first allow
+    # proxies; Lot 4: property of the deck).
     body = sync_batch(
         api,
-        own(12),  # le proxy doit être autorisé avant d'être utilisé
+        own(12),  # the proxy must be allowed before being used
         op(
             "deck.update",
             deck={"deck_id": deck.id},
@@ -311,21 +313,21 @@ def test_proxies_count_in_the_deck_sizes_through_the_queue(api, db, frozen_today
     assert activate(api, deck.id)["outcome"] == "applied"
     legality = api.get(f"/decks/{deck.id}/legalite").json()
     assert (legality["crypt_count"], legality["is_legal"]) == (12, True)
-    # Légal, mais six proxies : en préparation.
+    # Legal, but six proxies: in preparation.
     assert status_of(api, deck.id) == "draft"
 
 
 # --------------------------------------------------------------------------
-# Comptabilité du stock
+# Stock accounting
 # --------------------------------------------------------------------------
 
 
 def test_a_proxy_consumes_no_owned_copy_through_the_queue(api, db, world):
-    """4 possédés : une ligne de 6 dont 2 proxies consomme 4 réels, pas 6."""
+    """4 owned: a line of 6 of which 2 proxies consumes 4 real, not 6."""
     card = world.card
     card_set_id = world.printing.card_set_id
-    # `world.deck` alloue déjà les 4 exemplaires EN : on le vide pour repartir,
-    # et on autorise les proxies sur le deck (Lot 4).
+    # `world.deck` already allocates the 4 EN copies: it is emptied to start again, and
+    # proxies are allowed on the deck (Lot 4).
     sync_batch(
         api,
         op(
@@ -369,7 +371,7 @@ def test_a_proxy_consumes_no_owned_copy_through_the_queue(api, db, world):
                 "proxy_quantity": 2,
             },
         ),
-        op(  # une ligne de 7 dont 2 proxies demanderait 5 réels : refusée
+        op(  # a line of 7 of which 2 proxies would ask for 5 real: refused
             "deck_card.upsert",
             deck={"deck_id": world.deck.id},
             data={
@@ -383,7 +385,7 @@ def test_a_proxy_consumes_no_owned_copy_through_the_queue(api, db, world):
     )
 
     assert [r["outcome"] for r in result["results"]] == ["applied", "rejected"]
-    assert "insuffisants" in result["results"][1]["error"]["message"]
+    assert "Not enough" in result["results"][1]["error"]["message"]
     db.expire_all()
     unsorted = unsorted_inventory_id(db, world.user_id)
     assert (
@@ -409,7 +411,7 @@ def test_a_stock_entry_used_by_a_deck_cannot_be_removed_through_the_queue(
     )["results"][0]
     assert refused["error"]["code"] == "conflict"
 
-    # Le deck lâche la carte : la même suppression, sous une nouvelle clé, passe.
+    # The deck lets go of the card: the same deletion, under a new key, passes.
     released = sync_batch(
         api,
         op(
@@ -431,13 +433,14 @@ def test_a_stock_entry_used_by_a_deck_cannot_be_removed_through_the_queue(
 
 
 def test_the_proxy_authorization_lives_on_the_deck_not_the_stock_entry(api, db, world):
-    """Lot 4 : `stock.upsert` ne porte plus l'autorisation de proxy ; c'est
-    `deck.update` qui la refuse tant qu'une ligne du deck en joue (le refus
-    lui-même est couvert par `test_sync_service.py::
-    test_disabling_proxy_on_a_deck_that_plays_one_is_refused`)."""
+    """Lot 4: `stock.upsert` no longer carries the proxy permission; it is `deck.update`
+    that refuses it as long as a line of the deck plays one (the refusal itself is
+    covered by
+    `test_sync_service.py::test_disabling_proxy_on_a_deck_that_plays_one_is_refused`).
+    """
     card = world.card
     card_set_id = world.printing.card_set_id
-    # FR : 0 exemplaire possédé, et un deck qui l'emploie en proxy.
+    # FR: 0 copies owned, and a deck that uses it as proxy.
     sync_batch(
         api,
         op(
@@ -458,7 +461,7 @@ def test_the_proxy_authorization_lives_on_the_deck_not_the_stock_entry(api, db, 
         ),
     )
 
-    # L'entrée de stock elle-même ne retient plus rien du proxy.
+    # The stock entry itself no longer holds anything from the proxy.
     accepted = sync_batch(
         api,
         op(
@@ -501,13 +504,13 @@ def test_an_archived_deck_keeps_its_copies_and_a_deleted_one_gives_them_back(
         },
     )
 
-    # Archivé : les 4 exemplaires restent réservés, on ne descend pas à 1.
+    # Archived: the 4 copies stay reserved, one does not go down to 1.
     sync_batch(api, op("deck.update", deck=deck, data={"archived": True}))
     kept = sync_batch(api, lower)["results"][0]
     assert kept["error"]["code"] == "conflict"
-    assert "alloués" in kept["error"]["message"]
+    assert "allocated" in kept["error"]["message"]
 
-    # Supprimé (logiquement) : la decklist figée ne retient plus rien.
+    # Deleted (softly): the frozen decklist no longer holds anything.
     sync_batch(api, op("deck.delete", deck=deck))
     lower_again = op(
         "stock.upsert",
@@ -523,7 +526,7 @@ def test_an_archived_deck_keeps_its_copies_and_a_deleted_one_gives_them_back(
 
 
 def test_languages_are_counted_separately_through_the_queue(api, db, world):
-    """4 EN alloués au deck : 3 FR de plus forment un stock à part."""
+    """4 EN allocated to the deck: 3 more FR form a separate stock."""
     card = world.card
     card_set_id = world.printing.card_set_id
     sync_batch(
@@ -566,5 +569,5 @@ def test_languages_are_counted_separately_through_the_queue(api, db, world):
         ),
     )["results"][0]
 
-    assert over_en["error"]["code"] == "conflict"  # 5 EN pour 4 possédés
-    assert fr_line["outcome"] == "applied"  # les FR sont un stock à part
+    assert over_en["error"]["code"] == "conflict"  # 5 EN for 4 owned
+    assert fr_line["outcome"] == "applied"  # FR ones are a separate stock

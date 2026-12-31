@@ -1,74 +1,67 @@
-"""Inventaires
+"""Storages
 
-Vingtième révision, seule du Lot 14 (`docs/lots/14-inventaires/plan.md`, A1,
-A2, A3, A7 et A8). Elle range la collection : chaque entrée de stock appartient
-désormais à un rangement du compte, et chaque deck non supprimé puise dans un
-rangement. C'est la première révision qui convertit les données réelles d'un
-compte en production.
+Twentieth revision, only one of Lot 14 (`docs/lots/14-inventaires/plan.md`, A1, A2,
+A3, A7 and A8). It files the collection: each stock entry now belongs to a storage of
+the account, and each non-deleted deck draws from a storage. It is the first revision
+that converts the real data of an account in production.
 
-* `inventory` (nouvelle) — les rangements d'un compte : `name` unique par
-  compte (`uq_inventory_user_id_name`), `kind` (`unsorted`, `binder`, `box`,
-  `drawer`, `other`), `icon` (trente-deux pictogrammes) et `color` (dix
-  teintes), nuls pour « Non rangé » et pour lui seul (deux CHECK), `notes`,
-  horodatages ; `uq_inventory_id_user_id`, cible des clés composites ; un seul
-  « Non rangé » par compte (`ux_inventory_unsorted`, index unique partiel) ;
-  identifiant jamais réattribué (`AUTOINCREMENT`, comme R11) ;
-* `card_copy` — `inventory_id` entre dans la clé primaire, en deuxième
-  position (`user_id`, `inventory_id`, `card_id`, `language_code`,
-  `card_set_id`), avec la clé composite (`inventory_id`, `user_id`) vers
-  `inventory` ;
-* `deck` — `inventory_id`, clé composite vers `inventory`, nul si et seulement
-  si le deck est supprimé (`ck_deck_inventory_iff_not_deleted`), indexé avec le
-  compte (`ix_deck_user_id_inventory_id`) ;
-* `sync_operation` — `inventory_id`, nullable et sans clé étrangère, comme
-  `deck_id` ; les CHECK de `sync_operation_type` et `sync_resource_kind`
-  gagnent `inventory.create`, `inventory.update`, `inventory.delete`,
-  `stock.transfer` et le genre `inventory`. Le Lot 15 n'y ajoute rien :
-  changer le rangement d'un deck passera par `deck.update`.
+* `inventory` (new): the storages of an account: `name` unique per account
+  (`uq_inventory_user_id_name`), `kind` (`unsorted`, `binder`, `box`, `drawer`,
+  `other`), `icon` (thirty-two icons) and `color` (ten hues), null for "Non rangé"
+  and for it alone (two CHECKs), `notes`, timestamps; `uq_inventory_id_user_id`,
+  target of the composite keys; a single "Non rangé" per account
+  (`ux_inventory_unsorted`, partial unique index); identifier never reassigned
+  (`AUTOINCREMENT`, like R11);
+* `card_copy`: `inventory_id` enters the primary key, in second position (`user_id`,
+  `inventory_id`, `card_id`, `language_code`, `card_set_id`), with the composite key
+  (`inventory_id`, `user_id`) to `inventory`;
+* `deck`: `inventory_id`, composite key to `inventory`, null if and only if the deck
+  is deleted (`ck_deck_inventory_iff_not_deleted`), indexed with the account
+  (`ix_deck_user_id_inventory_id`);
+* `sync_operation`: `inventory_id`, nullable and without foreign key, like `deck_id`;
+  the CHECKs of `sync_operation_type` and `sync_resource_kind` gain
+  `inventory.create`, `inventory.update`, `inventory.delete`, `stock.transfer` and
+  the kind `inventory`. Lot 15 adds nothing to it: changing the storage of a deck
+  will go through `deck.update`.
 
-Le modèle passe à 33 tables et vingt révisions.
+The model goes to 33 tables and twenty revisions.
 
-**Conversion.** Un « Non rangé » est inséré pour chaque compte de
-`user_account`, compte historique compris ; chaque entrée de `card_copy` lui est
-rattachée ; chaque deck non supprimé (archivé compris) y puise, chaque deck
-supprimé reste sans rangement. Aucune heuristique : toute la collection d'avant
-le lot est « non rangée », et tous les decks puisent là où sont toutes les
-cartes, si bien que la disponibilité de chaque entrée est la même avant et après
-(A4). Le journal est recopié ligne à ligne, `inventory_id` à NULL : une
-opération déjà tranchée qui attend encore dans une file reste un rejeu.
+**Conversion.** A "Non rangé" is inserted for each account of `user_account`, legacy
+account included; each `card_copy` entry is attached to it; each non-deleted deck
+(archived included) draws from it, each deleted deck stays without storage. No
+heuristic: the whole collection from before the lot is "not stored", and all decks
+draw where all the cards are, so that the availability of each entry is the same
+before and after (A4). The journal is copied row by row, `inventory_id` NULL: an
+operation already decided that still waits in a queue remains a replay.
 
-**Recréation à la main, pas de mode batch**, comme R9 à R13 : supprimer les
-index nommés, renommer la table (`<table>_avant_af86e280b054`), créer la
-nouvelle avec un DDL fixe, recopier les lignes (`INSERT … SELECT`), supprimer
-l'ancienne. Une clé étrangère composite, une clé primaire ou un CHECK ne se
-changent pas par `ALTER TABLE` sous SQLite. `PRAGMA legacy_alter_table = ON` le
-temps de la révision : renommer `deck`, que visent `deck_card`,
-`deleted_deck_card`, `participation`, `deck_version`,
-`tournament_deck_version` et `deck_share`, ne doit pas réécrire leurs clés
-étrangères vers la table renommée (cf. R9). Les clés étrangères sont coupées
-par `migrations/env.py`, qui passe un `foreign_key_check` final.
-`deck_card` et `deleted_deck_card` ne dépendent pas de `card_copy` depuis
-`f3a91c47b2de` (vérifié à A1) : la recréer ne touche aucune autre table.
+**Recreation by hand, no batch mode**, like R9 to R13: drop the named indexes, rename
+the table (`<table>_avant_af86e280b054`), create the new one with a fixed DDL, copy
+the rows (`INSERT … SELECT`), drop the old one. A composite foreign key, a primary
+key or a CHECK cannot be changed by `ALTER TABLE` under SQLite. `PRAGMA
+legacy_alter_table = ON` for the duration of the revision: renaming `deck`, which
+`deck_card`, `deleted_deck_card`, `participation`, `deck_version`,
+`tournament_deck_version` and `deck_share` target, must not rewrite their foreign
+keys to the renamed table (see R9). The foreign keys are cut by `migrations/env.py`,
+which runs a final `foreign_key_check`. `deck_card` and `deleted_deck_card` no longer
+depend on `card_copy` since `f3a91c47b2de` (checked at A1): recreating it touches no
+other table.
 
-**Hors ligne.** La montée n'a pas de garde et ne lit rien : elle se rend hors
-ligne (`upgrade f7a3c9e1b5d2:af86e280b054 --sql`).
+**Offline.** The upgrade has no guard and reads nothing: it renders offline (`upgrade
+f7a3c9e1b5d2:af86e280b054 --sql`).
 
-**Descente** : refusée (`RuntimeError`, avant toute modification, chiffres à
-l'appui) dès qu'un compte a un autre rangement que « Non rangé », qu'une entrée
-ou un deck vise un autre rangement, qu'une opération de rangement
-(`inventory.*`, `stock.transfer`, genre `inventory`, ou un `inventory_id` qui ne
-désigne pas un « Non rangé ») figure au journal, ou qu'un « Non rangé » porte
-une note, saisie que rien ne reconstruirait (précédent de R19). Sinon, elle
-retire les colonnes et la table sans perte : toutes les entrées sont dans
-« Non rangé », donc la clé d'avant reste unique. `deck` est recréée sous sa forme
-de R13 puis reçoit `vdb_deck_id` par `ADD COLUMN`, comme à R14, pour que son DDL
-ressorte au caractère près. Elle ne se rend pas hors ligne : sa garde lit les
-données.
+**Downgrade**: refused (`RuntimeError`, before any change, with figures) as soon as
+an account has a storage other than "Non rangé", an entry or a deck targets another
+storage, a storage operation (`inventory.*`, `stock.transfer`, kind `inventory`, or
+an `inventory_id` that does not designate a "Non rangé") appears in the journal, or a
+"Non rangé" carries a note, an entry that nothing would rebuild (precedent of R19).
+Otherwise, it removes the columns and the table without loss: all entries are in "Non
+rangé", so the previous key stays unique. `deck` is recreated in its R13 shape then
+receives `vdb_deck_id` by `ADD COLUMN`, as at R14, so that its DDL comes out to the
+character. It does not render offline: its guard reads the data.
 
 Revision ID: af86e280b054
 Revises: f7a3c9e1b5d2
 Create Date: 2026-11-29 10:00:00.000000
-
 """
 
 from collections.abc import Sequence
@@ -76,7 +69,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import context, op
 
-# Identifiants de révision utilisés par Alembic.
+# Revision identifiers, used by Alembic.
 revision: str = 'af86e280b054'
 down_revision: str | Sequence[str] | None = 'f7a3c9e1b5d2'
 branch_labels: str | Sequence[str] | None = None
@@ -88,8 +81,8 @@ UNSORTED_NAME = 'Non rangé'
 APPLIED_CLIENT_REF = sa.text("client_ref IS NOT NULL AND status = 'applied'")
 UNSORTED = sa.text("kind = 'unsorted'")
 
-# Valeurs d'énumération, dans l'ordre des `StrEnum` de `app.models.enums`, que
-# reproduit le texte des CHECK.
+# Enumeration values, in the order of the `StrEnum`s of `app.models.enums`, which the
+# text of the CHECKs reproduces.
 INVENTORY_KINDS = ('unsorted', 'binder', 'box', 'drawer', 'other')
 INVENTORY_ICONS = (
     'notebook',
@@ -265,7 +258,7 @@ def _create_inventory() -> None:
 
 
 def _insert_the_unsorted_inventories() -> None:
-    """Un « Non rangé » par compte, dans l'ordre des comptes."""
+    """One "Non rangé" per account, in account order."""
     op.execute(
         'INSERT INTO inventory (user_id, name, kind)'
         f" SELECT id, '{UNSORTED_NAME}', 'unsorted' FROM user_account ORDER BY id"
@@ -308,7 +301,7 @@ def _card_copy_constraints() -> list[sa.Constraint]:
 
 
 def _create_card_copy(*, lot14: bool) -> None:
-    """`card_copy` à R20 (rangement dans la clé) ou à R19 (forme de R9)."""
+    """`card_copy` at R20 (storage in the key) or at R19 (R9 shape)."""
     inventory = (
         [sa.Column('inventory_id', sa.Integer(), nullable=False)] if lot14 else []
     )
@@ -335,9 +328,10 @@ def _create_card_copy(*, lot14: bool) -> None:
 
 
 def _rebuild_card_copy(*, to_lot14: bool) -> None:
-    """Recrée `card_copy` ; à la montée, chaque entrée va au « Non rangé » de
-    son compte, à la descente le rangement est abandonné (garde : il n'y a
-    que « Non rangé »)."""
+    """Recreates `card_copy`; on upgrade, each entry goes to the "Non rangé" of its
+    account; on downgrade the storage is abandoned (guard: there is only "Non
+    rangé").
+    """
     old = _rename_away('card_copy')
     _create_card_copy(lot14=to_lot14)
     columns = ', '.join(CARD_COPY_COLUMNS)
@@ -357,7 +351,7 @@ def _rebuild_card_copy(*, to_lot14: bool) -> None:
 # deck
 # --------------------------------------------------------------------------
 
-# Colonnes de `deck` à R19, `vdb_deck_id` (R14) comprise.
+# Columns of `deck` at R19, `vdb_deck_id` (R14) included.
 DECK_COLUMNS = (
     'id',
     'user_id',
@@ -375,7 +369,7 @@ DECK_COLUMNS = (
     'vdb_deck_id',
 )
 
-# Le « Non rangé » du compte du deck, pour un deck non supprimé.
+# The "Non rangé" of the deck's account, for a non-deleted deck.
 UNSORTED_OF_THE_DECK = (
     'CASE WHEN d.deleted_at IS NULL THEN ('
     "SELECT i.id FROM inventory i WHERE i.user_id = d.user_id AND i.kind = 'unsorted'"
@@ -384,8 +378,9 @@ UNSORTED_OF_THE_DECK = (
 
 
 def _create_deck(*, lot14: bool) -> None:
-    """`deck` à R20, ou sous sa forme de R13 (sans `vdb_deck_id`, que la
-    descente ajoute ensuite par `ADD COLUMN`, comme R14)."""
+    """`deck` at R20, or in its R13 shape (without `vdb_deck_id`, which the downgrade
+    then adds by `ADD COLUMN`, like R14).
+    """
     lot14_columns = (
         [
             sa.Column('vdb_deck_id', sa.String(length=64), nullable=True),
@@ -456,8 +451,9 @@ def _create_deck(*, lot14: bool) -> None:
 
 
 def _rebuild_deck(*, to_lot14: bool) -> None:
-    """Recrée `deck` ; à la montée, un deck non supprimé puise dans le « Non
-    rangé » de son compte, un deck supprimé dans aucun."""
+    """Recreates `deck`; on upgrade, a non-deleted deck draws from the "Non rangé" of
+    its account, a deleted deck from none.
+    """
     if not to_lot14:
         op.drop_index(op.f('ix_deck_user_id_inventory_id'), table_name='deck')
     old = _rename_away('deck')
@@ -593,8 +589,9 @@ def _create_sync_operation(*, lot14: bool) -> None:
 
 
 def _rebuild_sync_operation(*, to_lot14: bool) -> None:
-    """Recrée le journal, lignes recopiées à l'identique (`inventory_id` à NULL
-    à la montée, abandonné à la descente)."""
+    """Recreates the journal, rows copied identically (`inventory_id` NULL on upgrade,
+    abandoned on downgrade).
+    """
     op.drop_index('ux_sync_operation_client_ref', table_name='sync_operation')
     op.drop_index('ix_sync_operation_batch_id', table_name='sync_operation')
     old = _rename_away('sync_operation')
@@ -605,53 +602,52 @@ def _rebuild_sync_operation(*, to_lot14: bool) -> None:
 
 
 # --------------------------------------------------------------------------
-# Garde de descente
+# Downgrade guard
 # --------------------------------------------------------------------------
 
 _IN_LOT14_TYPES = ', '.join(f"'{value}'" for value in SYNC_OPERATION_TYPES_LOT14)
 _IN_LOT14_KINDS = ', '.join(f"'{value}'" for value in SYNC_RESOURCE_KINDS_LOT14)
 _UNSORTED_IDS = "SELECT id FROM inventory WHERE kind = 'unsorted'"
 
-# Ce que le schéma d'avant ne sait pas représenter, ou qu'il perdrait.
+# What the previous schema cannot represent, or would lose.
 LOT14_DATA = {
-    "rangement(s) autre(s) que « Non rangé »": (
+    "storage(s) other than \"Non rangé\"": (
         "SELECT COUNT(*) FROM inventory WHERE kind <> 'unsorted'"
     ),
-    "entrée(s) de collection hors de « Non rangé »": (
+    "collection entry(ies) outside \"Non rangé\"": (
         f'SELECT COUNT(*) FROM card_copy WHERE inventory_id NOT IN ({_UNSORTED_IDS})'
     ),
-    "deck(s) qui puisent ailleurs que dans « Non rangé »": (
+    "deck(s) drawing from elsewhere than \"Non rangé\"": (
         'SELECT COUNT(*) FROM deck'
         f' WHERE inventory_id IS NOT NULL AND inventory_id NOT IN ({_UNSORTED_IDS})'
     ),
-    'opération(s) de rangement au journal': (
+    'storage operation(s) in the journal': (
         'SELECT COUNT(*) FROM sync_operation'
         f' WHERE operation_type IN ({_IN_LOT14_TYPES})'
         f' OR resource_kind IN ({_IN_LOT14_KINDS})'
         f' OR (inventory_id IS NOT NULL AND inventory_id NOT IN ({_UNSORTED_IDS}))'
     ),
-    "« Non rangé » annoté(s)": (
+    "annotated \"Non rangé\"": (
         "SELECT COUNT(*) FROM inventory WHERE kind = 'unsorted' AND notes IS NOT NULL"
     ),
 }
 
 
 def _require_nothing_but_unsorted() -> None:
-    """Refuse la descente dès que les rangements ont servi.
+    """Refuses the downgrade as soon as storages have been used.
 
-    Le schéma d'avant ne connaît qu'un stock par compte : un second rangement,
-    une entrée ou un deck rangés ailleurs, une opération de rangement au journal
-    ou une note sur « Non rangé » s'y perdraient. Plutôt que de trier ce qui se
-    perdrait, on ne redescend pas sous le Lot 14 une fois les rangements
-    utilisés ; la sauvegarde d'avant la mise en service est alors le seul
-    chemin arrière. La garde précède toute modification.
+    The previous schema only knows one stock per account: a second storage, an entry
+    or a deck stored elsewhere, a storage operation in the journal or a note on "Non
+    rangé" would be lost there. Rather than sorting out what would be lost, one does
+    not go back below Lot 14 once storages have been used; the backup from before
+    going live is then the only way back. The guard precedes any change.
     """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration af86e280b054 (downgrade) : ce sens ne se rend pas hors '
-            "ligne (`--sql`). Il doit d'abord vérifier que seuls les « Non rangé » "
-            'existent. Redescendez sur une connexion réelle. La montée, elle, se '
-            'rend hors ligne.'
+            'Migration af86e280b054 (downgrade): this direction does not render '
+            "offline (`--sql`). It must first check that only the \"Non rangé\" "
+            'exist. Downgrade on a real connection. The upgrade does '
+            'render offline.'
         )
     bind = op.get_bind()
     found = {}
@@ -661,12 +657,12 @@ def _require_nothing_but_unsorted() -> None:
             found[label] = count
     if not found:
         return
-    detail = ', '.join(f'{label} : {count}' for label, count in found.items())
+    detail = ', '.join(f'{label}: {count}' for label, count in found.items())
     raise RuntimeError(
-        'Migration af86e280b054 (downgrade) interrompue avant toute '
-        f'modification : la base utilise les rangements ({detail}). Le schéma '
-        "d'avant le Lot 14 ne connaît qu'un stock par compte ; on ne redescend "
-        'pas sous le Lot 14 une fois les rangements utilisés.'
+        'Migration af86e280b054 (downgrade) aborted before any '
+        f'change: the database uses storages ({detail}). The schema '
+        "from before Lot 14 only knows one stock per account; one does not go "
+        'back below Lot 14 once storages have been used.'
     )
 
 

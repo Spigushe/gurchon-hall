@@ -1,40 +1,41 @@
-"""Gestion des comptes, en ligne de commande (Lot 6, étape A2).
+"""Account management, on the command line (Lot 6, step A2).
 
-Usage, depuis `backend/` :
+Usage, from `backend/`:
 
     uv run python scripts/manage_accounts.py claim-legacy --email E --username U
-    uv run python scripts/manage_accounts.py create --email E --username U [--role ...]
+    uv run python scripts/manage_accounts.py create --email E --username U [--role
+    ...]
     uv run python scripts/manage_accounts.py check-me [--fix]
     uv run python scripts/manage_accounts.py set-password --email E
     uv run python scripts/manage_accounts.py set-role --email E --role user|admin
     uv run python scripts/manage_accounts.py revoke-sessions --email E
     uv run python scripts/manage_accounts.py purge-sessions
 
-Un mot de passe est toujours lu par `getpass` (jamais en argument : il
-finirait dans l'historique du shell), saisi deux fois, et soumis à la même
-règle de complexité que l'API (`app.schemas.account.check_password_complexity`).
-L'adresse est validée et normalisée comme à l'inscription
-(`app.schemas.account.EmailAddress`, qui applique `normalize_email`).
+A password is always read with `getpass` (never as an argument: it would end up in
+the shell history), typed twice, and subject to the same complexity rule as the API
+(`app.schemas.account.check_password_complexity`). The address is validated and
+normalised as at sign-up (`app.schemas.account.EmailAddress`, which applies
+`normalize_email`).
 
-**`claim-legacy`** pose l'adresse, le nom d'utilisateur et le mot de passe du
-compte historique (`id = 1`, D6 de `docs/lots/06-comptes/plan.md`), une seule
-fois : la commande refuse si son mot de passe n'est plus la valeur
-inutilisable posée par la migration R8 (`UNUSABLE_PASSWORD_HASH`). C'est la
-seule façon de réclamer ce compte — il ne se crée pas par `POST /inscription`,
-qui laisserait la première personne à s'inscrire hériter de la collection.
+**`claim-legacy`** sets the address, username and password of the legacy account (`id
+= 1`, D6 of `docs/lots/06-comptes/plan.md`), only once: the command refuses if its
+password is no longer the unusable value set by migration R8
+(`UNUSABLE_PASSWORD_HASH`). It is the only way to claim this account: it is not
+created by `POST /inscription`, which would let the first person to sign up inherit
+the collection.
 
-**`check-me`** liste les comptes sans joueur « Moi » (Lot 7, A1) et ceux sans
-rangement « Non rangé » (Lot 14, A1), et sort en code 1 s'il en reste ; `--fix`
-crée ce qui manque. `claim-legacy` et `create` s'occupent eux-mêmes du « Moi » :
-le premier renomme celui que R10 a posé, le second le crée avec le compte, et
-avec « Non rangé » (R20 l'a posé aux comptes existants).
+**`check-me`** lists the accounts without a "Moi" player (Lot 7, A1) and those
+without a "Non rangé" storage (Lot 14, A1), and exits with code 1 if any remain;
+`--fix` creates what is missing. `claim-legacy` and `create` take care of "Moi"
+themselves: the first renames the one R10 set, the second creates it with the
+account, along with "Non rangé" (R20 set it on existing accounts).
 
-**`set-password`** révoque au passage toutes les sessions du compte visé : un
-secret qui change invalide ce qui a été ouvert avec l'ancien.
+**`set-password`** revokes all sessions of the targeted account along the way: a
+changing secret invalidates what was opened with the old one.
 
-La base visée est celle de `DATABASE_URL` (défaut : `backend/vtes.db`) ; le
-schéma doit exister (`uv run alembic upgrade head`), et le compte historique
-doit avoir été inséré par la révision R8.
+The targeted database is that of `DATABASE_URL` (default: `backend/vtes.db`); the
+schema must exist (`uv run alembic upgrade head`), and the legacy account must have
+been inserted by revision R8.
 """
 
 import argparse
@@ -44,7 +45,7 @@ from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
-# Permet d'exécuter le script directement, sans avoir installé le paquet `app`.
+# Allows running the script directly, without having installed the `app` package.
 sys.path.insert(0, str(BACKEND_DIR))
 
 from pydantic import TypeAdapter, ValidationError  # noqa: E402
@@ -74,29 +75,31 @@ _email_adapter = TypeAdapter(EmailAddress)
 
 
 def _validate_email(raw: str) -> str:
-    """Valide et normalise une adresse comme le ferait `POST /inscription`
-    (même type Pydantic, donc même règle, y compris `normalize_email`)."""
+    """Validates and normalises an address as `POST /inscription` would (same Pydantic
+    type, hence same rule, `normalize_email` included).
+    """
     try:
         return _email_adapter.validate_python(raw)
     except ValidationError as error:
-        raise SystemExit(f"Adresse invalide : {error}") from error
+        raise SystemExit(f"Invalid address: {error}") from error
 
 
 def _validate_username(raw: str) -> str:
     value = raw.strip()
     if not USERNAME_PATTERN.fullmatch(value):
-        raise SystemExit(f"Nom d'utilisateur invalide : {USERNAME_RULE}")
+        raise SystemExit(f"Invalid username: {USERNAME_RULE}")
     return value
 
 
 def _read_new_password() -> str:
-    """Lit un mot de passe par `getpass`, saisi deux fois, soumis à la règle
-    de complexité de l'API. Redemande tant que la saisie ne convient pas."""
+    """Reads a password with `getpass`, typed twice, subject to the complexity rule of
+    the API. Asks again as long as the input is not suitable.
+    """
     while True:
-        value = getpass.getpass("Nouveau mot de passe : ")
+        value = getpass.getpass("New password: ")
         if len(value) > PASSWORD_MAX_LENGTH:
             print(
-                f"Trop long ({PASSWORD_MAX_LENGTH} caractères au plus).",
+                f"Too long ({PASSWORD_MAX_LENGTH} characters at most).",
                 file=sys.stderr,
             )
             continue
@@ -105,9 +108,9 @@ def _read_new_password() -> str:
         except ValueError as error:
             print(str(error), file=sys.stderr)
             continue
-        confirm = getpass.getpass("Confirmer : ")
+        confirm = getpass.getpass("Confirm: ")
         if value != confirm:
-            print("Les deux saisies ne correspondent pas.", file=sys.stderr)
+            print("The two entries do not match.", file=sys.stderr)
             continue
         return value
 
@@ -124,13 +127,13 @@ def cmd_claim_legacy(args: argparse.Namespace) -> int:
         account = db.get(UserAccount, LEGACY_ACCOUNT_ID)
         if account is None:
             print(
-                "Compte historique introuvable : la révision R8 a-t-elle été "
-                "appliquée (`uv run alembic upgrade head`) ?",
+                "Legacy account not found: has revision R8 been "
+                "applied (`uv run alembic upgrade head`)?",
                 file=sys.stderr,
             )
             return 1
         if account.password_hash != UNUSABLE_PASSWORD_HASH:
-            print("Le compte historique a déjà été réclamé.", file=sys.stderr)
+            print("The legacy account has already been claimed.", file=sys.stderr)
             return 1
         if (
             db.scalar(
@@ -141,7 +144,7 @@ def cmd_claim_legacy(args: argparse.Namespace) -> int:
             is not None
         ):
             print(
-                f"Adresse déjà utilisée par un autre compte : {email!r}.",
+                f"Address already used by another account: {email!r}.",
                 file=sys.stderr,
             )
             return 1
@@ -155,7 +158,7 @@ def cmd_claim_legacy(args: argparse.Namespace) -> int:
             is not None
         ):
             print(
-                f"Nom d'utilisateur déjà pris par un autre compte : {username!r}.",
+                f"Username already taken by another account: {username!r}.",
                 file=sys.stderr,
             )
             return 1
@@ -164,16 +167,16 @@ def cmd_claim_legacy(args: argparse.Namespace) -> int:
         account.username = username
         account.password_hash = auth.hash_password(password)
         db.add(account)
-        # Le « Moi » posé par R10 porte l'ancien nom d'utilisateur (Lot 7, A1) :
-        # il suit le nouveau, tant que l'utilisateur ne l'a pas déjà renommé.
+        # The "Moi" set by R10 carries the old username (Lot 7, A1): it follows the new
+        # one, as long as the user has not already renamed it.
         warning = _follow_username(db, account.id, previous_username, username)
         try:
             db.commit()
         except IntegrityError:
             db.rollback()
-            print("Conflit à l'écriture (adresse ou nom déjà pris).", file=sys.stderr)
+            print("Conflict on write (address or name already taken).", file=sys.stderr)
             return 1
-    print(f"Compte historique réclamé : {email} / {username}.")
+    print(f"Legacy account claimed: {email} / {username}.")
     if warning:
         print(warning, file=sys.stderr)
     return 0
@@ -182,11 +185,11 @@ def cmd_claim_legacy(args: argparse.Namespace) -> int:
 def _follow_username(
     db: Session, user_id: int, previous_username: str, username: str
 ) -> str | None:
-    """Renomme le « Moi » du compte pour qu'il suive son nouveau `username`.
+    """Renames the account's "Moi" so that it follows its new `username`.
 
-    Le crée s'il manque. Ne touche pas à un « Moi » déjà renommé à la main, ni
-    ne le renomme sur un nom qu'un autre joueur porte déjà (repli sur un
-    avertissement). Ne valide pas : la transaction reste à l'appelant.
+    Creates it if missing. Does not touch a "Moi" already renamed by hand, nor rename
+    it to a name another player already bears (falls back to a warning). Does not
+    commit: the transaction stays with the caller.
     """
     me = players.get_me(db, user_id)
     if me is None:
@@ -196,8 +199,8 @@ def _follow_username(
         return None
     if players.find_by_name(db, user_id, username, exclude_id=me.id) is not None:
         return (
-            f"Le joueur Moi garde le nom {me.name!r} : un autre joueur porte déjà "
-            f"{username!r}. À renommer par l'application."
+            f"The Moi player keeps the name {me.name!r}: another player already bears "
+            f"{username!r}. To be renamed through the application."
         )
     me.name = username
     return None
@@ -216,13 +219,14 @@ def cmd_create(args: argparse.Namespace) -> int:
         except ConflictError as error:
             print(str(error), file=sys.stderr)
             return 1
-        print(f"Compte créé : #{account.id} {account.email} ({account.role.value}).")
+        print(f"Account created: #{account.id} {account.email} ({account.role.value}).")
     return 0
 
 
 def _accounts_without(db: Session, present):
-    """Les comptes pour lesquels `present` (un `select` corrélé sur
-    `UserAccount.id`) ne trouve aucune ligne."""
+    """The accounts for which `present` (a `select` correlated on `UserAccount.id`)
+    finds no row.
+    """
     return list(
         db.scalars(
             select(UserAccount).where(~present.exists()).order_by(UserAccount.id)
@@ -231,12 +235,12 @@ def _accounts_without(db: Session, present):
 
 
 def cmd_check_me(args: argparse.Namespace) -> int:
-    """Liste les comptes sans joueur « Moi » ni rangement « Non rangé » ; `--fix`
-    crée ce qui manque (nom du « Moi » = `username`).
+    """Lists the accounts without a "Moi" player or a "Non rangé" storage; `--fix`
+    creates what is missing (name of "Moi" = `username`).
 
-    Aucun des deux ne devrait manquer (Lot 7, A1 ; Lot 14, A1) : R10 et R20 les
-    posent aux comptes existants, `create_account` aux suivants. La commande
-    sert de contrôle après une mise en service. Code de sortie 1 s'il en reste.
+    Neither should be missing (Lot 7, A1; Lot 14, A1): R10 and R20 set them on
+    existing accounts, `create_account` on later ones. The command serves as a check
+    after going live. Exit code 1 if any remain.
     """
     with SessionLocal() as db:
         no_me = _accounts_without(
@@ -253,14 +257,14 @@ def cmd_check_me(args: argparse.Namespace) -> int:
             ),
         )
         for account in no_me:
-            print(f"#{account.id} {account.email} ({account.username}) : pas de Moi.")
+            print(f"#{account.id} {account.email} ({account.username}): no Moi.")
         for account in no_unsorted:
             print(
-                f"#{account.id} {account.email} ({account.username}) : "
-                "pas de rangement Non rangé."
+                f"#{account.id} {account.email} ({account.username}): "
+                "no Non rangé storage."
             )
         if not no_me and not no_unsorted:
-            print("Tous les comptes ont un joueur Moi et un rangement Non rangé.")
+            print("All accounts have a Moi player and a Non rangé storage.")
             return 0
         if args.fix:
             for account in no_me:
@@ -269,8 +273,8 @@ def cmd_check_me(args: argparse.Namespace) -> int:
                 inventories.get_or_create_unsorted(db, account.id)
             db.commit()
             print(
-                f"{len(no_me)} joueur(s) Moi et {len(no_unsorted)} rangement(s) "
-                "Non rangé créé(s)."
+                f"{len(no_me)} Moi player(s) and {len(no_unsorted)} Non rangé "
+                "storage(s) created."
             )
             return 0
     return 1
@@ -282,10 +286,10 @@ def cmd_set_password(args: argparse.Namespace) -> int:
     with SessionLocal() as db:
         account = _find_account(db, email)
         if account is None:
-            print(f"Compte introuvable : {email!r}.", file=sys.stderr)
+            print(f"Account not found: {email!r}.", file=sys.stderr)
             return 1
         auth.set_password(db, account, password)
-    print(f"Mot de passe changé pour {email} ; toutes ses sessions ont été révoquées.")
+    print(f"Password changed for {email}; all its sessions have been revoked.")
     return 0
 
 
@@ -295,12 +299,12 @@ def cmd_set_role(args: argparse.Namespace) -> int:
     with SessionLocal() as db:
         account = _find_account(db, email)
         if account is None:
-            print(f"Compte introuvable : {email!r}.", file=sys.stderr)
+            print(f"Account not found: {email!r}.", file=sys.stderr)
             return 1
         account.role = role
         db.add(account)
         db.commit()
-    print(f"Rôle de {email} : {role.value}.")
+    print(f"Role of {email}: {role.value}.")
     return 0
 
 
@@ -309,17 +313,17 @@ def cmd_revoke_sessions(args: argparse.Namespace) -> int:
     with SessionLocal() as db:
         account = _find_account(db, email)
         if account is None:
-            print(f"Compte introuvable : {email!r}.", file=sys.stderr)
+            print(f"Account not found: {email!r}.", file=sys.stderr)
             return 1
         count = auth.revoke_all_sessions(db, account.id)
-    print(f"{count} session(s) révoquée(s) pour {email}.")
+    print(f"{count} session(s) revoked for {email}.")
     return 0
 
 
 def cmd_purge_sessions(_args: argparse.Namespace) -> int:
     with SessionLocal() as db:
         count = auth.purge_expired_sessions(db)
-    print(f"{count} session(s) expirée(s) supprimée(s).")
+    print(f"{count} expired session(s) deleted.")
     return 0
 
 
@@ -329,13 +333,13 @@ def main() -> int:
 
     claim_legacy = subparsers.add_parser(
         "claim-legacy",
-        help="Pose l'adresse, le nom et le mot de passe du compte historique.",
+        help="Sets the address, name and password of the legacy account.",
     )
     claim_legacy.add_argument("--email", required=True)
     claim_legacy.add_argument("--username", required=True)
     claim_legacy.set_defaults(func=cmd_claim_legacy)
 
-    create = subparsers.add_parser("create", help="Crée un compte.")
+    create = subparsers.add_parser("create", help="Creates an account.")
     create.add_argument("--email", required=True)
     create.add_argument("--username", required=True)
     create.add_argument(
@@ -347,21 +351,23 @@ def main() -> int:
 
     check_me = subparsers.add_parser(
         "check-me",
-        help="Liste les comptes sans joueur Moi ni Non rangé (--fix pour les créer).",
+        help=(
+            "Lists accounts without a Moi player or Non rangé (--fix to create them)."
+        ),
     )
     check_me.add_argument("--fix", action="store_true")
     check_me.set_defaults(func=cmd_check_me)
 
     set_password = subparsers.add_parser(
         "set-password",
-        help="Change le mot de passe d'un compte ; révoque toutes ses sessions.",
+        help="Changes the password of an account; revokes all its sessions.",
     )
     set_password.add_argument("--email", required=True)
     set_password.set_defaults(func=cmd_set_password)
 
     set_role = subparsers.add_parser(
         "set-role",
-        help="Change le rôle d'un compte (seul moyen de créer un autre admin).",
+        help="Changes the role of an account (the only way to create another admin).",
     )
     set_role.add_argument("--email", required=True)
     set_role.add_argument(
@@ -370,13 +376,13 @@ def main() -> int:
     set_role.set_defaults(func=cmd_set_role)
 
     revoke_sessions = subparsers.add_parser(
-        "revoke-sessions", help="Révoque toutes les sessions d'un compte."
+        "revoke-sessions", help="Revokes all sessions of an account."
     )
     revoke_sessions.add_argument("--email", required=True)
     revoke_sessions.set_defaults(func=cmd_revoke_sessions)
 
     purge_sessions = subparsers.add_parser(
-        "purge-sessions", help="Supprime les sessions expirées, pour tous les comptes."
+        "purge-sessions", help="Deletes expired sessions, for all accounts."
     )
     purge_sessions.set_defaults(func=cmd_purge_sessions)
 

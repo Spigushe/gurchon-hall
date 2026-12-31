@@ -1,9 +1,9 @@
-"""Légalité d'une version jouée à une date (Lot 8, étape B3, P11).
+"""Legality of a played version on a date (Lot 8, step B3, P11).
 
-`GET /decks/{id}/versions/{numero}/legalite?on=AAAA-MM-JJ` évalue les cinq
-règles du §5 sur la liste **figée** de la version, à la date demandée : « la
-liste jouée était-elle légale le jour du tournoi ? ». 401 sans session et 404
-pour le deck d'un autre compte sont dans `test_lot6_authorization_matrix.py`.
+`GET /decks/{id}/versions/{numero}/legalite?on=YYYY-MM-DD` evaluates the five rules
+of §5 on the **frozen** list of the version, on the requested date: "was the list
+played legal on the day of the tournament?". 401 without a session and 404 for
+another account's deck are in `test_lot6_authorization_matrix.py`.
 """
 
 from datetime import UTC, date, datetime
@@ -84,7 +84,7 @@ def _play(w, deck_id, **fields):
 
 
 def _legal_deck(w):
-    """Un deck légal (12 G2, 60 cartes de bibliothèque), joué une fois : v1."""
+    """A legal deck (12 G2, 60 library cards), played once: v1."""
     deck = _deck(w)
     _put(w, deck, w.g2, 12)
     _put(w, deck, w.library, 60)
@@ -115,7 +115,7 @@ def test_a_legal_version_is_legal_on_the_given_day(w):
 
 def test_the_frozen_list_is_judged_not_the_live_one(w):
     deck = _legal_deck(w)
-    _put(w, deck, w.library, 20)  # retouché après la partie : illégal en vivant
+    _put(w, deck, w.library, 20)  # edited after the game: illegal live
     assert w.api.get(f"/decks/{deck}/legalite").json()["is_legal"] is False
     body = _legality(w, deck, on="2026-11-01").json()
     assert body["library_count"] == 60
@@ -124,7 +124,7 @@ def test_the_frozen_list_is_judged_not_the_live_one(w):
 
 def test_each_version_is_judged_on_its_own_list(w):
     deck = _legal_deck(w)
-    _put(w, deck, w.g4, 1)  # G2 + G4 : groupes non adjacents
+    _put(w, deck, w.g4, 1)  # G2 + G4 : non-adjacent groups
     _play(w, deck)
     v1 = _legality(w, deck, 1, on="2026-11-01").json()
     v2 = _legality(w, deck, 2, on="2026-11-01").json()
@@ -192,7 +192,7 @@ def test_an_unknown_version_number_is_a_404(w):
     deck = _legal_deck(w)
     response = _legality(w, deck, 2)
     assert response.status_code == 404
-    assert response.json()["detail"] == f"Version 2 du deck {deck} introuvable."
+    assert response.json()["detail"] == f"Version 2 of deck {deck} not found."
 
 
 def test_a_never_played_deck_has_no_version_to_judge(w):
@@ -203,7 +203,7 @@ def test_a_never_played_deck_has_no_version_to_judge(w):
 def test_an_unknown_deck_is_a_404_with_the_deck_message(w):
     response = _legality(w, 999999)
     assert response.status_code == 404
-    assert response.json()["detail"] == "Deck 999999 introuvable."
+    assert response.json()["detail"] == "Deck 999999 not found."
 
 
 @pytest.mark.parametrize("path", ["/versions/0/legalite", "/versions/x/legalite"])

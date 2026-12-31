@@ -1,9 +1,8 @@
-"""Connexion par l'adresse ou par le nom d'utilisateur, dans un même champ
-(correctif après la v1.1.0).
+"""Sign-in by address or by username, in the same field (fix after v1.1.0).
 
-`identifier` accepte l'une ou l'autre forme ; `email`, l'ancien champ, reste
-accepté pour une coquille v1.1.0 encore en cache. Un identifiant introuvable,
-quelle que soit sa forme, rend le même 401 qu'un mauvais mot de passe.
+`identifier` accepts either form; `email`, the old field, stays accepted for a v1.1.0
+shell still cached. An identifier not found, whatever its form, returns the same 401
+as a wrong password.
 """
 
 import pytest
@@ -44,7 +43,7 @@ def test_the_former_email_field_still_logs_in(api, db):
 
 
 def test_the_former_email_field_still_refuses_a_username_with_422(api, db):
-    # Comportement de la v1.1.0 inchangé pour l'ancien champ.
+    # v1.1.0 behaviour unchanged for the old field.
     make_account(db, email="alice@example.com", username="Alice", password=PASSWORD)
     assert _log_in(api, {"email": "Alice"}).status_code == 422
 
@@ -81,10 +80,10 @@ def test_unknown_or_malformed_identifiers_get_the_same_401_as_a_wrong_password(
 def test_a_case_insensitive_username_only_logs_in_when_it_is_unambiguous(api, db):
     make_account(db, email="a@example.com", username="Alice", password=PASSWORD)
     make_account(db, email="b@example.com", username="alice", password=PASSWORD)
-    # Les deux formes exactes connectent chacune leur compte…
+    # The two exact forms each sign in their own account…
     assert _log_in(api, {"identifier": "Alice"}).json()["email"] == "a@example.com"
     assert _log_in(api, {"identifier": "alice"}).json()["email"] == "b@example.com"
-    # …mais une troisième casse désignerait deux comptes : refusée.
+    # …but a third casing would designate two accounts: refused.
     assert _log_in(api, {"identifier": "ALICE"}).status_code == 401
 
 

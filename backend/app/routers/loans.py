@@ -1,15 +1,14 @@
-"""Prêts de cartes : `/prets` (Lot 14b, v2.5, A1).
+"""Card loans: `/prets` (Lot 14b, v2.5, A1).
 
-Sous session et scopé au compte, sur le patron de `/inventaires` : le prêt d'un
-autre compte rend 404, avec le message d'un identifiant inconnu. Chaque
-écriture a son équivalent `/sync` (`loan.create`, `loan.update`, `loan.return`,
-`loan.delete`), que le client emploie toujours ; les routes servent la règle
-« `/sync` ne refuse que ce que la route aurait refusé » et les tests.
+With a session and scoped to the account, on the pattern of `/inventaires`: the loan of
+another account returns 404, with the message of an unknown identifier. Each write has
+its `/sync` equivalent (`loan.create`, `loan.update`, `loan.return`, `loan.delete`),
+which the client always uses; the routes serve the rule “`/sync` only refuses what the
+route would have refused” and the tests.
 
-Les six routes sont au contrat depuis l'étape A1 et servies depuis l'étape B1.
-L'étape A2 (D19) n'ajoute aucune route : une carte empruntée entre dans un deck
-par `createLoan` ou `updateLoan`, et se rend depuis sa ligne de deck par
-`returnLoan`.
+The six routes have been in the contract since step A1 and served since step B1. Step A2
+(D19) adds no route: a borrowed card goes into a deck through `createLoan` or
+`updateLoan`, and is returned from its deck line through `returnLoan`.
 """
 
 from fastapi import APIRouter, Response
@@ -34,12 +33,12 @@ router = APIRouter(prefix="/prets", tags=["prets"], responses=UNAUTHENTICATED)
     "",
     response_model=list[LoanRead],
     operation_id="listLoans",
-    summary="Liste les prêts",
+    summary="List the loans",
     description=(
-        "Tous les prêts du compte, en cours et rendus, lignes et retours "
-        "compris : prêts sortants (`out`) puis emprunts (`in`), et dans chaque "
-        "sens ceux qui courent encore avant ceux qui sont rendus, par date de "
-        "prêt décroissante."
+        "All the loans of the account, running and returned, lines and returns "
+        "included: outgoing loans (`out`) then borrowed ones (`in`), and in each "
+        "direction those still running before those returned, by loan date, most "
+        "recent first."
     ),
 )
 def list_loans(db: DbSession, user: CurrentUser):
@@ -51,22 +50,20 @@ def list_loans(db: DbSession, user: CurrentUser):
     response_model=LoanRead,
     status_code=201,
     operation_id="createLoan",
-    summary="Crée un prêt",
+    summary="Create a loan",
     description=(
-        "Un prêt sortant (`out`) prend ses cartes dans un rangement, « Non "
-        "rangé » par défaut, ou dans un deck, qui les garde comptées comme "
-        "possédées (D12) ; un emprunt (`in`) n'entre dans aucun rangement, et "
-        "peut servir un deck à la place de proxies de la même impression (D19). "
-        "404 si la personne, une impression, une langue, un rangement ou "
-        "un deck n'existe pas ; 409 si un deck source est supprimé, si le deck "
-        "servi par un emprunt est archivé, supprimé ou n'a pas assez de proxies "
-        "de l'impression, si les "
-        "exemplaires libres du rangement ou les exemplaires réels non prêtés de "
-        "la ligne du deck ne suffisent pas, ou si une partie déjà enregistrée "
-        "joue un deck source en championnat national, en Grand Prix ou en "
-        "championnat continental pendant le prêt ; 422 pour « Moi », une date "
-        "prévue ou un retour avant le prêt. Équivalent hors ligne : "
-        "`loan.create` (`POST /sync`)."
+        "An outgoing loan (`out`) takes its cards from a storage, “Non rangé” by "
+        "default, or from a deck, which keeps counting them as owned (D12); a "
+        "borrowed loan (`in`) goes into no storage, and can serve a deck in place of "
+        "proxies of the same printing (D19). 404 if the person, a printing, a "
+        "language, a storage or a deck does not exist; 409 if a source deck is "
+        "deleted, if the deck served by a borrowed loan is archived, deleted or does "
+        "not have enough proxies of the printing, if the available copies of the "
+        "storage or the real unlent copies of the deck line are not enough, or if a "
+        "game already recorded plays a source deck in a national championship, a "
+        "Grand Prix or a continental championship during the loan; 422 for “Moi”, an "
+        "expected date or a return before the loan. Offline equivalent: `loan.create` "
+        "(`POST /sync`)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -78,7 +75,7 @@ def create_loan(payload: LoanCreate, db: DbSession, user: CurrentUser):
     "/{loan_id}",
     response_model=LoanRead,
     operation_id="getLoan",
-    summary="Lit un prêt",
+    summary="Read a loan",
     responses={**NOT_FOUND},
 )
 def get_loan(loan_id: PathId, db: DbSession, user: CurrentUser):
@@ -89,18 +86,17 @@ def get_loan(loan_id: PathId, db: DbSession, user: CurrentUser):
     "/{loan_id}",
     response_model=LoanRead,
     operation_id="updateLoan",
-    summary="Modifie un prêt",
+    summary="Change a loan",
     description=(
-        "Modification partielle ; `due_on` et `notes` acceptent `null` pour "
-        "effacer, le sens ne change pas. `lines`, s'il est fourni, remplace "
-        "toutes les lignes, retours compris : c'est ainsi qu'on corrige un "
-        "retour, ou qu'on fait servir un deck à un emprunt déjà saisi (D19). "
-        "Mêmes refus que la création, sur l'état final ; ce qu'un emprunt cesse "
-        "de tenir dans un deck y redevient proxy. Avec `lines`, `base_lines` "
-        "(facultatif, D37, v2.5.1) donne l'état d'où `lines` a été calculé : "
-        "seules les lignes que le client a changées sont réécrites, et 409, "
-        "sans rien écrire, si l'une d'elles a changé ailleurs depuis. "
-        "Équivalent hors ligne : `loan.update`."
+        "Partial update; `due_on` and `notes` accept `null` to clear, the direction "
+        "does not change. `lines`, if given, replaces all the lines, returns "
+        "included: this is how a return is corrected, or how an already recorded "
+        "borrowed loan is made to serve a deck (D19). Same refusals as at creation, "
+        "on the final state; what a borrowed loan stops holding in a deck becomes a "
+        "proxy again there. With `lines`, `base_lines` (optional, D37, v2.5.1) gives "
+        "the state from which `lines` was computed: only the lines the client changed "
+        "are rewritten, and 409, without writing anything, if one of them has changed "
+        "elsewhere since. Offline equivalent: `loan.update`."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -114,12 +110,12 @@ def update_loan(
     "/{loan_id}",
     status_code=204,
     operation_id="deleteLoan",
-    summary="Supprime un prêt",
+    summary="Delete a loan",
     description=(
-        "Supprime le prêt, en cours ou rendu, ses lignes et ses retours (D11) : "
-        "ce qu'il prélevait redevient libre, et une carte empruntée qui servait "
-        "un deck y redevient un proxy (D19). Jamais refusé pour une règle. "
-        "Équivalent hors ligne : `loan.delete`."
+        "Deletes the loan, running or returned, its lines and its returns (D11): what "
+        "it drew becomes available again, and a borrowed card that served a deck "
+        "becomes a proxy again there (D19). Never refused for a rule. Offline "
+        "equivalent: `loan.delete`."
     ),
     responses={**NOT_FOUND, **FORBIDDEN_ORIGIN},
 )
@@ -132,15 +128,15 @@ def delete_loan(loan_id: PathId, db: DbSession, user: CurrentUser, response: Res
     "/{loan_id}/retours",
     response_model=LoanRead,
     operation_id="returnLoan",
-    summary="Rend tout ou partie d'un prêt",
+    summary="Return all or part of a loan",
     description=(
-        "Ajoute un retour daté à chaque ligne désignée (impression et source, "
-        "ou deck servi pour un emprunt), additionné au retour du même jour s'il "
-        "existe (D6). Une carte empruntée rendue depuis un deck y redevient un "
-        "proxy (D19). Un delta : rejoué "
-        "en ligne, il compte deux fois ; par `/sync` (`loan.return`), la clé "
-        "d'idempotence l'en empêche. 404 si le prêt n'a pas l'une des lignes ; "
-        "409 au-delà de ce qui court encore ; 422 pour un retour avant le prêt."
+        "Adds a dated return to each designated line (printing and source, or served "
+        "deck for a borrowed loan), added to the return of the same day if there is "
+        "one (D6). A borrowed card returned from a deck becomes a proxy again there "
+        "(D19). A delta: replayed online, it counts twice; through `/sync` "
+        "(`loan.return`), the idempotency key prevents that. 404 if the loan lacks "
+        "one of the lines; 409 beyond what is still out; 422 for a return before the "
+        "loan."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

@@ -1,7 +1,7 @@
 [project]
 name = "vtes-tracker-backend"
 version = "2.7.0"
-description = "API FastAPI du suivi VtES (pilote PWA offline-first, monorepo gurchon-hall)"
+description = "FastAPI API of the VtES tracker (offline-first PWA pilot, gurchon-hall monorepo)"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.14,<2",
@@ -17,7 +17,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.3,<10",
-    # Client de `TestClient` : Starlette déprécie `httpx` au profit de `httpx2`.
+    # Client of `TestClient`: Starlette deprecates `httpx` in favour of `httpx2`.
     "httpx2>=2,<3",
     "ruff>=0.8,<1",
     "coverage>=7.10,<8",
@@ -32,10 +32,10 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# slowapi 0.1.10, la dernière version publiée, appelle `asyncio.iscoroutinefunction`
-# (`slowapi/extension.py`), que Python 3.14 déprécie : deviendra une erreur sous
-# Python 3.16. Filtre limité à ce module et à ce message, à retirer dès qu'une
-# version corrigée paraît.
+# slowapi 0.1.10, the latest published version, calls `asyncio.iscoroutinefunction`
+# (`slowapi/extension.py`), which Python 3.14 deprecates: it will become an error
+# under Python 3.16. Filter limited to this module and this message, to be removed
+# as soon as a fixed version is released.
 filterwarnings = [
     "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:slowapi.extension",
 ]
@@ -47,21 +47,21 @@ target-version = "py314"
 select = ["E", "F", "I", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
-# Les révisions Alembic sont écrites par `--autogenerate` : leurs appels
-# `op.create_table(...)` dépassent souvent la limite de longueur et les
-# reformater à la main serait défait à la prochaine génération. Le reste des
-# règles, lui, s'applique.
+# Alembic revisions are written by `--autogenerate`: their
+# `op.create_table(...)` calls often exceed the line length limit, and
+# reformatting them by hand would be undone at the next generation. The other
+# rules still apply.
 "migrations/versions/*.py" = ["E501"]
 
-# Couverture mesurée pour le score CRAP (docs/reference/qa-crap.md) : `app/` seulement,
-# en lignes. `coverage json` écrit `coverage.json`, lu par
+# Coverage measured for the CRAP score (docs/reference/qa-crap.md): `app/` only,
+# in lines. `coverage json` writes `coverage.json`, read by
 # `scripts/crap_report.py`.
 [tool.coverage.run]
 source = ["app"]
 
-# Plancher de couverture (2026-12-14, docs/reference/qa-crap.md) : `coverage json`
-# et `coverage report` sortent en échec (code 2) sous 98 % des lignes de `app/`,
-# dans la CI comme dans `scripts/run.ps1 test`.
+# Coverage floor (2026-12-14, docs/reference/qa-crap.md): `coverage json` and
+# `coverage report` fail (code 2) below 98% of the lines of `app/`, in CI as in
+# `scripts/run.ps1 test`.
 [tool.coverage.report]
 fail_under = 98
 

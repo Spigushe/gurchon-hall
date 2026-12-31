@@ -11,9 +11,9 @@ build/
 dist/
 .env
 .env.local
-# couverture du score CRAP (docs/reference/qa-crap.md)
+# coverage for the CRAP score (docs/reference/qa-crap.md)
 .coverage
 coverage.json
 
-# lecture simulée de VDB (scripts/vdb_stub.py, Lot 9)
+# simulated VDB reads (scripts/vdb_stub.py, Lot 9)
 .vdb-stub/

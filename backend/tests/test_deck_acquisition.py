@@ -1,15 +1,15 @@
-"""Acquisition depuis un deck (Lot 4b) : `acquired_quantity`.
+"""Acquisition from a deck (Lot 4b): `acquired_quantity`.
 
-Brief : `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`. Deux usages :
+Brief: `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`. Two uses:
 
-* monter un deck déjà construit à la main — la ligne fait entrer ses
-  exemplaires en collection (entrée créée ou incrémentée) ;
-* remplacer un proxy par une vraie carte — `proxy_quantity` baisse de `n`,
-  `acquired_quantity` vaut `n`, l'entrée de collection gagne `n` exemplaires.
+* build a deck already made by hand: the line makes its copies enter the collection
+  (entry created or incremented);
+* replace a proxy with a real card: `proxy_quantity` drops by `n`,
+  `acquired_quantity` is `n`, the collection entry gains `n` copies.
 
-Chaque règle a son test : cas nominal, bornes (422), plafond (409), refus
-hérités (deck archivé ou supprimé, proxy, langue, impression), atomicité (stock
-et ligne ensemble ou rien), rejeu par `/sync`.
+Each rule has its test: nominal case, bounds (422), ceiling (409), inherited refusals
+(archived or deleted deck, proxy, language, printing), atomicity (stock and line
+together or nothing), replay through `/sync`.
 """
 
 import json
@@ -38,8 +38,9 @@ RECORDED_AT = "2026-09-25T20:00:00+02:00"
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste l'acquisition
-    depuis un deck, pas l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests acquisition from a
+    deck, not authentication itself.
+    """
     return login_default_account(api, db)
 
 
@@ -50,9 +51,9 @@ def api(api, db):
 
 @pytest.fixture
 def card(db):
-    """Une carte de library imprimée dans une extension, sans entrée de stock.
+    """A library card printed in a set, without stock entry.
 
-    `card_set_id` est posé en attribut dynamique, comme dans les autres suites.
+    `card_set_id` is set as a dynamic attribute, as in the other suites.
     """
     add_languages(db, "EN", "FR")
     card = make_card(db, "Govern the Unaligned", CardCategory.LIBRARY)
@@ -116,7 +117,7 @@ def outcomes(result: dict) -> list[tuple[str, str | None]]:
 
 
 # --------------------------------------------------------------------------
-# Montage d'un deck déjà construit : POST /decks/{id}/cartes
+# Building a deck already made: POST /decks/{id}/cartes
 # --------------------------------------------------------------------------
 
 
@@ -135,7 +136,7 @@ def test_acquiring_creates_the_missing_stock_entry(api, db, card):
 
 
 def test_acquiring_increments_an_existing_entry(api, db, card):
-    """Deux exemplaires possédés, tous pris par un autre deck : on en acquiert 3."""
+    """Two copies owned, all taken by another deck: 3 are acquired."""
     make_copy(db, card, quantity_owned=2, card_set_id=card.card_set_id)
     other = make_deck(db, "Autre")
     db.add(
@@ -159,7 +160,7 @@ def test_acquiring_increments_an_existing_entry(api, db, card):
 
 
 def test_acquisition_completes_the_free_stock(api, db, card):
-    """Un exemplaire libre en collection, deux acquis : la ligne en consomme trois."""
+    """One free copy in the collection, two acquired: the line consumes three."""
     make_copy(db, card, quantity_owned=1, card_set_id=card.card_set_id)
     deck = make_deck(db)
     db.commit()
@@ -184,8 +185,9 @@ def test_acquisition_with_proxies_on_a_deck_that_allows_them(api, db, card):
 
 
 def test_without_acquisition_the_card_must_already_be_in_collection(api, db, card):
-    """Décision `docs/lots/00-02-socle/decisions.md` (décision 2) assouplie, pas abolie
-    : sans acquisition, toujours 409."""
+    """Decision `docs/lots/00-02-socle/decisions.md` (decision 2) relaxed, not
+    abolished: without acquisition, still 409.
+    """
     deck = make_deck(db)
     db.commit()
 
@@ -209,11 +211,11 @@ def test_explicit_zero_acquisition_behaves_like_its_absence(api, db, card):
 def test_an_all_proxy_line_needs_no_collection_entry_for_a_card_never_owned(
     api, db, card
 ):
-    """Le cas exact du rapport d'incident (piste A1) : la carte n'a **jamais**
-    eu d'entrée de collection (pas même à 0 possédé, contrairement à la
-    fixture `proxied`), la ligne est intégralement en proxy et n'envoie même
-    pas `acquired_quantity`. Accepté, et surtout, aucune entrée n'est créée
-    pour autant (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    """The exact case of the incident report (track A1): the card **never** had a
+    collection entry (not even with 0 owned, unlike the `proxied` fixture), the line
+    is entirely proxy and does not even send `acquired_quantity`. Accepted, and above
+    all, no entry is created for all that
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     """
     deck = make_deck(db, proxy_allowed=True)
     db.commit()
@@ -226,11 +228,10 @@ def test_an_all_proxy_line_needs_no_collection_entry_for_a_card_never_owned(
 
 
 def test_an_all_proxy_line_still_needs_the_deck_to_allow_proxies(api, db, card):
-    """Contre-épreuve : même ligne, sur un deck qui n'autorise pas les proxies.
+    """Counter-test: same line, on a deck that does not allow proxies.
 
-    L'assouplissement d'A1 ne dispense pas de la règle déjà en place
-    (`deck.proxy_allowed`) : le refus reste un 409, et aucune entrée n'est
-    créée au passage.
+    A1's relaxation does not waive the rule already in place (`deck.proxy_allowed`):
+    the refusal stays a 409, and no entry is created in passing.
     """
     deck = make_deck(db, proxy_allowed=False)
     db.commit()
@@ -244,14 +245,14 @@ def test_an_all_proxy_line_still_needs_the_deck_to_allow_proxies(api, db, card):
 
 
 def test_insufficient_copies_despite_acquisition_writes_nothing(api, db, card):
-    """Atomicité : le refus d'allocation ne laisse ni entrée ni incrément."""
+    """Atomicity: the allocation refusal leaves neither entry nor increment."""
     deck = make_deck(db)
     db.commit()
 
     response = api.post(f"/decks/{deck.id}/cartes", json=body(card, 3, acquired=2))
 
     assert response.status_code == 409
-    assert "insuffisants" in response.json()["detail"]
+    assert "Not enough" in response.json()["detail"]
     assert owned(db, card) is None
     assert line_of(db, deck.id, card) is None
 
@@ -293,7 +294,7 @@ def test_acquisition_ceiling_is_a_conflict(api, db, card):
     response = api.post(f"/decks/{deck.id}/cartes", json=body(card, 1, acquired=1))
 
     assert response.status_code == 409
-    assert "plafond" in response.json()["detail"]
+    assert "limit" in response.json()["detail"]
     assert owned(db, card) == MAX_DB_INT
 
 
@@ -375,15 +376,16 @@ def test_acquisition_on_a_line_already_in_the_deck_is_refused(api, db, card):
     response = api.post(f"/decks/{deck.id}/cartes", json=body(card, 1, acquired=1))
 
     assert response.status_code == 409
-    assert "déjà dans le deck" in response.json()["detail"]
+    assert "already in the deck" in response.json()["detail"]
     assert owned(db, card) == 1
 
 
 def test_database_refusal_rolls_back_the_acquisition_too(api, db, card):
-    """Atomicité réelle : la base refuse la ligne, l'entrée créée disparaît avec.
+    """Real atomicity: the database refuses the line, the created entry disappears with
+    it.
 
-    Un déclencheur fait échouer l'insertion dans `deck_card` au moment du
-    commit, après l'ajout de l'entrée de collection dans la même transaction.
+    A trigger makes the insertion into `deck_card` fail at commit time, after the
+    collection entry was added in the same transaction.
     """
     deck = make_deck(db)
     db.commit()
@@ -402,7 +404,7 @@ def test_database_refusal_rolls_back_the_acquisition_too(api, db, card):
 
 
 def test_acquired_copies_stay_in_collection_after_the_deck_is_deleted(api, db, card):
-    """`deleted_deck_card` n'est pas concerné : l'acquisition est définitive."""
+    """`deleted_deck_card` is not concerned: the acquisition is definitive."""
     deck = make_deck(db)
     db.commit()
     api.post(f"/decks/{deck.id}/cartes", json=body(card, 2, acquired=2))
@@ -414,13 +416,13 @@ def test_acquired_copies_stay_in_collection_after_the_deck_is_deleted(api, db, c
 
 
 # --------------------------------------------------------------------------
-# Un proxy devient une vraie carte : PATCH /decks/{id}/cartes/...
+# A proxy becomes a real card: PATCH /decks/{id}/cartes/...
 # --------------------------------------------------------------------------
 
 
 @pytest.fixture
 def proxied(api, db, card):
-    """Un deck qui joue la carte en trois proxies ; entrée de stock à 0."""
+    """A deck that plays the card as three proxies; stock entry at 0."""
     make_copy(db, card, quantity_owned=0, card_set_id=card.card_set_id)
     deck = make_deck(db, proxy_allowed=True)
     db.commit()
@@ -468,7 +470,7 @@ def test_converting_more_than_the_proxies_removed_is_invalid(api, db, card, prox
 
 
 def test_partial_conversion_may_draw_on_free_stock(api, db, card, proxied):
-    """Deux proxies retirés : un exemplaire acquis, l'autre pris au stock libre."""
+    """Two proxies removed: one copy acquired, the other taken from free stock."""
     db.get(
         CardCopy,
         (
@@ -554,43 +556,39 @@ def test_full_conversion_lets_the_deck_drop_proxies(api, db, card, proxied):
 
 
 # --------------------------------------------------------------------------
-# `update_card` face à l'impasse d'`add_card` (docs/incidents/lot4b-…, question 3)
+# `update_card` facing the dead end of `add_card` (docs/incidents/lot4b-…, question 3)
 #
-# Avant la correction A1, `add_card` refusait (409) une ligne sans entrée de
-# collection quand `acquired_quantity` valait 0, et refusait (422) toute valeur
-# strictement positive dès lors que la ligne ne consommait aucun exemplaire réel
-# (100 % proxy) : aucune valeur ne faisait passer l'écriture pour une carte
-# absente de la collection. Depuis A1
-# (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
-# `deck_card` ne référence plus `card_copy` : une ligne 100 % proxy est acceptée
-# sans entrée (tests plus bas), et `update_card`
-# peut donc désormais recevoir une ligne existante sans entrée en face — ce que
-# `_check_allocation` et `_acquire` géraient déjà sans condition sur `copy`
-# (corrigé dans le même mouvement que le modèle, cf. le rapport d'incident).
-# Les tests suivants vérifient, par l'exécution, qu'aucune variante de
-# l'impasse originelle ne se reproduit par `PATCH`, y compris sur une ligne née
-# sans aucune entrée :
+# Before fix A1, `add_card` refused (409) a line without collection entry when
+# `acquired_quantity` was 0, and refused (422) any strictly positive value whenever the
+# line consumed no real copy (100 % proxy): no value made the write pass for a card
+# absent from the collection. Since A1
+# (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`), `deck_card`
+# no longer references `card_copy`: a 100 % proxy line is accepted without entry (tests
+# further down), and `update_card` can therefore now receive an existing line with no
+# entry facing it, which `_check_allocation` and `_acquire` already handled without
+# condition on `copy` (fixed in the same move as the model, see the incident report).
+# The following tests check, by execution, that no variant of the original dead end
+# happens again through `PATCH`, including on a line born without any entry:
 #
-# 1. faire passer une ligne qui consommait du réel à 100 % proxy réussit sans
-#    toucher à l'entrée (elle existait déjà) ;
-# 2. agrandir une ligne déjà 100 % proxy réussit sans aucune acquisition (le
-#    contrôle `_check_allocation` tolère `copy` à 0 possédé, ou absent, quand
-#    le réel demandé est aussi 0) ;
-# 3. une entrée de collection encore consommée par du réel reste protégée par
-#    `/stock` (409) — mais une entrée qui ne retient plus que du proxy
-#    (`allocated_real == 0`) se supprime désormais (204) : ce n'est plus
-#    l'existence d'une ligne qui bloque, seule sa consommation réelle compte.
+# 1. moving a line that consumed real copies to 100 % proxy succeeds without touching
+#    the entry (it already existed);
+# 2. growing a line already 100 % proxy succeeds without any acquisition (the
+#    `_check_allocation` check tolerates `copy` with 0 owned, or absent, when the real
+#    amount requested is also 0);
+# 3. a collection entry still consumed by real copies stays protected by `/stock` (409),
+#    but an entry that now only holds proxy (`allocated_real == 0`) is now deleted
+#    (204): it is no longer the existence of a line that blocks, only its real
+#    consumption counts.
 # --------------------------------------------------------------------------
 
 
 def test_converting_a_fully_owned_line_to_all_proxies_keeps_the_entry_intact(
     api, db, card
 ):
-    """La ligne consommait 2 exemplaires réels ; elle en passe à 100 % proxy.
+    """The line consumed 2 real copies; it moves to 100 % proxy.
 
-    L'entrée de collection existait déjà (créée par l'acquisition initiale) :
-    aucun contrôle de collection ne se déclenche, contrairement à `add_card`
-    pour une ligne neuve sans entrée.
+    The collection entry already existed (created by the initial acquisition): no
+    collection check triggers, unlike `add_card` for a new line without entry.
     """
     deck = make_deck(db, proxy_allowed=True)
     db.commit()
@@ -601,17 +599,17 @@ def test_converting_a_fully_owned_line_to_all_proxies_keeps_the_entry_intact(
 
     assert response.status_code == 200, response.text
     assert (response.json()["quantity"], response.json()["proxy_quantity"]) == (2, 2)
-    # L'entrée reste à 2 : les exemplaires sont désormais libres, pas retirés.
+    # The entry stays at 2: the copies are now free, not removed.
     assert owned(db, card) == 2
 
 
 def test_growing_an_all_proxy_line_needs_no_acquisition(api, db, card, proxied):
-    """Une ligne déjà 100 % proxy (fixture `proxied`, entrée à 0) s'agrandit.
+    """An already 100 % proxy line (`proxied` fixture, entry at 0) grows.
 
-    Aucune valeur d'`acquired_quantity` n'est nécessaire : `_check_allocation`
-    laisse passer un réel demandé nul contre une entrée à 0 possédé, que
-    l'entrée existe ou non — `update_card` n'oppose donc pas le refus 409/422
-    qu'`add_card` oppose à une ligne neuve équivalente.
+    No `acquired_quantity` value is necessary: `_check_allocation` lets a real
+    request of zero pass against an entry with 0 owned, whether the entry exists or
+    not, so `update_card` does not oppose the 409/422 refusal that `add_card` opposes
+    to an equivalent new line.
     """
     response = api.patch(
         url(proxied.id, card), json={"quantity": 5, "proxy_quantity": 5}
@@ -623,18 +621,18 @@ def test_growing_an_all_proxy_line_needs_no_acquisition(api, db, card, proxied):
 
 
 def test_a_stock_entry_backing_only_proxies_can_now_be_deleted(api, db, card, proxied):
-    """Renverse ce que documentait ce test avant A1.
+    """Reverses what this test documented before A1.
 
-    Avant la correction, ce test affirmait le sous-cas « ligne existante sans
-    entrée » inatteignable : la FK composite de `deck_card` vers `card_copy`
-    garantissait qu'une entrée référencée par une ligne ne pouvait pas
-    disparaître. Depuis A1, `stock.delete_copy` ne compte plus que le réel
-    alloué (`allocated_real`) ; la fixture `proxied` est une ligne 100 % proxy
-    (aucun exemplaire réel consommé), donc l'entrée à 0 possédé qu'elle
-    référence se supprime désormais (204), et la ligne de deck lui survit,
-    orpheline (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
-    Le cas symétrique — une entrée encore consommée par du réel reste protégée
-    — est couvert ailleurs (`test_deck_stock_lifecycle.py`).
+    Before the fix, this test asserted that the sub-case "existing line without
+    entry" was unreachable: the composite FK of `deck_card` to `card_copy` guaranteed
+    that an entry referenced by a line could not disappear. Since A1,
+    `stock.delete_copy` only counts allocated real copies (`allocated_real`); the
+    `proxied` fixture is a 100 % proxy line (no real copy consumed), so the entry
+    with 0 owned that it references is now deleted (204), and the deck line survives
+    it, orphaned
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). The
+    symmetric case (an entry still consumed by real copies stays protected) is
+    covered elsewhere (`test_deck_stock_lifecycle.py`).
     """
     response = api.delete(f"/stock/{card.id}/EN/{card.card_set_id}")
 
@@ -645,7 +643,7 @@ def test_a_stock_entry_backing_only_proxies_can_now_be_deleted(api, db, card, pr
 
 
 # --------------------------------------------------------------------------
-# /sync : deck_card.upsert porte l'acquisition
+# /sync: deck_card.upsert carries the acquisition
 # --------------------------------------------------------------------------
 
 
@@ -659,7 +657,7 @@ def upsert_line(ref: dict, card, quantity, proxy=0, acquired=None, **envelope):
 
 
 def test_sync_builds_an_already_mounted_deck(api, db, card):
-    """Création d'un deck et de sa composition hors ligne, dans le même lot."""
+    """Creation of a deck and its composition offline, in the same batch."""
     ref = str(uuid4())
     result = sync_batch(
         api,
@@ -686,7 +684,7 @@ def test_sync_replay_of_an_acquisition_is_not_reapplied(api, db, card):
 
 
 def test_sync_duplicate_acquisition_under_a_new_key_is_invalid(api, db, card):
-    """La même saisie mise deux fois en file : la borne refuse le doublon."""
+    """The same entry queued twice: the bound refuses the duplicate."""
     deck = make_deck(db)
     db.commit()
     sync_batch(api, upsert_line({"deck_id": deck.id}, card, 2, acquired=2))
@@ -768,11 +766,11 @@ def test_sync_refuses_like_the_online_route(api, db, card, setup, language, expe
 
 
 def test_fingerprint_of_an_operation_without_acquisition_is_unchanged(card):
-    """Une opération mise en file avant le Lot 4b garde son empreinte.
+    """An operation queued before Lot 4b keeps its fingerprint.
 
-    `fingerprint` n'hache que les champs fournis : le nouveau champ, absent,
-    n'entre pas dans le calcul, et le rejeu d'une vieille opération reste un
-    `replayed`, pas un `mismatched_replay`.
+    `fingerprint` only hashes the fields provided: the new field, absent, does not
+    enter the computation, and the replay of an old operation stays a `replayed`, not
+    a `mismatched_replay`.
     """
     raw = op("deck_card.upsert", deck={"deck_id": 1}, data=body(card, 2))
     [operation] = SyncRequest.model_validate({"operations": [raw]}).operations
@@ -787,10 +785,10 @@ def test_fingerprint_of_an_operation_without_acquisition_is_unchanged(card):
 
 
 def test_sync_mounts_a_legal_deck_from_scratch_then_activates_it(api, db, card):
-    """Le cas d'usage complet : un deck monté avant l'application, saisi d'un coup.
+    """The full use case: a deck built before the application, entered in one go.
 
-    Aucun stock au départ. Le deck naît en brouillon (un deck neuf est vide,
-    donc illégal), reçoit sa composition avec ses exemplaires, puis s'active.
+    No stock at the start. The deck is born a draft (a new deck is empty, hence
+    illegal), receives its composition with its copies, then is activated.
     """
     crypt = make_card(db, "Vampire sans groupe", CardCategory.CRYPT)
     crypt.card_set_id = make_printing(db, crypt).card_set_id

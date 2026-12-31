@@ -1,24 +1,23 @@
-"""Refus de `/sync` comptés par motif, lus dans le journal (Lot 12, B3, P4).
+"""`/sync` refusals counted by reason, read from the journal (Lot 12, B3, P4).
 
-Outil d'exploitation, pas de l'application : il lit la table `sync_operation`
-d'une base SQLite **en lecture seule** (`mode=ro`), sur le VPS ou sur une copie
-rapatriée, et ne la modifie jamais, même par erreur de chemin. Le chemin de la
-base est obligatoire : pas de repli silencieux sur `backend/vtes.db`. Usage,
-depuis `backend/` :
+An operations tool, not part of the application: it reads the `sync_operation` table
+of a SQLite database **read-only** (`mode=ro`), on the VPS or on a copy brought back,
+and never modifies it, even by a wrong path. The database path is mandatory: no
+silent fallback to `backend/vtes.db`. Usage, from `backend/`:
 
-    uv run python scripts/sync_report.py BASE [--since AAAA-MM-JJ]
-        [--until AAAA-MM-JJ] [--user ID] [--json]
+    uv run python scripts/sync_report.py DATABASE [--since YYYY-MM-DD]
+        [--until YYYY-MM-DD] [--user ID] [--json]
 
-Les bornes portent sur `processed_at`, l'instant du verdict, en jours UTC
-inclus des deux côtés. Le rapport donne le nombre d'opérations tranchées,
-appliquées et refusées, les refus par motif (`SyncErrorCode`), par motif et
-type d'opération, et par jour. Un rejeu (`replayed`) n'écrit rien au journal :
-il n'y est donc pas compté, et un refus ne l'est qu'une fois, au lot qui l'a
-tranché. Comme la ligne `sync.batch` des journaux de l'API, le rapport ne
-reprend aucun message de refus ni aucune référence client.
+The bounds apply to `processed_at`, the instant of the verdict, in UTC days inclusive
+on both sides. The report gives the number of operations decided, applied and
+rejected, the refusals by reason (`SyncErrorCode`), by reason and operation type, and
+by day. A replay (`replayed`) writes nothing to the journal: it is therefore not
+counted there, and a refusal is only counted once, in the batch that decided it. Like
+the `sync.batch` line of the API logs, the report carries no refusal message and no
+client reference.
 
-Code de sortie : 0, ou 2 sur une base sans table `sync_operation` ou une date
-illisible.
+Exit code: 0, or 2 on a database without a `sync_operation` table or an unreadable
+date.
 """
 
 import argparse
@@ -38,18 +37,18 @@ def _day(text: str) -> date:
         return date.fromisoformat(text)
     except ValueError as error:
         raise argparse.ArgumentTypeError(
-            f"date attendue au format AAAA-MM-JJ : {text!r}"
+            f"date expected in the YYYY-MM-DD format: {text!r}"
         ) from error
 
 
 def _where(
     since: date | None, until: date | None, user_id: int | None
 ) -> tuple[str, list]:
-    """Clause et paramètres de la période et du compte.
+    """Clause and parameters of the period and account.
 
-    `processed_at` est stocké en UTC naïf, au format ISO de SQLite
-    (« 2026-11-18 10:00:00.123456 ») : une comparaison de chaînes suffit, et
-    la borne haute est le lendemain de `until`, exclu.
+    `processed_at` is stored as naive UTC, in SQLite's ISO format ("2026-11-18
+    10:00:00.123456"): a string comparison is enough, and the upper bound is the day
+    after `until`, excluded.
     """
     clauses: list[str] = []
     params: list = []
@@ -79,14 +78,14 @@ def build_report(
     until: date | None = None,
     user_id: int | None = None,
 ) -> dict:
-    """Rapport des opérations tranchées sur la période, en lecture seule.
+    """Report of the operations decided over the period, read-only.
 
-    `LookupError` si la base n'a pas de journal `sync_operation`.
+    `LookupError` if the database has no `sync_operation` journal.
     """
     connection = _read_only(database)
     try:
         if not _has_journal(connection):
-            raise LookupError(f"{database} : aucune table sync_operation.")
+            raise LookupError(f"{database}: no sync_operation table.")
         where, params = _where(since, until, user_id)
         rejected = where + (" AND " if where else " WHERE ") + "status = 'rejected'"
         run = connection.execute
@@ -139,42 +138,42 @@ def build_report(
 
 
 def _period(report: dict) -> str:
-    since = report["since"] or "le début"
-    until = report["until"] or "aujourd'hui"
-    scope = f", compte {report['user_id']}" if report["user_id"] is not None else ""
-    return f"du {since} à {until}{scope}"
+    since = report["since"] or "the start"
+    until = report["until"] or "today"
+    scope = f", account {report['user_id']}" if report["user_id"] is not None else ""
+    return f"from {since} to {until}{scope}"
 
 
 def format_report(report: dict) -> str:
-    """Le rapport en texte, pour un terminal."""
+    """The report as text, for a terminal."""
     lines = [
-        f"Journal /sync de {report['database']}, {_period(report)}",
-        f"Opérations tranchées : {report['operations']} "
-        f"(appliquées {report['applied']}, refusées {report['rejected']})",
+        f"/sync journal of {report['database']}, {_period(report)}",
+        f"Operations decided: {report['operations']} "
+        f"(applied {report['applied']}, rejected {report['rejected']})",
     ]
     if report["operations"]:
         lines.append(
-            f"Premier verdict : {report['first_processed_at']} UTC ; "
-            f"dernier : {report['last_processed_at']} UTC"
+            f"First verdict: {report['first_processed_at']} UTC; "
+            f"last: {report['last_processed_at']} UTC"
         )
     if not report["rejected"]:
-        lines.append("Aucun refus sur la période.")
+        lines.append("No refusal over the period.")
     else:
         lines.append("")
-        lines.append("Refus par motif :")
+        lines.append("Refusals by reason:")
         lines.extend(
             f"  {code:<24} {count:>6}"
             for code, count in report["rejected_by_code"].items()
         )
         lines.append("")
-        lines.append("Refus par motif et type d'opération :")
+        lines.append("Refusals by reason and operation type:")
         lines.extend(
             f"  {row['code']:<24} {row['type']:<20} {row['count']:>6}"
             for row in report["rejected_by_code_and_type"]
         )
     if report["by_day"]:
         lines.append("")
-        lines.append("Par jour (UTC) :    appliquées  refusées")
+        lines.append("By day (UTC):       applied  rejected")
         lines.extend(
             f"  {row['day']}  {row['applied']:>10}  {row['rejected']:>8}"
             for row in report["by_day"]
@@ -185,13 +184,13 @@ def format_report(report: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("database", type=Path)
-    parser.add_argument("--since", type=_day, metavar="AAAA-MM-JJ")
-    parser.add_argument("--until", type=_day, metavar="AAAA-MM-JJ")
+    parser.add_argument("--since", type=_day, metavar="YYYY-MM-DD")
+    parser.add_argument("--until", type=_day, metavar="YYYY-MM-DD")
     parser.add_argument("--user", type=int, metavar="ID", dest="user_id")
-    parser.add_argument("--json", action="store_true", help="rapport en JSON")
+    parser.add_argument("--json", action="store_true", help="report as JSON")
     args = parser.parse_args(argv)
     if not args.database.is_file():
-        print(f"{args.database} : fichier introuvable.", file=sys.stderr)
+        print(f"{args.database}: file not found.", file=sys.stderr)
         return 2
     try:
         report = build_report(

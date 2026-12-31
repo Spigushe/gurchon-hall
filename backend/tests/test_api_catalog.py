@@ -1,4 +1,4 @@
-"""API du catalogue : `/cartes`, `/bundles`, `/langues`."""
+"""Catalogue API: `/cartes`, `/bundles`, `/langues`."""
 
 import json
 from pathlib import Path
@@ -28,8 +28,9 @@ def names(response):
 
 
 def test_list_cards_is_sorted_by_name(api, catalog_in_db):
-    """Nom replié, puis nom brut (Lot 12, A7) ; les cas difficiles sont dans
-    `test_lot12_folded_sort.py`."""
+    """Folded name, then raw name (Lot 12, A7); the hard cases are in
+    `test_lot12_folded_sort.py`.
+    """
     response = api.get("/cartes")
 
     assert response.status_code == 200
@@ -102,7 +103,7 @@ def test_get_unknown_card_is_404(api):
     response = api.get("/cartes/9999")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Carte 9999 introuvable."}
+    assert response.json()["detail"] == "Card 9999 not found."
 
 
 def test_list_and_read_bundles(api, world):
@@ -140,7 +141,7 @@ def test_bundle_content_sums_copies_and_lists_crypt_first(api, world, db):
                 bundle_id=world.bundle.id,
                 copies=3,
             ),
-            # Même carte, même produit, seconde occurrence : additionnée.
+            # Same card, same product, second occurrence: added up.
             CardPrintingOccurrence(
                 card_printing_id=world.printing.id,
                 occurrence_type=PrintOccurrence.PRECON,
@@ -191,10 +192,10 @@ def test_create_language_normalizes_the_code(api, db):
 
 
 def test_create_language_refuses_a_blank_code_and_creates_nothing(api, db):
-    """Un code fait de blancs n'est pas une langue : 422, et rien en base.
+    """A code made of blanks is not a language: 422, and nothing in the database.
 
-    Sans rognage, `"  "` passait la validation et créait une langue de code
-    blanc, impossible à désigner ensuite dans une URL de stock.
+    Without trimming, `"  "` passed validation and created a language with a blank
+    code, impossible to designate afterwards in a stock URL.
     """
     add_languages(db, "EN")
     db.commit()
@@ -210,7 +211,7 @@ def test_create_language_refuses_a_blank_code_and_creates_nothing(api, db):
 
 
 def test_create_language_trims_the_code_before_normalizing(api, db):
-    """« ␣de␣ » collé depuis une page devient « DE », pas un doublon à part."""
+    """"␣de␣" pasted from a page becomes "DE", not a separate duplicate."""
     add_languages(db, "EN")
     db.commit()
     authenticated_api(api, db, role=UserRole.ADMIN)
@@ -223,10 +224,10 @@ def test_create_language_trims_the_code_before_normalizing(api, db):
 
 
 # --------------------------------------------------------------------------
-# Lot Chercher : ce que la liste porte pour les filtres (A1, A3, A7)
+# Chercher lot: what the list carries for the filters (A1, A3, A7)
 # --------------------------------------------------------------------------
-# La forme est livrée à l'étape A1 ; l'ordre des types et des disciplines et le
-# nombre de requêtes à l'étape B1 (la compression : `test_compression.py`).
+# The shape is delivered at step A1; the order of types and disciplines and the number
+# of queries at step B1 (compression: `test_compression.py`).
 
 
 @pytest.fixture
@@ -268,7 +269,7 @@ def test_list_cards_reads_the_library_requirement(api, catalog_with_requirements
     assert operation["other_requirements"] == []
 
     tyranny = cards[102308]
-    # « non-anarch,titled » : toute secte de vampire sauf Anarch, et titré.
+    # "non-anarch,titled": any vampire sect except Anarch, and titled.
     assert tyranny["required_sects"] == [
         "Camarilla",
         "Sabbat",
@@ -319,9 +320,10 @@ def test_the_sheet_has_the_requirement_but_no_translated_names(
 def test_types_and_disciplines_come_in_a_defined_order(
     api, catalog_with_requirements
 ):
-    """Types par nom, disciplines par abréviation (B1), sur la liste comme sur
-    la fiche : sans ordre défini, deux réponses identiques en base pouvaient
-    différer d'un appel à l'autre selon le plan de requête de SQLite."""
+    """Types by name, disciplines by abbreviation (B1), on the list as on the sheet:
+    without a defined order, two responses identical in the database could differ
+    from one call to the next depending on SQLite's query plan.
+    """
     cards = by_vekn_id(api.get("/cartes"))
     aidan, tyranny = cards[200025], cards[102308]
     sheet = api.get(f"/cartes/{aidan['id']}").json()
@@ -357,14 +359,14 @@ def _selects_for(api, db_engine, **params) -> list[str]:
 def test_list_cards_query_count_does_not_grow_with_the_page(
     api, db_engine, catalog_with_requirements
 ):
-    """Une page coûte le même nombre de requêtes pour une carte et pour dix
-    (B1) : cartes, puis un `selectin` par relation lue, jamais une requête par
-    carte. Sans les préchargements de `list_cards`, une page de 200 cartes en
-    coûtait plus de 400."""
+    """A page costs the same number of queries for one card and for ten (B1): cards,
+    then one `selectin` per relation read, never one query per card. Without the
+    preloads of `list_cards`, a page of 200 cards cost more than 400.
+    """
     one = _selects_for(api, db_engine, limit=1)
     ten = _selects_for(api, db_engine, limit=10)
 
     assert len(one) == len(ten), (one, ten)
-    # Cartes (clan et secte joints), types, disciplines, traductions,
-    # impressions (extension jointe), occurrences.
+    # Cards (clan and sect joined), types, disciplines, translations, printings (set
+    # joined), occurrences.
     assert len(ten) <= 6, ten

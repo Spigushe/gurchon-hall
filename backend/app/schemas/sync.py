@@ -1,105 +1,93 @@
-"""Contrat de la file de synchronisation hors ligne — `POST /sync` (Lot 3).
+"""Contract of the offline synchronisation queue: `POST /sync` (Lot 3).
 
-Le principe, posé au §3 de CLAUDE.md : une saisie faite sans réseau part en
-file d'attente côté navigateur (IndexedDB), puis se rejoue vers l'API au retour
-de la connexion. `/sync` est le seul point d'entrée de ce rejeu.
+The principle, set in §3 of CLAUDE.md: an entry made without network goes into a
+queue on the browser side (IndexedDB), then is replayed to the API when the
+connection returns. `/sync` is the only entry point of this replay.
 
-## Ce qu'une requête transporte
+## What a request carries
 
-Un **lot ordonné** d'opérations, chacune étant une écriture que le client
-aurait faite en ligne sur une route existante. Deux champs sont communs à
-toutes :
+An **ordered batch** of operations, each being a write the client would have made
+online on an existing route. Two fields are common to all:
 
-* `operation_id` — la **clé d'idempotence**, un UUID tiré par le client au
-  moment de la saisie, jamais réutilisé. C'est lui, et lui seul, qui distingue
-  « l'utilisateur a versé deux fois le même produit » de « le réseau a coupé et
-  le client a rejoué le même versement ». Une clé qui revient avec un corps
-  différent n'est pas un rejeu mais une collision, et se refuse
-  (`mismatched_replay`) : une opération déjà en file ne se modifie pas sans
-  changer de clé.
-* `recorded_at` — l'instant de la saisie à l'horloge du client, fuseau
-  obligatoire. Il documente le journal ; aucune règle métier ne s'y adosse
-  (l'horloge d'un téléphone n'est pas une autorité).
+* `operation_id`: the **idempotency key**, a UUID drawn by the client at entry time,
+  never reused. It, and it alone, distinguishes "the user added the same product
+  twice" from "the network dropped and the client replayed the same deposit". A key
+  that comes back with a different body is not a replay but a collision, and is
+  refused (`mismatched_replay`): an operation already queued is not modified without
+  changing key.
+* `recorded_at`: the instant of the entry on the client's clock, time zone required.
+  It documents the journal; no business rule rests on it (a phone's clock is not an
+  authority).
 
-Le reste est la charge utile de la route correspondante, **réutilisée telle
-quelle** : `data: CardCopyCreate`, `data: DeckCreate`, `data: DeckUpdate`,
-`data: DeckCardCreate`, `data: BundleDeposit` (et depuis, celles des lots
-suivants, `data: DeckCardReprint` au Lot 18, `data: LoanCreate`,
-`LoanUpdate` et `LoanReturnCreate` au Lot 14b). Ce n'est pas un détail
-d'implémentation : le client construit la même charge utile qu'il aurait
-envoyée en ligne, et n'a donc qu'une forme à écrire, à stocker et à tester.
+The rest is the payload of the matching route, **reused as is**: `data:
+CardCopyCreate`, `data: DeckCreate`, `data: DeckUpdate`, `data: DeckCardCreate`,
+`data: BundleDeposit` (and since, those of the later lots, `data: DeckCardReprint` in
+Lot 18, `data: LoanCreate`, `LoanUpdate` and `LoanReturnCreate` in Lot 14b). This is
+not an implementation detail: the client builds the same payload it would have sent
+online, and therefore has only one shape to write, store and test.
 
-## Ce qu'une réponse rend
+## What a response returns
 
-Un résultat **par opération, dans le même ordre** (`SyncResult.results`). Trois
-issues possibles (`SyncOutcome`) : appliquée, rejouée (le verdict venait du
-journal, rien n'a été refait), ou refusée avec un motif lisible. Un refus ne
-fait jamais échouer le lot : les opérations suivantes sont traitées.
+One result **per operation, in the same order** (`SyncResult.results`). Three
+outcomes are possible (`SyncOutcome`): applied, replayed (the verdict came from the
+journal, nothing was redone), or rejected with a readable reason. A refusal never
+fails the batch: the following operations are processed.
 
-Le « conflit » n'est pas une quatrième issue mais un **motif** de refus
-(`outcome = "rejected"`, `error.code = "conflict"`). Deux axes valent mieux
-qu'un : l'issue dit si l'écriture a eu lieu, le code dit pourquoi elle n'a pas
-eu lieu, et le client trie sa file sur le second sans réécrire sa logique à
-chaque motif ajouté.
+"Conflict" is not a fourth outcome but a **reason** for refusal (`outcome =
+"rejected"`, `error.code = "conflict"`). Two axes are better than one: the outcome
+says whether the write took place, the code says why it did not, and the client sorts
+its queue on the second without rewriting its logic at each added reason.
 
-## Politique de conflit : la file fait foi, les invariants font loi
+## Conflict policy: the queue prevails, the invariants rule
 
-Décidée au Lot 3, et volontairement simple — les données d'un compte ne
-bougent que sous l'action de ce compte (l'application était mono-utilisateur
-au Lot 3 ; depuis le Lot 6, chaque compte a les siennes, que nul autre ne
-touche) :
+Decided in Lot 3, and deliberately simple: the data of an account only moves under
+the action of that account (the application was single-user in Lot 3; since Lot 6,
+each account has its own, which nobody else touches):
 
-1. **Pas d'arbitrage sur l'horloge.** Aucune comparaison entre `recorded_at` et
-   la date de dernière modification côté serveur : l'horloge d'un téléphone
-   dérive, se remet à l'heure d'un coup et voyage avec son propriétaire.
-   L'ordre qui compte est celui de la file.
-2. **La dernière écriture de la file gagne.** Les opérations d'un lot sont
-   appliquées dans l'ordre reçu, et les charges utiles d'upsert portent l'état
-   complet voulu : une file rejouée écrase donc l'état serveur, sans se
-   demander ce qu'il contenait. C'est le comportement attendu d'une saisie
-   faite « pour de vrai » au club, que le réseau n'a fait que retarder.
-3. **Un invariant refuse, et lui seul.** Une opération n'est rejetée que si le
-   serveur l'aurait refusée en ligne : ressource introuvable (`not_found`),
-   règle métier contredite (`conflict` — exemplaires insuffisants, proxy
-   non autorisé par le deck, deck archivé ou supprimé), ou
-   charge utile invalide après fusion (`invalid`). Les règles restent celles
-   des services : `/sync` ne les assouplit ni ne les durcit.
-4. **Un refus n'arrête rien.** Le lot continue, et le client garde la main :
-   un refus lui revient avec son message, à lui de corriger la saisie. Seule
-   conséquence en chaîne : une création refusée rend irrésolvables les
-   opérations qui la désignaient, refusées à leur tour
-   (`unresolved_client_ref`).
+1. **No arbitration on the clock.** No comparison between `recorded_at` and the last
+   modification date on the server side: a phone's clock drifts, resets in one go and
+   travels with its owner. The order that counts is that of the queue.
+2. **The last write of the queue wins.** The operations of a batch are applied in the
+   order received, and upsert payloads carry the complete desired state: a replayed
+   queue therefore overwrites the server state, without asking what it contained.
+   This is the expected behaviour of an entry made "for real" at the club, which the
+   network only delayed.
+3. **An invariant refuses, and only it.** An operation is only rejected if the server
+   would have refused it online: resource not found (`not_found`), business rule
+   contradicted (`conflict`: not enough copies, proxy not allowed by the deck, deck
+   archived or deleted), or invalid payload after merge (`invalid`). The rules remain
+   those of the services: `/sync` neither relaxes nor hardens them.
+4. **A refusal stops nothing.** The batch continues, and the client keeps control: a
+   refusal comes back with its message, for it to correct the entry. Only chain
+   consequence: a refused creation makes the operations that designated it
+   unresolvable, refused in turn (`unresolved_client_ref`).
 
-Ce qui n'est **pas** fait, et qui reste ouvert : aucune garde optimiste
-(« n'applique que si la ressource est encore dans l'état X »). Le jour où deux
-appareils écriraient la même base, il faudrait ajouter une condition par
-opération ; le contrat l'accueillerait sans rupture, puisque ce serait un champ
-facultatif de plus.
+What is **not** done, and remains open: no optimistic guard ("only apply if the
+resource is still in state X"). The day two devices wrote the same base, a condition
+per operation would have to be added; the contract would take it without a break,
+since it would be one more optional field.
 
-## Désigner un deck qui n'existe pas encore
+## Designating a deck that does not yet exist
 
-C'est le point structurant du lot. Un deck créé hors ligne n'a pas d'`id`
-serveur, et il ne peut pas en avoir : son **discriminant est tiré par le
-serveur** (`docs/lots/00-02-socle/decisions.md`), donc son identité n'est connue
-qu'après coup. Le
-client lui donne alors une référence à lui, un `client_ref` (un UUID, comme
-`operation_id`, jamais réutilisé), que `DeckCreateOperation` porte et que les
-opérations suivantes réemploient via `DeckRef`.
+This is the structuring point of the lot. A deck created offline has no server `id`,
+and cannot have one: its **discriminator is drawn by the server**
+(`docs/lots/00-02-socle/decisions.md`), so its identity is only known afterwards. The
+client therefore gives it a reference of its own, a `client_ref` (a UUID, like
+`operation_id`, never reused), which `DeckCreateOperation` carries and the following
+operations reuse through `DeckRef`.
 
-La correspondance `client_ref` → `deck_id` est **mémorisée au journal**
-(`app.models.sync.SyncOperation`), pas seulement le temps d'une requête : un
-lot ultérieur peut encore désigner le deck par sa référence client, même si le
-client a perdu la réponse qui lui donnait l'`id`. Ajouter des cartes au deck
-tout juste créé fonctionne donc aussi bien dans le même lot qu'un mois plus
-tard.
+The mapping `client_ref` → `deck_id` is **memorised in the journal**
+(`app.models.sync.SyncOperation`), not only for the duration of a request: a later
+batch can still designate the deck by its client reference, even if the client lost
+the answer that gave it the `id`. Adding cards to the deck just created therefore
+works as well in the same batch as a month later.
 
-## Ce que `/sync` n'est pas
+## What `/sync` is not
 
-Un canal de lecture. Rien ne redescend ici que des verdicts : après une
-synchronisation, le client rafraîchit ce qui l'intéresse par les `GET`
-existants (il est en ligne, par construction). Un delta descendant
-(« qu'est-ce qui a changé depuis ? ») n'a pas de sens tant que les données
-d'un compte ne bougent que sous l'action de ce compte.
+A read channel. Nothing comes back down here but verdicts: after a synchronisation,
+the client refreshes what interests it through the existing `GET`s (it is online, by
+construction). A downward delta ("what has changed since?") makes no sense as long as
+the data of an account only moves under the action of that account.
 """
 
 import json
@@ -155,8 +143,8 @@ from app.schemas.play import (
 )
 from app.schemas.reference import VenueCreate, VenueUpdate
 
-# `ClientRef` et `DeckRef` sont nés ici au Lot 3 ; ils vivent dans
-# `app.schemas.refs` depuis le Lot 7 et s'importent toujours d'ici.
+# `ClientRef` and `DeckRef` were born here in Lot 3; they live in `app.schemas.refs`
+# since Lot 7 and are still imported from here.
 from app.schemas.refs import (
     ClientRef,
     DeckRef,
@@ -170,23 +158,23 @@ from app.schemas.refs import (
 from app.schemas.tutorial import TutorialKey, TutorialProgressWrite
 
 MAX_SYNC_OPERATIONS = 200
-"""Opérations acceptées dans un lot.
+"""Operations accepted in a batch.
 
-Une borne plutôt qu'un flux : un lot est traité en une passe, sous verrou
-d'écriture (cf. `app.routers.sync`), et un lot sans limite tiendrait ce verrou
-aussi longtemps que le client le voudrait. Une file plus longue se découpe côté
-client, ce qui est sans danger puisque chaque opération porte sa propre clé
-d'idempotence et que les références client survivent d'un lot à l'autre.
+A bound rather than a stream: a batch is processed in one pass, under a write lock
+(see `app.routers.sync`), and an unlimited batch would hold that lock as long as the
+client wanted. A longer queue is split on the client side, which is harmless since
+each operation carries its own idempotency key and client references survive from one
+batch to the next.
 """
 
 
 class SyncOutcome(StrEnum):
-    """Issue d'une opération, du point de vue du client.
+    """Outcome of an operation, from the client's point of view.
 
-    `REPLAYED` n'est pas un état stocké (le journal ne connaît que « appliquée »
-    et « refusée ») : c'est la façon dont le serveur a répondu — il a retrouvé
-    la clé d'idempotence et rendu le verdict d'alors sans rien refaire. Ce
-    verdict peut très bien avoir été un refus : `error` le dit.
+    `REPLAYED` is not a stored state (the journal only knows "applied" and
+    "rejected"): it is the way the server answered: it found the idempotency key
+    again and returned the verdict of the time without redoing anything. That verdict
+    may well have been a refusal: `error` says so.
     """
 
     APPLIED = "applied"
@@ -195,37 +183,35 @@ class SyncOutcome(StrEnum):
 
 
 class SyncOperationBase(WriteModel):
-    """Ce que toute opération porte, quelle que soit son intention."""
+    """What every operation carries, whatever its intention."""
 
     operation_id: UUID = Field(
         description=(
-            "Clé d'idempotence tirée par le client (UUID), fixée à la saisie et "
-            "jamais réutilisée. Rejouer le même identifiant rend le verdict "
-            "d'origine sans rien réappliquer."
+            "Idempotency key drawn by the client (UUID), set at entry and "
+            "never reused. Replaying the same identifier returns the original "
+            "verdict without applying anything again."
         )
     )
     recorded_at: AwareDateTime = Field(
         description=(
-            "Instant de la saisie à l'horloge du client, fuseau obligatoire, "
-            "normalisé en UTC. Journalisé ; sans effet sur les règles métier."
+            "Instant of the entry on the client's clock, time zone required, "
+            "normalised to UTC. Journalled; no effect on business rules."
         )
     )
 
 
 class StockUpsertOperation(SyncOperationBase):
-    """Crée ou remplace une entrée de collection (carte × langue × extension).
+    """Creates or replaces a collection entry (card × language × set).
 
-    `data` porte l'**état complet voulu** de l'entrée : les champs omis
-    reprennent leur valeur par défaut (0 exemplaire, pas de note), ils ne
-    conservent pas ce que le serveur avait. C'est ce qui rend l'opération
-    indifférente à l'ordre du rejeu.
+    `data` carries the **complete desired state** of the entry: omitted fields take
+    their default value (0 copies, no note), they do not keep what the server had.
+    This is what makes the operation indifferent to replay order.
 
-    Les règles de stock restent celles du serveur : descendre
-    `quantity_owned` sous ce que les decks ont déjà alloué est refusé
-    (`conflict`), et une extension où la carte n'a pas été imprimée est
-    refusée (`not_found`), comme une carte ou une langue inconnue.
-    L'autorisation de proxy n'est plus une propriété de l'entrée de collection
-    (Lot 4) : elle voyage avec le deck (`deck.create`, `deck.update`).
+    The stock rules remain the server's: lowering `quantity_owned` below what the
+    decks have already allocated is refused (`conflict`), and a set where the card
+    was not printed is refused (`not_found`), like an unknown card or language.
+    Permission for proxies is no longer a property of the collection entry (Lot 4):
+    it travels with the deck (`deck.create`, `deck.update`).
     """
 
     type: Literal["stock.upsert"]
@@ -233,12 +219,12 @@ class StockUpsertOperation(SyncOperationBase):
 
 
 class StockDeleteOperation(SyncOperationBase):
-    """Retire une entrée de collection.
+    """Removes a collection entry.
 
-    Refusée (`conflict`) tant qu'un deck vivant l'utilise, comme
-    `DELETE /stock/{card_id}/{language_code}/{card_set_id}`. Depuis le Lot 14,
-    l'entrée est celle du rangement `inventory`, « Non rangé » s'il est omis :
-    une opération saisie avant le lot se rejoue là où elle aurait porté.
+    Refused (`conflict`) as long as a live deck uses it, like `DELETE
+    /stock/{card_id}/{language_code}/{card_set_id}`. Since Lot 14, the entry is that
+    of the `inventory` storage, "Non rangé" if omitted: an operation entered before
+    the lot replays where it would have applied.
     """
 
     type: Literal["stock.delete"]
@@ -251,37 +237,35 @@ class StockDeleteOperation(SyncOperationBase):
 
 
 class DeckCreateOperation(SyncOperationBase):
-    """Crée un deck saisi hors ligne.
+    """Creates a deck entered offline.
 
-    `client_ref` est **obligatoire** : sans elle, aucune des opérations
-    suivantes de la file ne pourrait désigner le deck, puisque son identifiant
-    n'existe pas encore. Le discriminant, lui, reste tiré par le serveur
-    (`docs/lots/04-inventaire/decisions.md`) — un client ne le fournit jamais, hors
-    ligne pas plus
-    qu'en ligne. `data.proxy_allowed` fixe l'autorisation de proxy du deck
-    (interdite si omise).
+    `client_ref` is **mandatory**: without it, none of the following operations of
+    the queue could designate the deck, since its identifier does not yet exist. The
+    discriminator stays drawn by the server (`docs/lots/04-inventaire/decisions.md`):
+    a client never provides it, offline no more than online. `data.proxy_allowed`
+    sets the deck's proxy permission (forbidden if omitted).
     """
 
     type: Literal["deck.create"]
     client_ref: ClientRef = Field(
         description=(
-            "Référence du deck côté client, unique et jamais réutilisée (UUID "
-            "attendu). Les opérations suivantes s'en servent pour désigner ce "
-            "deck, dans ce lot comme dans les suivants."
+            "Client-side reference of the deck, unique and never reused (UUID "
+            "expected). The following operations use it to designate this "
+            "deck, in this batch as in later ones."
         )
     )
     data: DeckCreate
 
 
 class DeckUpdateOperation(SyncOperationBase):
-    """Modifie un deck — y compris pour l'archiver ou le désarchiver.
+    """Modifies a deck, including to archive or unarchive it.
 
-    `data` suit la sémantique de `PATCH /decks/{id}` : seuls les champs fournis
-    sont appliqués, et `archived` range ou sort de l'archive. Passer
-    `proxy_allowed` à `false` est refusé (`conflict`) tant qu'une ligne du deck
-    joue un proxy. `status` est accepté et sans effet depuis la v2.3 (Lot 17,
-    P11) : le statut se calcule à la lecture, et une opération qui ne porte que
-    lui est appliquée sans rien écrire, même sur un deck archivé.
+    `data` follows the semantics of `PATCH /decks/{id}`: only the fields provided are
+    applied, and `archived` puts into or takes out of the archive. Setting
+    `proxy_allowed` to `false` is refused (`conflict`) as long as a line of the deck
+    plays a proxy. `status` has been accepted and without effect since v2.3 (Lot 17,
+    P11): the status is computed on read, and an operation that carries only that is
+    applied without writing anything, even on an archived deck.
     """
 
     type: Literal["deck.update"]
@@ -290,30 +274,28 @@ class DeckUpdateOperation(SyncOperationBase):
 
 
 class DeckDeleteOperation(SyncOperationBase):
-    """Supprime logiquement un deck archivé (cf. `DELETE /decks/{id}`)."""
+    """Soft-deletes an archived deck (see `DELETE /decks/{id}`)."""
 
     type: Literal["deck.delete"]
     deck: DeckRef
 
 
 class DeckCardUpsertOperation(SyncOperationBase):
-    """Place une carte dans un deck, ou remplace sa ligne.
+    """Places a card in a deck, or replaces its line.
 
-    `data` porte l'état complet voulu de la ligne (`quantity`,
-    `proxy_quantity`). Les exemplaires réels que la ligne consomme
-    (`quantity - proxy_quantity`) doivent être disponibles en collection dans
-    cette langue et cette extension, et un `proxy_quantity` non nul exige un
-    deck qui autorise les proxies : sinon `conflict`, comme en ligne. Une ligne
-    entièrement jouée en proxy ne consomme rien et n'exige aucune entrée de
-    collection. Une extension où la carte n'a pas été imprimée est refusée
+    `data` carries the complete desired state of the line (`quantity`,
+    `proxy_quantity`). The real copies the line consumes (`quantity -
+    proxy_quantity`) must be available in the collection in that language and set,
+    and a non-zero `proxy_quantity` requires a deck that allows proxies: otherwise
+    `conflict`, as online. A line entirely played as proxy consumes nothing and
+    requires no collection entry. A set where the card was not printed is refused
     (`not_found`).
 
-    Lot 4b : `data.acquired_quantity` fait entrer des exemplaires physiques en
-    collection avec la ligne (entrée créée ou incrémentée, sous le même point
-    de sauvegarde que la ligne). Ce n'est pas un état mais un delta : sur une
-    ligne existante, il est borné par ce que le remplacement ajoute
-    d'exemplaires réels (`invalid` au-delà), et c'est la clé d'idempotence qui
-    empêche de le compter deux fois au rejeu, comme pour `bundle.deposit`.
+    Lot 4b: `data.acquired_quantity` brings physical copies into the collection with
+    the line (entry created or incremented, under the same savepoint as the line).
+    This is not a state but a delta: on an existing line, it is bounded by what the
+    replacement adds in real copies (`invalid` beyond), and it is the idempotency key
+    that prevents counting it twice on replay, as for `bundle.deposit`.
     """
 
     type: Literal["deck_card.upsert"]
@@ -322,7 +304,7 @@ class DeckCardUpsertOperation(SyncOperationBase):
 
 
 class DeckCardDeleteOperation(SyncOperationBase):
-    """Retire une carte d'un deck."""
+    """Removes a card from a deck."""
 
     type: Literal["deck_card.delete"]
     deck: DeckRef
@@ -332,13 +314,12 @@ class DeckCardDeleteOperation(SyncOperationBase):
 
 
 class BundleDepositOperation(SyncOperationBase):
-    """Verse le contenu d'un produit dans la collection.
+    """Adds the content of a product to the collection.
 
-    L'opération qui justifie à elle seule le journal : hors `/sync`,
-    `POST /bundles/{id}/stock` additionne le produit à chaque appel, donc un
-    rejeu double le stock. Passée par ici, elle est tranchée une fois pour
-    toutes — un second envoi de la même clé d'idempotence est « rejouée », sans
-    effet.
+    The operation that alone justifies the journal: outside `/sync`, `POST
+    /bundles/{id}/stock` adds the product on each call, so a replay doubles the
+    stock. Through here, it is decided once and for all: a second sending of the same
+    idempotency key is "replayed", without effect.
     """
 
     type: Literal["bundle.deposit"]
@@ -347,40 +328,39 @@ class BundleDepositOperation(SyncOperationBase):
 
 
 # --------------------------------------------------------------------------
-# Lot 7 : joueurs, lieux, tournois, parties
+# Lot 7: players, venues, tournaments, games
 # --------------------------------------------------------------------------
 #
-# Douze types, au nom calqué sur les huit précédents. Chaque création porte une
-# `client_ref` obligatoire, et les opérations suivantes désignent la ressource
-# par une référence de son genre (`PlayerRef`, `VenueRef`, `TournamentRef`,
-# `GameRef`) ; les charges utiles désignent à leur tour lieu, tournoi, joueurs
-# et decks par référence (`app.schemas.play`). Le scénario visé : un tournoi,
-# son lieu, deux adversaires et trois rondes saisis au club dans un même lot,
-# avec le deck créé la veille hors ligne.
+# Twelve types, named after the previous eight. Each creation carries a mandatory
+# `client_ref`, and the following operations designate the resource by a reference of
+# its kind (`PlayerRef`, `VenueRef`, `TournamentRef`, `GameRef`); the payloads in turn
+# designate venue, tournament, players and decks by reference (`app.schemas.play`). The
+# targeted scenario: a tournament, its venue, two opponents and three rounds entered at
+# the club in one batch, with the deck created offline the day before.
 #
-# Écrits à l'étape A2 du Lot 7, ils sont joints à `AnySyncOperation` à l'étape B3,
-# en même temps que leur exécution par `app.services.sync` : `/sync` ne doit pas
-# accepter un type qu'il ne sait pas appliquer.
+# Written at step A2 of Lot 7, they are joined to `AnySyncOperation` at step B3, at the
+# same time as their execution by `app.services.sync`: `/sync` must not accept a type it
+# cannot apply.
 
 _CREATION_REF = Field(
     description=(
-        "Référence de la ressource côté client, unique et jamais réutilisée (UUID "
-        "attendu). Les opérations suivantes s'en servent pour la désigner, dans ce "
-        "lot comme dans les suivants."
+        "Client-side reference of the resource, unique and never reused (UUID "
+        "expected). The following operations use it to designate it, in this "
+        "batch as in later ones."
     )
 )
 
 
 class PlayerCreateOperation(SyncOperationBase):
-    """Crée un adversaire saisi hors ligne.
+    """Creates an opponent entered offline.
 
-    Upsert par nom (P5) : si le compte a déjà un adversaire de ce nom (comparé
-    par `fold_text`, comme la recherche), l'opération est appliquée sans rien
-    écrire et la référence client est liée à l'adversaire existant. Deux
-    saisies de « Marc » sur deux appareils ne laissent pas en plan les parties
-    qui désignent la seconde. Le « Moi » est exclu de l'upsert : un nom qui est
-    le sien est refusé (`conflict`, « nom déjà porté par votre joueur Moi »),
-    sans quoi la référence d'un adversaire désignerait « Moi ».
+    Upsert by name (P5): if the account already has an opponent with this name
+    (compared by `fold_text`, like search), the operation is applied without writing
+    anything and the client reference is linked to the existing opponent. Two entries
+    of "Marc" on two devices do not leave stranded the games that designate the
+    second. "Moi" is excluded from the upsert: a name that is its own is refused
+    (`conflict`, name already taken by your "Moi" player), otherwise the reference of
+    an opponent would designate "Moi".
     """
 
     type: Literal["player.create"]
@@ -389,7 +369,7 @@ class PlayerCreateOperation(SyncOperationBase):
 
 
 class PlayerUpdateOperation(SyncOperationBase):
-    """Renomme un joueur, « Moi » compris (cf. `PATCH /joueurs/{id}`)."""
+    """Renames a player, "Moi" included (see `PATCH /joueurs/{id}`)."""
 
     type: Literal["player.update"]
     player: PlayerRef
@@ -397,15 +377,16 @@ class PlayerUpdateOperation(SyncOperationBase):
 
 
 class PlayerDeleteOperation(SyncOperationBase):
-    """Supprime un adversaire ; refusée (`conflict`) pour « Moi » ou pour un
-    joueur présent à une table."""
+    """Deletes an opponent; refused (`conflict`) for "Moi" or for a player present at a
+    table.
+    """
 
     type: Literal["player.delete"]
     player: PlayerRef
 
 
 class VenueCreateOperation(SyncOperationBase):
-    """Crée un lieu saisi hors ligne ; upsert par nom, comme `player.create`."""
+    """Creates a venue entered offline; upsert by name, like `player.create`."""
 
     type: Literal["venue.create"]
     client_ref: ClientRef = _CREATION_REF
@@ -413,7 +394,7 @@ class VenueCreateOperation(SyncOperationBase):
 
 
 class VenueUpdateOperation(SyncOperationBase):
-    """Modifie un lieu (cf. `PATCH /lieux/{id}`)."""
+    """Modifies a venue (see `PATCH /lieux/{id}`)."""
 
     type: Literal["venue.update"]
     venue: VenueRef
@@ -421,14 +402,14 @@ class VenueUpdateOperation(SyncOperationBase):
 
 
 class VenueDeleteOperation(SyncOperationBase):
-    """Supprime un lieu ; refusée (`conflict`) s'il est référencé."""
+    """Deletes a venue; refused (`conflict`) if it is referenced."""
 
     type: Literal["venue.delete"]
     venue: VenueRef
 
 
 class TournamentCreateOperation(SyncOperationBase):
-    """Crée un tournoi saisi hors ligne ; son lieu se désigne par référence."""
+    """Creates a tournament entered offline; its venue is designated by reference."""
 
     type: Literal["tournament.create"]
     client_ref: ClientRef = _CREATION_REF
@@ -436,14 +417,14 @@ class TournamentCreateOperation(SyncOperationBase):
 
 
 class TournamentUpdateOperation(SyncOperationBase):
-    """Modifie un tournoi (cf. `PATCH /tournois/{id}`).
+    """Modifies a tournament (see `PATCH /tournois/{id}`).
 
-    Les contrôles portent sur l'état fusionné et sur les parties déjà
-    enregistrées : passer en mono-deck un tournoi joué avec deux decks, ou
-    changer la règle de finale après la finale, est refusé (`conflict`), comme
-    un niveau ou des dates de championnat qui font jouer à ma ligne un deck à
-    carte prêtée (D12) et un passage à un niveau de championnat d'un tournoi
-    où ma ligne a joué un deck qui porte un proxy (D20).
+    The checks bear on the merged state and on the games already recorded: switching
+    to single-deck a tournament played with two decks, or changing the final rule
+    after the final, is refused (`conflict`), as are a level or championship dates
+    that make my line play a deck with a lent card (D12) and a change to a
+    championship level of a tournament where my line played a deck that carries a
+    proxy (D20).
     """
 
     type: Literal["tournament.update"]
@@ -452,14 +433,14 @@ class TournamentUpdateOperation(SyncOperationBase):
 
 
 class TournamentDeleteOperation(SyncOperationBase):
-    """Supprime un tournoi ; refusée (`conflict`) s'il contient des parties."""
+    """Deletes a tournament; refused (`conflict`) if it contains games."""
 
     type: Literal["tournament.delete"]
     tournament: TournamentRef
 
 
 class GameCreateOperation(SyncOperationBase):
-    """Crée une partie saisie hors ligne, table comprise."""
+    """Creates a game entered offline, table included."""
 
     type: Literal["game.create"]
     client_ref: ClientRef = _CREATION_REF
@@ -467,13 +448,13 @@ class GameCreateOperation(SyncOperationBase):
 
 
 class GameUpdateOperation(SyncOperationBase):
-    """Modifie une partie, et au besoin remplace sa table.
+    """Modifies a game, and if needed replaces its table.
 
-    `data` suit `PATCH /parties/{id}` (omis, rien ne change hors de la table) ;
-    `table`, s'il est fourni, est le corps de `PUT /parties/{id}/participations`
-    repris tel quel : la table complète voulue (A3). Les deux s'appliquent
-    ensemble, sous le même point de sauvegarde et après un seul contrôle de
-    l'état final : corriger mes VP et mon GW se fait en une opération.
+    `data` follows `PATCH /parties/{id}` (omitted, nothing changes outside the
+    table); `table`, if provided, is the body of `PUT /parties/{id}/participations`
+    taken as is: the complete desired table (A3). Both apply together, under the same
+    savepoint and after a single check of the final state: correcting my VPs and my
+    GW is done in one operation.
     """
 
     type: Literal["game.update"]
@@ -481,40 +462,39 @@ class GameUpdateOperation(SyncOperationBase):
     data: GameUpdate = Field(default_factory=GameUpdate)
     table: GameTableReplace | None = Field(
         default=None,
-        description="Table complète voulue ; omise, la table ne change pas.",
+        description="Complete desired table; omitted, the table does not change.",
     )
 
 
 class GameDeleteOperation(SyncOperationBase):
-    """Supprime une partie et sa table (suppression physique, A9)."""
+    """Deletes a game and its table (physical deletion, A9)."""
 
     type: Literal["game.delete"]
     game: GameRef
 
 
 # --------------------------------------------------------------------------
-# Lot 14 : rangements et transfert
+# Lot 14: storages and transfer
 # --------------------------------------------------------------------------
 #
-# Quatre types (A7). Les opérations de collection d'avant le lot gardent leur
-# forme, le rangement y étant facultatif (« Non rangé » par défaut) : une file
-# en attente sur un téléphone au moment de la mise en service se rejoue telle
-# quelle, et son empreinte ne change pas (`fingerprint` ne lit que les champs
-# fournis).
+# Four types (A7). The collection operations from before the lot keep their shape, the
+# storage being optional in them ("Non rangé" by default): a queue waiting on a phone at
+# the time of going live replays as is, and its fingerprint does not change
+# (`fingerprint` only reads the provided fields).
 #
-# Écrits et joints à `AnySyncOperation` à l'étape A1, appliqués par
-# `app.services.sync` depuis l'étape B2.
+# Written and joined to `AnySyncOperation` at step A1, applied by `app.services.sync`
+# since step B2.
 
 
 class InventoryCreateOperation(SyncOperationBase):
-    """Crée un rangement saisi hors ligne.
+    """Creates a storage entered offline.
 
-    Upsert par nom, comme `player.create` et `venue.create` (P5 du Lot 7) : si
-    le compte a déjà un rangement de ce nom (casse et accents ignorés),
-    l'opération est appliquée sans rien écrire et la référence client est liée
-    au rangement existant. Un nom qui est celui de « Non rangé » est refusé
-    (`conflict`) plutôt que lié : la référence d'un classeur ne doit pas
-    désigner le rangement réservé.
+    Upsert by name, like `player.create` and `venue.create` (P5 of Lot 7): if the
+    account already has a storage with this name (case and accents ignored), the
+    operation is applied without writing anything and the client reference is linked
+    to the existing storage. A name that is that of "Non rangé" is refused
+    (`conflict`) rather than linked: the reference of a binder must not designate the
+    reserved storage.
     """
 
     type: Literal["inventory.create"]
@@ -523,8 +503,9 @@ class InventoryCreateOperation(SyncOperationBase):
 
 
 class InventoryUpdateOperation(SyncOperationBase):
-    """Modifie un rangement (cf. `PATCH /inventaires/{id}`) ; sur « Non rangé »,
-    seules les notes."""
+    """Modifies a storage (see `PATCH /inventaires/{id}`); on "Non rangé", only the
+    notes.
+    """
 
     type: Literal["inventory.update"]
     inventory: InventoryRef
@@ -532,21 +513,20 @@ class InventoryUpdateOperation(SyncOperationBase):
 
 
 class InventoryDeleteOperation(SyncOperationBase):
-    """Supprime un rangement et verse son contenu dans « Non rangé » (P6), en
-    une seule opération, comme `DELETE /inventaires/{id}`. Refusée (`conflict`)
-    pour « Non rangé »."""
+    """Deletes a storage and pours its content into "Non rangé" (P6), in a single
+    operation, like `DELETE /inventaires/{id}`. Refused (`conflict`) for "Non rangé".
+    """
 
     type: Literal["inventory.delete"]
     inventory: InventoryRef
 
 
 class StockTransferOperation(SyncOperationBase):
-    """Transfère des exemplaires d'un rangement à un autre (A5).
+    """Transfers copies from one storage to another (A5).
 
-    Un delta, comme `bundle.deposit` : la clé d'idempotence empêche de le
-    compter deux fois au rejeu. Refusée (`conflict`) si la quantité dépasse le
-    disponible à la source, (`not_found`) si un rangement a été supprimé
-    entre-temps par un autre appareil.
+    A delta, like `bundle.deposit`: the idempotency key prevents counting it twice on
+    replay. Refused (`conflict`) if the quantity exceeds what is available at the
+    source, (`not_found`) if a storage has been deleted meanwhile by another device.
     """
 
     type: Literal["stock.transfer"]
@@ -554,69 +534,68 @@ class StockTransferOperation(SyncOperationBase):
 
 
 # --------------------------------------------------------------------------
-# Lot 18 : changer l'impression d'une ligne de deck
+# Lot 18: changing the printing of a deck line
 # --------------------------------------------------------------------------
 #
-# Un type (A1, D4 du lot) : le changement d'impression appliqué d'un bloc, pour
-# les proxies comme pour les exemplaires réels. Joint à `AnySyncOperation` dès
-# l'étape A1, pour que le contrat et le client typé l'exposent ; appliqué par
-# `app.services.sync` depuis l'étape B1 (`decks.reprint_card`).
+# One type (A1, D4 of the lot): the change of printing applied as a block, for proxies
+# as for real copies. Joined to `AnySyncOperation` from step A1, so that the contract
+# and the typed client expose it; applied by `app.services.sync` since step B1
+# (`decks.reprint_card`).
 
 
 class DeckCardReprintOperation(SyncOperationBase):
-    """Change l'impression (langue × extension) d'une part d'une ligne de deck.
+    """Changes the printing (language × set) of part of a deck line.
 
-    La ligne d'origine se désigne à plat, comme pour `deck_card.delete` et comme
-    dans le chemin de la route en ligne (`reprintDeckCard`,
-    `POST /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`) ;
-    `data` porte la nouvelle impression et les parts qui y passent
-    (`DeckCardReprint`, le corps de la route).
+    The original line is designated flat, as for `deck_card.delete` and as in the
+    path of the online route (`reprintDeckCard`, `POST
+    /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`); `data`
+    carries the new printing and the shares that move to it (`DeckCardReprint`, the
+    body of the route).
 
-    Tout ou rien, sous le point de sauvegarde de l'opération : la ligne
-    d'origine perd ses parts, disparaît si elle tombe à zéro, et la ligne de la
-    nouvelle impression les reçoit (créée, ou fusionnée en gardant possédés et
-    proxies séparés). Refusée sans rien écrire si la ligne d'origine n'existe
-    plus (`not_found`) ou ne tient plus ces parts (`conflict`), si la nouvelle
-    impression n'existe pas (`not_found`) ou n'a pas assez d'exemplaires libres
-    pour la part réelle (`conflict`), si elle est l'impression d'origine
-    (`invalid`), ou si le deck est archivé ou supprimé (`conflict`). Un delta :
-    la clé d'idempotence empêche de l'appliquer deux fois.
+    All or nothing, under the operation's savepoint: the original line loses its
+    shares, disappears if it drops to zero, and the line of the new printing receives
+    them (created, or merged keeping owned and proxies apart). Refused without
+    writing anything if the original line no longer exists (`not_found`) or no longer
+    holds these shares (`conflict`), if the new printing does not exist (`not_found`)
+    or does not have enough free copies for the real share (`conflict`), if it is the
+    original printing (`invalid`), or if the deck is archived or deleted
+    (`conflict`). A delta: the idempotency key prevents applying it twice.
     """
 
     type: Literal["deck_card.reprint"]
     deck: DeckRef
     card_id: int = Field(ge=1, le=MAX_DB_INT)
     language_code: RequiredText = Field(
-        max_length=8, description="Langue de la ligne d'origine."
+        max_length=8, description="Language of the original line."
     )
     card_set_id: CardSetId
     data: DeckCardReprint
 
 
 # --------------------------------------------------------------------------
-# Lot 14b : prêts de cartes
+# Lot 14b: card loans
 # --------------------------------------------------------------------------
 #
-# Quatre types (D7, A1 du lot) : un prêt se saisit, se modifie, se rend et se
-# supprime hors ligne. Joints à `AnySyncOperation` dès l'étape A1, pour que le
-# contrat et le client typé les exposent ; appliqués par `app.services.sync`
-# depuis l'étape B1 (`app.services.loans`).
+# Four types (D7, A1 of the lot): a loan is entered, modified, returned and deleted
+# offline. Joined to `AnySyncOperation` from step A1, so that the contract and the typed
+# client expose them; applied by `app.services.sync` since step B1
+# (`app.services.loans`).
 
 
 class LoanCreateOperation(SyncOperationBase):
-    """Crée un prêt saisi hors ligne, lignes comprises.
+    """Creates a loan entered offline, lines included.
 
-    La personne se désigne par identifiant ou par la référence client d'un
-    `player.create` rangé plus haut dans la file (D3). Pas d'upsert : deux prêts
-    identiques sont deux prêts. Refusée sans rien écrire si la personne, une
-    impression, une langue ou une source n'existe pas (`not_found`), si un deck
-    source est supprimé, si les exemplaires libres du rangement source ou les
-    exemplaires réels non prêtés de la ligne du deck source ne suffisent pas, ou
-    si une partie déjà enregistrée joue un deck source en championnat national,
-    en Grand Prix ou en championnat continental pendant le prêt (`conflict`,
-    D12), et pour « Moi » ou une date avant le prêt (`invalid`). Un emprunt qui
-    sert un deck (D19) est refusé (`conflict`) si ce deck est archivé ou
-    supprimé, ou si sa ligne de la même impression n'a pas assez de proxies.
+    The person is designated by identifier or by the client reference of a
+    `player.create` placed earlier in the queue (D3). No upsert: two identical loans
+    are two loans. Refused without writing anything if the person, a printing, a
+    language or a source does not exist (`not_found`), if a source deck is deleted,
+    if the free copies of the source storage or the real copies not on loan of the
+    source deck line do not suffice, or if an already recorded game plays a source
+    deck in a national championship, a Grand Prix or a continental championship
+    during the loan (`conflict`, D12), and for "Moi" or a date before the loan
+    (`invalid`). A borrowing that serves a deck (D19) is refused (`conflict`) if this
+    deck is archived or deleted, or if its line of the same printing does not have
+    enough proxies.
     """
 
     type: Literal["loan.create"]
@@ -625,19 +604,18 @@ class LoanCreateOperation(SyncOperationBase):
 
 
 class LoanUpdateOperation(SyncOperationBase):
-    """Modifie un prêt (cf. `PATCH /prets/{id}`).
+    """Modifies a loan (see `PATCH /prets/{id}`).
 
-    `data` suit la sémantique de la route : seuls les champs fournis changent,
-    et `lines`, s'il est fourni, est l'état complet voulu des lignes, retours
-    compris, contrôlé comme à la création sans compter ce que le prêt prélevait
-    avant. Un état et non un delta : sans `base_lines`, la dernière écriture
-    de la file gagne. Depuis la v2.5.1 (D37), `base_lines` donne l'état d'où
-    `lines` a été calculé : seules les lignes que le client a changées sont
-    réécrites, et l'opération est `conflict`, sans rien écrire, si l'une
-    d'elles a changé ailleurs depuis (un retour saisi sur un autre appareil,
-    par exemple). C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck
-    (D19), ou en sort sans être rendu ; un rangement sur une ligne d'emprunt est
-    `invalid`.
+    `data` follows the semantics of the route: only the fields provided change, and
+    `lines`, if provided, is the complete desired state of the lines, returns
+    included, checked as at creation without counting what the loan drew before. A
+    state and not a delta: without `base_lines`, the last write of the queue wins.
+    Since v2.5.1 (D37), `base_lines` gives the state from which `lines` was computed:
+    only the lines the client changed are rewritten, and the operation is `conflict`,
+    without writing anything, if one of them has changed elsewhere since (a return
+    entered on another device, for example). This is also how an already entered
+    borrowing moves into a deck (D19), or leaves it without being returned; a storage
+    on a borrowing line is `invalid`.
     """
 
     type: Literal["loan.update"]
@@ -646,14 +624,13 @@ class LoanUpdateOperation(SyncOperationBase):
 
 
 class LoanReturnOperation(SyncOperationBase):
-    """Rend tout ou partie d'un prêt (D6, cf. `POST /prets/{id}/retours`).
+    """Returns all or part of a loan (D6, see `POST /prets/{id}/retours`).
 
-    Un delta, comme `stock.transfer` : la clé d'idempotence empêche de compter
-    deux fois le même retour. Refusée si une ligne désignée n'existe pas
-    (`not_found`), si elle ne court plus d'autant (`conflict`) ou si le retour
-    précède le prêt (`invalid`). Une ligne d'emprunt qui sert un deck se désigne
-    par ce deck : c'est le « Rendre » de la ligne du deck, qui y remet autant de
-    proxies (D19).
+    A delta, like `stock.transfer`: the idempotency key prevents counting the same
+    return twice. Refused if a designated line does not exist (`not_found`), if it no
+    longer has that much running (`conflict`) or if the return precedes the loan
+    (`invalid`). A borrowing line that serves a deck is designated by that deck: this
+    is the "Return" of the deck line, which puts as many proxies back (D19).
     """
 
     type: Literal["loan.return"]
@@ -662,13 +639,12 @@ class LoanReturnOperation(SyncOperationBase):
 
 
 class LoanDeleteOperation(SyncOperationBase):
-    """Supprime un prêt, en cours ou rendu, ses lignes et ses retours (D11).
+    """Deletes a loan, ongoing or returned, its lines and its returns (D11).
 
-    Les exemplaires d'un prêt sortant qui couraient encore redeviennent libres
-    là d'où ils étaient partis ; ceux d'un emprunt quittent « Mes prêts », et
-    redeviennent des proxies dans le deck qu'ils servaient (D19).
-    Jamais refusée pour une règle : seulement `not_found` pour un prêt qui
-    n'existe plus.
+    The copies of an outgoing loan that were still running become free again where
+    they left from; those of a borrowing leave "My loans", and become proxies again
+    in the deck they served (D19). Never refused for a rule: only `not_found` for a
+    loan that no longer exists.
     """
 
     type: Literal["loan.delete"]
@@ -681,27 +657,26 @@ LOT14B_SYNC_OPERATIONS = (
     LoanReturnOperation,
     LoanDeleteOperation,
 )
-"""Les quatre types du Lot 14b, joints à `AnySyncOperation` dès l'étape A1."""
+"""The four types of Lot 14b, joined to `AnySyncOperation` from step A1."""
 
 
 # --------------------------------------------------------------------------
-# # Lot 19 : progression des tutoriels
+# # Lot 19: tutorial progress
 # --------------------------------------------------------------------------
 #
-# Un type (D4, A3 de `docs/lots/19-aide-utilisateur/decisions.md`), joint à
-# `AnySyncOperation` et appliqué par `app.services.sync` dans la même étape.
+# One type (D4, A3 of `docs/lots/19-aide-utilisateur/decisions.md`), joined to
+# `AnySyncOperation` and applied by `app.services.sync` in the same step.
 
 
 class TutorialRecordOperation(SyncOperationBase):
-    """Enregistre l'issue d'un tutoriel pour le compte de la session.
+    """Records the outcome of a tutorial for the account of the session.
 
-    Équivalent de `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
-    corps repris tel quel dans `data`. Un état, pas un delta, et monotone : le
-    serveur garde l'issue la plus avancée (`completed` l'emporte sur
-    `dismissed`), si bien que l'opération est sans effet quand elle n'apporte
-    rien, et que deux appareils qui synchronisent dans n'importe quel ordre
-    aboutissent au même état. Seul refus : `conflict` quand la clé est nouvelle
-    et que le compte a atteint son plafond de tutoriels.
+    Equivalent of `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
+    body taken as is in `data`. A state, not a delta, and monotonic: the server keeps
+    the most advanced outcome (`completed` prevails over `dismissed`), so the
+    operation has no effect when it brings nothing, and two devices that synchronise
+    in any order end up in the same state. Only refusal: `conflict` when the key is
+    new and the account has reached its cap of tutorials.
     """
 
     type: Literal["tutorial.record"]
@@ -727,7 +702,7 @@ LOT14_SYNC_OPERATIONS = (
     InventoryDeleteOperation,
     StockTransferOperation,
 )
-"""Les quatre types du Lot 14, joints à `AnySyncOperation` dès l'étape A1."""
+"""The four types of Lot 14, joined to `AnySyncOperation` from step A1."""
 
 
 LOT7_SYNC_OPERATIONS = (
@@ -744,7 +719,7 @@ LOT7_SYNC_OPERATIONS = (
     GameUpdateOperation,
     GameDeleteOperation,
 )
-"""Les douze types du Lot 7, joints à `AnySyncOperation` (étape B3)."""
+"""The twelve types of Lot 7, joined to `AnySyncOperation` (step B3)."""
 
 
 AnySyncOperation = Annotated[
@@ -781,68 +756,65 @@ AnySyncOperation = Annotated[
     | AccountSetLocaleOperation,
     Field(discriminator="type"),
 ]
-"""Union discriminée par `type`.
+"""Union discriminated by `type`.
 
-Le discriminant produit un `oneOf` assorti d'une table de correspondance dans
-l'OpenAPI, donc une union discriminée exploitable telle quelle en TypeScript :
-tester `op.type === "deck.create"` suffit à obtenir `client_ref` et `data`
-correctement typés, sans garde ni cast.
+The discriminator produces a `oneOf` with a mapping table in OpenAPI, hence a
+discriminated union usable as is in TypeScript: testing `op.type === "deck.create"`
+is enough to get `client_ref` and `data` correctly typed, without guard or cast.
 """
 
 
 class SyncRequest(WriteModel):
-    """Un lot d'opérations à rejouer, dans l'ordre où elles ont été saisies."""
+    """A batch of operations to replay, in the order they were entered."""
 
     operations: list[AnySyncOperation] = Field(
         min_length=1,
         max_length=MAX_SYNC_OPERATIONS,
         description=(
-            "Opérations à appliquer dans l'ordre donné. L'ordre compte : une "
-            "carte ne s'ajoute qu'à un deck déjà créé."
+            "Operations to apply in the given order. Order matters: a "
+            "card is only added to a deck already created."
         ),
     )
 
     @model_validator(mode="after")
     def _keys_are_unique(self) -> SyncRequest:
-        """Deux opérations d'un même lot ne partagent ni clé ni référence.
+        """Two operations of one batch share neither key nor reference.
 
-        Ce n'est pas une règle métier mais un contrôle de cohérence : un lot
-        qui répète une clé d'idempotence ou une référence client est mal formé
-        (le client a dupliqué une entrée de sa file), et le traiter
-        reviendrait à deviner laquelle des deux il voulait. 422, donc, avant
-        toute écriture.
+        This is not a business rule but a consistency check: a batch that repeats an
+        idempotency key or a client reference is malformed (the client has duplicated
+        an entry of its queue), and processing it would amount to guessing which of
+        the two it meant. Hence 422, before any write.
         """
         seen_ops: set[UUID] = set()
         seen_refs: set[str] = set()
         for index, operation in enumerate(self.operations):
             if operation.operation_id in seen_ops:
                 raise ValueError(
-                    f"opération {index} : la clé d'idempotence "
-                    f"{operation.operation_id} apparaît deux fois dans le lot."
+                    f"operation {index}: idempotency key "
+                    f"{operation.operation_id} appears twice in the batch."
                 )
             seen_ops.add(operation.operation_id)
             client_ref = getattr(operation, "client_ref", None)
             if client_ref is not None:
                 if client_ref in seen_refs:
                     raise ValueError(
-                        f"opération {index} : la référence client {client_ref!r} "
-                        "est utilisée par deux créations du même lot."
+                        f"operation {index}: client reference {client_ref!r} "
+                        "is used by two creations of the same batch."
                     )
                 seen_refs.add(client_ref)
         return self
 
 
 class SyncOperationError(ReadModel):
-    """Motif de refus d'une opération.
+    """Reason an operation was rejected.
 
-    `code` est fait pour le code du client (router l'opération vers une file
-    « à corriger », par exemple), `message` pour l'utilisateur : c'est le texte
-    du service qui a refusé, celui-là même que la route en ligne aurait mis
-    dans son 404 ou son 409.
+    `code` is meant for the client's code (routing the operation to a "to fix" queue,
+    for example), `message` for the user: it is the text of the service that refused,
+    the very one the online route would have put in its 404 or 409.
 
-    `reason`, `params` and `causes` (R24) are the `code`, `params` and `causes`
-    of the online route's `ErrorResponse`: `code` was already taken here. All
-    three are null for a refusal recorded before R24.
+    `reason`, `params` and `causes` (R24) are the `code`, `params` and `causes` of
+    the online route's `ErrorResponse`: `code` was already taken here. All three are
+    null for a refusal recorded before R24.
     """
 
     # Optional in the schema: a client may hold verdicts stored without them.
@@ -851,9 +823,9 @@ class SyncOperationError(ReadModel):
     code: SyncErrorCode
     message: str = Field(
         description=(
-            "Texte du refus, le même que le `detail` de la route en ligne : "
-            "plusieurs motifs se séparent par un saut de ligne (`\\n`), un motif "
-            "par ligne (v2.5.1, D25)."
+            "Text of the refusal, the same as the `detail` of the online route: "
+            "several reasons are separated by a line break (`\\n`), one reason "
+            "per line (v2.5.1, D25)."
         )
     )
     reason: str | None = Field(default=None, description=CODE_DESCRIPTION)
@@ -864,15 +836,14 @@ class SyncOperationError(ReadModel):
 
 
 class SyncResourceRef(ReadModel):
-    """Identité de la ressource touchée par une opération.
+    """Identity of the resource touched by an operation.
 
-    Volontairement réduite à des identifiants : la réponse ne renvoie pas les
-    objets. Un versement de produit touche des centaines d'entrées de
-    collection, et le client est en ligne au moment où il synchronise — il
-    rafraîchit par les `GET` existants. Ce dont il a réellement besoin ici,
-    c'est de l'identifiant attribué à ce qu'il a créé hors ligne : un deck, et
-    depuis le Lot 7 un joueur, un lieu, un tournoi ou une partie, chacun dans
-    la colonne de son genre (A10).
+    Deliberately reduced to identifiers: the response does not return the objects.
+    Adding a product touches hundreds of collection entries, and the client is online
+    when it synchronises: it refreshes through the existing `GET`s. What it really
+    needs here is the identifier assigned to what it created offline: a deck, and
+    since Lot 7 a player, a venue, a tournament or a game, each in the column of its
+    kind (A10).
     """
 
     kind: SyncResourceKind
@@ -882,9 +853,9 @@ class SyncResourceRef(ReadModel):
     card_set_id: int | None = Field(
         default=None,
         description=(
-            "Extension de l'entrée touchée (`stock.*`, `deck_card.*`). Nulle "
-            "pour un deck, un versement de produit, ou une opération "
-            "journalisée avant le Lot 4."
+            "Set of the touched entry (`stock.*`, `deck_card.*`). Null "
+            "for a deck, a product deposit, or an operation "
+            "journalled before Lot 4."
         ),
     )
     bundle_id: int | None = None
@@ -897,23 +868,23 @@ class SyncResourceRef(ReadModel):
     inventory_id: int | None = Field(
         default=None,
         description=(
-            "Rangement touché (Lot 14) : le rangement lui-même pour "
-            "`inventory.*`, celui de l'entrée pour `stock.*` et `bundle.deposit`, "
-            "la destination pour `stock.transfer`. Nul pour une opération "
-            "journalisée avant le Lot 14."
+            "Storage touched (Lot 14): the storage itself for "
+            "`inventory.*`, that of the entry for `stock.*` and `bundle.deposit`, "
+            "the destination for `stock.transfer`. Null for an operation "
+            "journalled before Lot 14."
         ),
     )
     loan_id: int | None = Field(
         default=None,
         description=(
-            "Prêt touché par `loan.*` (Lot 14b), celui que désigne la référence "
-            "client d'un `loan.create`. Nul pour toute autre opération."
+            "Loan touched by `loan.*` (Lot 14b), the one designated by the client "
+            "reference of a `loan.create`. Null for every other operation."
         ),
     )
 
 
 class SyncOperationResult(ReadModel):
-    """Verdict rendu sur une opération du lot."""
+    """Verdict given on an operation of the batch."""
 
     operation_id: UUID
     type: SyncOperationType
@@ -921,71 +892,69 @@ class SyncOperationResult(ReadModel):
     client_ref: str | None = Field(
         default=None,
         description=(
-            "Référence client de l'opération, renvoyée telle quelle. Avec "
-            "l'identifiant du genre de la ressource créée (`resource.deck_id`, "
+            "Client reference of the operation, returned as is. With "
+            "the identifier of the kind of resource created (`resource.deck_id`, "
             "`player_id`, `venue_id`, `tournament_id`, `game_id`, "
-            "`inventory_id` ou `loan_id`), c'est la "
-            "correspondance que le client doit enregistrer pour ses prochaines "
-            "requêtes."
+            "`inventory_id` or `loan_id`), this is the "
+            "mapping the client must record for its next "
+            "requests."
         ),
     )
     resource: SyncResourceRef | None = Field(
         default=None,
-        description="Ressource touchée ; nul si l'opération a été refusée.",
+        description="Resource touched; null if the operation was rejected.",
     )
     error: SyncOperationError | None = Field(
         default=None,
         description=(
-            "Motif du refus ; nul si l'opération a abouti. Une opération "
-            "`replayed` peut en porter un : c'est alors le refus mémorisé."
+            "Reason for the refusal; null if the operation succeeded. A "
+            "`replayed` operation may carry one: it is then the memorised refusal."
         ),
     )
     processed_at: datetime = Field(
         description=(
-            "Instant du verdict (UTC). Pour une opération rejouée, c'est celui "
-            "du verdict d'origine, pas celui de ce rejeu."
+            "Instant of the verdict (UTC). For a replayed operation, it is that "
+            "of the original verdict, not of this replay."
         )
     )
 
 
 class SyncResult(ReadModel):
-    """Réponse de `POST /sync` : un verdict par opération, dans le même ordre."""
+    """Response of `POST /sync`: one verdict per operation, in the same order."""
 
     batch_id: UUID = Field(
         description=(
-            "Identifiant de ce traitement, tiré par le serveur. Sans valeur "
-            "métier : il sert à relier une trace client à ce qui a été "
-            "journalisé côté serveur."
+            "Identifier of this processing, drawn by the server. No business "
+            "value: it serves to link a client trace to what was "
+            "journalled on the server side."
         )
     )
-    synced_at: datetime = Field(description="Instant du traitement du lot (UTC).")
-    applied: int = Field(description="Opérations appliquées maintenant.")
-    replayed: int = Field(description="Opérations déjà connues, non réappliquées.")
-    rejected: int = Field(description="Opérations refusées, motif à l'appui.")
+    synced_at: datetime = Field(description="Instant the batch was processed (UTC).")
+    applied: int = Field(description="Operations applied now.")
+    replayed: int = Field(description="Operations already known, not applied again.")
+    rejected: int = Field(description="Operations rejected, with the reason.")
     results: list[SyncOperationResult] = Field(
         default=[],
-        description="Un résultat par opération reçue, dans l'ordre de la requête.",
+        description="One result per operation received, in the order of the request.",
     )
 
 
 def fingerprint(operation: BaseModel) -> str:
-    """Empreinte du corps d'une opération, telle que le journal la mémorise.
+    """Fingerprint of an operation body, as the journal memorises it.
 
-    Sert à un seul contrôle : un `operation_id` déjà vu doit revenir avec le
-    **même corps**. Sinon ce n'est pas un rejeu mais une collision de clé, et
-    rendre le verdict d'une autre requête serait plus grave que de refuser.
+    Serves a single check: an `operation_id` already seen must come back with the
+    **same body**. Otherwise it is not a replay but a key collision, and returning
+    the verdict of another request would be worse than refusing.
 
-    La recette est figée ici parce qu'elle doit rester stable dans le temps —
-    une empreinte calculée autrement ferait passer d'anciennes opérations pour
-    incohérentes :
+    The recipe is frozen here because it must stay stable over time: a fingerprint
+    computed differently would make old operations look inconsistent:
 
-    1. `model_dump(mode="json", exclude_unset=True)` — la représentation JSON
-       des seuls champs **fournis**. `exclude_unset` est essentiel : sans lui,
-       « effacer les notes » (`notes: null` explicite) et « ne pas toucher aux
-       notes » donneraient la même empreinte alors que ce sont deux requêtes
-       différentes ;
-    2. `json.dumps` à clés triées, sans espace, sans échappement non-ASCII ;
-    3. sha256 de l'UTF-8 obtenu, en hexadécimal (64 caractères).
+    1. `model_dump(mode="json", exclude_unset=True)`: the JSON representation of the
+       **provided** fields only. `exclude_unset` is essential: without it, "clear the
+       notes" (explicit `notes: null`) and "do not touch the notes" would give the
+       same fingerprint although they are two different requests;
+    2. `json.dumps` with sorted keys, without spaces, without non-ASCII escaping;
+    3. sha256 of the resulting UTF-8, in hexadecimal (64 characters).
     """
     payload = operation.model_dump(mode="json", exclude_unset=True)
     canonical = json.dumps(

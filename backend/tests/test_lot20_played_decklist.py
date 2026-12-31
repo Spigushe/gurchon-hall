@@ -1,4 +1,4 @@
-"""Lot 20, P11 et P12 : la liste jouée d'une partie reçue (`played_decklist`)."""
+"""Lot 20, P11 and P12: the played decklist of a received game (`played_decklist`)."""
 
 from datetime import datetime
 
@@ -6,7 +6,7 @@ import pytest
 
 from app.models import Game, Tournament
 from app.schemas.sync import GameCreateOperation, fingerprint
-from tests.test_lot8_freeze import (  # noqa: F401 (`w` est une fixture)
+from tests.test_lot8_freeze import (  # noqa: F401 (`w` is a fixture)
     ME,
     PLAYED,
     _deck,
@@ -27,7 +27,7 @@ def _played(w, crypt):  # noqa: F811
 
 
 def _lists(w, deck):  # noqa: F811
-    """Quantité de crypte de chaque version, par numéro."""
+    """Crypt quantity of each version, by number."""
     versions = w.api.get(f"/decks/{deck}/versions").json()
     return {v["number"]: v["cards"][0]["quantity"] for v in versions}
 
@@ -51,7 +51,7 @@ def test_cases_a_to_d(w, frozen, current, played, number, lists):  # noqa: F811
     before = _lists(w, deck)
     _put(w, deck, w.crypt, current)
 
-    # Le même deck prêté à un adversaire de la table suit la même version.
+    # The same deck lent to an opponent at the table follows the same version.
     lent = {"seat": 2, "deck": {"deck_id": deck}}
     game = _game(w, deck, others=[lent], played_decklist=_played(w, played))
 
@@ -122,7 +122,7 @@ def test_refusals(w):  # noqa: F811
     assert without_deck.json()["detail"][0]["loc"] == ["body", "played_decklist"]
     unknown = post([{"card_id": 999999, "quantity": 1}], **mine)
     assert unknown.status_code == 404
-    assert unknown.json()["detail"] == "Carte 999999 introuvable."
+    assert unknown.json()["detail"] == "Card 999999 not found."
     assert w.api.get("/parties").json() == []
 
 
@@ -152,7 +152,7 @@ def test_sync_replay_changes_nothing_and_old_fingerprint_holds(w):  # noqa: F811
 
     old = GameCreateOperation.model_validate(operation | {"data": data})
     assert "played_decklist" not in old.model_dump(exclude_unset=True)["data"]
-    # Empreinte calculée sur le code d'avant le lot, deck 1.
+    # Fingerprint computed on the code from before the lot, deck 1.
     fixed = operation | {
         "data": data | {"participations": [{"player": ME, "deck": {"deck_id": 1}}]}
     }

@@ -1,8 +1,8 @@
-"""API `/decks` : discriminant, archivage par PATCH, suppression logique, listes.
+"""`/decks` API: discriminator, archiving by PATCH, soft deletion, lists.
 
-Le discriminant est tiré au hasard : les tests injectent la fonction de tirage
-(`app.services.decks.pick_discriminator`) pour exercer le retry et la
-saturation sans dépendre du hasard.
+The discriminator is drawn at random: the tests inject the draw function
+(`app.services.decks.pick_discriminator`) to exercise the retry and the saturation
+without depending on chance.
 """
 
 import re
@@ -36,14 +36,16 @@ LINE = {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste le cycle de vie
-    des decks, pas l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests the life cycle of
+    decks, not authentication itself.
+    """
     return login_default_account(api, db)
 
 
 def card_set_id_of(db, card_id, language="EN") -> int:
-    """Cf. `test_api_decks.py` : même repli sur n'importe quelle impression
-    connue de la carte, puis sur `1` si la carte est inconnue de la collection."""
+    """See `test_api_decks.py`: same fallback on any known printing of the card, then on
+    `1` if the card is unknown to the collection.
+    """
     exact = db.scalars(
         select(CardCopy.card_set_id).where(
             CardCopy.card_id == card_id, CardCopy.language_code == language
@@ -91,9 +93,9 @@ def delete_from_archive(api, deck_id):
 
 
 def sequence(monkeypatch, *values):
-    """Fait tirer ces discriminants, dans l'ordre, sans regarder les pris.
+    """Makes these discriminators be drawn, in order, without looking at the taken ones.
 
-    Renvoie la liste des tirages demandés (pour compter les essais).
+    Returns the list of requested draws (to count the tries).
     """
     calls = []
     remaining = list(values)
@@ -106,7 +108,7 @@ def sequence(monkeypatch, *values):
     return calls
 
 
-# --- Discriminant : tirage ---------------------------------------------------
+# --- Discriminator: draw ---------------------------------------------------
 
 
 def test_discriminator_is_four_digits_and_never_zero(api):
@@ -155,7 +157,7 @@ def test_the_draw_avoids_the_discriminators_of_the_same_name(api, db, monkeypatc
 
     created = api.post("/decks", json={"name": "Malkavien"}).json()
 
-    assert seen == [{"0001"}]  # ceux de « Malkavien » seulement
+    assert seen == [{"0001"}]  # those of "Malkavien" only
     assert created["discriminator"] != "0001"
 
 
@@ -168,7 +170,7 @@ def test_the_draw_avoids_a_deleted_deck_too(api, world, db):
     assert taken == {world.deck.discriminator}
 
 
-# --- Discriminant : retry et saturation --------------------------------------
+# --- Discriminator: retry and saturation -------------------------------------
 
 
 def test_creation_retries_when_the_database_refuses_the_couple(
@@ -176,7 +178,7 @@ def test_creation_retries_when_the_database_refuses_the_couple(
 ):
     make_deck(db, "Malkavien", discriminator="0042")
     db.commit()
-    # Course simulée : les deux premiers tirages retombent sur le couple pris.
+    # Simulated race: the first two draws fall on the taken pair.
     calls = sequence(monkeypatch, "0042", "0042", "0043")
 
     response = api.post("/decks", json={"name": "Malkavien"})
@@ -197,7 +199,7 @@ def test_creation_gives_up_after_the_attempt_limit(api, db, monkeypatch):
     assert response.status_code == 409
     assert str(decks.DISCRIMINATOR_ATTEMPTS) in response.json()["detail"]
     assert len(calls) == decks.DISCRIMINATOR_ATTEMPTS
-    assert len(api.get("/decks").json()) == 1  # rien n'est resté
+    assert len(api.get("/decks").json()) == 1  # nothing stayed
 
 
 def test_a_name_with_every_discriminator_taken_is_a_409(api, db):
@@ -220,7 +222,7 @@ def test_a_name_with_every_discriminator_taken_is_a_409(api, db):
 
     assert response.status_code == 409
     assert "9999" in response.json()["detail"]
-    # Un autre nom n'est pas concerné.
+    # Another name is not concerned.
     assert api.post("/decks", json={"name": "Libre"}).status_code == 201
 
 
@@ -247,7 +249,7 @@ def test_a_saturated_name_is_also_refused_on_rename(api, db):
     assert api.get(f"/decks/{other.id}").json()["name"] == "Autre"
 
 
-# --- Discriminant : renommage ------------------------------------------------
+# --- Discriminator: renaming ------------------------------------------------
 
 
 def test_renaming_keeps_the_discriminator(api, db):
@@ -319,7 +321,7 @@ def test_rename_retries_when_the_database_refuses_the_kept_couple(
     make_deck(db, "Alpha", discriminator="0001")
     deck = make_deck(db, "Beta", discriminator="0001")
     db.commit()
-    # Course simulée : le service croit le couple (Alpha, 0001) libre.
+    # Simulated race: the service thinks the pair (Alpha, 0001) is free.
     monkeypatch.setattr(
         "app.services.decks._taken_discriminators", lambda *a, **k: set()
     )
@@ -331,7 +333,7 @@ def test_rename_retries_when_the_database_refuses_the_kept_couple(
 
     assert response.status_code == 200
     body = response.json()
-    # Le renommage et les autres champs sont bien rejoués après le rollback.
+    # The renaming and the other fields are indeed replayed after the rollback.
     assert (body["name"], body["discriminator"], body["notes"]) == (
         "Alpha",
         "0007",
@@ -340,7 +342,7 @@ def test_rename_retries_when_the_database_refuses_the_kept_couple(
     assert len(calls) == 1
 
 
-# --- Autorisation de proxy (Lot 4 : propriété du deck) ----------------------
+# --- Proxy permission (Lot 4: property of the deck) --------------------------
 
 
 def test_deck_is_created_with_proxy_forbidden_by_default(api):
@@ -375,7 +377,7 @@ def test_disabling_proxy_is_refused_while_a_line_plays_one(api, world):
 
     assert response.status_code == 409
     assert "proxy" in response.json()["detail"]
-    # Rien n'a changé : le deck autorise toujours le proxy.
+    # Nothing changed: the deck still allows proxy.
     assert api.get(f"/decks/{world.deck.id}").json()["proxy_allowed"] is True
 
 
@@ -404,13 +406,13 @@ def test_disabling_proxy_succeeds_once_no_line_uses_it(api, db, world):
 
 
 def test_stock_no_longer_accepts_proxy_allowed(api, world):
-    """Lot 4 : le champ a quitté l'entrée de collection pour le deck."""
+    """Lot 4: the field moved from the collection entry to the deck."""
     url = f"/stock/{world.card.id}/EN/{world.printing.card_set_id}"
     response = api.patch(url, json={"proxy_allowed": True})
     assert response.status_code == 422
 
 
-# --- Archivage par PATCH -----------------------------------------------------
+# --- Archiving by PATCH ------------------------------------------------------
 
 
 def test_archive_by_patch_hides_the_deck_from_the_default_list(api, world):
@@ -440,7 +442,7 @@ def test_unarchiving_clears_the_date_and_restores_the_deck(api, world):
     assert response.status_code == 200
     body = response.json()
     assert body["archived_at"] is None
-    assert body["status"] == "draft"  # calculé : le deck est incomplet
+    assert body["status"] == "draft"  # computed: the deck is incomplete
     assert [d["name"] for d in api.get("/decks").json()] == ["Ventrue Grinder"]
     assert len(api.get(f"/decks/{world.deck.id}").json()["cards"]) == 1
 
@@ -481,7 +483,7 @@ def test_an_archived_deck_refuses_any_other_change(api, world):
     ):
         response = api.patch(url, json=payload)
         assert response.status_code == 409, payload
-        assert "archivé" in response.json()["detail"]
+        assert "archived" in response.json()["detail"]
     assert api.get(url).json()["name"] == "Ventrue Grinder"
 
 
@@ -506,18 +508,18 @@ def test_unarchiving_then_applying_other_fields_in_one_request(api, world):
 
 
 def test_status_is_ignored_when_unarchiving_or_archiving(api, db):
-    deck = make_deck(db)  # vide, donc illégal : « En préparation »
+    deck = make_deck(db)  # empty, therefore illegal: "En préparation"
     db.commit()
     archive(api, deck.id)
 
-    # `status` seul, ou avec `archived: true`, sur un deck archivé : 200 sans effet.
+    # `status` alone, or with `archived: true`, on an archived deck: 200 without effect.
     for payload in ({"status": "active"}, {"status": "active", "archived": True}):
         response = api.patch(f"/decks/{deck.id}", json=payload)
         assert response.status_code == 200, payload
         assert response.json()["status"] == "draft"
         assert response.json()["archived_at"] is not None
 
-    # Avec `archived: false`, le désarchivage a lieu et le statut reste calculé.
+    # With `archived: false`, unarchiving happens and the status stays computed.
     response = unarchive(api, deck.id, status="active")
     assert response.status_code == 200
     body = response.json()
@@ -551,7 +553,7 @@ def test_an_archived_deck_still_holds_its_copies(api, world):
 
     assert lowered.status_code == 409
     assert removed.status_code == 409
-    assert "archivés" in removed.json()["detail"]
+    assert "archived" in removed.json()["detail"]
 
 
 def test_the_old_archive_routes_are_gone(api, world):
@@ -560,19 +562,19 @@ def test_the_old_archive_routes_are_gone(api, world):
         assert response.status_code in (404, 405)
 
 
-# --- Suppression logique -----------------------------------------------------
+# --- Soft deletion -----------------------------------------------------
 
 
 def test_delete_requires_the_deck_to_be_archived(api, world):
     response = api.delete(f"/decks/{world.deck.id}")
 
     assert response.status_code == 409
-    assert "archiver" in response.json()["detail"]
+    assert "archive it" in response.json()["detail"]
     assert api.get(f"/decks/{world.deck.id}").json()["deleted_at"] is None
 
 
 def test_delete_freezes_the_decklist_and_drops_the_live_lines(api, world, db):
-    # Deux lignes : EN (4, aucun proxy) et FR (2, tous en proxy).
+    # Two lines: EN (4, no proxy) and FR (2, all proxy).
     api.patch(f"/decks/{world.deck.id}", json={"proxy_allowed": True})
     added = add_line(api, db, world.deck.id, world.card.id, "FR", 2, 2)
     assert added.status_code == 201
@@ -605,7 +607,7 @@ def test_delete_is_a_single_transaction(api, world, db, monkeypatch):
         api.delete(f"/decks/{world.deck.id}")
     monkeypatch.undo()
 
-    # Ni figée à moitié, ni à moitié supprimée : rien n'a été écrit.
+    # Neither half frozen, nor half deleted: nothing was written.
     db.expire_all()
     assert db.get(Deck, world.deck.id).deleted_at is None
     key = (world.deck.id, world.card.id, "EN", world.printing.card_set_id)
@@ -640,8 +642,8 @@ def test_delete_returns_the_stock_including_proxies(api, world, db):
 
     delete_from_archive(api, world.deck.id)
 
-    # L'exemplaire réel (EN) et le proxy (FR) redeviennent disponibles : la
-    # decklist figée ne référence plus `card_copy` (§6).
+    # The real copy (EN) and the proxy (FR) become available again: the frozen decklist
+    # no longer references `card_copy` (§6).
     card_set_id = world.printing.card_set_id
     response = api.patch(
         f"/stock/{world.card.id}/EN/{card_set_id}", json={"quantity_owned": 0}
@@ -676,7 +678,7 @@ def test_a_stock_entry_used_by_a_deleted_deck_can_be_removed(api, world):
     url = f"/stock/{world.card.id}/EN/{world.printing.card_set_id}"
     assert api.delete(url).status_code == 204
     assert api.get(url).status_code == 404
-    # La decklist figée, elle, n'a pas bougé.
+    # The frozen decklist itself has not moved.
     cards = api.get(f"/decks/{world.deck.id}").json()["cards"]
     assert [(c["language_code"], c["quantity"]) for c in cards] == [("EN", 4)]
 
@@ -686,10 +688,10 @@ def test_a_stock_entry_used_by_a_live_deck_still_cannot_be_removed(api, world):
     response = api.delete(url)
 
     assert response.status_code == 409
-    assert "ligne(s) de deck" in response.json()["detail"]
+    assert "deck line(s)" in response.json()["detail"]
 
 
-# --- Deck supprimé : lecture seule par identifiant ---------------------------
+# --- Deleted deck: read-only by identifier -----------------------------------
 
 
 def test_a_deleted_deck_is_readable_by_id_with_its_frozen_decklist(api, db, world):
@@ -704,7 +706,7 @@ def test_a_deleted_deck_is_readable_by_id_with_its_frozen_decklist(api, db, worl
     assert response.status_code == 200
     after = response.json()
     assert after["deleted_at"] is not None
-    assert after["cards"] == before["cards"]  # même forme, même tri, mêmes cartes
+    assert after["cards"] == before["cards"]  # same shape, same sort, same cards
     assert [c["language_code"] for c in after["cards"]] == ["EN", "FR"]
     assert after["cards"][0]["card"]["name"] == "Aabbt Kindred"
     assert (after["name"], after["discriminator"]) == (
@@ -775,7 +777,7 @@ def test_a_deleted_deck_refuses_every_write_with_a_clear_409(api, db, world):
 
     for label, response in responses.items():
         assert response.status_code == 409, label
-        assert "supprimé" in response.json()["detail"], label
+        assert "deleted" in response.json()["detail"], label
     body = api.get(url).json()
     assert body["deleted_at"] is not None and body["notes"] is None
     assert len(body["cards"]) == 1
@@ -787,7 +789,7 @@ def test_the_legality_of_a_deleted_deck_is_a_409(api, world):
     response = api.get(f"/decks/{world.deck.id}/legalite")
 
     assert response.status_code == 409
-    assert "supprimé" in response.json()["detail"]
+    assert "deleted" in response.json()["detail"]
 
 
 def test_an_unknown_deck_stays_404_everywhere(api, world):
@@ -810,8 +812,8 @@ def test_a_deleted_deck_keeps_its_name_and_discriminator_reserved(
     delete_from_archive(api, world.deck.id)
     db.expire_all()
     reserved = world.deck.discriminator
-    # Le tirage voit le discriminant du deck supprimé parmi les pris ; un tirage
-    # qui l'ignorerait retomberait dessus et se ferait refuser par la base.
+    # The draw sees the deleted deck's discriminator among the taken ones; a draw that
+    # ignored it would fall on it and be refused by the database.
     free = "0998" if reserved == "0999" else "0999"
     calls = sequence(monkeypatch, free)
 
@@ -823,12 +825,12 @@ def test_a_deleted_deck_keeps_its_name_and_discriminator_reserved(
     assert created.json()["discriminator"] != reserved
 
 
-# --- Liste : state -----------------------------------------------------------
+# --- List: state ---------------------------------------------------------------
 
 
 @pytest.fixture
 def three_decks(api, db):
-    """Un deck actif, un archivé, un supprimé — dans cet ordre de noms."""
+    """One active deck, one archived, one deleted, in this order of names."""
     live = make_legal_deck(db, "A vivant")
     archived = make_deck(db, "B rangé")
     deleted = make_deck(db, "C supprimé")

@@ -361,8 +361,9 @@ def test_a_v27_queue_is_applied_and_answered_as_before(api, db):
 
 
 def test_a_verdict_recorded_by_v27_is_replayed_as_it_was(api, db):
-    """A row written before R24 has none of the details: they come back null,
-    next to the code and the French message of the time."""
+    """A row written before R24 has none of the details: they come back null, next to
+    the code and the French message of the time.
+    """
     operation, digest = V27_QUEUE[1]
     db.add(
         SyncOperation(

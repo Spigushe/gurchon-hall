@@ -1,29 +1,27 @@
-"""Parties : `/parties` et `/parties/{id}/participations` (Lot 7, B2).
+"""Games: `/parties` and `/parties/{id}/participations` (Lot 7, B2).
 
-Scopé au compte : la partie, le tournoi, le lieu, le joueur ou le deck d'un
-autre compte rend 404, avec le message d'un identifiant inconnu (jamais le 409
-d'une clé étrangère composite).
+Scoped to the account: the game, tournament, venue, player or deck of another account
+returns 404, with the message of an unknown identifier (never the 409 of a composite
+foreign key).
 
-**Un seul service pour écrire une partie.** `create_game` et `update_game` (champs
-et table, ensemble ou séparément) font chacun un seul `commit`. Le service de
-`game.update` de `/sync` (B3) est le même : le commit relâche le point de
-sauvegarde de l'opération, comme pour les services de decks et de stock.
+**A single service to write a game.** `create_game` and `update_game` (fields and table,
+together or separately) each make a single `commit`. The service of `game.update` of
+`/sync` (B3) is the same: the commit releases the operation's savepoint, as for the deck
+and stock services.
 
-**Résolution, contrôle, puis écriture.** Toutes les références sont résolues
-avant la première écriture (`app.services.refs`) ; les règles se contrôlent sur
-l'état **fusionné** avant tout `flush`, sans quoi les CHECK de R10 répondraient
-par un 500 ; le tournoi se contrôle sur l'état hypothétique où cette partie a
-sa nouvelle forme (`app.services.play_checks`).
+**Resolution, check, then write.** All references are resolved before the first write
+(`app.services.refs`); the rules are checked on the **merged** state before any `flush`,
+without which the CHECKs of R10 would answer with a 500; the tournament is checked on
+the hypothetical state where this game has its new shape (`app.services.play_checks`).
 
-* 422 : règles de forme de la partie (ronde, table, VP, GW, adversaire avec un
-  résultat) ;
-* 409 : ce qui contredit des données existantes (ronde ou finale déjà saisie,
-  mono-deck, deck de finale, classement, deck supprimé) ;
-* 404 : une ressource désignée absente ou d'un autre compte.
+* 422: shape rules of the game (round, table, VP, GW, opponent with a result);
+* 409: what contradicts existing data (round or final already recorded, single-deck,
+  final deck, ranking, deleted deck);
+* 404: a designated resource that is absent or belongs to another account.
 
-**La table se remplace d'un bloc** (A3) : on vide l'ancienne puis on fait un
-`flush` avant d'insérer, car réassigner `game.participations` émet les INSERT
-avant les DELETE et heurte les unicités (partie, joueur) et (partie, siège).
+**The table is replaced in one block** (A3): the old one is emptied then a `flush` is
+made before inserting, because reassigning `game.participations` emits the INSERTs
+before the DELETEs and hits the uniqueness constraints (game, player) and (game, seat).
 """
 
 from dataclasses import dataclass, replace
@@ -44,7 +42,7 @@ from app.schemas.play import (
     ParticipationRead,
 )
 from app.services import deck_versions, refs, vtes_rules
-from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
+from app.services.errors import Cause, ConflictError, InvalidRequestError, NotFoundError
 from app.services.persistence import commit_or_conflict, integrity_as_conflict
 from app.services.play_checks import (
     Round,
@@ -57,16 +55,30 @@ from app.services.play_checks import (
     state_of,
 )
 
-_WRITE_CONFLICT = "La partie contredit des données existantes."
-_SLOT_TAKEN = (
-    "Cette ronde ou la finale est déjà saisie pour ce tournoi "
-    "(sur un autre appareil ?)."
+_LEAVING = Cause(
+    "Removing this round would change the deck expected in the final:",
+    code="round_removal_changes_final",
 )
-_LEAVING = "Retirer cette ronde changerait le deck attendu en finale : "
+
+
+def _write_conflict() -> ConflictError:
+    return ConflictError(
+        "The game contradicts existing data.", code="game_write_conflict"
+    )
+
+
+def _slot_taken() -> ConflictError:
+    return ConflictError(
+        "This round or the final is already recorded for this tournament "
+        "(on another device?).",
+        code="game_slot_taken",
+    )
 
 
 def _not_found(game_id: int) -> NotFoundError:
-    return NotFoundError(f"Partie {game_id} introuvable.")
+    return NotFoundError(
+        f"Game {game_id} not found.", code="game_not_found", game_id=game_id
+    )
 
 
 # --------------------------------------------------------------------------
@@ -77,17 +89,18 @@ def _not_found(game_id: int) -> NotFoundError:
 def _my_line(game: Game) -> Participation:
     me = game.me
     if me is None:
-        # Invariant du service (A2), jamais atteint par l'API : on le dit plutôt
-        # que de laisser la validation de la réponse échouer sans explication.
+        # Invariant of the service (A2), never reached through the API: we say so rather
+        # than letting the response validation fail without explanation.
         raise RuntimeError(
-            f"La partie {game.id} n'a pas de ligne « Moi » : données incohérentes."
+            f"Game {game.id} has no “Moi” line: inconsistent data."
         )
     return me
 
 
 def to_read(game: Game) -> GameRead:
-    """Une partie en résumé (forme de liste). Suppose participations, joueurs et
-    tournoi chargés d'avance."""
+    """A game as a summary (list shape). Assumes participations, players and tournament
+    loaded beforehand.
+    """
     _my_line(game)
     return GameRead.model_validate(game)
 
@@ -98,7 +111,7 @@ def _table_order(participation: Participation) -> tuple[bool, int, int]:
 
 
 def to_detail(game: Game) -> GameDetailRead:
-    """Une partie et sa table, triée par siège (les sans-siège en dernier)."""
+    """A game and its table, sorted by seat (those without a seat last)."""
     base = to_read(game)
     table = [
         ParticipationRead.model_validate(p)
@@ -108,9 +121,10 @@ def to_detail(game: Game) -> GameDetailRead:
 
 
 def _load(db: Session, user_id: int, game_id: int) -> Game:
-    """La partie du compte, rechargée depuis la base avec sa table : sans
-    `populate_existing`, une table remplacée dans la même session resterait celle
-    qu'elle avait."""
+    """The account's game, reloaded from the database with its table: without
+    `populate_existing`, a table replaced in the same session would remain the one it
+    had.
+    """
     game = db.scalar(
         select(Game)
         .where(Game.id == game_id, Game.user_id == user_id)
@@ -131,14 +145,17 @@ def _utc(value: datetime | None, name: str) -> datetime | None:
         return None
     if value.tzinfo is None:
         raise InvalidRequestError(
-            "Un instant avec fuseau est attendu (« 2026-10-24T20:00:00+02:00 »).",
+            "A time with its zone is expected (“2026-10-24T20:00:00+02:00”).",
+            code="instant_without_timezone",
             loc=("query", name),
         )
     try:
         return value.astimezone(UTC)
-    except OverflowError as error:  # 0001-01-01T00:00:00+14:00, par exemple
+    except OverflowError as error:  # 0001-01-01T00:00:00+14:00, for example
         raise InvalidRequestError(
-            "Instant hors des bornes représentables.", loc=("query", name)
+            "Time outside the representable range.",
+            code="instant_out_of_range",
+            loc=("query", name),
         ) from error
 
 
@@ -153,10 +170,10 @@ def list_games(
     played_from: datetime | None = None,
     played_to: datetime | None = None,
 ) -> list[GameRead]:
-    """Parties du compte, la plus récente d'abord. Bornes `from` et `to`
-    incluses, en instants (pas en dates : le fuseau du serveur n'y entre pas).
-    `deck_id` ne regarde que **ma** ligne : un deck prêté n'est pas un deck
-    joué."""
+    """Games of the account, most recent first. Bounds `from` and `to` inclusive, as
+    instants (not dates: the server's time zone plays no part). `deck_id` only looks
+    at **my** line: a lent deck is not a played deck.
+    """
     played_from = _utc(played_from, "from")
     played_to = _utc(played_to, "to")
     stmt = select(Game).where(Game.user_id == user_id)
@@ -198,15 +215,15 @@ def list_games(
 
 
 # --------------------------------------------------------------------------
-# Contrôles
+# Checks
 # --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class Line:
-    """Une ligne de table résolue : joueur et deck sont des identifiants du
-    compte, vérifiés. Une ligne d'adversaire non nommé n'a pas de joueur (Lot 8,
-    P6)."""
+    """A resolved table line: player and deck are identifiers of the account, verified.
+    A line of an unnamed opponent has no player (Lot 8, P6).
+    """
 
     player_id: int | None
     is_me: bool
@@ -242,7 +259,7 @@ _OPPONENT_FIELDS = ("opponent_deck_name", "opponent_deck_archetype", "opponent_c
 
 
 def _opponent_field_sent(row: ParticipationCreate) -> str | None:
-    """Le premier champ adverse renseigné, `None` s'il n'y en a pas."""
+    """The first opposing field filled in, `None` if there is none."""
     return next((n for n in _OPPONENT_FIELDS if getattr(row, n) is not None), None)
 
 
@@ -254,9 +271,10 @@ def _resolve_deck_of(
     allow_client_ref: bool,
     kept_decks: set[int],
 ) -> int | None:
-    """Le deck de la ligne. Un deck supprimé n'est refusé que s'il n'était pas déjà
-    joué par l'ancienne table, sur n'importe quelle ligne (A8, précisions B1) :
-    sans cela, une table qui garde un ancien deck ne pourrait plus être corrigée."""
+    """The deck of the line. A deleted deck is only refused if it was not already played
+    by the old table, on any line (A8, B1 clarifications): without that, a table
+    keeping an old deck could no longer be corrected.
+    """
     if row.deck is None:
         return None
     deck = refs.resolve_deck(
@@ -264,15 +282,19 @@ def _resolve_deck_of(
     )
     if deck.deleted_at is not None and deck.id not in kept_decks:
         raise ConflictError(
-            f"Le deck {deck_label(deck)} est supprimé : il ne peut plus "
-            "être joué ni prêté."
+            f"Deck {deck_label(deck)} is deleted: it can no longer be played or "
+            "lent.",
+            code="game_deck_deleted",
+            name=deck_label(deck),
         )
     return deck.id
 
 
 def _check_clan(db: Session, clan_id: int | None) -> None:
     if clan_id is not None and db.get(Clan, clan_id) is None:
-        raise NotFoundError(f"Clan {clan_id} introuvable.")
+        raise NotFoundError(
+            f"Clan {clan_id} not found.", code="clan_not_found", clan_id=clan_id
+        )
 
 
 def _refuse_misplaced(
@@ -282,27 +304,32 @@ def _refuse_misplaced(
     deck_id: int | None,
     where: tuple,
 ) -> None:
-    """Ce que la place de la ligne interdit : VP et GW d'un adversaire, deck
-    adverse sur ma ligne ou sur une ligne qui joue un de mes decks, ligne sans
-    joueur qui ne dit rien (P5, P6)."""
+    """What the place of the line forbids: VP and GW of an opponent, opposing deck on my
+    line or on a line that plays one of my decks, a line without a player that says
+    nothing (P5, P6).
+    """
     if not is_me and (row.victory_points is not None or row.game_win is not None):
-        name = "Adversaire non nommé" if player is None else player.name
+        name = None if player is None else player.name
         raise InvalidRequestError(
-            f"{name} : on ne suit ni les VP ni le Game Win d'un "
-            "adversaire, seulement les miens.",
+            f"{name or 'Unnamed opponent'}: the VP and the Game Win of an "
+            "opponent are not tracked, only mine.",
+            code="opponent_score_not_tracked",
             loc=(*where, "victory_points"),
+            name=name,
         )
     sent = _opponent_field_sent(row)
     if sent is not None and (is_me or deck_id is not None):
         raise InvalidRequestError(
-            "Le deck adverse ne se décrit que sur un adversaire qui ne joue "
-            "pas un de mes decks : ma ligne et un deck prêté le connaissent déjà.",
+            "The opposing deck is only described on an opponent who does not "
+            "play one of my decks: my line and a lent deck already know it.",
+            code="opponent_deck_not_allowed",
             loc=(*where, sent),
         )
     if player is None and row.seat is None and deck_id is None and sent is None:
         raise InvalidRequestError(
-            "Un adversaire non nommé porte un siège, un deck prêté ou la "
-            "description de son deck (des notes seules ne disent rien).",
+            "An unnamed opponent has a seat, a lent deck or a description of "
+            "their deck (notes alone say nothing).",
+            code="opponent_unnamed_empty",
             loc=(*where, "player"),
         )
 
@@ -351,9 +378,10 @@ def _resolve_table(
     allow_client_ref: bool,
     kept_decks: set[int],
 ) -> list[Line]:
-    """Résout joueurs et decks de la table, avant toute écriture.
+    """Resolves players and decks of the table, before any write.
 
-    `kept_decks` : les decks que la table actuelle joue déjà."""
+    `kept_decks`: the decks the current table already plays.
+    """
     return [
         _resolve_row(db, user_id, row, index, allow_client_ref, kept_decks)
         for index, row in enumerate(table)
@@ -363,8 +391,9 @@ def _resolve_table(
 def _check_table(
     round_type: RoundType, player_count: int, lines: list[Line]
 ) -> list[Line]:
-    """Table, VP et GW sur l'état fusionné (A2, A4, A5, A13) ; rend les lignes
-    avec le GW à enregistrer sur la mienne."""
+    """Table, VP and GW on the merged state (A2, A4, A5, A13); returns the lines with
+    the GW to record on mine.
+    """
     issues = vtes_rules.table_issues(
         player_count,
         (vtes_rules.TableLine(line.player_id, line.is_me, line.seat) for line in lines),
@@ -380,7 +409,9 @@ def _check_table(
             is_final=round_type is RoundType.FINAL,
         )
     if issues:
-        raise InvalidRequestError(" ".join(issues), loc=("body", "participations"))
+        raise InvalidRequestError.from_causes(
+            issues, sep=" ", loc=("body", "participations")
+        )
     return [
         _with_game_win(line, player_count) if line.is_me else line for line in lines
     ]
@@ -401,8 +432,9 @@ def _check_round_slot(
     round_number: int | None,
     game_id: int | None,
 ) -> None:
-    """« Ronde N déjà saisie » et « finale déjà saisie », avant l'écriture : les
-    index uniques de R10 sont le dernier filet, pas le message."""
+    """“Round N already recorded” and “final already recorded”, before the write: the
+    unique indexes of R10 are the last safety net, not the message.
+    """
     if round_type is RoundType.CASUAL:
         return
     stmt = select(Game.id).where(
@@ -417,10 +449,15 @@ def _check_round_slot(
     if db.scalar(stmt.limit(1)) is None:
         return
     if round_type is RoundType.FINAL:
-        raise ConflictError("La finale est déjà saisie pour ce tournoi.")
+        raise ConflictError(
+            "The final is already recorded for this tournament.",
+            code="game_final_taken",
+        )
     raise ConflictError(
-        f"La ronde {round_number} est déjà saisie pour ce tournoi "
-        "(sur un autre appareil ?)."
+        f"Round {round_number} is already recorded for this tournament "
+        "(on another device?).",
+        code="game_round_taken",
+        round_number=round_number,
     )
 
 
@@ -430,18 +467,19 @@ def _check_tournament(
     tournament: Tournament,
     game_id: int | None,
     new_round: Round | None,
-    context: str = "",
+    context: Cause | None = None,
     *,
     new_pair: bool = True,
 ) -> None:
-    """Mono-deck, deck de finale et classement du tournoi, dans l'état où la
-    partie `game_id` est remplacée par `new_round` (ou retirée si `None`).
-    `context` préfixe le message : retirer une ronde ne dit pas, sans lui,
-    pourquoi la finale est en cause.
+    """Single-deck, final deck and ranking of the tournament, in the state where the
+    game `game_id` is replaced by `new_round` (or removed if `None`). `context`
+    prefixes the message: removing a round does not say, without it, why the final is
+    at stake.
 
-    D12 (prêts) et D20 (proxies) ne se jugent que si la paire (deck de ma
-    ligne, tournoi) est nouvelle (`new_pair`, C26 et C27) : une correction de
-    notes, de date ou de VP qui garde la paire ne rejuge rien."""
+    D12 (loans) and D20 (proxies) are only judged if the pair (deck of my line,
+    tournament) is new (`new_pair`, C26 and C27): a correction of notes, date or VP that
+    keeps the pair judges nothing again.
+    """
     current = load_rounds(db, user_id, tournament.id)
     rounds = [r for r in current if r.game_id != game_id]
     if new_round is not None:
@@ -452,17 +490,17 @@ def _check_tournament(
         *ranking_problems(state, rounds),
     ]
     if new_round is not None and new_pair:
-        # D12 et D20 : seul le deck de ma ligne dans cette partie (C10, D16).
+        # D12 and D20: only the deck of my line in this game (C10, D16).
         problems += lent_problems(db, user_id, state, [new_round])
         problems += proxy_problems(db, user_id, state, [new_round])
     if problems:
-        raise ConflictError(context + "\n".join(problems))
+        raise ConflictError.from_causes(problems, context=context)
 
 
 def _is_new_pair(game: Game | None, tournament: Tournament, my_deck_id) -> bool:
-    """Vrai si la paire (deck de ma ligne, tournoi) est nouvelle (C26) :
-    création, entrée dans un tournoi ou changement de tournoi, ou changement du
-    deck de ma ligne."""
+    """True if the pair (deck of my line, tournament) is new (C26): creation, entry into
+    a tournament or change of tournament, or change of the deck of my line.
+    """
     if game is None or game.tournament_id != tournament.id:
         return True
     return _my_line(game).deck_id != my_deck_id
@@ -490,7 +528,7 @@ def _validate(
     player_count: int,
     lines: list[Line],
 ) -> list[Line]:
-    """Toutes les règles de l'état fusionné ; rend les lignes à écrire."""
+    """All the rules of the merged state; returns the lines to write."""
     issues = vtes_rules.round_issues(
         round_type,
         tournament is not None,
@@ -498,7 +536,9 @@ def _validate(
         None if tournament is None else tournament.round_count,
     )
     if issues:
-        raise InvalidRequestError(" ".join(issues), loc=("body", "round_type"))
+        raise InvalidRequestError.from_causes(
+            issues, sep=" ", loc=("body", "round_type")
+        )
     lines = _check_table(round_type, player_count, lines)
     game_id = None if game is None else game.id
     if tournament is not None:
@@ -511,13 +551,13 @@ def _validate(
         _check_tournament(db, user_id, tournament, game_id, mine, new_pair=new_pair)
     old = None if game is None else game.tournament
     if old is not None and (tournament is None or tournament.id != old.id):
-        # La partie quitte le tournoi : ce que sa présence tenait ne tient plus.
+        # The game leaves the tournament: what its presence held no longer holds.
         _check_tournament(db, user_id, old, game_id, None, _LEAVING)
     return lines
 
 
 # --------------------------------------------------------------------------
-# Écriture
+# Writing
 # --------------------------------------------------------------------------
 
 
@@ -555,21 +595,27 @@ def _deck_ids(lines: list[Line]) -> set[int]:
 def _played_decklists(
     db: Session, payload: GameCreate, lines: list[Line]
 ) -> dict[int, dict[int, int]]:
-    """La liste jouée reçue, sous le deck de ma ligne (Lot 20, P11) ; vide sans
-    liste reçue. Lève avant toute écriture."""
+    """The played list received, under the deck of my line (Lot 20, P11); empty without
+    a received list. Raises before any write.
+    """
     if payload.played_decklist is None:
         return {}
     deck_id = next(line.deck_id for line in lines if line.is_me)
     if deck_id is None:
         raise InvalidRequestError(
-            "Une liste jouée demande un deck sur ma ligne.",
+            "A played decklist needs a deck on my line.",
+            code="played_decklist_without_deck",
             loc=("body", "played_decklist"),
         )
     played = {line.card_id: line.quantity for line in payload.played_decklist}
     known = set(db.scalars(select(Card.id).where(Card.id.in_(played))))
     unknown = sorted(played.keys() - known)
     if unknown:
-        raise NotFoundError(f"Carte {unknown[0]} introuvable.")
+        raise NotFoundError(
+            f"Card {unknown[0]} not found.",
+            code="card_not_found",
+            card_id=unknown[0],
+        )
     return {deck_id: played}
 
 
@@ -580,7 +626,7 @@ def create_game(
     *,
     allow_client_ref: bool = False,
 ) -> GameDetailRead:
-    """Crée une partie avec sa table, en une transaction."""
+    """Creates a game with its table, in one transaction."""
     venue = refs.resolve_venue(
         db, user_id, payload.venue, allow_client_ref=allow_client_ref
     )
@@ -617,13 +663,13 @@ def create_game(
         notes=payload.notes,
     )
     db.add(game)
-    with integrity_as_conflict(db, _SLOT_TAKEN):
+    with integrity_as_conflict(db, _slot_taken()):
         db.flush()
         versions = deck_versions.assign_versions(
             db, user_id, game, tournament_id, _deck_ids(lines), {}, played=played
         )
         _add_lines(db, user_id, game, lines, versions)
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())
     return get_game(db, user_id, game.id)
 
 
@@ -635,9 +681,9 @@ def _write_table(
     lines: list[Line],
     versions: dict[int, int],
 ) -> None:
-    """Écrit la table : remplacée d'un bloc, ou gardée avec les versions décidées."""
+    """Writes the table: replaced in one block, or kept with the decided versions."""
     if table is not None:
-        with integrity_as_conflict(db, _SLOT_TAKEN):
+        with integrity_as_conflict(db, _slot_taken()):
             game.participations.clear()
             db.flush()
             _add_lines(db, user_id, game, lines, versions)
@@ -645,8 +691,8 @@ def _write_table(
     for participation in game.participations:
         if participation.deck_id in versions:
             participation.deck_version_id = versions[participation.deck_id]
-    # Le GW se rejoue avec la table (un nombre de joueurs qui change peut
-    # rendre un GW certain) : on ne touche que ma ligne.
+    # The GW is replayed with the table (a changing player count can make a GW certain):
+    # only my line is touched.
     win = next(line.game_win for line in lines if line.is_me)
     me = _my_line(game)
     if me.game_win != win:
@@ -660,8 +706,9 @@ def _resolve_targets(
     payload: GameUpdate | None,
     allow_client_ref: bool,
 ) -> tuple[int | None, Tournament | None]:
-    """Lieu (identifiant) et tournoi de l'état fusionné ; ce qui n'est pas dans
-    la requête reste ce que la partie avait."""
+    """Venue (identifier) and tournament of the merged state; what is not in the request
+    remains what the game had.
+    """
     fields = set() if payload is None else payload.model_fields_set
     venue_id = game.venue_id
     if "venue" in fields:
@@ -706,18 +753,17 @@ def update_game(
     *,
     allow_client_ref: bool = False,
 ) -> GameDetailRead:
-    """Modifie les champs d'une partie (`payload`), sa table entière (`table`),
-    ou les deux d'un seul commit.
+    """Modifies the fields of a game (`payload`), its whole table (`table`), or both in
+    a single commit.
 
-    Les champs omis ne changent pas ; `venue`, `tournament`, `round_number` et
-    `notes` envoyés à `null` sont remis à zéro. Le contrôle porte toujours sur
-    l'état fusionné : changer `player_count` revérifie les VP, le GW et les
-    sièges de la table existante, et le tournoi se contrôle comme si la partie
-    avait déjà sa nouvelle forme.
+    Omitted fields do not change; `venue`, `tournament`, `round_number` and `notes` sent
+    as `null` are reset. The check always bears on the merged state: changing
+    `player_count` rechecks the VP, the GW and the seats of the existing table, and the
+    tournament is checked as if the game already had its new shape.
 
-    Les versions de deck (Lot 8) se décident sur l'état final : table remplacée,
-    partie qui change de tournoi, ou `refreeze_decklists`. Toute autre écriture
-    garde les versions de la table.
+    Deck versions (Lot 8) are decided on the final state: table replaced, game changing
+    tournament, or `refreeze_decklists`. Any other write keeps the versions of the
+    table.
     """
     game = _load(db, user_id, game_id)
     fields = set() if payload is None else payload.model_fields_set
@@ -747,7 +793,7 @@ def update_game(
         lines=lines,
     )
 
-    # Aucun refus possible au-delà : on écrit.
+    # No refusal possible beyond this point: we write.
     old_tournament_id = game.tournament_id
     new_tournament_id = None if tournament is None else tournament.id
     previous = deck_versions.versions_of(game)
@@ -762,7 +808,7 @@ def update_game(
     )
     refreeze = payload is not None and payload.refreeze_decklists
     decide = table is not None or old_tournament_id != new_tournament_id or refreeze
-    with integrity_as_conflict(db, _WRITE_CONFLICT):
+    with integrity_as_conflict(db, _write_conflict()):
         db.flush()
         versions = {}
         if decide:
@@ -783,10 +829,10 @@ def update_game(
             game.id,
             {t for t in (old_tournament_id, new_tournament_id) if t is not None},
         )
-    # La table se remplace sans toucher à la ligne `game` : l'horodatage est posé
-    # à la main, le miroir hors ligne s'en sert pour savoir quelle table relire.
+    # The table is replaced without touching the `game` row: the timestamp is set by
+    # hand, the offline mirror uses it to know which table to reread.
     game.updated_at = utcnow()
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())
     return get_game(db, user_id, game_id)
 
 
@@ -798,17 +844,18 @@ def replace_table(
     *,
     allow_client_ref: bool = False,
 ) -> GameDetailRead:
-    """Remplace la table entière d'une partie (A3)."""
+    """Replaces the whole table of a game (A3)."""
     return update_game(
         db, user_id, game_id, None, table, allow_client_ref=allow_client_ref
     )
 
 
 def delete_game(db: Session, user_id: int, game_id: int) -> None:
-    """Supprime une partie et sa table (A9). Retirer une préliminaire peut
-    changer le deck que la finale devait jouer : le tournoi se recontrôle. Les
-    versions que la partie a figées pour son tournoi passent à la partie suivante
-    avant la suppression, la clé étrangère ne cascadant pas."""
+    """Deletes a game and its table (A9). Removing a preliminary can change the deck the
+    final had to play: the tournament is checked again. The versions the game froze
+    for its tournament pass to the next game before the deletion, the foreign key not
+    cascading.
+    """
     game = _load(db, user_id, game_id)
     if game.tournament is not None:
         _check_tournament(db, user_id, game.tournament, game.id, None, _LEAVING)
@@ -816,5 +863,5 @@ def delete_game(db: Session, user_id: int, game_id: int) -> None:
             db, user_id, game.id, {game.tournament.id}, leaving=True
         )
     db.delete(game)
-    with integrity_as_conflict(db, _WRITE_CONFLICT):
+    with integrity_as_conflict(db, _write_conflict()):
         db.commit()

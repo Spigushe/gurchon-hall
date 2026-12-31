@@ -1,28 +1,27 @@
-"""Importe (ou met à jour) le catalogue de cartes depuis krcg et vtescsv.
+"""Imports (or updates) the card catalogue from krcg and vtescsv.
 
-Usage, depuis `backend/` :
+Usage, from `backend/`:
 
-    uv run python scripts/import_catalog.py                 # télécharge
-    uv run python scripts/import_catalog.py --from-dir DIR  # fichiers locaux
-    uv run python scripts/import_catalog.py --json          # rapport en JSON
+    uv run python scripts/import_catalog.py                 # downloads
+    uv run python scripts/import_catalog.py --from-dir DIR  # local files
+    uv run python scripts/import_catalog.py --json          # report as JSON
 
-Sans `--from-dir`, trois fichiers sont téléchargés avant de toucher la base :
-`vtes.json` et `expansions.json` de krcg, et `vteslibmeta.csv` de vtescsv
-(exigences des cartes de bibliothèque, lot Chercher) ; l'échec de l'un fait
-échouer l'import. Avec `--from-dir`, `vtes.json` et `expansions.json` sont
-obligatoires et `vteslibmeta.csv` facultatif : absent, les exigences déjà en
-base restent telles quelles, ce que la sortie d'erreur signale.
+Without `--from-dir`, three files are downloaded before touching the database:
+`vtes.json` and `expansions.json` from krcg, and `vteslibmeta.csv` from vtescsv
+(library card requirements, Chercher lot); the failure of any one makes the import
+fail. With `--from-dir`, `vtes.json` and `expansions.json` are mandatory and
+`vteslibmeta.csv` optional: if absent, the requirements already in the database stay
+as they are, which the error output reports.
 
-Rejouable sans risque : c'est un upsert (cf. `app.services.catalog_import`).
-La base visée est celle de `DATABASE_URL` (défaut : `backend/vtes.db`) ; le
-schéma doit exister (`uv run alembic upgrade head`).
+Safe to replay: it is an upsert (see `app.services.catalog_import`). The targeted
+database is that of `DATABASE_URL` (default: `backend/vtes.db`); the schema must
+exist (`uv run alembic upgrade head`).
 
-`--json` sort le rapport sur la sortie standard au lieu du résumé en texte,
-pour un déclenchement sans humain devant la console (le serveur déployé,
-Lot 11). Dans les deux cas, une carte sous extension tampon (D2b) ou à
-réattribuer (D2c), un vampire dont la secte n'a pas pu être dérivée, et une
-ligne de `vteslibmeta.csv` en écart avec krcg sont signalés en avertissement
-sur la sortie d'erreur, sans faire échouer l'import.
+`--json` writes the report to standard output instead of the text summary, for a run
+without a human at the console (the deployed server, Lot 11). In both cases, a card
+under the placeholder set (D2b) or to reassign (D2c), a vampire whose sect could not
+be derived, and a `vteslibmeta.csv` row that disagrees with krcg are reported as
+warnings on the error output, without making the import fail.
 """
 
 import argparse
@@ -32,7 +31,7 @@ from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
-# Permet d'exécuter le script directement, sans avoir installé le paquet `app`.
+# Allows running the script directly, without having installed the `app` package.
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.db.session import SessionLocal  # noqa: E402
@@ -105,37 +104,37 @@ def _warn_placeholders(report: ImportReport) -> None:
             f"{c.name} (#{c.vekn_id})" for c in report.placeholder_cards
         )
         print(
-            f"Avertissement : {len(report.placeholder_cards)} carte(s) sans "
-            f"impression connue chez krcg, rangée(s) sous l'extension tampon : "
-            f"{names}. À corriger côté source (krcg) puis à réimporter.",
+            f"Warning: {len(report.placeholder_cards)} card(s) with no "
+            f"known printing at krcg, filed under the placeholder set: "
+            f"{names}. To be fixed at the source (krcg) then reimported.",
             file=sys.stderr,
         )
     if report.reassign_cards:
         names = ", ".join(f"{c.name} (#{c.vekn_id})" for c in report.reassign_cards)
         print(
-            f"Avertissement : {len(report.reassign_cards)} carte(s) à "
-            f"réattribuer : une impression tampon reste utilisée par le stock "
-            f"alors qu'une impression réelle est désormais connue : {names}.",
+            f"Warning: {len(report.reassign_cards)} card(s) to "
+            f"reassign: a placeholder printing is still used by the stock "
+            f"although a real printing is now known: {names}.",
             file=sys.stderr,
         )
 
 
 def _warn_lot_chercher(report: ImportReport) -> None:
-    """Secte non dérivée, exigences non lues ou en écart (lot Chercher)."""
+    """Sect not derived, requirements not read or disagreeing (Chercher lot)."""
     if report.unknown_sect_cards:
         names = ", ".join(
             f"{c.name} (#{c.vekn_id})" for c in report.unknown_sect_cards
         )
         print(
-            f"Avertissement : {len(report.unknown_sect_cards)} carte(s) de "
-            f"crypte dont le texte ne commence pas par une secte connue, "
-            f"laissée(s) sans secte : {names}.",
+            f"Warning: {len(report.unknown_sect_cards)} crypt card(s) "
+            f"whose text does not start with a known sect, "
+            f"left without a sect: {names}.",
             file=sys.stderr,
         )
     if report.library_requirements is None:
         print(
-            f"Avertissement : {LIBRARY_META_FILE} absent, exigences des cartes "
-            "de bibliothèque laissées telles quelles.",
+            f"Warning: {LIBRARY_META_FILE} missing, library card "
+            "requirements left as they are.",
             file=sys.stderr,
         )
     if report.library_meta_issues:
@@ -145,8 +144,8 @@ def _warn_lot_chercher(report: ImportReport) -> None:
             for i in report.library_meta_issues
         )
         print(
-            f"Avertissement : {len(report.library_meta_issues)} ligne(s) de "
-            f"{LIBRARY_META_FILE} en écart avec le catalogue : {lines}.",
+            f"Warning: {len(report.library_meta_issues)} row(s) of "
+            f"{LIBRARY_META_FILE} disagreeing with the catalogue: {lines}.",
             file=sys.stderr,
         )
 
@@ -157,14 +156,14 @@ def main() -> int:
         "--from-dir",
         type=Path,
         help=(
-            "Dossier contenant vtes.json et expansions.json, et facultativement "
-            "vteslibmeta.csv (pas de téléchargement)."
+            "Folder containing vtes.json and expansions.json, and optionally "
+            "vteslibmeta.csv (no download)."
         ),
     )
     parser.add_argument(
         "--json",
         action="store_true",
-        help="Rapport en JSON sur la sortie standard, au lieu du résumé en texte.",
+        help="Report as JSON on standard output, instead of the text summary.",
     )
     args = parser.parse_args()
 
@@ -178,12 +177,12 @@ def main() -> int:
         print(json.dumps(_report_dict(report), ensure_ascii=False))
     else:
         print(
-            f"Catalogue importé : {report.cards} cartes "
-            f"({report.cards_created} nouvelles, {report.cards_updated} mises à jour), "
-            f"{report.card_sets} extensions, {report.bundles} produits, "
-            f"{report.translations} traductions, "
-            f"{sum(report.crypt_sects.values())} sectes de crypte, "
-            f"{report.library_requirements or 0} exigences de bibliothèque."
+            f"Catalogue imported: {report.cards} cards "
+            f"({report.cards_created} new, {report.cards_updated} updated), "
+            f"{report.card_sets} sets, {report.bundles} products, "
+            f"{report.translations} translations, "
+            f"{sum(report.crypt_sects.values())} crypt sects, "
+            f"{report.library_requirements or 0} library requirements."
         )
     _warn_placeholders(report)
     _warn_lot_chercher(report)

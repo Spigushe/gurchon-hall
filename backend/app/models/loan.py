@@ -1,60 +1,56 @@
-"""Prêts de cartes (Lot 14b, v2.5, `docs/lots/14b-prets/plan.md`, A1).
+"""Card loans (Lot 14b, v2.5, `docs/lots/14b-prets/plan.md`, A1).
 
-Trois tables, toutes privées :
+Three tables, all private:
 
-1. `Loan` — un prêt : son sens (`out`, je prête ; `in`, on me prête), la
-   personne du carnet (`player`, D3), la date du prêt, la date de retour prévue
-   (facultative, D9) et des notes.
-2. `LoanLine` — une impression prêtée (carte × langue × extension) et sa
-   quantité. Pour un prêt sortant, sa **source** (D4) : un rangement
-   (`inventory_id`) ou un deck (`deck_id`), exactement l'un des deux. Pour un
-   emprunt, jamais de rangement (D5), et au plus un deck, celui que la carte
-   empruntée sert à la place d'un proxy (D19, étape A2).
-3. `LoanReturn` — un retour d'une ligne : une date et une quantité (D6). Une
-   ligne en a autant que de jours où on l'a rendue en partie, si bien qu'on
-   sait à toute date passée ce qui restait prêté (C4 du plan, pour D12).
+1. `Loan`: a loan: its direction (`out`, I lend; `in`, someone lends to me), the
+   person in the address book (`player`, D3), the loan date, the expected return date
+   (optional, D9) and notes.
+2. `LoanLine`: a lent printing (card × language × set) and its quantity. For an
+   outgoing loan, its **source** (D4): a storage (`inventory_id`) or a deck
+   (`deck_id`), exactly one of the two. For a borrowing, never a storage (D5), and at
+   most one deck, the one the borrowed card serves in place of a proxy (D19, step
+   A2).
+3. `LoanReturn`: a return of a line: a date and a quantity (D6). A line has as many
+   as there are days on which it was partly returned, so that what remained on loan
+   is known at any past date (C4 of the plan, for D12).
 
-**Ce que la base garantit.** Une ligne appartient au compte de son prêt et en
-recopie le sens, par une clé étrangère composite (`loan_id`, `user_id`,
-`direction`) vers `loan` (`uq_loan_id_user_id_direction`) ; le sens d'une
-ligne décide alors de sa source (`ck_loan_line_source_by_direction`,
-`ck_loan_line_one_source`) : une ligne sortante en a exactement une, une ligne
-d'emprunt n'a jamais de rangement et au plus un deck. La personne, le
-rangement et le deck sont du même compte (clés composites vers `player`,
-`inventory` et `deck`). Les quantités
-sont positives, la date de retour prévue ne précède pas le prêt. Supprimer un
-prêt (D11) supprime ses lignes, et une ligne ses retours (`ON DELETE CASCADE`).
+**What the database guarantees.** A line belongs to the account of its loan and
+copies its direction, through a composite foreign key (`loan_id`, `user_id`,
+`direction`) to `loan` (`uq_loan_id_user_id_direction`); the direction of a line then
+decides its source (`ck_loan_line_source_by_direction`, `ck_loan_line_one_source`):
+an outgoing line has exactly one, a borrowing line never has a storage and at most
+one deck. The person, the storage and the deck are of the same account (composite
+keys to `player`, `inventory` and `deck`). Quantities are positive, the expected
+return date does not precede the loan. Deleting a loan (D11) deletes its lines, and a
+line its returns (`ON DELETE CASCADE`).
 
-**Ce qui reste au service** (`app.services.loans`, étape B1), parce que la
-règle porte sur plusieurs lignes ou tables :
+**What remains the service's job** (`app.services.loans`, step B1), because the rule
+spans several rows or tables:
 
-* une ligne prêtée depuis un rangement y prélève ses exemplaires non rendus,
-  comme un deck (`app.services.stock.allocated_real`) : la somme ne dépasse
-  pas `quantity_owned` de l'entrée ;
-* une ligne prêtée depuis un deck ne prélève rien de plus : ses exemplaires
-  restent comptés dans le deck (D12). Pour chaque deck et chaque impression,
-  les exemplaires non rendus prêtés depuis le deck ne dépassent pas les
-  exemplaires réels de sa ligne (`quantity - proxy_quantity`). Quand la ligne
-  baisse en dessous, le surplus passe sur une ligne prise dans le rangement
-  d'où le deck puise (D14) ;
-* une ligne d'emprunt affectée à un deck (D19) y tient la place de proxies de
-  la même impression : à l'entrée, `proxy_quantity` de la ligne du deck baisse
-  de ses exemplaires non rendus, et remonte de ce qui en sort (retour,
-  suppression, modification). Par deck et par impression, les exemplaires
-  empruntés non rendus ne dépassent pas les exemplaires réels de la ligne
-  (`quantity - proxy_quantity`), et les exemplaires prêtés depuis le deck ne
-  dépassent pas ce qu'il reste, les réels possédés ; les empruntés ne
-  prélèvent rien dans la collection (C19 à C23 du plan, étape A2) ;
-* la somme des retours d'une ligne ne dépasse pas sa quantité ; un retour ne
-  précède pas le prêt ;
-* une impression et une source n'apparaissent qu'une fois par prêt ;
-* la personne n'est pas le « Moi » du compte.
+* a line lent from a storage draws its unreturned copies from it, like a deck
+  (`app.services.stock.allocated_real`): the sum does not exceed the entry's
+  `quantity_owned`;
+* a line lent from a deck draws nothing more: its copies stay counted in the deck
+  (D12). For each deck and each printing, the unreturned copies lent from the deck do
+  not exceed the real copies of its line (`quantity - proxy_quantity`). When the line
+  drops below that, the surplus moves to a line taken from the storage the deck draws
+  from (D14);
+* a borrowing line assigned to a deck (D19) takes the place of proxies of the same
+  printing in it: on entry, `proxy_quantity` of the deck line drops by its unreturned
+  copies, and goes back up by what leaves it (return, deletion, change). Per deck and
+  per printing, the unreturned borrowed copies do not exceed the real copies of the
+  line (`quantity - proxy_quantity`), and the copies lent from the deck do not exceed
+  what remains, the owned real ones; borrowed ones draw nothing from the collection
+  (C19 to C23 of the plan, step A2);
+* the sum of a line's returns does not exceed its quantity; a return does not precede
+  the loan;
+* a printing and a source appear only once per loan;
+* the person is not the account's "Moi".
 
-Identifiant du prêt jamais réattribué (`AUTOINCREMENT`, comme les tables du
-Lot 7) : un prêt supprimé sur un appareil peut encore être désigné par une
-opération en file sur un autre, qui doit rendre `not_found`. Les lignes et les
-retours ne sont jamais désignés par leur identifiant : une ligne se désigne par
-son impression et sa source à l'intérieur de son prêt.
+The identifier of a loan is never reassigned (`AUTOINCREMENT`, like the Lot 7
+tables): a loan deleted on one device may still be designated by an operation queued
+on another, which must return `not_found`. Lines and returns are never designated by
+their identifier: a line is designated by its printing and source within its loan.
 """
 
 from datetime import date
@@ -76,13 +72,13 @@ from app.models.enums import LoanDirection, enum_column
 
 
 class Loan(Base, TimestampMixin):
-    """Un prêt de cartes, dans un sens, avec une personne du carnet."""
+    """A card loan, in one direction, with a person of the address book."""
 
     __tablename__ = "loan"
     __table_args__ = (
-        # La personne est du compte du prêt (patron de `participation`).
+        # The person is of the loan's account (pattern of `participation`).
         ForeignKeyConstraint(["player_id", "user_id"], ["player.id", "player.user_id"]),
-        # Cible de la clé composite de `loan_line`, qui en recopie le sens.
+        # Target of the composite key of `loan_line`, which copies its direction.
         UniqueConstraint("id", "user_id", "direction"),
         CheckConstraint(
             "due_on IS NULL OR due_on >= lent_on",
@@ -93,13 +89,13 @@ class Loan(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), index=True)
-    # Fixé à la création, jamais modifié : recopié sur chaque ligne.
+    # Set at creation, never changed: copied onto each line.
     direction: Mapped[LoanDirection] = mapped_column(
         enum_column(LoanDirection, "loan_direction")
     )
     player_id: Mapped[int] = mapped_column()
-    # Dates de calendrier, sans heure ni fuseau, comme celles d'un tournoi :
-    # le jour où les cartes sont parties, et celui où elles doivent revenir.
+    # Calendar dates, without time or time zone, like those of a tournament: the day the
+    # cards left, and the day they are due back.
     lent_on: Mapped[date] = mapped_column()
     due_on: Mapped[date | None] = mapped_column()
     notes: Mapped[str | None] = mapped_column(Text())
@@ -117,18 +113,18 @@ class Loan(Base, TimestampMixin):
 
 
 class LoanLine(Base):
-    """Une impression d'un prêt, sa quantité et, pour un prêt sortant, sa source.
+    """One printing of a loan, its quantity and, for an outgoing loan, its source.
 
-    `user_id` et `direction` sont des copies de ceux du prêt, garanties par la
-    clé étrangère composite : `user_id` sert les sommes de prélèvement par compte
-    (`ix_loan_line_user_id_card_id_language_code_card_set_id`, sur le patron de
-    `deck_card`), `direction` les CHECK de la source. Le service les pose sur
-    chaque ligne.
+    `user_id` and `direction` are copies of the loan's, guaranteed by the composite
+    foreign key: `user_id` serves the drawing sums per account
+    (`ix_loan_line_user_id_card_id_language_code_card_set_id`, on the pattern of
+    `deck_card`), `direction` the CHECKs of the source. The service sets them on
+    every line.
 
-    Les clés étrangères visent l'impression du catalogue (`card_printing`) et
-    la langue, comme `deck_card`, jamais `card_copy` : une carte empruntée n'a
-    pas d'entrée de collection, et une ligne prêtée depuis un deck prélève dans
-    le deck, pas directement dans une entrée.
+    The foreign keys target the catalogue printing (`card_printing`) and the
+    language, like `deck_card`, never `card_copy`: a borrowed card has no collection
+    entry, and a line lent from a deck draws from the deck, not directly from an
+    entry.
     """
 
     __tablename__ = "loan_line"
@@ -151,15 +147,15 @@ class LoanLine(Base):
             "inventory_id IS NULL OR deck_id IS NULL",
             name="one_source",
         ),
-        # Sortant : exactement une source (avec `one_source`). Emprunt : jamais
-        # de rangement, au plus le deck qu'il sert (D19, A2).
+        # Outgoing: exactly one source (with `one_source`). Borrowing: never a storage,
+        # at most the deck it serves (D19, A2).
         CheckConstraint(
             "(direction = 'out' AND (inventory_id IS NOT NULL OR deck_id IS NOT "
             "NULL)) OR (direction = 'in' AND inventory_id IS NULL)",
             name="source_by_direction",
         ),
-        # « Combien les prêts prélèvent-ils sur cette impression ? » : la somme
-        # de `stock.allocated_real`, dans l'ordre de la clé de `card_copy`.
+        # "How much do the loans draw from this printing?": the sum of
+        # `stock.allocated_real`, in the order of the `card_copy` key.
         Index(
             "ix_loan_line_user_id_card_id_language_code_card_set_id",
             "user_id",
@@ -171,8 +167,8 @@ class LoanLine(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     loan_id: Mapped[int] = mapped_column(index=True)
-    # Pas de clé étrangère simple vers `user_account` : la composite vers
-    # `loan` l'implique, comme pour `deck_card`.
+    # No simple foreign key to `user_account`: the composite one to `loan` implies it,
+    # as for `deck_card`.
     user_id: Mapped[int] = mapped_column()
     direction: Mapped[LoanDirection] = mapped_column(
         enum_column(LoanDirection, "loan_direction")
@@ -181,12 +177,11 @@ class LoanLine(Base):
     language_code: Mapped[str] = mapped_column(String(8), ForeignKey("language.code"))
     card_set_id: Mapped[int] = mapped_column()
     quantity: Mapped[int] = mapped_column()
-    # Source d'un prêt sortant (D4) : le rangement d'où partent les cartes, ou
-    # le deck qui les garde comptées (D12). Pour un emprunt, jamais de
-    # rangement, et le deck que la carte sert, s'il y en a un (D19).
+    # Source of an outgoing loan (D4): the storage the cards leave from, or the deck
+    # that keeps them counted (D12). For a borrowing, never a storage, and the deck the
+    # card serves, if any (D19).
     inventory_id: Mapped[int | None] = mapped_column()
-    # Indexée : « ce deck a-t-il une carte prêtée, ou empruntée ? » (D12, D14,
-    # D19).
+    # Indexed: "does this deck have a lent, or borrowed, card?" (D12, D14, D19).
     deck_id: Mapped[int | None] = mapped_column(index=True)
 
     loan: Mapped[Loan] = relationship(
@@ -202,7 +197,7 @@ class LoanLine(Base):
         passive_deletes=True,
         order_by="LoanReturn.returned_on",
     )
-    # Raccourci de lecture vers le catalogue, comme `DeckCard.card`.
+    # Read shortcut to the catalogue, like `DeckCard.card`.
     card: Mapped[Card] = relationship(
         primaryjoin="LoanLine.card_id == Card.id",
         foreign_keys="LoanLine.card_id",
@@ -211,12 +206,11 @@ class LoanLine(Base):
 
 
 class LoanReturn(Base):
-    """Un retour d'une ligne de prêt : combien d'exemplaires, quel jour.
+    """A return of a loan line: how many copies, on which day.
 
-    Clé (`loan_line_id`, `returned_on`) : un retour par ligne et par jour, le
-    service additionnant deux retours du même jour. Pas de `user_id` : un
-    retour se lit à travers sa ligne et n'entre dans aucune somme par compte
-    sans elle, comme `deleted_deck_card`.
+    Key (`loan_line_id`, `returned_on`): one return per line and per day, the service
+    adding up two returns of the same day. No `user_id`: a return is read through its
+    line and enters no per-account sum without it, like `deleted_deck_card`.
     """
 
     __tablename__ = "loan_return"

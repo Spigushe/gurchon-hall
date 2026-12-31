@@ -1,36 +1,34 @@
-"""Journaux de l'API : une ligne par requête, une ligne par lot `/sync` (Lot 12, A5).
+"""API logs: one line per request, one line per `/sync` batch (Lot 12, A5).
 
-Ce que le module écrit, et rien d'autre :
+What the module writes, and nothing else:
 
-* `http.request` (journal `app.access`), une ligne par requête HTTP : méthode,
-  **gabarit** de la route (`/decks/{deck_id}`, jamais le chemin brut ni la
-  requête `q`), statut, durée en millisecondes, et l'identifiant du compte
-  quand une session a été résolue ;
-* `sync.batch` (journal `app.sync`), écrit par `app.services.sync` après le
-  `COMMIT` d'un lot : taille, issues, refus par code et par type d'opération.
+* `http.request` (logger `app.access`), one line per HTTP request: method, route
+  **template** (`/decks/{deck_id}`, never the raw path nor the `q` query), status,
+  duration in milliseconds, and the account identifier when a session was resolved;
+* `sync.batch` (logger `app.sync`), written by `app.services.sync` after the `COMMIT`
+  of a batch: size, outcomes, refusals by code and by operation type.
 
-Jamais de corps, d'en-tête, d'adresse IP, d'adresse e-mail, de mot de passe ni
-de jeton : un événement ne porte que les champs qu'on lui passe dans
-`extra={"fields": {...}}`, et le formateur ne lit rien d'autre de
-l'enregistrement. Une exception n'apparaît que par son type (`exc_type`) : le
-message d'une `IntegrityError` cite les paramètres de la requête SQL.
+Never a body, header, IP address, email address, password or token: an event only
+carries the fields passed to it in `extra={"fields": {...}}`, and the formatter reads
+nothing else from the record. An exception only appears through its type
+(`exc_type`): the message of an `IntegrityError` quotes the parameters of the SQL
+query.
 
-Sortie standard, reprise par journald sous systemd (`journalctl -u
-gurchon-api`). Deux réglages, lus une fois par `configure_logging` :
+Standard output, picked up by journald under systemd (`journalctl -u gurchon-api`).
+Two settings, read once by `configure_logging`:
 
-* `LOG_LEVEL` (`INFO` par défaut) : `DEBUG`, `INFO`, `WARNING`, `ERROR` ou
-  `CRITICAL` ; toute autre valeur fait refuser le démarrage ;
-* `LOG_FORMAT` (`json` par défaut) : `text` donne une ligne lisible, pour le
-  développement (`scripts/run.ps1 dev` la pose).
+* `LOG_LEVEL` (`INFO` by default): `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`;
+  any other value makes start-up fail;
+* `LOG_FORMAT` (`json` by default): `text` gives a readable line, for development
+  (`scripts/run.ps1 dev` sets it).
 
-Les journaux d'accès d'uvicorn doublent `http.request` : on les coupe au
-lancement (`--no-access-log`), dans l'unité systemd comme dans les scripts de
-développement.
+uvicorn's access logs duplicate `http.request`: they are turned off at launch
+(`--no-access-log`), in the systemd unit as in the development scripts.
 
-Le gestionnaire est posé sur le journal `app` et laisse propager : sous
-uvicorn, la racine n'a aucun gestionnaire, donc rien n'est écrit deux fois ;
-sous pytest, `caplog` voit les enregistrements comme avant. Les avertissements
-existants (`app.db.schema_check`) passent du même coup au même format.
+The handler is set on the `app` logger and lets records propagate: under uvicorn, the
+root has no handler, so nothing is written twice; under pytest, `caplog` sees the
+records as before. The existing warnings (`app.db.schema_check`) move to the same
+format at the same time.
 """
 
 import json
@@ -51,19 +49,19 @@ APP_LOGGER = "app"
 ACCESS_LOGGER = "app.access"
 SYNC_LOGGER = "app.sync"
 
-# Gabarit noté quand aucune route n'a répondu (404 du routeur, requête
-# préliminaire CORS) : jamais le chemin brut, qui peut porter un identifiant.
-UNMATCHED_ROUTE = "<aucune route>"
+# Template recorded when no route answered (router 404, CORS preflight request): never
+# the raw path, which may carry an identifier.
+UNMATCHED_ROUTE = "<no route>"
 
 access_logger = logging.getLogger(ACCESS_LOGGER)
 
-# Marque du gestionnaire posé par `configure_logging`, pour qu'un second appel
-# (rechargement d'uvicorn, tests) le remplace au lieu d'en empiler un autre.
+# Mark of the handler set by `configure_logging`, so that a second call (uvicorn reload,
+# tests) replaces it instead of stacking another.
 _HANDLER_MARK = "_gurchon_hall_handler"
 
 
 class LoggingSettingsError(RuntimeError):
-    """`LOG_LEVEL` ou `LOG_FORMAT` illisible : le démarrage est refusé."""
+    """Unreadable `LOG_LEVEL` or `LOG_FORMAT`: start-up is refused."""
 
 
 def _setting(name: str, default: str, allowed: tuple[str, ...]) -> str:
@@ -71,7 +69,7 @@ def _setting(name: str, default: str, allowed: tuple[str, ...]) -> str:
     value = raw.upper() if allowed is LOG_LEVELS else raw.lower()
     if value not in allowed:
         raise LoggingSettingsError(
-            f"{name}={raw!r} n'est pas reconnu ; valeurs admises : "
+            f"{name}={raw!r} is not recognised; accepted values: "
             + ", ".join(allowed)
             + "."
         )
@@ -95,8 +93,9 @@ def _timestamp(record: logging.LogRecord) -> str:
 
 
 class JsonFormatter(logging.Formatter):
-    """Une ligne JSON par enregistrement : horodatage UTC, niveau, journal,
-    événement (le message), puis les champs passés en `extra["fields"]`."""
+    """One JSON line per record: UTC timestamp, level, logger, event (the message), then
+    the fields passed in `extra["fields"]`.
+    """
 
     def format(self, record: logging.LogRecord) -> str:
         line = {
@@ -113,7 +112,7 @@ class JsonFormatter(logging.Formatter):
 
 
 class TextFormatter(logging.Formatter):
-    """Ligne lisible pour le développement : mêmes champs, en `clé=valeur`."""
+    """Readable line for development: same fields, as `key=value`."""
 
     def format(self, record: logging.LogRecord) -> str:
         fields = _fields(record)
@@ -131,9 +130,9 @@ class TextFormatter(logging.Formatter):
 
 
 class _StdoutHandler(logging.StreamHandler):
-    """Écrit sur la sortie standard **du moment** : relue à chaque ligne, pour
-    qu'une sortie remplacée après la configuration (capture de pytest) soit
-    suivie."""
+    """Writes to the standard output **of the moment**: reread at each line, so that an
+    output replaced after configuration (pytest capture) is followed.
+    """
 
     def __init__(self) -> None:
         super().__init__(sys.stdout)
@@ -144,10 +143,10 @@ class _StdoutHandler(logging.StreamHandler):
 
 
 def configure_logging() -> None:
-    """Pose le gestionnaire du journal `app` selon `LOG_LEVEL` et `LOG_FORMAT`.
+    """Sets the handler of the `app` logger according to `LOG_LEVEL` and `LOG_FORMAT`.
 
-    Idempotente : remplace le gestionnaire posé par un appel précédent.
-    `LoggingSettingsError` sur une valeur inconnue, avant toute modification.
+    Idempotent: replaces the handler set by a previous call. `LoggingSettingsError`
+    on an unknown value, before any change.
     """
     level = _setting(LOG_LEVEL_ENV, DEFAULT_LOG_LEVEL, LOG_LEVELS)
     log_format = _setting(LOG_FORMAT_ENV, DEFAULT_LOG_FORMAT, LOG_FORMATS)
@@ -176,16 +175,15 @@ def _user_id(scope: dict) -> int | None:
 
 
 class RequestLogMiddleware:
-    """Middleware ASGI pur : mesure chaque requête et écrit `http.request`.
+    """Pure ASGI middleware: measures each request and writes `http.request`.
 
-    Pas `BaseHTTPMiddleware`, qui relaierait le corps de la réponse en flux
-    (cf. la compression, `app.main`). Posé en dernier, donc à l'extérieur des
-    autres couches : il voit aussi les 403 d'origine, les 429 de slowapi et
-    les réponses CORS. Le gabarit de route et le compte se lisent dans le
-    `scope` après l'appel, que le routeur (`scope["route"]`) et la dépendance
-    de session (`request.state.user_id`) ont complété en chemin. Une exception
-    qui remonte est notée en 500 puis relancée, sans rien changer à sa
-    gestion.
+    Not `BaseHTTPMiddleware`, which would relay the response body as a stream (see
+    compression, `app.main`). Set last, hence outside the other layers: it also sees
+    the origin 403s, slowapi's 429s and the CORS responses. The route template and
+    the account are read from the `scope` after the call, which the router
+    (`scope["route"]`) and the session dependency (`request.state.user_id`) completed
+    along the way. An exception that propagates is recorded as 500 then re-raised,
+    without changing anything about how it is handled.
     """
 
     def __init__(self, app) -> None:

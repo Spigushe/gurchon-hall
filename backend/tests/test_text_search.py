@@ -1,8 +1,8 @@
-"""Recherche `q` sans casse ni accents : cartes, produits, collection, decks.
+"""`q` search without case or accents: cards, products, collection, decks.
 
-Une seule normalisation (`fold_text`), appliquée au texte cherché en Python et à
-la colonne en SQL. Ces tests fixent son comportement réel, y compris ses limites
-(lettres qui ne se décomposent pas), sans promettre davantage.
+A single normalisation (`fold_text`), applied to the searched text in Python and to
+the column in SQL. These tests fix its real behaviour, including its limits (letters
+that do not decompose), without promising more.
 """
 
 from datetime import date
@@ -25,11 +25,12 @@ from tests.helpers import (
 
 @pytest.fixture
 def api(api, db):
-    """`api` authentifié par défaut (Lot 6) : ce module teste la recherche
-    `q`, pas l'authentification elle-même."""
+    """`api` authenticated by default (Lot 6): this module tests the `q` search, not
+    authentication itself.
+    """
     return login_default_account(api, db)
 
-# --- La fonction de normalisation --------------------------------------------
+# --- The normalisation function ----------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -59,7 +60,7 @@ def test_fold_text_keeps_a_null_as_a_null():
 @pytest.mark.parametrize(
     ("raw", "folded"),
     [
-        # Ces lettres n'ont pas de décomposition : NFKD ne les ramène pas à l'ASCII.
+        # These letters have no decomposition: NFKD does not bring them back to ASCII.
         ("œ", "œ"),
         ("Œuvre", "œuvre"),
         ("Ł", "ł"),
@@ -80,11 +81,11 @@ def test_the_pattern_is_folded_before_its_wildcards_are_escaped():
     assert like_pattern("100%") == "%100\\%%"
     assert like_pattern("a_b") == "%a\\_b%"
     assert like_pattern("a\\b") == "%a\\\\b%"
-    # « ％ » pleine chasse devient « % » en NFKD : il doit rester littéral.
+    # Full-width "％" becomes "%" in NFKD: it must stay literal.
     assert like_pattern("％") == "%\\%%"
 
 
-# --- La fonction SQL ----------------------------------------------------------
+# --- The SQL function ----------------------------------------------------------
 
 
 def test_fold_text_is_registered_on_every_engine_connection(tmp_path):
@@ -103,17 +104,17 @@ def test_fold_text_is_available_on_the_test_database(db):
     assert db.scalar(text("SELECT fold_text('ÉCOLE')")) == "ecole"
 
 
-# --- Données -----------------------------------------------------------------
+# --- Data --------------------------------------------------------------------
 
 CARD_NAMES = ["Élan vital", "École de sang", "Niño", "Ça ira", "Plain", "100% Bleed"]
-# Noms sans accent contre texte cherché accentué, et inversement.
+# Names without accents against accented searched text, and the reverse.
 EXTRA_NAMES = ["Under_score", "Elan brut", "Łódź", "Œuvre"]
 ALL_NAMES = CARD_NAMES + EXTRA_NAMES
 
 
 @pytest.fixture
 def searchable(db):
-    """Un catalogue, un stock, des decks et des produits aux noms accentués."""
+    """A catalogue, a stock, decks and products with accented names."""
     add_languages(db, "EN")
     card_set = CardSet(abbrev="TS", full_name="Set", release_date=date(2020, 1, 1))
     db.add(card_set)
@@ -150,13 +151,13 @@ LISTERS = [card_names, stock_names, deck_names, bundle_names]
 LISTER_IDS = ["cartes", "stock", "decks", "bundles"]
 
 
-# --- Casse et accents, pour chacune des quatre recherches ---------------------
+# --- Case and accents, for each of the four searches ------------------------
 
 
 @pytest.mark.parametrize("lister", LISTERS, ids=LISTER_IDS)
 @pytest.mark.parametrize("q", ["élan", "ÉLAN", "Élan", "elan", "ELAN", "éLAN"])
 def test_case_and_accents_are_ignored_for_elan(api, searchable, lister, q):
-    # « Élan vital » (accentué) et « Elan brut » (sans accent) : les deux matchent.
+    # "Élan vital" (accented) and "Elan brut" (without accent): both match.
     assert lister(api, q=q) == ["Elan brut", "Élan vital"]
 
 
@@ -170,7 +171,7 @@ def test_case_and_accents_are_ignored_for_elan(api, searchable, lister, q):
         ("nino", ["Niño"]),
         ("NIÑO", ["Niño"]),
         ("ca", ["Ça ira"]),
-        # « ç » se replie en « c » : tout nom contenant un « c » correspond.
+        # "ç" folds to "c": every name containing a "c" matches.
         ("ç", ["Under_score", "Ça ira", "École de sang"]),
         ("Ç", ["Under_score", "Ça ira", "École de sang"]),
         ("plain", ["Plain"]),
@@ -182,8 +183,8 @@ def test_other_accented_names(api, searchable, lister, q, expected):
 
 @pytest.mark.parametrize("lister", LISTERS, ids=LISTER_IDS)
 def test_letters_without_decomposition_match_only_themselves(api, searchable, lister):
-    # Comportement réel de NFKD + casefold : la casse est repliée, mais « ł » et
-    # « œ » ne valent ni « l » ni « oe ».
+    # Real behaviour of NFKD + casefold: case is folded, but "ł" and "œ" equal neither
+    # "l" nor "oe".
     assert lister(api, q="ł") == ["Łódź"]
     assert lister(api, q="Ł") == ["Łódź"]
     assert lister(api, q="œ") == ["Œuvre"]
@@ -204,7 +205,7 @@ def test_wildcards_stay_literal(api, searchable, lister):
     assert lister(api, q="%%") == []
     assert lister(api, q="e_l") == []
     assert lister(api, q="100%") == ["100% Bleed"]
-    # Un joker accompagné d'un texte accentué : normalisé, puis échappé.
+    # A wildcard next to accented text: normalised, then escaped.
     assert lister(api, q="É%") == []
     assert lister(api, q="％") == ["100% Bleed"]
 
@@ -218,7 +219,7 @@ def test_ascii_searches_give_the_same_results_as_before(api, searchable, lister)
     assert lister(api) == sorted(ALL_NAMES)
 
 
-# --- Cohérence entre les recherches ------------------------------------------
+# --- Consistency between searches --------------------------------------------
 
 
 @pytest.mark.parametrize("q", ["élan", "ÉLAN", "nino", "ecole", "ç", "œ", "%", "_"])
@@ -235,8 +236,8 @@ def test_the_stock_search_still_combines_with_its_other_filters(api, searchable)
 
 def test_the_folded_search_keeps_the_existing_order_and_pagination(api, searchable):
     ordered = [item["name"] for item in api.get("/cartes", params={"q": "e"}).json()]
-    # Ordre replié puis brut depuis le Lot 12 (A7) : « Élan vital » ne passe
-    # plus après tous les noms en ASCII.
+    # Folded then raw order since Lot 12 (A7): "Élan vital" no longer comes after all
+    # the ASCII names.
     assert ordered == sorted(ordered, key=lambda name: (fold_text(name), name))
     page = api.get("/cartes", params={"q": "e", "limit": 2, "offset": 1}).json()
     assert [item["name"] for item in page] == ordered[1:3]

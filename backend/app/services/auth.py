@@ -1,29 +1,27 @@
-"""Authentification : mots de passe et sessions (Lot 6, étape A2).
+"""Authentication: passwords and sessions (Lot 6, step A2).
 
-Deux familles de fonctions, indépendantes du transport HTTP (les routers s'en
-chargent, `docs/lots/06-comptes/plan.md`) :
+Two families of functions, independent of the HTTP transport (the routers handle it,
+`docs/lots/06-comptes/plan.md`):
 
-* **mots de passe** — hachage Argon2id (`argon2-cffi`), coûts de
-  barrins-project (P1), surchargeables par variable d'environnement ;
-  `dummy_verify` égalise le temps de réponse quand l'adresse de connexion ne
-  correspond à aucun compte ;
-* **sessions** — un jeton opaque (`secrets.token_urlsafe(32)`), dont seule
-  l'empreinte SHA-256 est stockée (`AuthSession.token_hash`, D1) ; créer,
-  résoudre, supprimer une session, et purger les sessions expirées.
+* **passwords**: Argon2id hashing (`argon2-cffi`), costs of barrins-project (P1),
+  overridable by environment variable; `dummy_verify` evens out the response time when
+  the sign-in address matches no account;
+* **sessions**: an opaque token (`secrets.token_urlsafe(32)`), of which only the SHA-256
+  hash is stored (`AuthSession.token_hash`, D1); create, resolve, delete a session, and
+  purge expired sessions.
 
-Lot 12 (`docs/lots/12-consolidation/plan.md`, étape B1) : une session n'a plus
-une échéance fixe. Elle expire après `SESSION_IDLE_DAYS` jours sans usage
-(14 par défaut) et au plus tard `SESSION_MAX_DAYS` jours après la connexion
-(90 par défaut) ; `renew_session` la prolonge au plus une fois par jour (P10,
-A10). S'y ajoutent le changement de mot de passe depuis l'application, qui
-ferme les autres sessions du compte (P2, A3), la liste des sessions et leur
-fermeture une à une ou toutes sauf la courante (P1), et l'appareil noté à
-l'ouverture (`user_agent`, A2).
+Lot 12 (`docs/lots/12-consolidation/plan.md`, step B1): a session no longer has a fixed
+deadline. It expires after `SESSION_IDLE_DAYS` days without use (14 by default) and at
+the latest `SESSION_MAX_DAYS` days after signing in (90 by default); `renew_session`
+extends it at most once a day (P10, A10). Added to this are changing the password from
+the application, which closes the other sessions of the account (P2, A3), the list of
+sessions and closing them one by one or all but the current one (P1), and the device
+recorded at opening (`user_agent`, A2).
 
-Rien ici ne lit de cookie ni ne lève de `HTTPException` : c'est le rôle de
-`app.routers.common` (dépendances `current_session` / `current_user`) et des
-routes elles-mêmes. Ce module est aussi celui que réutilise
-`scripts/manage_accounts.py`, qui n'a pas de requête HTTP à sa disposition.
+Nothing here reads a cookie or raises an `HTTPException`: that is the role of
+`app.routers.common` (dependencies `current_session` / `current_user`) and of the routes
+themselves. This module is also the one reused by `scripts/manage_accounts.py`, which
+has no HTTP request at hand.
 """
 
 import hashlib
@@ -58,12 +56,11 @@ from app.services.persistence import integrity_as_conflict
 
 
 def _env_int(name: str, default: int) -> int:
-    """Lit un entier dans l'environnement ; la valeur par défaut sinon.
+    """Reads an integer from the environment; the default value otherwise.
 
-    Appelé une fois, au chargement du module (`_hasher` ci-dessous) : les
-    coûts Argon2 d'un processus en cours ne changent jamais, contrairement au
-    débit de `app.services.rate_limit`, qu'un test peut vouloir faire varier
-    sans redémarrer.
+    Called once, when the module loads (`_hasher` below): the Argon2 costs of a running
+    process never change, unlike the rate of `app.services.rate_limit`, which a test may
+    want to vary without restarting.
     """
     raw = os.getenv(name)
     if raw is None or not raw.strip():
@@ -75,9 +72,9 @@ ARGON2_MEMORY_COST_KIB = _env_int("ARGON2_MEMORY_COST_KIB", 65536)
 ARGON2_TIME_COST = _env_int("ARGON2_TIME_COST", 3)
 ARGON2_PARALLELISM = _env_int("ARGON2_PARALLELISM", 4)
 
-# Un seul `PasswordHasher`, construit une fois au chargement du module : les
-# coûts sont fixes pour la durée du processus (P1). `needs_rehash` permet de
-# les faire évoluer, à chaque connexion réussie, sans migration de données.
+# A single `PasswordHasher`, built once when the module loads: the costs are fixed for
+# the life of the process (P1). `needs_rehash` lets them evolve, on each successful
+# sign-in, without a data migration.
 _hasher = PasswordHasher(
     memory_cost=ARGON2_MEMORY_COST_KIB,
     time_cost=ARGON2_TIME_COST,
@@ -86,15 +83,15 @@ _hasher = PasswordHasher(
 
 
 def hash_password(plain: str) -> str:
-    """Empreinte Argon2id d'un mot de passe en clair (chaîne au format PHC)."""
+    """Argon2id hash of a plaintext password (string in PHC format)."""
     return _hasher.hash(plain)
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    """Vérifie un mot de passe contre son empreinte.
+    """Checks a password against its hash.
 
-    Ne lève jamais : une empreinte invalide ou malformée (dont `!`, le mot de
-    passe inutilisable du compte historique, D6) rend simplement `False`.
+    Never raises: an invalid or malformed hash (including `!`, the unusable password of
+    the legacy account, D6) simply returns `False`.
     """
     try:
         return _hasher.verify(hashed, plain)
@@ -103,25 +100,24 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def needs_rehash(hashed: str) -> bool:
-    """Vrai si `hashed` a été produit avec des coûts plus faibles que les
-    coûts courants (après un ajustement d'`ARGON2_*`). Comme `verify_password`,
-    ne lève pas sur une empreinte invalide : appelé seulement après une
-    vérification réussie, mais défensif quand même."""
+    """True if `hashed` was produced with costs lower than the current ones (after an
+    adjustment of `ARGON2_*`). Like `verify_password`, does not raise on an invalid
+    hash: only called after a successful check, but defensive all the same.
+    """
     try:
         return _hasher.check_needs_rehash(hashed)
     except InvalidHashError:
         return False
 
 
-# Empreinte factice, calculée une fois au chargement du module : `dummy_verify`
-# fait passer Argon2 sur une entrée connue quand l'adresse de connexion ne
-# correspond à aucun compte, pour qu'un compte inconnu et un mauvais mot de
-# passe coûtent le même temps de réponse (pas d'oracle de connexion, P1).
+# Dummy hash, computed once when the module loads: `dummy_verify` runs Argon2 on a known
+# input when the sign-in address matches no account, so that an unknown account and a
+# wrong password cost the same response time (no sign-in oracle, P1).
 _DUMMY_HASH = _hasher.hash("mot-de-passe-factice-pour-egaliser-le-temps")
 
 
 def dummy_verify(plain: str) -> None:
-    """Vérification factice, pour égaliser le temps de réponse (P1)."""
+    """Dummy check, to even out the response time (P1)."""
     try:
         _hasher.verify(_DUMMY_HASH, plain)
     except (VerificationError, InvalidHashError):
@@ -142,25 +138,32 @@ def create_account(
     role: UserRole = UserRole.USER,
     locale: Locale | None = None,
 ) -> UserAccount:
-    """Crée un compte ; 409 si l'adresse ou le nom est déjà pris.
+    """Creates an account; 409 if the address or the name is already taken.
 
-    `email` et `username` sont supposés déjà validés et normalisés par
-    l'appelant (schémas Pydantic côté API, `app.schemas.account`, ou la même
-    normalisation côté script) : ce service ne revalide que leur unicité,
-    jamais leur forme. Crée aussi le joueur « Moi » (nom = `username`, A1) et
-    le rangement « Non rangé » (Lot 14, A1).
-    Vérification préalable (message précis, email d'abord
-    comme chez barrins-project) puis `integrity_as_conflict` en filet, pour la
-    course entre deux inscriptions concurrentes.
+    `email` and `username` are assumed already validated and normalised by the caller
+    (Pydantic schemas on the API side, `app.schemas.account`, or the same normalisation
+    on the script side): this service only revalidates their uniqueness, never their
+    shape. Also creates the “Moi” player (name = `username`, A1) and the “Non rangé”
+    storage (Lot 14, A1). Preliminary check (precise message, email first as in
+    barrins-project) then `integrity_as_conflict` as a safety net, for the race between
+    two concurrent sign-ups.
     """
     existing_email = db.scalar(select(UserAccount).where(UserAccount.email == email))
     if existing_email is not None:
-        raise ConflictError(f"L'adresse {email!r} est déjà utilisée.")
+        raise ConflictError(
+            f"The address {email!r} is already in use.",
+            code="account_email_taken",
+            email=email,
+        )
     existing_username = db.scalar(
         select(UserAccount).where(UserAccount.username == username)
     )
     if existing_username is not None:
-        raise ConflictError(f"Le nom d'utilisateur {username!r} est déjà pris.")
+        raise ConflictError(
+            f"The username {username!r} is already taken.",
+            code="account_username_taken",
+            username=username,
+        )
     account = UserAccount(
         email=email,
         username=username,
@@ -169,14 +172,18 @@ def create_account(
         locale=locale,
     )
     db.add(account)
-    # Le « Moi » naît avec le compte, dans la même transaction (Lot 7, A1) :
-    # jamais de compte sans lui, ni de « Moi » sans compte.
+    # “Moi” is born with the account, in the same transaction (Lot 7, A1): never an
+    # account without it, nor a “Moi” without an account.
     with integrity_as_conflict(
-        db, "L'adresse ou le nom d'utilisateur est déjà pris."
+        db,
+        ConflictError(
+            "The address or the username is already taken.",
+            code="account_identity_taken",
+        ),
     ):
         db.flush()
         players.get_or_create_me(db, account.id, account.username)
-        # Lot 14 (A1, A9) : « Non rangé » naît lui aussi avec le compte.
+        # Lot 14 (A1, A9): “Non rangé” is born with the account too.
         inventories.get_or_create_unsorted(db, account.id)
         db.commit()
     db.refresh(account)
@@ -184,12 +191,12 @@ def create_account(
 
 
 def _login_email(value: str) -> str | None:
-    """Forme canonique d'une adresse saisie à la connexion, ou `None` si ce
-    n'est pas une adresse valide.
+    """Canonical form of an address typed at sign-in, or `None` if it is not a valid
+    address.
 
-    Même normalisation que `EmailAddress` (`email-validator`, puis
-    `normalize_email`), sans lever : une adresse mal formée désigne un compte
-    introuvable, pas une requête invalide.
+    Same normalisation as `EmailAddress` (`email-validator`, then `normalize_email`),
+    without raising: a malformed address designates an account that cannot be found, not
+    an invalid request.
     """
     try:
         parts = validate_email(value, check_deliverability=False)
@@ -199,15 +206,14 @@ def _login_email(value: str) -> str | None:
 
 
 def find_login_account(db: Session, login: str) -> UserAccount | None:
-    """Le compte que désigne l'identifiant saisi à la connexion, ou `None`.
+    """The account designated by the identifier typed at sign-in, or `None`.
 
-    Une saisie qui contient « @ » est une adresse, puisqu'un nom d'utilisateur
-    n'en contient jamais (`USERNAME_PATTERN`). Sinon c'est un nom : d'abord à
-    la casse près, puis sans la casse s'il ne désigne alors qu'un seul compte
-    (un clavier de téléphone met souvent une majuscule initiale, et l'unicité
-    des noms étant sensible à la casse, « Alice » et « alice » peuvent
-    coexister : dans ce cas seule la forme exacte connecte). Les noms sont en
-    ASCII, si bien que `lower()` de SQLite suffit.
+    An entry that contains “@” is an address, since a username never contains one
+    (`USERNAME_PATTERN`). Otherwise it is a name: first case sensitively, then case
+    insensitively if it then designates a single account (a phone keyboard often puts an
+    initial capital, and since name uniqueness is case sensitive, “Alice” and “alice”
+    can coexist: in that case only the exact form signs in). Names are ASCII, so
+    SQLite's `lower()` is enough.
     """
     if "@" in login:
         email = _login_email(login)
@@ -226,14 +232,14 @@ def find_login_account(db: Session, login: str) -> UserAccount | None:
 
 
 def authenticate(db: Session, *, login: str, password: str) -> UserAccount | None:
-    """Vérifie un identifiant (adresse ou nom d'utilisateur) et un mot de
-    passe ; rend le compte, ou `None`.
+    """Checks an identifier (address or username) and a password; returns the account,
+    or `None`.
 
-    Un identifiant inconnu et un mauvais mot de passe rendent tous deux
-    `None` : c'est à l'appelant (le router) de produire le même 401 dans les
-    deux cas, sans jamais distinguer lequel. `dummy_verify` n'est appelé que
-    dans le premier cas, pour égaliser le temps de réponse (P1). Fait évoluer
-    l'empreinte au passage (`needs_rehash`) si les coûts ont changé depuis.
+    An unknown identifier and a wrong password both return `None`: it is up to the
+    caller (the router) to produce the same 401 in both cases, without ever telling
+    which. `dummy_verify` is only called in the first case, to even out the response
+    time (P1). Upgrades the hash along the way (`needs_rehash`) if the costs have
+    changed since.
     """
     account = find_login_account(db, login)
     if account is None:
@@ -249,10 +255,10 @@ def authenticate(db: Session, *, login: str, password: str) -> UserAccount | Non
 
 
 def set_password(db: Session, account: UserAccount, password: str) -> None:
-    """Change le mot de passe d'un compte et révoque toutes ses sessions.
+    """Changes the password of an account and revokes all its sessions.
 
-    Une seule transaction : le nouveau secret et la révocation valent
-    ensemble, ou pas du tout (`scripts/manage_accounts.py set-password`).
+    A single transaction: the new secret and the revocation take effect together, or not
+    at all (`scripts/manage_accounts.py set-password`).
     """
     account.password_hash = hash_password(password)
     db.add(account)
@@ -260,7 +266,7 @@ def set_password(db: Session, account: UserAccount, password: str) -> None:
     db.commit()
 
 
-WRONG_CURRENT_PASSWORD = "Mot de passe actuel incorrect."
+WRONG_CURRENT_PASSWORD = "The current password is wrong."
 
 
 def change_password(
@@ -271,21 +277,23 @@ def change_password(
     new_password: str,
     keep_session_id: int,
 ) -> None:
-    """Change le mot de passe depuis l'application (`POST /moi/mot-de-passe`).
+    """Changes the password from the application (`POST /moi/mot-de-passe`).
 
-    Vérifie l'actuel, pose le nouveau et ferme toutes les sessions du compte
-    **sauf** `keep_session_id`, celle de la requête (P2) : on reste connecté
-    là où l'on vient de changer le secret, les autres appareils devront se
-    reconnecter (leur file attend sans dommage, Lot 6). Une seule transaction,
-    comme `set_password`, qui reste celui du script et ferme tout.
+    Checks the current one, sets the new one and closes all the sessions of the account
+    **except** `keep_session_id`, that of the request (P2): one stays signed in where
+    the secret has just been changed, the other devices will have to sign in again
+    (their queue waits unharmed, Lot 6). A single transaction, like `set_password`,
+    which stays that of the script and closes everything.
 
-    Un actuel faux lève `InvalidRequestError` (422), jamais un 401 : le client
-    lit un 401 comme une session perdue (A1). Le nouveau mot de passe a déjà
-    passé la règle de l'inscription au schéma (`NewPassword`).
+    A wrong current password raises `InvalidRequestError` (422), never a 401: the client
+    reads a 401 as a lost session (A1). The new password has already passed the sign-up
+    rule in the schema (`NewPassword`).
     """
     if not verify_password(current_password, account.password_hash):
         raise InvalidRequestError(
-            WRONG_CURRENT_PASSWORD, loc=("body", "current_password")
+            WRONG_CURRENT_PASSWORD,
+            code="current_password_wrong",
+            loc=("body", "current_password"),
         )
     account.password_hash = hash_password(new_password)
     db.add(account)
@@ -301,13 +309,12 @@ def change_password(
 def update_account(
     db: Session, account: UserAccount, changes: UserUpdate
 ) -> UserAccount:
-    """Applique `PATCH /moi` (v1.2.2, A10) : les seuls champs envoyés.
+    """Applies `PATCH /moi` (v1.2.2, A10): only the fields sent.
 
-    `display_name` arrive déjà rogné, et nul s'il était vide (`UserUpdate`).
-    Pas de verrou d'écriture : une seule ligne, du seul compte de la session,
-    et aucun invariant entre plusieurs lignes. Le nom ne touche aucun
-    compte-rendu existant ; il entrera dans la prochaine version coupée
-    (A11).
+    `display_name` arrives already trimmed, and null if it was empty (`UserUpdate`). No
+    write lock: a single row, of the session's account only, and no invariant across
+    several rows. The name touches no existing report; it will go into the next version
+    cut (A11).
     """
     for name, value in changes.model_dump(exclude_unset=True).items():
         setattr(account, name, value)
@@ -338,44 +345,48 @@ _TOKEN_BYTES = 32
 
 
 def naive_utcnow() -> datetime:
-    """Instant UTC **naïf**, dans la même convention de stockage que les
-    colonnes date-heure du modèle (`app.models.types.UtcDateTime`) : comparer
-    directement une valeur relue (naïve) à un instant *aware* lèverait une
-    `TypeError`.
+    """**Naive** UTC instant, in the same storage convention as the model's date-time
+    columns (`app.models.types.UtcDateTime`): comparing a value read back (naive)
+    directly with an *aware* instant would raise a `TypeError`.
 
-    Seule horloge des sessions, ici comme dans `app.routers.common` (`Max-Age`
-    du cookie) : un test simule le temps en remplaçant cette seule fonction.
+    The only clock of sessions, here as in `app.routers.common` (`Max-Age` of the
+    cookie): a test simulates time by replacing this single function.
     """
     return datetime.now(UTC).replace(tzinfo=None)
 
 
-# --- Durées (Lot 12, P10, A10) ----------------------------------------------
+# --- Durations (Lot 12, P10, A10) -------------------------------------------
 
 DEFAULT_SESSION_IDLE_DAYS = SESSION_LIFETIME.days
-"""Jours sans usage au bout desquels une session expire (14)."""
+"""Days without use after which a session expires (14)."""
 
 DEFAULT_SESSION_MAX_DAYS = 90
-"""Jours après la connexion au-delà desquels une session expire, même utilisée
-chaque jour (« trois mois au plus », P10)."""
+"""Days after signing in beyond which a session expires, even if used every day (“three
+months at most”, P10).
+"""
 
 SESSION_RENEWAL_INTERVAL = timedelta(hours=24)
-"""Écart minimal entre deux renouvellements d'une même session : une requête
-authentifiée écrit au plus une fois par jour et par session (A10)."""
+"""Minimum gap between two renewals of a same session: an authenticated request writes
+at most once a day per session (A10).
+"""
 
 RENEWAL_BUSY_TIMEOUT_MS = 250
-"""Attente du verrou d'écriture accordée au renouvellement, en millisecondes,
-au lieu des 5 s du pilote : si un lot `/sync` tient la base, une lecture ne
-doit pas attendre pour une écriture qui peut se faire le lendemain (A10)."""
+"""Wait for the write lock granted to the renewal, in milliseconds, instead of the
+driver's 5 s: if a `/sync` batch holds the database, a read must not wait for a write
+that can be done the next day (A10).
+"""
 
 
 class SessionSettingsError(RuntimeError):
-    """`SESSION_IDLE_DAYS` ou `SESSION_MAX_DAYS` mal réglé : l'API refuse de
-    démarrer (`app.main`, lifespan), comme contre une base en retard."""
+    """`SESSION_IDLE_DAYS` or `SESSION_MAX_DAYS` badly set: the API refuses to start
+    (`app.main`, lifespan), as against a database that is behind.
+    """
 
 
 def _env_days(name: str, default: int) -> int:
-    """Nombre de jours lu dans l'environnement, à chaque appel (un test peut
-    le faire varier sans redémarrer, comme les débits de `rate_limit`)."""
+    """Number of days read from the environment, on each call (a test can vary it
+    without restarting, like the rates of `rate_limit`).
+    """
     raw = os.getenv(name)
     if raw is None or not raw.strip():
         return default
@@ -383,34 +394,35 @@ def _env_days(name: str, default: int) -> int:
         value = int(raw)
     except ValueError:
         raise SessionSettingsError(
-            f"{name} doit être un nombre entier de jours, pas {raw!r}."
+            f"{name} must be a whole number of days, not {raw!r}."
         ) from None
     if value < 1:
-        raise SessionSettingsError(f"{name} doit valoir au moins 1 jour, pas {value}.")
+        raise SessionSettingsError(f"{name} must be at least 1 day, not {value}.")
     return value
 
 
 def session_idle() -> timedelta:
-    """Durée sans usage au bout de laquelle une session expire, et durée
-    initiale d'une session neuve (`SESSION_IDLE_DAYS`)."""
+    """Duration without use after which a session expires, and initial duration of a new
+    session (`SESSION_IDLE_DAYS`).
+    """
     return timedelta(days=_env_days("SESSION_IDLE_DAYS", DEFAULT_SESSION_IDLE_DAYS))
 
 
 def session_max() -> timedelta:
-    """Durée de vie maximale d'une session, comptée depuis la connexion
-    (`SESSION_MAX_DAYS`)."""
+    """Maximum lifetime of a session, counted from signing in (`SESSION_MAX_DAYS`)."""
     return timedelta(days=_env_days("SESSION_MAX_DAYS", DEFAULT_SESSION_MAX_DAYS))
 
 
 def check_session_settings() -> None:
-    """Lève `SessionSettingsError` si les durées sont illisibles ou si la
-    durée sans usage dépasse le plafond : une session neuve naîtrait alors
-    au-delà de sa propre limite. Appelé au démarrage de l'API."""
+    """Raises `SessionSettingsError` if the durations are unreadable or if the duration
+    without use exceeds the limit: a new session would then be born beyond its own
+    limit. Called when the API starts.
+    """
     idle, maximum = session_idle(), session_max()
     if idle > maximum:
         raise SessionSettingsError(
-            f"SESSION_IDLE_DAYS ({idle.days}) dépasse SESSION_MAX_DAYS "
-            f"({maximum.days}) : une session expirerait après son plafond."
+            f"SESSION_IDLE_DAYS ({idle.days}) exceeds SESSION_MAX_DAYS "
+            f"({maximum.days}): a session would expire after its limit."
         )
 
 
@@ -418,13 +430,12 @@ def check_session_settings() -> None:
 
 
 def clean_user_agent(raw: str | None) -> str | None:
-    """`User-Agent` prêt à ranger dans `auth_session.user_agent`.
+    """`User-Agent` ready to be stored in `auth_session.user_agent`.
 
-    Les caractères non imprimables (contrôle, format, séparateurs de ligne)
-    sont retirés, les espaces de bord rognés, le tout coupé à
-    `USER_AGENT_MAX_LENGTH`. Un en-tête absent ou vide rend `None`
-    (« appareil inconnu »). L'en-tête se falsifie : il aide à reconnaître une
-    session, il ne prouve rien.
+    Non-printable characters (control, format, line separators) are removed, edge spaces
+    trimmed, the whole cut to `USER_AGENT_MAX_LENGTH`. A missing or empty header returns
+    `None` (“unknown device”). The header can be forged: it helps recognise a session,
+    it proves nothing.
     """
     if raw is None:
         return None
@@ -434,24 +445,24 @@ def clean_user_agent(raw: str | None) -> str | None:
 
 
 def generate_session_token() -> str:
-    """Jeton opaque de session : 32 octets aléatoires, encodés en base64url."""
+    """Opaque session token: 32 random bytes, base64url encoded."""
     return secrets.token_urlsafe(_TOKEN_BYTES)
 
 
 def hash_session_token(token: str) -> str:
-    """Empreinte SHA-256 d'un jeton de session, hexadécimale.
+    """SHA-256 hash of a session token, hexadecimal.
 
-    SHA-256 simple et non Argon2 : le jeton a 256 bits d'entropie, un hachage
-    lent ne protégerait de rien et coûterait de la mémoire à chaque requête
-    authentifiée (P1).
+    Plain SHA-256 and not Argon2: the token has 256 bits of entropy, a slow hash would
+    protect from nothing and cost memory on every authenticated request (P1).
     """
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def purge_expired_sessions(db: Session, user_id: int | None = None) -> int:
-    """Supprime les sessions expirées (d'un compte, ou de tous), rend le
-    nombre de lignes supprimées. Appelé à la connexion d'un compte, et par la
-    commande CLI `purge-sessions` (sans `user_id`, pour toute la base)."""
+    """Deletes expired sessions (of one account, or of all), returns the number of rows
+    deleted. Called when an account signs in, and by the CLI command `purge-sessions`
+    (without `user_id`, for the whole database).
+    """
     stmt = delete(AuthSession).where(AuthSession.expires_at <= naive_utcnow())
     if user_id is not None:
         stmt = stmt.where(AuthSession.user_id == user_id)
@@ -463,13 +474,13 @@ def purge_expired_sessions(db: Session, user_id: int | None = None) -> int:
 def create_session(
     db: Session, user: UserAccount, *, user_agent: str | None = None
 ) -> tuple[AuthSession, str]:
-    """Ouvre une session pour `user` : purge d'abord ses sessions expirées,
-    puis pose l'échéance initiale, `session_idle()` (14 jours par défaut),
-    que l'usage repoussera (`renew_session`). `user_agent` est l'en-tête brut
-    de la requête de connexion ou d'inscription, nettoyé ici
-    (`clean_user_agent`). Rend la ligne et le jeton en clair — c'est la seule
-    fois où il existe ailleurs que dans la tête du client, le temps de le
-    poser en cookie."""
+    """Opens a session for `user`: first purges its expired sessions, then sets the
+    initial deadline, `session_idle()` (14 days by default), which use will push back
+    (`renew_session`). `user_agent` is the raw header of the sign-in or sign-up
+    request, cleaned here (`clean_user_agent`). Returns the row and the plaintext
+    token: this is the only time it exists anywhere but with the client, long enough
+    to set it as a cookie.
+    """
     purge_expired_sessions(db, user.id)
     token = generate_session_token()
     created_at = naive_utcnow()
@@ -487,12 +498,11 @@ def create_session(
 
 
 def resolve_session(db: Session, token: str) -> AuthSession | None:
-    """Résout un jeton en session valide, ou `None` (inconnue ou expirée).
+    """Resolves a token into a valid session, or `None` (unknown or expired).
 
-    Une session trouvée mais expirée est supprimée au passage (purge
-    paresseuse) : elle ne doit plus jamais revalider, et ne vaut pas la peine
-    d'attendre la prochaine connexion ou le prochain `purge-sessions` pour
-    disparaître.
+    A session found but expired is deleted along the way (lazy purge): it must never
+    validate again, and is not worth waiting for the next sign-in or the next
+    `purge-sessions` to disappear.
     """
     token_hash = hash_session_token(token)
     session = db.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash))
@@ -507,14 +517,14 @@ def resolve_session(db: Session, token: str) -> AuthSession | None:
 
 @contextmanager
 def _short_busy_timeout(db: Session) -> Iterator[None]:
-    """Abaisse le délai d'attente du verrou SQLite le temps d'un bloc, sur la
-    connexion de `db`, puis le rétablit.
+    """Lowers the SQLite lock timeout for the duration of a block, on the connection of
+    `db`, then restores it.
 
-    Le `PRAGMA` passe par la connexion du pilote, pas par SQLAlchemy : il doit
-    pouvoir être rétabli même quand l'écriture vient d'échouer et que la
-    transaction de la session attend son `rollback()`. Le bloc se referme
-    avant ce `rollback()` ou ce `commit()`, tant que la connexion est encore
-    tenue par la session et pas rendue au pool.
+    The `PRAGMA` goes through the driver's connection, not through SQLAlchemy: it must
+    be possible to restore it even when the write has just failed and the session's
+    transaction awaits its `rollback()`. The block closes before this `rollback()` or
+    `commit()`, while the connection is still held by the session and not returned to
+    the pool.
     """
     connection = db.connection()
     if connection.dialect.name != "sqlite":
@@ -530,22 +540,20 @@ def _short_busy_timeout(db: Session) -> Iterator[None]:
 
 
 def renew_session(db: Session, session: AuthSession) -> bool:
-    """Prolonge une session résolue, au plus une fois par jour (A10).
+    """Extends a resolved session, at most once a day (A10).
 
-    Rien si la dernière utilisation notée (`last_used_at`, à défaut
-    `created_at`, ce qui renouvelle une session d'avant le Lot 12 à sa
-    première requête) date de moins de `SESSION_RENEWAL_INTERVAL`. Sinon :
-    `last_used_at` = maintenant, `expires_at` = maintenant + `session_idle()`,
-    sans jamais dépasser `created_at` + `session_max()`. Le jeton ne change
-    pas. Rend `True` si l'échéance a été écrite, pour que l'appelant repose
-    le cookie avec la durée restante.
+    Nothing if the last recorded use (`last_used_at`, or `created_at` failing that,
+    which renews a session from before Lot 12 on its first request) is less than
+    `SESSION_RENEWAL_INTERVAL` old. Otherwise: `last_used_at` = now, `expires_at` = now
+    + `session_idle()`, without ever exceeding `created_at` + `session_max()`. The token
+    does not change. Returns `True` if the deadline was written, so that the caller sets
+    the cookie again with the remaining duration.
 
-    Ne fait jamais échouer la requête : une transaction courte, avant le corps
-    de la route, avec une attente du verrou abaissée
-    (`RENEWAL_BUSY_TIMEOUT_MS`). Si la base est tenue (un lot `/sync`), le
-    renouvellement est sauté et sera retenté à la requête suivante. Appelé
-    depuis la dépendance de session, il est commité avant que `/sync` ne
-    prenne son verrou, jamais dedans.
+    Never makes the request fail: a short transaction, before the body of the route,
+    with a lowered lock wait (`RENEWAL_BUSY_TIMEOUT_MS`). If the database is held (a
+    `/sync` batch), the renewal is skipped and will be tried again on the next request.
+    Called from the session dependency, it is committed before `/sync` takes its lock,
+    never inside it.
     """
     now = naive_utcnow()
     last_used = session.last_used_at or session.created_at
@@ -564,10 +572,10 @@ def renew_session(db: Session, session: AuthSession) -> bool:
 
 
 def delete_session(db: Session, token: str) -> None:
-    """Supprime la session correspondant à ce jeton, si elle existe.
+    """Deletes the session matching this token, if it exists.
 
-    Idempotent par construction : un jeton inconnu ne supprime rien et ne lève
-    pas (`POST /deconnexion` rend 204 dans tous les cas).
+    Idempotent by construction: an unknown token deletes nothing and does not raise
+    (`POST /deconnexion` returns 204 in every case).
     """
     token_hash = hash_session_token(token)
     db.execute(delete(AuthSession).where(AuthSession.token_hash == token_hash))
@@ -575,29 +583,29 @@ def delete_session(db: Session, token: str) -> None:
 
 
 def revoke_all_sessions(db: Session, user_id: int) -> int:
-    """Supprime toutes les sessions d'un compte ; rend le nombre supprimé
-    (`scripts/manage_accounts.py revoke-sessions`)."""
+    """Deletes all the sessions of an account; returns the number deleted
+    (`scripts/manage_accounts.py revoke-sessions`).
+    """
     result = db.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
     db.commit()
     return result.rowcount or 0
 
 
 # ---------------------------------------------------------------------------
-# Sessions du compte, vues depuis l'application (Lot 12, P1)
+# Sessions of the account, seen from the application (Lot 12, P1)
 # ---------------------------------------------------------------------------
 
 CURRENT_SESSION_CONFLICT = (
-    "La session de cet appareil se ferme par la déconnexion, pas depuis la "
-    "liste des sessions."
+    "This session is the one of the request: close it by signing out."
 )
 
 
 def list_sessions(db: Session, current: AuthSession) -> list[SessionRead]:
-    """Sessions non expirées du compte de `current` (`GET /moi/sessions`).
+    """Unexpired sessions of the account of `current` (`GET /moi/sessions`).
 
-    La session de la requête en tête (`current`), puis par dernière
-    utilisation décroissante, l'ouverture et l'identifiant départageant
-    ensuite. `last_used_at` NULL se lit comme `created_at` (A2).
+    The session of the request first (`current`), then by last use, most recent first,
+    opening and identifier breaking ties next. A NULL `last_used_at` reads as
+    `created_at` (A2).
     """
     rows = db.scalars(
         select(AuthSession).where(
@@ -624,14 +632,16 @@ def list_sessions(db: Session, current: AuthSession) -> list[SessionRead]:
 
 
 def revoke_session(db: Session, current: AuthSession, session_id: int) -> None:
-    """Ferme une autre session du compte (`DELETE /moi/sessions/{id}`).
+    """Closes another session of the account (`DELETE /moi/sessions/{id}`).
 
-    409 pour la session de la requête : elle se ferme par la déconnexion,
-    seul chemin qui fait purger la base locale du compte (A1). 404, avec le
-    même message, pour une session inconnue, expirée ou d'un autre compte.
+    409 for the session of the request: it is closed by signing out, the only path that
+    purges the account's local database (A1). 404, with the same message, for an
+    unknown, expired or another account's session.
     """
     if session_id == current.id:
-        raise ConflictError(CURRENT_SESSION_CONFLICT)
+        raise ConflictError(
+            CURRENT_SESSION_CONFLICT, code="session_current_not_revocable"
+        )
     target = db.scalar(
         select(AuthSession).where(
             AuthSession.id == session_id,
@@ -640,14 +650,19 @@ def revoke_session(db: Session, current: AuthSession, session_id: int) -> None:
         )
     )
     if target is None:
-        raise NotFoundError(f"Session {session_id} introuvable.")
+        raise NotFoundError(
+            f"Session {session_id} not found.",
+            code="session_not_found",
+            session_id=session_id,
+        )
     db.delete(target)
     db.commit()
 
 
 def revoke_other_sessions(db: Session, current: AuthSession) -> int:
-    """Ferme toutes les sessions du compte sauf celle de la requête
-    (`DELETE /moi/sessions`) ; rend le nombre de sessions fermées."""
+    """Closes all the sessions of the account except the one of the request (`DELETE
+    /moi/sessions`); returns the number of sessions closed.
+    """
     result = db.execute(
         delete(AuthSession).where(
             AuthSession.user_id == current.user_id,

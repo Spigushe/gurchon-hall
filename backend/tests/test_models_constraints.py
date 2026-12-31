@@ -1,19 +1,18 @@
-"""Contraintes du schéma : ce que la base refuse, indépendamment du code appelant.
+"""Schema constraints: what the database refuses, independently of the calling code.
 
-Périmètre (Lot 1) : clés primaires composites, clés étrangères avec
-`PRAGMA foreign_keys` actif, contraintes `CHECK` (bornes et énumérations
-fermées), unicité (dont l'index partiel du joueur « Moi »), nullabilité.
+Scope (Lot 1): composite primary keys, foreign keys with `PRAGMA foreign_keys`
+active, `CHECK` constraints (bounds and closed enumerations), uniqueness (including
+the partial index of the "Moi" player), nullability.
 
-Ce qui est volontairement hors de ce fichier : les règles qui portent sur
-plusieurs lignes (deck crypt >= 12, library 60-90, somme allouée <= possédé +
-proxy, tournoi mono-deck, cohérence VP/GW). Elles ne sont pas dans le schéma
-au Lot 1 (elles arrivent avec les services du Lot 2, skill `regles-vtes`) et ne
-sont donc pas testées ici comme si elles existaient. La règle du Game Win reste
-[à confirmer] : rien ici ne la suppose.
+What is deliberately outside this file: rules that bear on several rows (deck crypt
+>= 12, library 60-90, allocated sum <= owned + proxy, single-deck tournament, VP/GW
+consistency). They are not in the schema at Lot 1 (they come with the services of Lot
+2, `regles-vtes` skill) and so are not tested here as if they existed. The Game Win
+rule stays [to be confirmed]: nothing here assumes it.
 
-Les violations sont provoquées en SQL brut quand l'ORM les intercepterait avant
-la base (type `Enum` avec `validate_strings`, identity map sur les clés
-primaires) : c'est bien la base qu'on veut éprouver.
+Violations are provoked in raw SQL when the ORM would intercept them before the
+database (`Enum` type with `validate_strings`, identity map on primary keys): it is
+the database we want to exercise.
 """
 
 from datetime import date, datetime
@@ -74,7 +73,7 @@ from tests.helpers import (
 
 
 def run_sql(db, sql: str, **params):
-    """Exécute du SQL brut, en contournant les validations de l'ORM."""
+    """Executes raw SQL, bypassing the ORM's validations."""
     return db.execute(text(sql), params)
 
 
@@ -84,14 +83,14 @@ def run_sql(db, sql: str, **params):
 
 
 def test_foreign_keys_pragma_is_on_for_every_connection(db_engine):
-    """L'écouteur de `app.db.session` s'applique à chaque connexion du moteur."""
+    """The listener of `app.db.session` applies to each connection of the engine."""
     for _ in range(3):
         with db_engine.connect() as connection:
             assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
 
 
 def test_foreign_key_is_really_enforced(db):
-    """Preuve de bout en bout : sans le PRAGMA, cette insertion passerait."""
+    """End-to-end proof: without the PRAGMA, this insertion would pass."""
     with pytest.raises(IntegrityError):
         run_sql(
             db,
@@ -101,15 +100,15 @@ def test_foreign_key_is_really_enforced(db):
 
 
 # --------------------------------------------------------------------------
-# card_copy : clé primaire composite (card_id, language_code)
+# card_copy: composite primary key (card_id, language_code)
 # --------------------------------------------------------------------------
 
 
 def test_card_copy_primary_key_is_card_and_language(db_engine):
     columns = inspect(db_engine).get_pk_constraint("card_copy")
-    # `user_id` en tête de la clé (Lot 6, D1 du Lot 4 élargie) : deux comptes
-    # possèdent chacun leur entrée pour la même carte, langue et extension.
-    # Le rangement suit (Lot 14, A2) : une entrée par rangement qui en contient.
+    # `user_id` at the head of the key (Lot 6, Lot 4's D1 widened): two accounts each
+    # own their entry for the same card, language and set. The storage follows (Lot 14,
+    # A2): one entry per storage that holds some.
     assert columns["constrained_columns"] == [
         "user_id",
         "inventory_id",
@@ -169,7 +168,7 @@ def test_card_copy_requires_existing_card(db):
 
 
 def test_card_copy_requires_existing_language(db):
-    """Impression réelle posée exprès : seule la langue doit faire échouer."""
+    """Real printing set on purpose: only the language must make it fail."""
     add_languages(db)
     card = make_card(db)
     printing = make_printing(db, card)
@@ -187,9 +186,10 @@ def test_card_copy_requires_existing_language(db):
 
 
 def test_card_copy_requires_a_real_printing(db):
-    """Lot 4, D2 : la FK composite vers `card_printing` refuse une extension où
-    la carte n'a pas été imprimée — le dernier filet derrière le contrôle
-    applicatif (`catalog.get_printing`, § B1/B2)."""
+    """Lot 4, D2: the composite FK to `card_printing` refuses a set in which the card
+    was not printed, the last net behind the application check
+    (`catalog.get_printing`, B1/B2).
+    """
     add_languages(db)
     card = make_card(db)
     card_set = CardSet(abbrev="TS")
@@ -209,9 +209,10 @@ def test_card_copy_requires_a_real_printing(db):
 
 
 def test_card_copy_accepts_a_zero_owned_entry(db):
-    """0 exemplaire possédé : le cas « joué uniquement en proxy »
-    (`docs/lots/00-02-socle/decisions.md` (décision 2)). Le
-    proxy lui-même s'autorise sur le deck, pas ici (Lot 4)."""
+    """0 copies owned: the "played only as proxy" case
+    (`docs/lots/00-02-socle/decisions.md` (decision 2)). The proxy itself is allowed
+    on the deck, not here (Lot 4).
+    """
     add_languages(db)
     copy = make_copy(db, make_card(db), "EN", quantity_owned=0)
     db.commit()
@@ -238,12 +239,11 @@ def test_card_copy_rejects_negative_quantity(db):
 
 
 # --------------------------------------------------------------------------
-# deck_card : PK (deck_id, card_id, language_code, card_set_id, Lot 4). Depuis
-# le Lot 4b (piste A1,
-# docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md), la ligne
-# ne référence plus `card_copy` : ses clés étrangères visent `card_printing`
-# (carte + extension) et `language` séparément, pour permettre une ligne
-# intégralement en proxy sans entrée de collection.
+# deck_card: PK (deck_id, card_id, language_code, card_set_id, Lot 4). Since Lot 4b
+# (track A1, docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md), the
+# line no longer references `card_copy`: its foreign keys target `card_printing` (card +
+# set) and `language` separately, to allow a line entirely proxy without collection
+# entry.
 # --------------------------------------------------------------------------
 
 
@@ -258,11 +258,11 @@ def test_deck_card_primary_key_is_deck_card_and_language(db_engine):
 
 
 def test_deck_card_foreign_key_no_longer_targets_card_copy(db_engine):
-    """Depuis le Lot 4b (piste A1) : deux clés étrangères séparées.
+    """Since Lot 4b (track A1): two separate foreign keys.
 
-    L'impression (`card_id`, `card_set_id` -> `card_printing`) et la langue
-    (`language_code` -> `language`), plus jamais `card_copy` : une ligne
-    intégralement en proxy peut donc exister sans entrée de collection.
+    The printing (`card_id`, `card_set_id` -> `card_printing`) and the language
+    (`language_code` -> `language`), never `card_copy` any more: a line entirely
+    proxy can therefore exist without a collection entry.
     """
     foreign_keys = inspect(db_engine).get_foreign_keys("deck_card")
     referred = {fk["referred_table"] for fk in foreign_keys}
@@ -278,7 +278,7 @@ def test_deck_card_foreign_key_no_longer_targets_card_copy(db_engine):
     assert len(to_language) == 1
     assert to_language[0]["constrained_columns"] == ["language_code"]
 
-    # Pas de FK directe vers `card` : l'intégrité passe par `card_printing`.
+    # No direct FK to `card`: integrity goes through `card_printing`.
     assert not [fk for fk in foreign_keys if fk["referred_table"] == "card"]
 
 
@@ -297,12 +297,13 @@ def test_deck_card_rejects_duplicate_line(db):
 
 
 def test_deck_card_no_longer_requires_a_collection_entry(db):
-    """Depuis le Lot 4b (piste A1) : carte au catalogue, langue connue, aucun
-    exemplaire déclaré — et pourtant la ligne s'écrit, même quand elle consomme
-    du réel (`proxy_quantity=0` par défaut). Le modèle ne relie plus
-    `deck_card` à `card_copy` ; c'est désormais au service (`decks.add_card`)
-    d'exiger une entrée pour une consommation réelle, pas à la base
-    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`)."""
+    """Since Lot 4b (track A1): card in the catalogue, known language, no copy declared,
+    and yet the line is written, even when it consumes real copies
+    (`proxy_quantity=0` by default). The model no longer links `deck_card` to
+    `card_copy`; it is now up to the service (`decks.add_card`) to require an entry
+    for a real consumption, not to the database
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    """
     add_languages(db)
     card = make_card(db)
     printing = make_printing(db, card)
@@ -322,8 +323,9 @@ def test_deck_card_no_longer_requires_a_collection_entry(db):
 
 
 def test_deck_card_rejects_a_language_unknown_to_the_language_table(db):
-    """La FK vers `language` reste un dernier filet : un code jamais seedé
-    (pas seulement absent de la collection) est toujours refusé."""
+    """The FK to `language` remains a last net: a code never seeded (not just absent
+    from the collection) is still refused.
+    """
     add_languages(db)
     card = make_card(db)
     printing = make_printing(db, card)
@@ -343,12 +345,12 @@ def test_deck_card_rejects_a_language_unknown_to_the_language_table(db):
 
 
 def test_deck_card_rejects_another_cards_printing(db):
-    """L'impression d'une autre carte, dans la même extension, ne couvre pas
-    celle-ci : la FK vers `card_printing` porte sur (card_id, card_set_id).
+    """The printing of another card, in the same set, does not cover this one: the FK to
+    `card_printing` bears on (card_id, card_set_id).
 
-    Avant le Lot 4b, ce cas était refusé via `card_copy` (aucune entrée de
-    collection pour `other`) ; il l'est toujours, mais désormais parce
-    qu'`other` n'a pas d'impression dans cette extension."""
+    Before Lot 4b, this case was refused via `card_copy` (no collection entry for
+    `other`); it still is, but now because `other` has no printing in this set.
+    """
     add_languages(db)
     owned = make_card(db, "Possédée")
     other = make_card(db, "Autre")
@@ -387,8 +389,9 @@ def test_deck_card_requires_existing_deck(db):
 
 
 def test_deck_card_accepts_same_card_in_two_languages(db):
-    """`docs/lots/00-02-socle/decisions.md` (décision 4) : un deck peut mêler les
-    langues d'une même carte."""
+    """`docs/lots/00-02-socle/decisions.md` (decision 4): a deck may mix the languages
+    of a same card.
+    """
     add_languages(db)
     card = make_card(db)
     printing = make_printing(db, card)
@@ -519,7 +522,7 @@ def test_deck_card_check_accepts_boundary_quantities(db, quantity, proxy_quantit
 
 
 # --------------------------------------------------------------------------
-# deleted_deck_card : la decklist figée ne retient plus la collection
+# deleted_deck_card: the frozen decklist no longer holds the collection
 # --------------------------------------------------------------------------
 
 
@@ -535,8 +538,8 @@ def test_deleted_deck_card_primary_key_is_deck_card_and_language(db_engine):
 
 def test_deleted_deck_card_has_no_foreign_key_to_the_collection(db_engine):
     keys = inspect(db_engine).get_foreign_keys("deleted_deck_card")
-    # `card_set` (Lot 4, D1) : l'extension reste connue, sans réserver de stock
-    # (pas de FK vers `card_copy` ni `card_printing`).
+    # `card_set` (Lot 4, D1): the set stays known, without reserving stock (no FK to
+    # `card_copy` nor `card_printing`).
     assert {fk["referred_table"] for fk in keys} == {
         "deck",
         "card",
@@ -546,7 +549,7 @@ def test_deleted_deck_card_has_no_foreign_key_to_the_collection(db_engine):
 
 
 def test_deleted_deck_card_accepts_a_line_without_any_collection_entry(db):
-    """Le cas nominal : la carte n'est plus en stock, la ligne figée demeure."""
+    """The nominal case: the card is no longer in stock, the frozen line remains."""
     add_languages(db)
     card = make_card(db)
     card_set = CardSet(abbrev="TS")
@@ -567,13 +570,13 @@ def test_deleted_deck_card_accepts_a_line_without_any_collection_entry(db):
 
 
 def test_deleting_a_collection_entry_no_longer_trips_on_a_live_or_frozen_line(db):
-    """Depuis le Lot 4b (piste A1), une ligne vivante ne bloque plus la
-    suppression du stock à la base : `deck_card` ne référence plus
-    `card_copy`. C'est `services/stock.delete_copy` qui refuse désormais, et
-    seulement si l'entrée est encore consommée par du réel
-    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
-    Une ligne figée (`deleted_deck_card`), elle, n'a jamais bloqué : elle ne
-    pointait déjà pas la collection avant ce lot.
+    """Since Lot 4b (track A1), a live line no longer blocks the deletion of stock at
+    the database: `deck_card` no longer references `card_copy`. It is
+    `services/stock.delete_copy` that now refuses, and only if the entry is still
+    consumed by real copies
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). A frozen
+    line (`deleted_deck_card`) never blocked: it already did not point to the
+    collection before this lot.
     """
     add_languages(db)
     card = make_card(db)
@@ -593,11 +596,12 @@ def test_deleting_a_collection_entry_no_longer_trips_on_a_live_or_frozen_line(db
     db.commit()
 
     db.delete(copy)
-    db.commit()  # ne lève plus : la base ne relie plus les deux tables
+    db.commit()  # no longer raises: the database no longer links the two tables
     assert db.query(CardCopy).count() == 0
-    assert db.query(DeckCard).count() == 1  # la ligne de deck survit, orpheline
+    assert db.query(DeckCard).count() == 1  # the deck line survives, orphaned
 
-    # Même constat côté decklist figée, qui n'a jamais référencé la collection.
+    # Same observation on the frozen decklist side, which never referenced the
+    # collection.
     db.query(DeckCard).delete()
     other_copy = make_copy(db, card, "FR", quantity_owned=1, card_set_id=card_set_id)
     db.add(
@@ -618,7 +622,7 @@ def test_deleting_a_collection_entry_no_longer_trips_on_a_live_or_frozen_line(db
 
 
 def test_deleted_deck_card_disappears_with_its_deck(db):
-    """`ON DELETE CASCADE` : une suppression *physique* du deck emporte tout."""
+    """`ON DELETE CASCADE`: a *physical* deletion of the deck takes everything."""
     add_languages(db)
     card = make_card(db)
     card_set = CardSet(abbrev="TS")
@@ -707,7 +711,7 @@ def test_deleted_deck_card_still_requires_a_known_card_and_language(db):
 
 
 def test_deleted_deck_card_still_requires_a_known_card_set(db):
-    """Lot 4, D1 : `card_set_id` fait partie de la clé et garde sa FK."""
+    """Lot 4, D1: `card_set_id` is part of the key and keeps its FK."""
     add_languages(db)
     card = make_card(db)
     deck = make_deck(db, deleted_at=utcnow())
@@ -725,7 +729,7 @@ def test_deleted_deck_card_still_requires_a_known_card_set(db):
 
 
 # --------------------------------------------------------------------------
-# Autres CHECK bornés
+# Other bounded CHECKs
 # --------------------------------------------------------------------------
 
 
@@ -738,7 +742,7 @@ def test_game_rejects_fewer_than_two_players(db, player_count):
 
 @pytest.mark.parametrize("player_count", [2, 4, 5, 6])
 def test_game_accepts_two_or_more_players(db, player_count):
-    """Le schéma ne fixe pas 4-5 joueurs (§5 : standard, pas contrainte)."""
+    """The schema does not set 4-5 players (§5: standard, not a constraint)."""
     make_game(db, player_count=player_count)
 
 
@@ -786,10 +790,10 @@ def test_participation_accepts_boundaries_and_half_points(db, victory_points, se
 
 
 # --------------------------------------------------------------------------
-# Enums fermés : CHECK nommé en base
+# Closed enums: named CHECK in the database
 # --------------------------------------------------------------------------
 
-# (table, colonne, nom de contrainte attendu, enum, colonnes obligatoires valides)
+# (table, column, expected constraint name, enum, valid mandatory columns)
 ENUM_COLUMNS = [
     pytest.param(
         "card",
@@ -871,7 +875,7 @@ ENUM_COLUMNS = [
         "final_deck_rule",
         "ck_tournament_final_deck_rule",
         FinalDeckRule,
-        # La règle de finale n'existe qu'en multi-deck (Lot 7, A11).
+        # The final rule only exists in multi-deck (Lot 7, A11).
         {
             "name": "X",
             "start_date": "2026-01-01",
@@ -906,7 +910,7 @@ def test_enum_column_has_a_named_check_constraint(
     checks = inspect(db_engine).get_check_constraints(table)
     by_name = {check["name"]: check["sqltext"] for check in checks}
     assert constraint in by_name
-    # La contrainte liste exactement les valeurs de l'enum, ni plus ni moins.
+    # The constraint lists exactly the values of the enum, no more no less.
     for member in enum:
         assert f"'{member.value}'" in by_name[constraint]
     assert by_name[constraint].count("'") == 2 * len(enum)
@@ -935,8 +939,8 @@ def test_enum_column_accepts_every_member_value(
 ):
     for index, member in enumerate(enum):
         row = {**base, column: member.value}
-        # `card.vekn_id` est unique, le couple nom + discriminant d'un deck
-        # aussi : varier la clé naturelle.
+        # `card.vekn_id` is unique, so is the name + discriminator pair of a deck: vary
+        # the natural key.
         if table == "card":
             row["vekn_id"] = index + 1
         if table == "deck":
@@ -945,8 +949,8 @@ def test_enum_column_accepts_every_member_value(
             row["user_id"] = default_user_id(db)
         if table == "deck":
             row["inventory_id"] = unsorted_inventory_id(db, row["user_id"])
-        # Une partie de tournoi a son tournoi, une préliminaire son numéro
-        # (Lot 7, A6) : chaque membre reçoit le contexte qui le rend valide.
+        # A tournament game has its tournament, a preliminary its number (Lot 7, A6):
+        # each member receives the context that makes it valid.
         if table == "game" and member is not RoundType.CASUAL:
             row["tournament_id"] = make_tournament(db, name=f"t-{index}").id
             if member is RoundType.PRELIMINARY:
@@ -985,7 +989,7 @@ def test_enum_column_accepts_every_member_value(
     ],
 )
 def test_enum_invalid_string_is_also_refused_by_the_orm(db, factory, field):
-    """Double garde : l'ORM refuse avant même d'émettre le SQL."""
+    """Double guard: the ORM refuses before even emitting the SQL."""
     obj = factory()
     setattr(obj, field, "bogus")
     db.add(obj)
@@ -994,7 +998,7 @@ def test_enum_invalid_string_is_also_refused_by_the_orm(db, factory, field):
 
 
 def test_enum_values_are_stored_as_values_not_member_names(db):
-    """`CardCategory.CRYPT` est stocké « crypt » : la base reste lisible."""
+    """`CardCategory.CRYPT` is stored as "crypt": the database stays readable."""
     make_card(db, category=CardCategory.CRYPT)
     make_deck(db, status=DeckStatus.ACTIVE)
     tournament = make_tournament(
@@ -1010,10 +1014,10 @@ def test_enum_values_are_stored_as_values_not_member_names(db):
 
 
 def test_language_is_an_open_list_without_check_constraint(db_engine, db):
-    """`docs/lots/00-02-socle/decisions.md` (décision 2) : la liste des langues n'est
-    pas fermée, aucune contrainte CHECK.
+    """`docs/lots/00-02-socle/decisions.md` (decision 2): the list of languages is not
+    closed, no CHECK constraint.
 
-    Ajouter une langue est une simple insertion de ligne.
+    Adding a language is a simple row insertion.
     """
     inspector = inspect(db_engine)
     assert inspector.get_check_constraints("language") == []
@@ -1037,7 +1041,7 @@ def test_language_code_is_the_primary_key(db):
 
 
 # --------------------------------------------------------------------------
-# Joueur « Moi » : index unique partiel
+# "Moi" player: partial unique index
 # --------------------------------------------------------------------------
 
 
@@ -1097,7 +1101,7 @@ def test_player_name_is_unique(db):
 
 
 # --------------------------------------------------------------------------
-# Unicité
+# Uniqueness
 # --------------------------------------------------------------------------
 
 
@@ -1125,7 +1129,7 @@ def test_player_name_is_unique(db):
 )
 def test_natural_keys_are_unique(db, model):
     user_id = default_user_id(db)
-    unsorted_inventory_id(db, user_id)  # id 1, que vise le deck ci-dessus
+    unsorted_inventory_id(db, user_id)  # id 1, targeted by the deck above
     db.add(model(user_id))
     db.flush()
     db.add(model(user_id))
@@ -1134,12 +1138,12 @@ def test_natural_keys_are_unique(db, model):
 
 
 # --------------------------------------------------------------------------
-# Deck : nom libre, discriminant obligatoire
+# Deck: free name, mandatory discriminator
 # --------------------------------------------------------------------------
 
 
 def test_two_decks_may_share_a_name_with_different_discriminators(db):
-    """Le nom seul n'identifie rien : deux « Grinder » cohabitent."""
+    """The name alone identifies nothing: two "Grinder"s coexist."""
     make_deck(db, "Grinder", discriminator="0001")
     make_deck(db, "Grinder", discriminator="8561")
     db.commit()
@@ -1148,7 +1152,7 @@ def test_two_decks_may_share_a_name_with_different_discriminators(db):
 
 
 def test_a_deleted_deck_keeps_its_name_and_discriminator(db):
-    """Contrairement à l'index partiel d'avant : l'identité n'est pas recyclée."""
+    """Unlike the earlier partial index: identity is not recycled."""
     make_deck(db, "Grinder", discriminator="0001", deleted_at=utcnow())
     db.commit()
 
@@ -1165,10 +1169,10 @@ def test_an_archived_deck_also_keeps_its_pair(db):
 
 
 def test_deck_name_uniqueness_is_a_plain_unique_constraint(db_engine):
-    """Plus d'index partiel : une contrainte ordinaire sur le triplet.
+    """No partial index any more: an ordinary constraint on the triple.
 
-    Lot 6, D2 : l'unicité (nom, discriminant) est devenue (compte, nom,
-    discriminant) — deux comptes peuvent chacun avoir un « Grinder#8561 ».
+    Lot 6, D2: the (name, discriminator) uniqueness became (account, name,
+    discriminator): two accounts may each have a "Grinder#8561".
     """
     inspector = inspect(db_engine)
     indexes = {ix["name"] for ix in inspector.get_indexes("deck")}
@@ -1223,7 +1227,7 @@ def test_card_vekn_id_is_unique(db):
 
 
 def test_card_name_is_not_unique(db):
-    """79 noms du catalogue VEKN sont partagés : `name` n'est qu'indexé."""
+    """79 names of the VEKN catalogue are shared: `name` is only indexed."""
     db.add_all(
         [
             Card(vekn_id=1, name="Anarch Convert", category=CardCategory.CRYPT),
@@ -1240,11 +1244,11 @@ def test_card_name_is_indexed(db_engine):
 
 
 def test_card_identity_triplet_is_indexed_but_not_unique(db):
-    """(nom, groupe, advanced) identifie un vampire — sans l'imposer à l'import.
+    """(name, group, advanced) identifies a vampire, without imposing it at import.
 
-    Le triplet est unique sur les 1785 cartes de crypt de krcg, mais un doublon
-    apparu chez eux ne doit pas faire échouer l'import : l'index n'est pas
-    unique, et la base accepte donc la ligne en double.
+    The triple is unique on the 1785 crypt cards of krcg, but a duplicate appearing
+    on their side must not fail the import: the index is not unique, and the database
+    therefore accepts the duplicate row.
     """
     indexes = {ix["name"]: ix for ix in inspect(db.get_bind()).get_indexes("card")}
     index = indexes["ix_card_name_group_code_advanced"]
@@ -1254,13 +1258,13 @@ def test_card_identity_triplet_is_indexed_but_not_unique(db):
     make_card(db, "Theo Bell", group_code="G2", advanced=False)
     make_card(db, "Theo Bell", group_code="G2", advanced=True)
     make_card(db, "Theo Bell", group_code="G6", advanced=False)
-    make_card(db, "Theo Bell", group_code="G6", advanced=False)  # doublon toléré
+    make_card(db, "Theo Bell", group_code="G6", advanced=False)  # duplicate tolerated
     db.commit()
     assert db.query(Card).filter_by(name="Theo Bell").count() == 4
 
 
 def test_card_legal_from_is_optional(db):
-    """Aucune information = carte légale : la colonne est nullable."""
+    """No information = legal card: the column is nullable."""
     card = make_card(db, "Neuve", legal_from=date(2026, 1, 1))
     other = make_card(db, "Ancienne")
     db.commit()
@@ -1269,13 +1273,12 @@ def test_card_legal_from_is_optional(db):
 
 
 def test_card_printing_is_unique_per_card_and_set(db):
-    """Une seule ligne par couple carte × extension.
+    """A single row per card × set pair.
 
-    L'unicité ne porte plus sur une colonne nullable : elle est donc
-    réellement appliquée, là où un `rarity` à NULL laissait passer autant de
-    doublons qu'on voulait (SQLite tient deux NULL pour distincts). Les
-    différentes façons d'obtenir la carte dans cette extension vivent
-    maintenant dans `card_printing_occurrence`.
+    Uniqueness no longer bears on a nullable column: it is therefore really enforced,
+    where a NULL `rarity` let through as many duplicates as wanted (SQLite holds two
+    NULLs to be distinct). The different ways of obtaining the card in this set now
+    live in `card_printing_occurrence`.
     """
     card = make_card(db)
     card_set = CardSet(abbrev="FN")
@@ -1284,18 +1287,18 @@ def test_card_printing_is_unique_per_card_and_set(db):
     db.flush()
     db.add(CardPrinting(card_id=card.id, card_set_id=card_set.id))
     db.add(CardPrinting(card_id=card.id, card_set_id=other_set.id))
-    db.flush()  # la même carte dans une autre extension est légitime
+    db.flush()  # the same card in another set is legitimate
     db.add(CardPrinting(card_id=card.id, card_set_id=card_set.id))
     with pytest.raises(IntegrityError):
         db.flush()
 
 
 def test_bundle_is_unique_per_set_and_code(db):
-    """Le code d'un produit n'est unique qu'au sein de son extension.
+    """A product's code is only unique within its set.
 
-    « PV » désigne un précon Ventrue dans plusieurs extensions, et 14
-    extensions ont un précon au code vide : la chaîne vide, plutôt que NULL,
-    garde la contrainte opérante.
+    "PV" designates a Ventrue precon in several sets, and 14 sets have a precon with
+    an empty code: the empty string, rather than NULL, keeps the constraint
+    operative.
     """
     first = CardSet(abbrev="SW")
     second = CardSet(abbrev="CE")
@@ -1311,7 +1314,7 @@ def test_bundle_is_unique_per_set_and_code(db):
 
 
 def test_bundle_with_an_empty_code_still_collides_with_itself(db):
-    """Deux précons sans code dans la même extension restent impossibles."""
+    """Two precons without code in the same set remain impossible."""
     card_set = CardSet(abbrev="BSC")
     db.add(card_set)
     db.flush()
@@ -1351,10 +1354,9 @@ def test_printing_occurrence_check_rejects_out_of_range(db, column, value):
 
 
 def test_printing_occurrence_accepts_the_three_shapes(db):
-    """Booster, précon et promo n'utilisent pas les mêmes colonnes.
+    """Booster, precon and promo do not use the same columns.
 
-    Le demi-multiplicateur est réel : deux cartes n'apparaissent qu'une fois
-    sur deux boosters.
+    The half multiplier is real: two cards only appear once every two boosters.
     """
     card = make_card(db)
     card_set = CardSet(abbrev="FN")
@@ -1443,7 +1445,7 @@ def test_participation_same_seat_and_player_across_games_is_fine(db):
 
 
 def test_participation_seat_may_stay_unknown_for_several_players(db):
-    """Le siège est facultatif : plusieurs `NULL` dans une partie sont légitimes."""
+    """The seat is optional: several `NULL`s in a game are legitimate."""
     game = make_game(db)
     db.add_all(
         [
@@ -1459,7 +1461,7 @@ def test_participation_seat_may_stay_unknown_for_several_players(db):
 
 
 # --------------------------------------------------------------------------
-# Nullabilité
+# Nullability
 # --------------------------------------------------------------------------
 
 
@@ -1494,7 +1496,7 @@ def test_participation_seat_may_stay_unknown_for_several_players(db):
 )
 def test_required_columns_reject_null(db, factory):
     add_languages(db)
-    make_card(db)  # fournit un card_id valide pour les cas qui en ont besoin
+    make_card(db)  # provides a valid card_id for the cases that need it
     db.add(factory())
     with pytest.raises(IntegrityError) as excinfo:
         db.flush()
@@ -1514,8 +1516,9 @@ def test_participation_requires_game_and_player(db):
 
 
 def test_adversary_participation_may_be_almost_empty(db):
-    """`docs/lots/00-02-socle/decisions.md` (décision 3) : pour un adversaire, ni deck,
-    ni VP, ni GW, ni siège."""
+    """`docs/lots/00-02-socle/decisions.md` (decision 3): for an opponent, no deck, no
+    VP, no GW, no seat.
+    """
     game = make_game(db)
     player = make_player(db, "Adversaire", user_id=game.user_id)
     participation = Participation(
@@ -1540,7 +1543,7 @@ def test_game_and_tournament_optional_columns_accept_null(db):
 
 
 # --------------------------------------------------------------------------
-# Clés étrangères simples
+# Simple foreign keys
 # --------------------------------------------------------------------------
 
 
@@ -1621,15 +1624,14 @@ def test_card_translation_is_unique_per_card_and_language(db):
 
 
 # --------------------------------------------------------------------------
-# Lot 6 : FK composites entre tables du Lot 7, par compte
+# Lot 6: composite FKs between Lot 7 tables, per account
 # --------------------------------------------------------------------------
 #
-# Pas de routes pour ces tables avant le Lot 7 (`docs/roadmap.md`) : la seule
-# façon d'éprouver ces contraintes est un test de modèle, comme demandé par
-# `docs/lots/06-comptes/plan.md` (étape A3, « tables du Lot 7 »). Chaque FK
-# composite vise `(x.id, x.user_id)` : associer une ligne au compte A tout en
-# pointant une ressource du compte B doit être refusé par la base elle-même,
-# indépendamment de tout service.
+# No routes for these tables before Lot 7 (`docs/roadmap.md`): the only way to exercise
+# these constraints is a model test, as asked by `docs/lots/06-comptes/plan.md` (step
+# A3, Lot 7 tables). Each composite FK targets `(x.id, x.user_id)`: attaching a row to
+# account A while pointing at a resource of account B must be refused by the database
+# itself, independently of any service.
 
 
 def _second_account_id(db) -> int:
@@ -1639,9 +1641,9 @@ def _second_account_id(db) -> int:
 
 
 def test_participation_deck_fk_rejects_deck_of_another_account(db):
-    """`docs/lots/06-comptes/decisions.md` (Lot 6) : une participation ne peut pas
-    pointer le deck
-    d'un autre compte."""
+    """`docs/lots/06-comptes/decisions.md` (Lot 6): a participation cannot point at
+    another account's deck.
+    """
     other_user_id = _second_account_id(db)
     other_deck = make_deck(db, user_id=other_user_id)
     game = make_game(db)
@@ -1670,10 +1672,11 @@ def test_participation_player_fk_rejects_player_of_another_account(db):
 
 
 def test_participation_game_fk_rejects_game_of_another_account(db):
-    """`user_id` de la participation ne peut pas différer de celui de sa partie :
-    la FK composite vise `(game.id, game.user_id)`."""
+    """`user_id` of the participation cannot differ from that of its game: the composite
+    FK targets `(game.id, game.user_id)`.
+    """
     other_user_id = _second_account_id(db)
-    game = make_game(db)  # compte par défaut
+    game = make_game(db)  # default account
     player = make_player(db, user_id=other_user_id)
     db.add(
         Participation(
@@ -1689,8 +1692,8 @@ def test_participation_game_fk_rejects_game_of_another_account(db):
 def test_game_tournament_fk_rejects_tournament_of_another_account(db):
     other_user_id = _second_account_id(db)
     other_tournament = make_tournament(db, user_id=other_user_id)
-    # Une préliminaire numérotée : la partie est valide hors de la clé, qui est
-    # donc seule à pouvoir la refuser.
+    # A numbered preliminary: the game is valid apart from the key, which is therefore
+    # alone able to refuse it.
     with pytest.raises(IntegrityError) as refused:
         make_game(
             db,

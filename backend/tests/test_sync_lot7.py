@@ -1,10 +1,10 @@
-"""`POST /sync` et la pratique de jeu (Lot 7, étape B3).
+"""`POST /sync` and the practice of play (Lot 7, step B3).
 
-Les douze types (`player.*`, `venue.*`, `tournament.*`, `game.*`) traversent les
-services de B1 et B2 avec `allow_client_ref=True`. On vérifie ici ce que `/sync`
-ajoute : le journal par genre, la résolution des références, l'upsert par nom,
-l'idempotence, les trois familles de refus et le scénario de bout en bout du
-plan, dans un seul lot puis étalé sur plusieurs.
+The twelve types (`player.*`, `venue.*`, `tournament.*`, `game.*`) go through the B1
+and B2 services with `allow_client_ref=True`. Checked here is what `/sync` adds: the
+journal by kind, the resolution of references, the upsert by name, idempotence, the
+three families of refusals and the end-to-end scenario of the plan, in a single batch
+then spread over several.
 """
 
 from uuid import uuid4
@@ -121,12 +121,12 @@ def applied(result):
 
 
 # --------------------------------------------------------------------------
-# Le scénario du plan
+# The plan's scenario
 # --------------------------------------------------------------------------
 
 
 def scenario() -> list[dict]:
-    """La veille hors ligne (deck), puis le tournoi du club."""
+    """The day before offline (deck), then the club tournament."""
     return [
         deck("d1", "Banu Princes"),
         deck("d2", "Malkavien 2022"),
@@ -138,7 +138,7 @@ def scenario() -> list[dict]:
             "g1",
             [
                 line("d1", seat=1, victory_points=2.0),
-                line("d2", "p1", seat=2),  # mon deck, prêté à Marc
+                line("d2", "p1", seat=2),  # my deck, lent to Marc
                 line(None, "p2", seat=3),
             ],
             "t1",
@@ -198,7 +198,7 @@ def test_the_plan_scenario_in_a_single_batch(me_api):
 
 def test_the_plan_scenario_spread_over_several_batches(me_api):
     operations = scenario()
-    # Un lot par étape, chacune désignant les précédentes par leur `client_ref`.
+    # One batch per step, each designating the previous ones by their `client_ref`.
     for chunk in ([0, 1], [2, 3], [4, 5], [6], [7, 8], [9, 10]):
         results = send(me_api, *(operations[i] for i in chunk))
         assert [r["outcome"] for r in results] == ["applied"] * len(chunk), results
@@ -223,7 +223,7 @@ def test_the_plan_scenario_replays_identically(me_api):
 
 
 # --------------------------------------------------------------------------
-# Journal et références par genre
+# Journal and references by kind
 # --------------------------------------------------------------------------
 
 
@@ -239,7 +239,7 @@ def test_a_creation_journals_the_id_of_its_kind_only(me_api, db):
     v, t, p = rows["v1"], rows["t1"], rows["p1"]
     assert (v.resource_kind, v.venue_id) == (SyncResourceKind.VENUE, v.venue_id)
     assert v.venue_id and not (v.player_id or v.tournament_id or v.game_id)
-    assert t.tournament_id and t.venue_id is None  # son lieu n'est pas le sien
+    assert t.tournament_id and t.venue_id is None  # their venue is not theirs
     assert p.player_id and p.venue_id is None and p.tournament_id is None
 
 
@@ -287,22 +287,22 @@ def test_a_client_ref_already_taken_is_a_conflict_not_a_500(
     applied(send(me_api, first)[0])
     result = send(me_api, second("r"))[0]
     rejected(result, "conflict")
-    assert "désigne déjà" in result["error"]["message"]
-    # Rien n'a été écrit pour la seconde, et la référence reste à la première.
+    assert "already designates" in result["error"]["message"]
+    # Nothing was written for the second, and the reference stays with the first.
     assert db.scalar(select(func.count()).select_from(Tournament)) == 0
     assert db.scalar(select(func.count()).select_from(Game)) == 0
 
 
 def test_a_refused_creation_does_not_reserve_its_ref(me_api):
-    # Deux lots : une même référence ne figure pas deux fois dans un lot.
-    first = send(me_api, tournament("t", event_tier="grand_prix"))  # multi interdit
+    # Two batches: a same reference does not appear twice in a batch.
+    first = send(me_api, tournament("t", event_tier="grand_prix"))  # multi forbidden
     rejected(first[0], "invalid")
     second = send(me_api, tournament("t", deck_policy="mono", final_deck_rule=None))
     applied(second[0])
 
 
 # --------------------------------------------------------------------------
-# Upsert par nom
+# Upsert by name
 # --------------------------------------------------------------------------
 
 
@@ -316,7 +316,7 @@ def test_player_create_is_an_upsert_by_folded_name(me_api, db):
         )
         == 1
     )
-    # Les deux références désignent le même joueur, dans ce lot comme plus tard.
+    # Both references designate the same player, in this batch as later.
     later = send(
         me_api,
         op("player.update", player={"client_ref": "b"}, data={"name": "Éloïse D."}),
@@ -329,7 +329,7 @@ def test_player_create_with_the_name_of_the_me_player_is_refused(me_api, db):
     results = send(me_api, player("a", "SYNC7"), player("b", "Marc"))
     rejected(results[0], "conflict")
     assert results[0]["error"]["message"] == players.ME_NAME_TAKEN
-    applied(results[1])  # le lot continue
+    applied(results[1])  # the batch goes on
     assert db.scalar(select(func.count()).select_from(Player)) == 2
 
 
@@ -384,23 +384,23 @@ def test_a_mismatched_replay_is_refused_and_not_journalled(me_api, db):
 
 
 # --------------------------------------------------------------------------
-# Refus : invalid, conflict, not_found, sans interrompre le lot
+# Refusals: invalid, conflict, not_found, without interrupting the batch
 # --------------------------------------------------------------------------
 
 
 def test_invalid_conflict_and_not_found_never_interrupt_the_batch(me_api):
     results = send(
         me_api,
-        tournament("bad", event_tier="grand_prix"),  # invalid : multi interdit
+        tournament("bad", event_tier="grand_prix"),  # invalid: multi forbidden
         player("p1", "Marc"),
-        op("player.delete", player={"client_ref": "ghost"}),  # non résolue
+        op("player.delete", player={"client_ref": "ghost"}),  # unresolved
         op("player.delete", player={"player_id": 999999}),  # not_found
         op("venue.update", venue={"venue_id": 999999}, data={"city": "Lyon"}),
         op("tournament.delete", tournament={"tournament_id": 999999}),
         op("game.update", game={"game_id": 999999}, data={"notes": "x"}),
         op("game.delete", game={"game_id": 999999}),
         game("g1", [line(), line(None, "p1")]),
-        op("player.delete", player={"client_ref": "p1"}),  # conflict : à une table
+        op("player.delete", player={"client_ref": "p1"}),  # conflict: at a table
         venue("v1"),
     )
     rejected(results[0], "invalid")
@@ -410,7 +410,7 @@ def test_invalid_conflict_and_not_found_never_interrupt_the_batch(me_api):
         rejected(result, "not_found")
     applied(results[8])
     rejected(results[9], "conflict")
-    assert "figure à 1 table" in results[9]["error"]["message"]
+    assert "appears at 1 table" in results[9]["error"]["message"]
     applied(results[10])
 
 
@@ -431,9 +431,9 @@ def test_the_players_and_venues_deletion_rules(me_api, db):
         me_api,
         venue("v1"),
         tournament("t1", "v1"),
-        op("venue.delete", venue={"client_ref": "v1"}),  # conflict : sert
+        op("venue.delete", venue={"client_ref": "v1"}),  # conflict: in use
         op("tournament.delete", tournament={"client_ref": "t1"}),
-        op("venue.delete", venue={"client_ref": "v1"}),  # désormais libre
+        op("venue.delete", venue={"client_ref": "v1"}),  # now free
     )
     rejected(results[2], "conflict")
     applied(results[3])
@@ -467,12 +467,12 @@ def test_tournament_rules_on_stored_games_are_conflicts(me_api):
             data={"deck_policy": "mono", "final_deck_rule": None},
         ),
         op("tournament.delete", tournament={"client_ref": "t1"}),
-        game("g3", [line("d1")], "t1", "preliminary", 2),  # ronde déjà saisie
+        game("g3", [line("d1")], "t1", "preliminary", 2),  # round already entered
     )
     for result in results[:5]:
         applied(result)
-    rejected(results[5], "conflict")  # deux decks joués : plus mono
-    rejected(results[6], "conflict")  # contient des parties
+    rejected(results[5], "conflict")  # two decks played: no longer single
+    rejected(results[6], "conflict")  # contains games
     rejected(results[7], "conflict")
 
 
@@ -480,8 +480,8 @@ def test_a_game_with_a_bad_table_is_invalid_and_leaves_nothing(me_api, db):
     results = send(
         me_api,
         player("p1", "Marc"),
-        game("g1", [line(), line()]),  # deux fois « Moi »
-        game("g2", [line(victory_points=5.5)]),  # plus de VP que la table n'en a
+        game("g1", [line(), line()]),  # "Moi" twice
+        game("g2", [line(victory_points=5.5)]),  # more VP than the table has
         game("g3", [line()]),
     )
     applied(results[0])
@@ -492,18 +492,18 @@ def test_a_game_with_a_bad_table_is_invalid_and_leaves_nothing(me_api, db):
 
 
 def test_two_and_a_half_vp_at_five_is_a_certain_game_win_by_sync(me_api):
-    # Correction du 2026-11-02 : même seuil qu'en ligne, déduit du barème.
+    # Correction of 2026-11-02: same threshold as online, deduced from the scale.
     results = send(
         me_api,
-        game("g1", [line(victory_points=2.5)]),  # GW omis : posé par le serveur
+        game("g1", [line(victory_points=2.5)]),  # GW omitted: set by the server
         game("g2", [line(victory_points=2.5, game_win=False)]),  # contredit
-        game("g3", [line(victory_points=2.0)]),  # 2 VP à cinq : laissé vide
-        game("g4", [line(victory_points=2.5)], player_count=6),  # incertain à six
+        game("g3", [line(victory_points=2.0)]),  # 2 VP at five: left empty
+        game("g4", [line(victory_points=2.5)], player_count=6),  # uncertain at six
     )
     first = applied(results[0])["game_id"]
     assert me_api.get(f"/parties/{first}").json()["me"]["game_win"] is True
     rejected(results[1], "invalid")
-    assert "le Game Win est acquis" in results[1]["error"]["message"]
+    assert "the Game Win is certain" in results[1]["error"]["message"]
     for result in (results[2], results[3]):
         game_id = applied(result)["game_id"]
         assert me_api.get(f"/parties/{game_id}").json()["me"]["game_win"] is None
@@ -539,13 +539,13 @@ def test_game_update_fields_alone_and_game_delete(me_api):
     applied(results[1])
     detail = me_api.get(f"/parties/{game_id}").json()
     assert detail["notes"] == "Belle partie"
-    assert detail["me"]["victory_points"] == 1.0  # la table n'a pas bougé
+    assert detail["me"]["victory_points"] == 1.0  # the table has not moved
     applied(send(me_api, op("game.delete", game={"client_ref": "g1"}))[0])
     assert me_api.get(f"/parties/{game_id}").status_code == 404
 
 
 # --------------------------------------------------------------------------
-# Compléments de couverture (relecture QA de B3)
+# Coverage additions (QA review of B3)
 # --------------------------------------------------------------------------
 
 
@@ -667,13 +667,13 @@ def test_a_second_creation_under_a_taken_ref_writes_nothing(me_api, db, first_ki
     for second in seconds:
         result = send(me_api, second)[0]
         rejected(result, "conflict")
-        assert "désigne déjà" in result["error"]["message"]
+        assert "already designates" in result["error"]["message"]
     db.expire_all()
     assert counts() == before
 
 
 def test_a_refused_player_does_not_reserve_its_ref(me_api):
-    first = send(me_api, player("r", "SYNC7"))  # le nom du « Moi »
+    first = send(me_api, player("r", "SYNC7"))  # the name of "Moi"
     rejected(first[0], "conflict")
     applied(send(me_api, player("r", "Marc"))[0])
 
@@ -681,7 +681,7 @@ def test_a_refused_player_does_not_reserve_its_ref(me_api):
 def test_a_refused_game_does_not_reserve_its_ref(me_api):
     rejected(send(me_api, game("r", [line(), line()]))[0], "invalid")
     applied(send(me_api, game("r", [line()]))[0])
-    # La référence désigne désormais la partie valide.
+    # The reference now designates the valid game.
     applied(send(me_api, op("game.delete", game={"client_ref": "r"}))[0])
 
 
@@ -694,10 +694,10 @@ def test_unresolved_message_agrees_with_the_gender_of_the_kind(me_api):
         op("player.delete", player={"client_ref": "x"}),
     )
     messages = [r["error"]["message"] for r in results]
-    assert messages[0].startswith("Aucune partie n'a été créée sous")
-    assert messages[1].startswith("Aucun tournoi n'a été créé sous")
-    assert messages[2].startswith("Aucun lieu n'a été créé sous")
-    assert messages[3].startswith("Aucun joueur n'a été créé sous")
+    assert messages[0].startswith("No game was created under")
+    assert messages[1].startswith("No tournament was created under")
+    assert messages[2].startswith("No venue was created under")
+    assert messages[3].startswith("No player was created under")
 
 
 def test_a_partial_replay_replays_the_settled_and_applies_the_rest(me_api):
@@ -816,11 +816,11 @@ def test_some_operations_are_a_422_that_cancels_the_whole_batch(me_api, db, bad)
     assert response.status_code == 422, response.text
     db.expire_all()
     assert journal(db) == []
-    assert db.scalar(select(func.count()).select_from(Player)) == 1  # le « Moi »
+    assert db.scalar(select(func.count()).select_from(Player)) == 1  # "Moi"
 
 
 # --------------------------------------------------------------------------
-# Isolation entre comptes
+# Isolation between accounts
 # --------------------------------------------------------------------------
 
 
@@ -835,7 +835,7 @@ def test_references_and_keys_never_cross_accounts(two_accounts, db):
     )
     ids = [applied(r) for r in first]
 
-    # Les références d'A ne désignent rien pour B.
+    # A's references designate nothing for B.
     results = send(
         b,
         op("player.update", player={"client_ref": "pa"}, data={"name": "Pirate"}),
@@ -847,7 +847,7 @@ def test_references_and_keys_never_cross_accounts(two_accounts, db):
         rejected(result, "unresolved_client_ref")
     rejected(results[3], "unresolved_client_ref")
 
-    # Les identifiants d'A rendent 404 pour B, comme un identifiant inconnu.
+    # A's identifiers return 404 to B, like an unknown identifier.
     results = send(
         b,
         op("player.delete", player={"player_id": ids[0]["player_id"]}),
@@ -858,15 +858,15 @@ def test_references_and_keys_never_cross_accounts(two_accounts, db):
     for result in results:
         rejected(result, "not_found")
     assert any(
-        r["error"]["message"] == f"Joueur {ids[0]['player_id']} introuvable."
+        r["error"]["message"] == f"Player {ids[0]['player_id']} not found."
         for r in results
     )
 
-    # Une clé d'A est neuve pour B, une référence d'A est libre pour B.
+    # A key of A is new for B, a reference of A is free for B.
     mine = send(b, {**player("pa", "Marc"), "operation_id": shared_key})[0]
     assert mine["outcome"] == "applied"
     assert mine["resource"]["player_id"] != ids[0]["player_id"]
-    # Et rien n'a changé chez A.
+    # And nothing changed for A.
     assert [p["name"] for p in a.get("/joueurs").json()][1] == "Marc"
     assert len(a.get("/lieux").json()) == 1
     assert len(a.get("/tournois").json()) == 1
@@ -948,7 +948,7 @@ def test_another_accounts_operation_id_is_new_for_every_type(two_accounts, build
     first = send(a, original)[0]
     mine = send(b, original)[0]
     assert first["outcome"] == "applied"
-    assert mine["outcome"] == "applied"  # ni replayed ni mismatched_replay
+    assert mine["outcome"] == "applied"  # neither replayed nor mismatched_replay
     assert mine["resource"] != first["resource"]
 
 
@@ -985,13 +985,12 @@ def test_a_game_cannot_use_another_accounts_player_or_deck_by_id(two_accounts):
 
 
 # --------------------------------------------------------------------------
-# Identifiants jamais réattribués (R11, architecte-contrat)
+# Identifiers never reassigned (R11, architecte-contrat)
 # --------------------------------------------------------------------------
 #
-# Régression du défaut corrigé par la révision R11 : sans `AUTOINCREMENT`,
-# SQLite redonnait à la ligne suivante l'identifiant de la dernière ligne
-# supprimée, et la `client_ref` (ou l'identifiant d'un miroir périmé) d'une
-# ressource supprimée désignait en silence la suivante.
+# Regression of the defect fixed by revision R11: without `AUTOINCREMENT`, SQLite gave
+# the next row the identifier of the last deleted row, and the `client_ref` (or the
+# identifier of a stale mirror) of a deleted resource silently designated the next one.
 
 
 def test_the_ref_of_a_deleted_player_never_reaches_the_next_one(me_api):

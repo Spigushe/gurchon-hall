@@ -1,13 +1,11 @@
-"""Catalogue en lecture seule, produits et langues.
+"""Read-only catalogue, products and languages.
 
-Chemins en français, comme au §7 du CLAUDE.md ; noms de schémas et d'opérations
-en anglais technique.
+Paths in French, as in §7 of CLAUDE.md; schema and operation names in technical English.
 
-Les lectures sont publiques (Lot 6, P5) : le catalogue est partagé, en lecture
-seule, et le miroir local doit pouvoir le charger avant la première connexion.
-Deux écritures exigent une session : le versement d'un produit, qui va dans la
-collection du compte, et l'ajout d'une langue, réservé au rôle `admin` parce
-que la table est commune à tous les comptes (P4).
+Reads are public (Lot 6, P5): the catalogue is shared, read-only, and the local mirror
+must be able to load it before the first sign-in. Two writes require a session:
+depositing a product, which goes into the account's collection, and adding a language,
+reserved to the `admin` role because the table is common to all accounts (P4).
 """
 
 from typing import Annotated
@@ -42,7 +40,7 @@ from app.services import catalog, inventories, stock
 router = APIRouter(tags=["catalogue"])
 
 CARD_IDS_MAX = 200
-"""Plafond du filtre `ids` (Lot 13, A1), celui de `limit`."""
+"""Limit of the `ids` filter (Lot 13, A1), that of `limit`."""
 
 CardIds = Annotated[
     list[Annotated[int, Field(ge=1, le=MAX_DB_INT)]] | None,
@@ -50,11 +48,10 @@ CardIds = Annotated[
         min_length=1,
         max_length=CARD_IDS_MAX,
         description=(
-            "Identifiants de cartes (`id`, pas `vekn_id`), répété "
-            "(`ids=12&ids=40`), de 1 à 200 (Lot 13) : ne rend que ces cartes, "
-            "un identifiant inconnu étant simplement absent. Se combine aux "
-            "autres filtres ; `limit` et `offset` s'appliquent encore, à porter "
-            "au nombre d'identifiants."
+            "Card identifiers (`id`, not `vekn_id`), repeated (`ids=12&ids=40`), from "
+            "1 to 200 (Lot 13): returns only those cards, an unknown identifier being "
+            "simply absent. Combines with the other filters; `limit` and `offset` "
+            "still apply, raise them to the number of identifiers."
         ),
     ),
 ]
@@ -64,19 +61,17 @@ CardIds = Annotated[
     "/cartes",
     response_model=list[CardSearchItem],
     operation_id="listCards",
-    summary="Recherche dans le catalogue",
+    summary="Search the catalogue",
     description=(
-        "Cartes du catalogue VEKN, triées par nom. `q` cherche dans le nom "
-        "anglais seulement (sous-chaîne, sans tenir compte de la casse ni des "
-        "accents) : ni les noms traduits ni le texte, que la recherche locale "
-        "du client compare, elle. Chaque carte porte ses extensions "
-        "d'impression et celle de sa dernière version (`latest_card_set_id`), "
-        "et tout ce que les filtres de l'écran Chercher lisent : secte, titre, "
-        "coût, prérequis, disciplines, types, texte anglais, dates de légalité, "
-        "exigence envers le vampire et noms traduits. Les autres filtres sont "
-        "ceux du client, sur son miroir local, pas des paramètres de cette "
-        "route. `ids` lit des cartes connues par leur identifiant (Lot 13 : "
-        "cartes ajoutées par la révision d'une liste partagée)."
+        "Cards of the VEKN catalogue, sorted by name. `q` searches the English name "
+        "only (substring, ignoring case and accents): neither the translated names "
+        "nor the text, which the client's local search compares. Each card carries "
+        "its printing sets and that of its latest version (`latest_card_set_id`), and "
+        "everything the filters of the Search screen read: sect, title, cost, "
+        "requirements, disciplines, types, English text, legality dates, requirement "
+        "on the vampire and translated names. The other filters are the client's, on "
+        "its local mirror, not parameters of this route. `ids` reads known cards by "
+        "their identifier (Lot 13: cards added by the revision of a shared list)."
     ),
 )
 def list_cards(
@@ -103,7 +98,7 @@ def list_cards(
     "/cartes/{card_id}",
     response_model=CardRead,
     operation_id="getCard",
-    summary="Fiche complète d'une carte",
+    summary="Full sheet of a card",
     responses={**NOT_FOUND},
 )
 def get_card(card_id: PathId, db: DbSession):
@@ -114,11 +109,10 @@ def get_card(card_id: PathId, db: DbSession):
     "/extensions",
     response_model=list[CardSetRead],
     operation_id="listCardSets",
-    summary="Extensions du catalogue",
+    summary="Sets of the catalogue",
     description=(
-        "Toutes les extensions, des plus anciennes aux plus récentes, les "
-        "extensions sans date en dernier. `is_placeholder` signale l'extension "
-        "tampon de l'import (cartes publiées sans impression)."
+        "All the sets, oldest first, sets without a date last. `is_placeholder` marks "
+        "the import's placeholder set (cards published without a printing)."
     ),
 )
 def list_card_sets(db: DbSession):
@@ -129,10 +123,9 @@ def list_card_sets(db: DbSession):
     "/bundles",
     response_model=list[BundleRead],
     operation_id="listBundles",
-    summary="Produits (précons, boîtes)",
+    summary="Products (precons, boxes)",
     description=(
-        "`q` cherche dans le nom du produit (sous-chaîne, sans tenir compte de "
-        "la casse ni des accents)."
+        "`q` searches the name of the product (substring, ignoring case and accents)."
     ),
 )
 def list_bundles(
@@ -147,7 +140,7 @@ def list_bundles(
     "/bundles/{bundle_id}",
     response_model=BundleContentRead,
     operation_id="getBundle",
-    summary="Contenu d'un produit",
+    summary="Contents of a product",
     responses={**NOT_FOUND},
 )
 def get_bundle(bundle_id: PathId, db: DbSession):
@@ -158,18 +151,16 @@ def get_bundle(bundle_id: PathId, db: DbSession):
     "/bundles/{bundle_id}/stock",
     response_model=list[CardCopyRead],
     operation_id="depositBundle",
-    summary="Verser un produit dans la collection",
+    summary="Deposit a product into the collection",
     description=(
-        "Ajoute le contenu du produit à la collection du compte, dans la "
-        "langue indiquée, sous l'extension du produit et dans le rangement "
-        "`inventory` (« Non rangé » s'il est omis, Lot 14). Le produit est "
-        "partagé, le versement est privé. Les quantités s'additionnent à "
-        "l'existant. Non idempotent : deux appels versent deux produits. 404 "
-        "pour un rangement inconnu ou d'un autre compte, 422 pour une "
-        "référence client de rangement (`/sync` seulement). 409 "
-        "si le produit est sans contenu connu, ou si le total d'une entrée "
-        "dépasserait le plafond (2147483647) : aucune entrée n'est alors "
-        "modifiée."
+        "Adds the contents of the product to the account's collection, in the given "
+        "language, under the product's set and in the `inventory` storage (“Non "
+        "rangé” if omitted, Lot 14). The product is shared, the deposit is private. "
+        "Quantities add up to what is there. Not idempotent: two calls deposit two "
+        "products. 404 for an unknown or another account's storage, 422 for a storage "
+        "client reference (`/sync` only). 409 if the product has no known content, or "
+        "if the total of an entry would exceed the limit (2147483647): no entry is "
+        "then changed."
     ),
     responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **NOT_FOUND, **CONFLICT},
 )
@@ -195,11 +186,11 @@ def list_languages(db: DbSession):
     response_model=LanguageRead,
     status_code=201,
     operation_id="createLanguage",
-    summary="Ajouter une langue",
+    summary="Add a language",
     description=(
-        "Réservé au rôle `admin` : la liste des langues est commune à tous les "
-        "comptes, une langue ajoutée apparaît chez chacun. 401 sans session, "
-        "403 pour un compte `user`."
+        "Reserved to the `admin` role: the list of languages is common to all "
+        "accounts, an added language appears for everyone. 401 without a session, 403 "
+        "for a `user` account."
     ),
     dependencies=[Depends(require_role(UserRole.ADMIN))],
     responses={**UNAUTHENTICATED, **FORBIDDEN_ROLE_OR_ORIGIN, **CONFLICT},

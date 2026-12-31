@@ -1,16 +1,16 @@
-"""Lot 12, étape B3 : journaux de l'API et rapport du journal `/sync` (P4, A5).
+"""Lot 12, step B3: API logs and `/sync` journal report (P4, A5).
 
-Ce que ce fichier éprouve (`docs/lots/12-consolidation/plan.md`) :
+What this file exercises (`docs/lots/12-consolidation/plan.md`):
 
-* la forme : une ligne JSON par enregistrement, horodatage UTC, niveau,
-  journal, événement, et les seuls champs passés à l'événement ; la sortie
-  lisible de `LOG_FORMAT=text` ; des réglages illisibles refusés ;
-* `http.request` : méthode, gabarit de route et jamais le chemin brut, statut,
-  durée, compte de la session ; ni corps, ni requête `q`, ni adresse, ni mot
-  de passe, ni jeton, y compris sur la connexion et les refus ;
-* `sync.batch` : taille, issues, refus par motif et par type d'opération,
-  écrit après le `COMMIT` du lot ;
-* `scripts/sync_report.py` sur un journal fabriqué, en lecture seule.
+* the shape: one JSON line per record, UTC timestamp, level, logger, event, and only
+  the fields passed to the event; the readable output of `LOG_FORMAT=text`;
+  unreadable settings refused;
+* `http.request`: method, route template and never the raw path, status, duration,
+  session account; no body, no `q` query, no address, no password, no token,
+  including on sign-in and refusals;
+* `sync.batch`: size, outcomes, refusals by reason and by operation type, written
+  after the `COMMIT` of the batch;
+* `scripts/sync_report.py` on a fabricated journal, read-only.
 """
 
 import importlib.util
@@ -68,7 +68,7 @@ def _requests(caplog):
 
 
 def _all_text(caplog):
-    """Toutes les lignes telles que journald les recevrait."""
+    """All the lines as journald would receive them."""
     formatter = JsonFormatter()
     return "\n".join(formatter.format(r) for r in caplog.records)
 
@@ -84,7 +84,7 @@ def logs(caplog):
 
 def test_a_json_line_carries_the_envelope_and_only_the_given_fields():
     record = _record("http.request", {"method": "GET", "status": 200})
-    record.password = "ne-doit-pas-sortir"  # un attribut étranger est ignoré
+    record.password = "ne-doit-pas-sortir"  # a foreign attribute is ignored
 
     line = json.loads(JsonFormatter().format(record))
 
@@ -121,7 +121,7 @@ def test_the_text_format_is_one_readable_line():
     assert 'rejected_by_code={"not_found":1}' in line
 
 
-# --- Réglages ---------------------------------------------------------------
+# --- Settings ---------------------------------------------------------------
 
 
 @pytest.fixture
@@ -193,7 +193,7 @@ def test_a_line_reaches_the_standard_output(capsys, monkeypatch, restore_logging
     assert line["event"] == "http.request" and line["a"] == 1
 
 
-# --- Une ligne par requête ----------------------------------------------------
+# --- One line per request -----------------------------------------------------
 
 
 def test_a_request_logs_its_route_template_status_duration_and_account(
@@ -300,7 +300,7 @@ def test_a_server_error_line_is_at_error_level(api, logs):
     assert "mot de passe en clair" not in _all_text(logs)
 
 
-# --- Une ligne par lot /sync ----------------------------------------------------
+# --- One line per /sync batch ---------------------------------------------------
 
 
 def _deck_create(name):
@@ -361,7 +361,7 @@ def test_a_sync_batch_logs_its_size_outcomes_and_refusals(api, db, logs):
     }
     text = _all_text(logs)
     assert "Deck secret" not in text
-    assert "introuvable" not in text  # aucun message de refus
+    assert "not found" not in text  # no refusal message
 
 
 def test_a_clean_sync_batch_logs_at_info(api, db, logs):
@@ -376,8 +376,9 @@ def test_a_clean_sync_batch_logs_at_info(api, db, logs):
 
 
 def test_the_sync_summary_is_written_after_the_commit(api, db, db_engine, logs):
-    """Au moment où la ligne s'écrit, le journal est déjà en base, visible
-    depuis une autre connexion."""
+    """At the moment the line is written, the journal is already in the database,
+    visible from another connection.
+    """
     login_default_account(api, db)
     seen: list[int] = []
 
@@ -513,5 +514,5 @@ def test_an_empty_period_says_so(journal, capsys):
     assert sync_report.main([journal, "--since", "2030-01-01"]) == 0
 
     out = capsys.readouterr().out
-    assert "Opérations tranchées : 0" in out
-    assert "Aucun refus sur la période." in out
+    assert "Operations decided: 0" in out
+    assert "No refusal over the period." in out

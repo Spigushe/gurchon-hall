@@ -1,46 +1,43 @@
-"""Journal d'idempotence de la file hors ligne (`POST /sync`, Lot 3).
+"""Idempotency journal of the offline queue (`POST /sync`, Lot 3).
 
-Une ligne par opération **reçue et tranchée**, appliquée ou refusée. Le journal
-sert trois choses, et rien d'autre :
+One row per operation **received and decided**, applied or refused. The journal
+serves three things, and nothing else:
 
-1. **L'idempotence.** La clé est `operation_id`, tirée par le client. Une
-   opération déjà journalisée n'est pas rejouée : le serveur rend le verdict
-   mémorisé. C'est ce qui rend `POST /bundles/{id}/stock` — qui additionne à
-   chaque appel — rejouable sans double comptage dès lors qu'il passe par
-   `/sync` (limite connue n° 2 de `docs/lots/00-02-socle/decisions.md`).
-2. **La résolution des identifiants créés hors ligne.** Un deck créé sans
-   réseau n'a pas encore d'`id` serveur ; le client le désigne par un
-   `client_ref` qu'il a tiré lui-même. La ligne appliquée qui l'a créé garde ce
-   `client_ref` *et* l'`id` obtenu : la correspondance survit donc au lot, et
-   une opération d'un lot ultérieur peut encore désigner le deck par sa
-   référence client, même si le client a perdu la réponse.
-3. **La détection d'un rejeu incohérent.** `request_hash` est l'empreinte du
-   corps reçu (cf. `app.schemas.sync.fingerprint`). Même `operation_id` avec un
-   corps différent n'est pas un rejeu mais un bug côté client : le serveur
-   refuse plutôt que de rendre en silence le résultat d'une autre requête.
+1. **Idempotency.** The key is `operation_id`, drawn by the client. An operation
+   already journalled is not replayed: the server returns the memorised verdict. This
+   is what makes `POST /bundles/{id}/stock`, which adds on each call, replayable
+   without double counting once it goes through `/sync` (known limit no. 2 of
+   `docs/lots/00-02-socle/decisions.md`).
+2. **Resolution of identifiers created offline.** A deck created without network has
+   no server `id` yet; the client designates it by a `client_ref` it drew itself. The
+   applied row that created it keeps this `client_ref` *and* the `id` obtained: the
+   mapping therefore outlives the batch, and an operation of a later batch can still
+   designate the deck by its client reference, even if the client lost the answer.
+3. **Detection of an inconsistent replay.** `request_hash` is the hash of the
+   received body (see `app.schemas.sync.fingerprint`). The same `operation_id` with a
+   different body is not a replay but a client-side bug: the server refuses rather
+   than silently returning the result of another request.
 
-Les colonnes suffisent à reconstituer la réponse d'origine
-(`app.schemas.sync.SyncOperationResult`) sans rien recalculer : c'est la
-définition même d'un journal d'idempotence — on rend ce qu'on avait rendu.
+The columns are enough to rebuild the original answer
+(`app.schemas.sync.SyncOperationResult`) without recomputing anything: that is the
+very definition of an idempotency journal, returning what was returned.
 
-**Propriétaire (Lot 6).** Chaque ligne porte le `user_id` du compte dont la
-session a envoyé le lot. L'idempotence et les références client sont **par
-compte** : la clé est (`user_id`, `operation_id`), et une `client_ref` n'est
-réservée qu'à l'intérieur d'un compte. Une `operation_id` déjà utilisée par un
-autre compte est donc neuve pour celui-ci — ni `replayed` (qui rendrait le
-verdict d'un autre), ni `mismatched_replay` (qui révélerait que la clé existe
-ailleurs).
+**Owner (Lot 6).** Each row carries the `user_id` of the account whose session sent
+the batch. Idempotency and client references are **per account**: the key is
+(`user_id`, `operation_id`), and a `client_ref` is only reserved within an account.
+An `operation_id` already used by another account is therefore new for this one:
+neither `replayed` (which would return someone else's verdict), nor
+`mismatched_replay` (which would reveal that the key exists elsewhere).
 
-**Aucune clé étrangère**, volontairement, alors que les autres tables en sont
-tissées. Un journal est en ajout seul : il décrit ce qui s'est passé, pas ce qui
-existe. Le lier aux ressources qu'il mentionne le rendrait dépendant de leur
-cycle de vie (un jour, une purge des decks), et le couplerait au schéma métier
-alors que toute la mécanique doit pouvoir être portée telle quelle sur
-barrins-project (CLAUDE.md §1). Les colonnes `user_id`, `deck_id`, `card_id`,
-`language_code`, `card_set_id`, `bundle_id` et, depuis le Lot 7, `player_id`,
-`venue_id`, `tournament_id`, `game_id`, depuis le Lot 14 `inventory_id` et,
-depuis le Lot 14b, `loan_id` sont donc des identifiants, pas des relations —
-`user_id` compris, par le même principe.
+**No foreign key**, deliberately, although the other tables are woven with them. A
+journal is append-only: it describes what happened, not what exists. Linking it to
+the resources it mentions would make it depend on their life cycle (one day, a purge
+of decks), and would couple it to the business schema while the whole machinery must
+be portable as is to barrins-project (CLAUDE.md §1). The columns `user_id`,
+`deck_id`, `card_id`, `language_code`, `card_set_id`, `bundle_id` and, since Lot 7,
+`player_id`, `venue_id`, `tournament_id`, `game_id`, since Lot 14 `inventory_id` and,
+since Lot 14b, `loan_id` are therefore identifiers, not relationships, `user_id`
+included, by the same principle.
 """
 
 from datetime import datetime
@@ -67,29 +64,29 @@ from app.models.enums import (
 )
 from app.models.types import UtcDateTime
 
-# Un UUID en représentation canonique (« 8-4-4-4-12 »).
+# A UUID in canonical representation ("8-4-4-4-12").
 UUID_LENGTH = 36
-# sha256 en hexadécimal.
+# sha256 in hexadecimal.
 HASH_LENGTH = 64
-# Référence libre tirée par le client ; un UUID est attendu, sans obligation.
+# Free reference drawn by the client; a UUID is expected, without obligation.
 CLIENT_REF_LENGTH = 64
 # Stable code of a refusal (`app.services.error_codes.CODE_MAX_LENGTH`).
 ERROR_REASON_LENGTH = 64
 
-# Une référence client ne désigne qu'un objet d'un compte, mais seulement parmi
-# les opérations **appliquées** : une création refusée laisse sa trace au journal
-# sans bloquer la reprise de la même référence par une seconde tentative
-# corrigée (qui porte, elle, un autre `operation_id`). C'est aussi la condition
-# que la résolution `client_ref` → `deck_id` doit filtrer.
+# A client reference designates only one object of an account, but only among
+# **applied** operations: a refused creation leaves its trace in the journal without
+# blocking the reuse of the same reference by a second, corrected attempt (which carries
+# another `operation_id`). It is also the condition that the `client_ref` → `deck_id`
+# resolution must filter on.
 _APPLIED_CLIENT_REF = text("client_ref IS NOT NULL AND status = 'applied'")
 
 
 class SyncOperation(Base):
-    """Verdict rendu sur une opération de la file hors ligne."""
+    """Verdict given on an operation of the offline queue."""
 
     __tablename__ = "sync_operation"
     __table_args__ = (
-        # Clé d'idempotence, par compte (Lot 6).
+        # Idempotency key, per account (Lot 6).
         UniqueConstraint("user_id", "operation_id"),
         Index(
             "ux_sync_operation_client_ref",
@@ -100,13 +97,13 @@ class SyncOperation(Base):
             postgresql_where=_APPLIED_CLIENT_REF,
         ),
         Index("ix_sync_operation_batch_id", "batch_id"),
-        # Un refus porte toujours son motif, une réussite n'en porte jamais.
+        # A refusal always carries its reason, a success never does.
         CheckConstraint(
             "(status = 'rejected') = (error_code IS NOT NULL)",
             name="error_code_iff_rejected",
         ),
-        # Une opération appliquée a forcément touché quelque chose ; un refus,
-        # lui, peut n'avoir rien touché (ressource introuvable).
+        # An applied operation necessarily touched something; a refusal may have touched
+        # nothing (resource not found).
         CheckConstraint(
             "status <> 'applied' OR resource_kind IS NOT NULL",
             name="resource_kind_when_applied",
@@ -125,24 +122,26 @@ class SyncOperation(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    # --- Identité de l'opération -------------------------------------------
+    # --- Identity of the operation -----------------------------------------
     user_id: Mapped[int] = mapped_column()
-    """Compte de la session qui a envoyé le lot. Un identifiant, pas une
-    relation : le journal n'a aucune clé étrangère (cf. docstring du module)."""
+    """Account of the session that sent the batch. An identifier, not a relationship:
+    the journal has no foreign key (see the module docstring).
+    """
     operation_id: Mapped[str] = mapped_column(String(UUID_LENGTH))
-    """Clé d'idempotence, tirée par le client (UUID) et jamais réutilisée.
-    Unique **par compte**, avec `user_id` (Lot 6)."""
+    """Idempotency key, drawn by the client (UUID) and never reused. Unique **per
+    account**, with `user_id` (Lot 6).
+    """
     batch_id: Mapped[str] = mapped_column(String(UUID_LENGTH))
-    """Requête `/sync` qui a tranché l'opération — posé par le serveur.
+    """`/sync` request that decided the operation, set by the server.
 
-    Sans valeur métier : sert à relire d'un bloc ce qu'une synchronisation a
-    fait, quand une file rejouée se met à produire des refus inattendus.
+    No business value: serves to reread as a block what a synchronisation did, when a
+    replayed queue starts producing unexpected refusals.
     """
     operation_type: Mapped[SyncOperationType] = mapped_column(
         enum_column(SyncOperationType, "sync_operation_type")
     )
     request_hash: Mapped[str] = mapped_column(String(HASH_LENGTH))
-    """Empreinte du corps reçu (cf. `app.schemas.sync.fingerprint`)."""
+    """Hash of the received body (see `app.schemas.sync.fingerprint`)."""
 
     # --- Verdict ------------------------------------------------------------
     status: Mapped[SyncOperationStatus] = mapped_column(
@@ -152,7 +151,7 @@ class SyncOperation(Base):
         enum_column(SyncErrorCode, "sync_error_code")
     )
     error_message: Mapped[str | None] = mapped_column(Text())
-    """Le message du service, tel que l'utilisateur doit le lire."""
+    """The message of the service, as the user must read it."""
     # R24: what a client translates (`app.services.errors`), stored so that a
     # replay returns it. NULL for a refusal recorded before R24, or without code.
     error_reason: Mapped[str | None] = mapped_column(String(ERROR_REASON_LENGTH))
@@ -166,17 +165,16 @@ class SyncOperation(Base):
     )
     """The reasons of a refusal that has several: `code`, `params`, `message`."""
 
-    # --- Ressource touchée --------------------------------------------------
+    # --- Resource touched --------------------------------------------------
     client_ref: Mapped[str | None] = mapped_column(String(CLIENT_REF_LENGTH))
-    """Référence que **cette** opération a attribuée à l'objet qu'elle a créé.
+    """Reference that **this** operation assigned to the object it created.
 
-    Renseignée par les seules opérations de création (`deck.create`, et au
-    Lot 7 `player.create`, `venue.create`, `tournament.create`, `game.create`),
-    jamais par celles qui se contentent de *désigner* un objet par sa référence
-    (`DeckRef.client_ref`) : sans quoi l'index unique partiel ci-dessus
-    refuserait la deuxième opération portant sur le même deck. Ce qui est
-    unique ici, c'est « la création qui a donné son identité à cette
-    référence », pas « les opérations qui la mentionnent ».
+    Filled only by creation operations (`deck.create`, and in Lot 7 `player.create`,
+    `venue.create`, `tournament.create`, `game.create`), never by those that merely
+    *designate* an object by its reference (`DeckRef.client_ref`): otherwise the
+    partial unique index above would refuse the second operation on the same deck.
+    What is unique here is "the creation that gave its identity to this reference",
+    not "the operations that mention it".
     """
     resource_kind: Mapped[SyncResourceKind | None] = mapped_column(
         enum_column(SyncResourceKind, "sync_resource_kind")
@@ -185,38 +183,37 @@ class SyncOperation(Base):
     card_id: Mapped[int | None] = mapped_column()
     language_code: Mapped[str | None] = mapped_column(String(8))
     card_set_id: Mapped[int | None] = mapped_column()
-    """Extension de l'entrée touchée (Lot 4) : une entrée de collection ou une
-    ligne de deck se désigne par carte × langue × extension. Nulle pour les
-    opérations journalisées avant le Lot 4 et pour celles qui ne visent pas
-    une entrée précise."""
+    """Set of the touched entry (Lot 4): a collection entry or a deck line is designated
+    by card × language × set. Null for operations journalled before Lot 4 and for
+    those that do not target a specific entry.
+    """
     bundle_id: Mapped[int | None] = mapped_column()
-    # Lot 7 (A10) : une colonne par genre de ressource que la pratique de jeu
-    # crée, sur le patron de `deck_id`, plutôt qu'un `resource_id` générique.
-    # La résolution d'une `client_ref` lit la colonne du genre attendu : une
-    # référence de deck ne se résout jamais en tournoi.
+    # Lot 7 (A10): one column per kind of resource that play creates, on the pattern of
+    # `deck_id`, rather than a generic `resource_id`. Resolving a `client_ref` reads the
+    # column of the expected kind: a deck reference never resolves to a tournament.
     player_id: Mapped[int | None] = mapped_column()
     venue_id: Mapped[int | None] = mapped_column()
     tournament_id: Mapped[int | None] = mapped_column()
     game_id: Mapped[int | None] = mapped_column()
-    # Lot 14 (A7, R20) : le rangement touché, sur le même patron. Posé par
-    # `inventory.*` (le rangement lui-même) et par les opérations de
-    # collection (`stock.*`, `bundle.deposit`) ; pour `stock.transfer`, c'est
-    # la destination. Nul pour toute opération journalisée avant R20.
+    # Lot 14 (A7, R20): the storage touched, on the same pattern. Set by `inventory.*`
+    # (the storage itself) and by the collection operations (`stock.*`,
+    # `bundle.deposit`); for `stock.transfer`, it is the destination. Null for every
+    # operation journalled before R20.
     inventory_id: Mapped[int | None] = mapped_column()
-    # Lot 14b (A1, R22) : le prêt touché par `loan.*`, sur le même patron. C'est
-    # la colonne que lit la résolution d'une `client_ref` de prêt. Nul pour
-    # toute autre opération et pour toute opération journalisée avant R22.
+    # Lot 14b (A1, R22): the loan touched by `loan.*`, on the same pattern. It is the
+    # column read by the resolution of a loan `client_ref`. Null for every other
+    # operation and for every operation journalled before R22.
     loan_id: Mapped[int | None] = mapped_column()
 
-    # --- Horodatages (UTC) --------------------------------------------------
+    # --- Timestamps (UTC) --------------------------------------------------
     recorded_at: Mapped[datetime] = mapped_column(UtcDateTime())
-    """Instant de la saisie, à l'horloge du client.
+    """Instant of the entry, on the client's clock.
 
-    Conservé tel quel : c'est la seule trace de *quand* l'utilisateur a agi —
-    au club, sans réseau — par opposition à `processed_at`, qui dit quand le
-    serveur l'a appris. L'horloge d'un téléphone n'est pas une autorité ; rien
-    de métier ne doit en dépendre, l'ordre d'application venant de la file et
-    non des horodatages (cf. `app.schemas.sync`, « politique de conflit »).
+    Kept as is: it is the only trace of *when* the user acted (at the club, without
+    network), as opposed to `processed_at`, which says when the server learnt of it.
+    A phone's clock is not an authority; nothing business-related must depend on it,
+    the order of application coming from the queue and not from timestamps (see
+    `app.schemas.sync`, "conflict policy").
     """
     processed_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
-    """Instant du verdict, à l'horloge du serveur."""
+    """Instant of the verdict, on the server's clock."""

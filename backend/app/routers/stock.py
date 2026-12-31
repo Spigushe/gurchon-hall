@@ -1,16 +1,13 @@
-"""Collection possédée : `/stock`, une entrée par rangement, carte, langue et
-extension.
+"""Owned collection: `/stock`, one entry per storage, card, language and set.
 
-Depuis le Lot 6, toutes les routes exigent une session et ne voient que la
-collection du compte : une même clé (carte, langue, extension) existe
-indépendamment dans chaque compte, et le compte vient de la session, jamais du
-chemin.
+Since Lot 6, all the routes require a session and only see the account's collection: a
+same key (card, language, set) exists independently in each account, and the account
+comes from the session, never from the path.
 
-Depuis le Lot 14 (A6), une entrée appartient aussi à un rangement. Les chemins
-ne changent pas : le rangement est un paramètre de requête **facultatif**
-(`inventory_id`), « Non rangé » s'il est omis, si bien qu'un appel d'avant le
-lot vise toujours l'endroit où toute la collection se trouvait. `GET /stock`
-rend tous les rangements, chaque ligne portant le sien, et se filtre par
+Since Lot 14 (A6), an entry also belongs to a storage. The paths do not change: the
+storage is an **optional** query parameter (`inventory_id`), “Non rangé” if omitted, so
+that a call from before the lot still targets the place where the whole collection was.
+`GET /stock` returns all the storages, each line carrying its own, and is filtered by
 `inventory_id`.
 """
 
@@ -52,9 +49,9 @@ EntryInventory = Annotated[
         ge=1,
         le=MAX_DB_INT,
         description=(
-            "Rangement de l'entrée (Lot 14, `GET /inventaires`). Omis : « Non "
-            "rangé », où se trouvait toute la collection avant le lot. 404 pour "
-            "un rangement inconnu ou d'un autre compte."
+            "Storage of the entry (Lot 14, `GET /inventaires`). Omitted: “Non rangé”, "
+            "where the whole collection was before the lot. 404 for an unknown or "
+            "another account's storage."
         ),
     ),
 ]
@@ -64,13 +61,12 @@ EntryInventory = Annotated[
     "",
     response_model=list[CardCopyRead],
     operation_id="listStock",
-    summary="Liste la collection",
+    summary="List the collection",
     description=(
-        "Les entrées de tous les rangements, chacune avec son `inventory_id` "
-        "(une même carte × langue × extension a une entrée par rangement qui en "
-        "contient) ; `inventory_id` restreint à un rangement. `q` cherche dans "
-        "le nom anglais de la carte (sous-chaîne, sans tenir compte de la casse "
-        "ni des accents)."
+        "The entries of all the storages, each with its `inventory_id` (a same card × "
+        "language × set has one entry per storage that holds it); `inventory_id` "
+        "restricts to one storage. `q` searches the English name of the card "
+        "(substring, ignoring case and accents)."
     ),
 )
 def list_stock(
@@ -88,8 +84,8 @@ def list_stock(
             ge=1,
             le=MAX_DB_INT,
             description=(
-                "Restreint la liste à un rangement (Lot 14) ; omis, tous les "
-                "rangements. 404 pour un rangement inconnu ou d'un autre compte."
+                "Restricts the list to one storage (Lot 14); omitted, all storages. "
+                "404 for an unknown or another account's storage."
             ),
         ),
     ] = None,
@@ -112,13 +108,12 @@ def list_stock(
     response_model=CardCopyRead,
     status_code=201,
     operation_id="createStockEntry",
-    summary="Déclare une carte dans une langue, une extension et un rangement",
+    summary="Declare a card in a language, a set and a storage",
     description=(
-        "Rangement omis : « Non rangé ». 404 si la carte, la langue, "
-        "l'extension ou le rangement est inconnu, ou si la carte n'a pas été "
-        "imprimée dans cette extension. 409 si l'entrée existe déjà dans ce "
-        "rangement. 422 pour une référence client de rangement (`/sync` "
-        "seulement)."
+        "Storage omitted: “Non rangé”. 404 if the card, the language, the set or the "
+        "storage is unknown, or if the card was not printed in that set. 409 if the "
+        "entry already exists in this storage. 422 for a storage client reference "
+        "(`/sync` only)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -131,21 +126,21 @@ def create_stock_entry(payload: CardCopyCreate, db: DbSession, user: CurrentUser
     "/transferts",
     response_model=StockTransferResult,
     operation_id="transferStock",
-    summary="Transfère des exemplaires d'un rangement à un autre",
+    summary="Transfer copies from one storage to another",
     description=(
-        "Un delta (A5) : `quantity` exemplaires quittent la source et arrivent "
-        "dans la destination, entrée créée au besoin ; la source vidée est "
-        "supprimée, sa note rapprochée de la destination. 404 pour un rangement "
-        "ou une entrée source inconnus, 409 si la quantité dépasse ce qui est "
-        "disponible à la source (les exemplaires joués dans un deck ne se "
-        "transfèrent pas), 422 si source et destination sont le même rangement "
-        "ou pour une référence client (`/sync` seulement, `stock.transfer`)."
+        "A delta (A5): `quantity` copies leave the source and arrive in the "
+        "destination, the entry being created if needed; an emptied source is "
+        "deleted, its note brought over to the destination. 404 for an unknown "
+        "storage or source entry, 409 if the quantity exceeds what is available at "
+        "the source (copies played in a deck are not transferred), 422 if source and "
+        "destination are the same storage or for a client reference (`/sync` only, "
+        "`stock.transfer`)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
 def transfer_stock(payload: StockTransfer, db: DbSession, user: CurrentUser):
-    # Les deux désignations d'abord (422 pour une référence client) ; le service
-    # vérifie ensuite que les rangements sont au compte (404).
+    # Both designations first (422 for a client reference); the service then checks that
+    # the storages belong to the account (404).
     source_id = refs.inventory_id_of(
         db, user.id, payload.source, loc=("body", "source")
     )
@@ -169,7 +164,7 @@ def transfer_stock(payload: StockTransfer, db: DbSession, user: CurrentUser):
     "/{card_id}/{language_code}/{card_set_id}",
     response_model=CardCopyRead,
     operation_id="getStockEntry",
-    summary="Lit une entrée de collection",
+    summary="Read a collection entry",
     responses={**NOT_FOUND},
 )
 def get_stock_entry(
@@ -190,10 +185,10 @@ def get_stock_entry(
     "/{card_id}/{language_code}/{card_set_id}",
     response_model=CardCopyRead,
     operation_id="updateStockEntry",
-    summary="Modifie une entrée de collection",
+    summary="Change a collection entry",
     description=(
-        "409 si `quantity_owned` descend sous ce que les decks qui puisent dans "
-        "ce rangement en jouent."
+        "409 if `quantity_owned` goes below what the decks drawing from this storage "
+        "play of it."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -216,12 +211,11 @@ def update_stock_entry(
     "/{card_id}/{language_code}/{card_set_id}",
     status_code=204,
     operation_id="deleteStockEntry",
-    summary="Retire une entrée de collection",
+    summary="Remove a collection entry",
     description=(
-        "Refusé (409) tant qu'un deck vivant qui puise dans ce rangement "
-        "consomme des exemplaires réels de l'entrée. Une ligne de deck "
-        "entièrement jouée en proxy n'en consomme aucun : elle ne retient pas "
-        "l'entrée."
+        "Refused (409) as long as a live deck drawing from this storage consumes real "
+        "copies of the entry. A deck line played entirely as proxies consumes none: "
+        "it does not hold the entry back."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

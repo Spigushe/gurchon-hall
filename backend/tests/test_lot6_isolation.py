@@ -1,16 +1,16 @@
-"""Isolation entre comptes, de bout en bout par l'API (Lot 6, étape A3).
+"""Isolation between accounts, end to end through the API (Lot 6, step A3).
 
-Les autres modules de test exercent chaque route sous un seul compte (celui
-qu'ouvre `tests.helpers.login_default_account`). Celui-ci couvre spécifiquement
-les risques énoncés par `docs/lots/06-comptes/plan.md` (section « Risques et
-points d'attention ») pour le périmètre de l'étape A3 : la comptabilité du
-stock ne doit jamais regarder au-delà du compte courant, un deck d'un autre
-compte doit rester un 404 indistinguable d'un identifiant inconnu, et `/sync`
-ne doit ni rejouer ni révéler une clé ou une référence d'un autre compte.
+The other test modules exercise each route under a single account (the one
+`tests.helpers.login_default_account` opens). This one specifically covers the risks
+stated by `docs/lots/06-comptes/plan.md` (the section on risks and points of
+attention) for the scope of step A3: stock accounting must never look beyond the
+current account, another account's deck must remain a 404 indistinguishable from an
+unknown identifier, and `/sync` must neither replay nor reveal a key or a reference
+of another account.
 
-Ce n'est pas la matrice complète « route par route » prévue à l'étape E (QA) :
-seulement les trois scénarios que l'étape A3 doit garantir elle-même, avec de
-vrais comptes et de vraies requêtes HTTP plutôt qu'une lecture de code.
+This is not the complete "route by route" matrix planned for step E (QA): only the
+three scenarios step A3 must guarantee itself, with real accounts and real HTTP
+requests rather than a reading of code.
 """
 
 from uuid import uuid4
@@ -27,8 +27,9 @@ RECORDED_AT = "2026-09-20T20:00:00+02:00"
 
 @pytest.fixture
 def two_accounts(api_client_factory, db):
-    """Deux `TestClient` authentifiés, sous deux comptes distincts, sur la
-    même base jetable."""
+    """Two authenticated `TestClient`s, under two distinct accounts, on the same
+    throwaway database.
+    """
     from tests.auth_helpers import make_account
 
     make_account(db, email="compte-a@example.com", username="compte-a")
@@ -43,15 +44,16 @@ def two_accounts(api_client_factory, db):
 
 
 # --------------------------------------------------------------------------
-# Comptabilité du stock (risque principal du lot, `docs/lots/06-comptes/decisions.md` /
-# brief Lot 6)
+# Stock accounting (main risk of the lot, `docs/lots/06-comptes/decisions.md` / Lot 6
+# brief)
 # --------------------------------------------------------------------------
 
 
 def test_stock_of_one_account_never_counts_against_another(two_accounts, db):
-    """Même carte, même langue, même extension chez A et B : les decks de B ne
-    réduisent jamais les disponibilités de A, et le message d'un 409 chez A ne
-    révèle rien de ce que B possède ou joue."""
+    """Same card, same language, same set for A and B: B's decks never reduce A's
+    availability, and the message of a 409 for A reveals nothing of what B owns or
+    plays.
+    """
     api_a, api_b = two_accounts
     add_languages(db, "EN")
     card = make_card(db, "Nefertiti")
@@ -70,7 +72,7 @@ def test_stock_of_one_account_never_counts_against_another(two_accounts, db):
         )
         assert created.status_code == 201
 
-    # B joue toute sa possession dans un deck.
+    # B plays all their possession in a deck.
     deck_b = api_b.post("/decks", json={"name": "Deck B"}).json()
     added = api_b.post(
         f"/decks/{deck_b['id']}/cartes",
@@ -84,7 +86,7 @@ def test_stock_of_one_account_never_counts_against_another(two_accounts, db):
     )
     assert added.status_code == 201
 
-    # A, lui, n'a encore rien alloué : ses 2 exemplaires restent disponibles.
+    # A has not allocated anything yet: their 2 copies stay available.
     deck_a = api_a.post("/decks", json={"name": "Deck A"}).json()
     added_a = api_a.post(
         f"/decks/{deck_a['id']}/cartes",
@@ -98,26 +100,26 @@ def test_stock_of_one_account_never_counts_against_another(two_accounts, db):
     )
     assert added_a.status_code == 201
 
-    # A ne peut pas monter sa ligne à 3 : seuls SES 2 exemplaires possédés
-    # comptent (la ligne modifiée s'exclut elle-même du calcul), et rien de B
-    # n'apparaît dans le message — si l'allocation de B avait fui dans le
-    # calcul de A, les disponibilités seraient tombées à 0 au lieu de 2.
+    # A cannot raise their line to 3: only THEIR 2 owned copies count (the edited line
+    # excludes itself from the computation), and nothing of B appears in the message:
+    # had B's allocation leaked into A's computation, availability would have dropped to
+    # 0 instead of 2.
     over_a = api_a.patch(
         f"/decks/{deck_a['id']}/cartes/{card.id}/EN/{printing.card_set_id}",
         json={"quantity": 3},
     )
     assert over_a.status_code == 409
     detail = over_a.json()["detail"]
-    assert "2 possédé" in detail
-    assert "2 disponible" in detail
+    assert "2 owned" in detail
+    assert "2 available" in detail
 
-    # Supprimer l'entrée de B ne doit en rien affecter celle de A.
+    # Deleting B's entry must not affect A's at all.
     delete_a_attempt = api_a.delete(f"/stock/{card.id}/EN/{printing.card_set_id}")
-    assert delete_a_attempt.status_code == 409  # toujours allouée par le deck de A
+    assert delete_a_attempt.status_code == 409  # still allocated by A's deck
 
 
 # --------------------------------------------------------------------------
-# Decks : 404, jamais 403, jamais un message distinct
+# Decks: 404, never 403, never a distinct message
 # --------------------------------------------------------------------------
 
 
@@ -133,24 +135,24 @@ def test_a_deck_of_another_account_is_a_plain_404(two_accounts):
         "999999", str(deck_a["id"])
     )
 
-    # La liste de B ne laisse rien filtrer du deck de A non plus.
+    # B's list lets nothing of A's deck through either.
     listed = api_b.get("/decks", params={"state": "all"}).json()
     assert all(deck["id"] != deck_a["id"] for deck in listed)
 
-    # Toute écriture sur le deck de A depuis B est également un 404.
+    # Any write on A's deck from B is also a 404.
     patched = api_b.patch(f"/decks/{deck_a['id']}", json={"notes": "intrusion"})
     assert patched.status_code == 404
 
 
 # --------------------------------------------------------------------------
-# /sync : idempotence et références client par compte
+# /sync: idempotence and client references per account
 # --------------------------------------------------------------------------
 
 
 def test_sync_operation_id_is_scoped_per_account(two_accounts):
-    """La même clé d'idempotence, envoyée par deux comptes, s'applique deux
-    fois — une fois par compte — sans jamais rendre un verdict `replayed`
-    emprunté à l'autre."""
+    """The same idempotency key, sent by two accounts, applies twice, once per account,
+    without ever returning a `replayed` verdict borrowed from the other.
+    """
     api_a, api_b = two_accounts
     shared_operation_id = str(uuid4())
     shared_client_ref = str(uuid4())
@@ -178,9 +180,8 @@ def test_sync_operation_id_is_scoped_per_account(two_accounts):
     assert outcome_b["outcome"] == "applied"
     assert outcome_a["resource"]["deck_id"] != outcome_b["resource"]["deck_id"]
 
-    # Rejouer la clé de A, chez A, est un rejeu ; chez B, rien de A ne fuit :
-    # B a déjà sa propre clé tranchée (appliquée plus haut), donc ceci reste
-    # un rejeu de B, jamais celui de A.
+    # Replaying A's key, for A, is a replay; for B, nothing of A leaks: B already has
+    # their own key decided (applied above), so this remains a replay of B's, never A's.
     replay_a = api_a.post("/sync", json=deck_create_batch())
     assert replay_a.json()["results"][0]["outcome"] == "replayed"
     assert (
@@ -190,8 +191,9 @@ def test_sync_operation_id_is_scoped_per_account(two_accounts):
 
 
 def test_sync_client_ref_of_another_account_is_unresolved(two_accounts):
-    """Une `client_ref` qui désigne un deck chez A est inconnue chez B : elle
-    se comporte comme une référence jamais vue, jamais comme un deck trouvé."""
+    """A `client_ref` that designates a deck for A is unknown for B: it behaves like a
+    reference never seen, never like a found deck.
+    """
     api_a, api_b = two_accounts
     client_ref = str(uuid4())
 
@@ -211,8 +213,8 @@ def test_sync_client_ref_of_another_account_is_unresolved(two_accounts):
     )
     assert created.json()["results"][0]["outcome"] == "applied"
 
-    # B référence la même client_ref pour une mise à jour : elle n'existe pas
-    # chez lui, quel que soit son sort chez A.
+    # B references the same client_ref for an update: it does not exist for them,
+    # whatever its fate for A.
     attempt = api_b.post(
         "/sync",
         json={
@@ -231,8 +233,7 @@ def test_sync_client_ref_of_another_account_is_unresolved(two_accounts):
     assert result["outcome"] == "rejected"
     assert result["error"]["code"] == "unresolved_client_ref"
 
-    # B peut réutiliser la même référence pour sa propre création, sans
-    # collision avec celle de A.
+    # B can reuse the same reference for their own creation, without collision with A's.
     own_creation = api_b.post(
         "/sync",
         json={
@@ -251,26 +252,27 @@ def test_sync_client_ref_of_another_account_is_unresolved(two_accounts):
 
 
 # --------------------------------------------------------------------------
-# Ordre des contrôles : l'authentification d'abord, toujours
+# Order of checks: authentication first, always
 # (`docs/lots/06-comptes/decisions.md`)
 # --------------------------------------------------------------------------
 
 
 def test_unauthenticated_request_on_a_nonexistent_resource_is_401_not_404(api):
-    """Sans session, une requête ne doit jamais apprendre si une ressource
-    existe : `/decks/999999` rend 401, pas 404, même pour un identifiant qui ne
-    désigne aucun deck de personne."""
+    """Without a session, a request must never learn whether a resource exists:
+    `/decks/999999` returns 401, not 404, even for an identifier that designates
+    nobody's deck.
+    """
     response = api.get("/decks/999999")
     assert response.status_code == 401
-    assert response.json() == {"detail": "Authentification requise."}
+    assert response.json()["detail"] == "Authentication required."
 
 
 def test_unauthenticated_sync_applies_and_journals_nothing(api, db):
-    """Un 401 sur `/sync` doit être constaté **avant** toute écriture : la
-    session est vérifiée une fois, avant la prise du verrou
-    (`docs/lots/06-comptes/decisions.md`). Rien ne
-    doit être appliqué ni journalisé, pour que le lot se renvoie à l'identique
-    après reconnexion."""
+    """A 401 on `/sync` must be observed **before** any write: the session is checked
+    once, before taking the lock (`docs/lots/06-comptes/decisions.md`). Nothing must
+    be applied or journalled, so that the batch is sent back identically after
+    signing in again.
+    """
     response = api.post(
         "/sync",
         json={

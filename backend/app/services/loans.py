@@ -1,72 +1,66 @@
-"""Prêts de cartes : `/prets` et `loan.*` de `/sync` (Lot 14b, v2.5).
+"""Card loans: `/prets` and `loan.*` of `/sync` (Lot 14b, v2.5).
 
-**Étape B1 : service.** Les routes (`app.routers.loans`) et `/sync`
-(`app.services.sync`) appellent ces fonctions. La conception est dans
-`docs/lots/14b-prets/plan.md` (« Décisions de conception (A1) », « Table de
-cas »), les tests de la table de cas dans `tests/test_lot14b_loans.py` ; les
-docstrings ci-dessous fixent l'ordre des contrôles.
+**Step B1: service.** The routes (`app.routers.loans`) and `/sync` (`app.services.sync`)
+call these functions. The design is in `docs/lots/14b-prets/plan.md` (“Design
+decisions (A1)”, “Case table”), the tests of the case table in
+`tests/test_lot14b_loans.py`; the docstrings below fix the order of the checks.
 
-Ce que ce module écrit, outre les six fonctions :
+What this module writes, besides the six functions:
 
-* `lent_from_inventory(db, user_id, inventory_id, card_id, language_code,
-  card_set_id, *, excluding_loan_id=None) -> int` : les exemplaires non rendus
-  des lignes prêtées **depuis ce rangement** (`loan_line.inventory_id`), que
-  `stock.allocated_real` ajoute à ce que prennent les decks (C5). Les lignes
-  prêtées depuis un deck n'y entrent pas : leurs exemplaires sont déjà comptés
-  dans le deck (D12) ;
-* `lent_from_deck(db, user_id, deck_id, card_id, language_code, card_set_id,
-  *, excluding_loan_id=None) -> int` : les exemplaires non rendus prêtés depuis
-  la ligne de ce deck, que l'invariant de C6 borne par ses exemplaires réels ;
-* `release_beyond_deck_line(db, user_id, deck, card_id, language_code,
-  card_set_id) -> None` : appelée par toute écriture qui baisse les exemplaires
-  réels d'une ligne de deck (`decks.update_card`, `remove_card`,
-  `reprint_card`, `delete_deck` pour toutes ses lignes) ; si la ligne n'en a
-  plus assez pour ses exemplaires prêtés, le surplus passe sur une ligne du
-  même prêt prise dans le rangement d'où le deck puise, créée ou augmentée,
-  les lignes les plus récentes d'abord (D14, C7) ;
-* `lent_deck_problems(db, user_id, deck_ids, tournament) -> list[str]` : D12
-  pour les parties et les tournois, par `vtes_rules.lent_deck_issues` (C9) ;
-  `games` l'appelle à la création et à la modification d'une partie de
-  tournoi, `tournaments` quand le niveau ou les dates changent, et ce module à
-  toute écriture qui allonge un prêt depuis un deck (C10).
+* `lent_from_inventory(db, user_id, inventory_id, card_id, language_code, card_set_id,
+  *, excluding_loan_id=None) -> int`: the unreturned copies of the lines lent **from
+  this storage location** (`loan_line.inventory_id`), which `stock.allocated_real` adds
+  to what decks take (C5). Lines lent from a deck are not included: their copies are
+  already counted in the deck (D12);
+* `lent_from_deck(db, user_id, deck_id, card_id, language_code, card_set_id, *,
+  excluding_loan_id=None) -> int`: the unreturned copies lent from the line of this
+  deck, which the invariant of C6 bounds by its real copies;
+* `release_beyond_deck_line(db, user_id, deck, card_id, language_code, card_set_id) ->
+  None`: called by every write that lowers the real copies of a deck line
+  (`decks.update_card`, `remove_card`, `reprint_card`, `delete_deck` for all its lines);
+  if the line no longer has enough for its lent copies, the surplus moves to a line of
+  the same loan taken from the storage location the deck draws from, created or
+  increased, the most recent lines first (D14, C7);
+* `lent_deck_problems(db, user_id, deck_ids, tournament) -> list[str]`: D12 for games
+  and tournaments, through `vtes_rules.lent_deck_issues` (C9); `games` calls it when a
+  tournament game is created or modified, `tournaments` when the tier or the dates
+  change, and this module on every write that lengthens a loan from a deck (C10).
 
-**Étape B2 (D19, D20, D21, D22 ; C19 à C27 du plan).** Une ligne d'emprunt
-peut servir un deck (`loan_line.deck_id` sur une ligne `in`), à la place de
-proxies de la même impression :
+**Step B2 (D19, D20, D21, D22; C19 to C27 of the plan).** A borrowing line can serve a
+deck (`loan_line.deck_id` on an `in` line), in place of proxies of the same printing:
 
-* `borrowed_in_deck(db, user_id, deck_id, card_id, language_code, card_set_id,
-  *, excluding_loan_id=None) -> int` : les exemplaires non rendus des lignes
-  d'emprunt qui servent cette ligne de deck ;
-* `borrowed_in_inventory_decks(db, user_id, inventory_id, card_id,
-  language_code, card_set_id, *, excluding_deck_id=None) -> int` : la même
-  somme sur les decks vivants qui puisent dans ce rangement, que
-  `stock.allocated_real` retire de ce que prennent les decks (C20) ;
-* `proxy_deck_problems(db, user_id, deck_ids, tournament) -> list[str]` : D20
-  pour les parties et les tournois, par `vtes_rules.proxy_deck_issues` (C25,
-  C26), sauf pour un tournoi déjà terminé (D22).
+* `borrowed_in_deck(db, user_id, deck_id, card_id, language_code, card_set_id, *,
+  excluding_loan_id=None) -> int`: the unreturned copies of the borrowing lines that
+  serve this deck line;
+* `borrowed_in_inventory_decks(db, user_id, inventory_id, card_id, language_code,
+  card_set_id, *, excluding_deck_id=None) -> int`: the same sum over the live decks that
+  draw from this storage location, which `stock.allocated_real` removes from what decks
+  take (C20);
+* `proxy_deck_problems(db, user_id, deck_ids, tournament) -> list[str]`: D20 for games
+  and tournaments, through `vtes_rules.proxy_deck_issues` (C25, C26), except for a
+  tournament already over (D22).
 
-L'entrée d'un emprunt dans un deck baisse `proxy_quantity` de la ligne du deck
-(`create_loan`, `update_loan`), sa sortie la remonte (`return_loan`,
-`update_loan`, `delete_loan`, jamais refusée) et rend `proxy_allowed` d'office
-(D21) ; `release_beyond_deck_line` fait d'abord sortir du deck les empruntés
-que la ligne ne tient plus (C23). La carte empruntée compte comme **réelle**
-pour le retrait de l'autorisation du Lot 17 (D21, qui remplace C22) : l'entrée
-passe par la même décision que toute écriture de ligne
-(`decks._status_before_write`, `_drop_proxy_on_completion`, donc la veille de
-`/sync`).
+A borrowing entering a deck lowers `proxy_quantity` of the deck line (`create_loan`,
+`update_loan`), its leaving raises it back (`return_loan`, `update_loan`, `delete_loan`,
+never refused) and gives `proxy_allowed` back automatically (D21);
+`release_beyond_deck_line` first takes out of the deck the borrowed copies the line no
+longer holds (C23). The borrowed card counts as **real** for the removal of the Lot 17
+permission (D21, which replaces C22): the entry goes through the same decision as every
+line write (`decks._status_before_write`, `_drop_proxy_on_completion`, hence the `/sync`
+watch).
 
-Ailleurs : `stock.allocated_real` (C5), `players.delete_player` (409 tant qu'un
-prêt désigne le joueur, `loan_count` de `PlayerRead`), `inventories.delete_inventory`
-(les lignes prêtées depuis le rangement passent sur « Non rangé », comme ses
-entrées, P6 du Lot 14), `account_export` (forme 5, `loans`, D10).
+Elsewhere: `stock.allocated_real` (C5), `players.delete_player` (409 as long as a loan
+designates the player, `loan_count` of `PlayerRead`), `inventories.delete_inventory`
+(the lines lent from the storage location move to “Non rangé”, like its entries, P6 of
+Lot 14), `account_export` (form 5, `loans`, D10).
 
-Portée par compte : tout prend `user_id`, sans valeur par défaut. Le prêt d'un
-autre compte rend 404 avec le message d'un identifiant inconnu.
+Scope by account: everything takes `user_id`, without a default value. The loan of
+another account returns 404 with the message of an unknown identifier.
 
-Dépendances : `app.services.stock` et `app.services.decks` importent ce module
-(C5) ; ce module n'importe `stock` et `decks` que dans les fonctions qui en ont
-besoin, pour ne pas fermer le cycle à l'import. Il n'importe pas
-`play_checks`, qui l'importe.
+Dependencies: `app.services.stock` and `app.services.decks` import this module (C5);
+this module only imports `stock` and `decks` inside the functions that need them, so as
+not to close the cycle at import time. It does not import `play_checks`, which imports
+it.
 """
 
 from collections import Counter
@@ -107,16 +101,16 @@ from app.schemas.loan import (
 )
 from app.schemas.refs import PlayerRef
 from app.services import catalog, inventories, refs, vtes_rules
-from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
+from app.services.errors import Cause, ConflictError, InvalidRequestError, NotFoundError
 from app.services.persistence import commit_or_conflict
 
 # --------------------------------------------------------------------------
-# Sommes : ce que les prêts prélèvent
+# Sums: what loans take
 # --------------------------------------------------------------------------
 
 
 def _returned_quantity():
-    """Sous-requête corrélée : exemplaires déjà rendus d'une ligne."""
+    """Correlated subquery: copies of a line already returned."""
     return (
         select(func.coalesce(func.sum(LoanReturn.quantity), 0))
         .where(LoanReturn.loan_line_id == LoanLine.id)
@@ -134,8 +128,9 @@ def _outstanding_sum(
     source,
     excluding_loan_id: int | None,
 ) -> int:
-    """Exemplaires non rendus des lignes du compte pour cette impression et
-    cette source (condition sur `LoanLine`)."""
+    """Unreturned copies of the account's lines for this printing and this source
+    (condition on `LoanLine`).
+    """
     stmt = select(
         func.coalesce(func.sum(LoanLine.quantity - _returned_quantity()), 0)
     ).where(
@@ -160,7 +155,7 @@ def lent_from_inventory(
     *,
     excluding_loan_id: int | None = None,
 ) -> int:
-    """Exemplaires non rendus des lignes prêtées depuis ce rangement (C5)."""
+    """Unreturned copies of the lines lent from this storage location (C5)."""
     return _outstanding_sum(
         db,
         user_id,
@@ -182,7 +177,7 @@ def lent_from_deck(
     *,
     excluding_loan_id: int | None = None,
 ) -> int:
-    """Exemplaires non rendus prêtés depuis la ligne de ce deck (C6)."""
+    """Unreturned copies lent from the line of this deck (C6)."""
     return _outstanding_sum(
         db,
         user_id,
@@ -195,7 +190,7 @@ def lent_from_deck(
 
 
 # --------------------------------------------------------------------------
-# D14 : une ligne de deck qui baisse sous ses exemplaires prêtés
+# D14: a deck line that drops below its lent copies
 # --------------------------------------------------------------------------
 
 
@@ -213,9 +208,10 @@ def _key_conditions(
 def _move_to_inventory(
     db: Session, line: LoanLine, quantity: int, inventory_id: int
 ) -> None:
-    """Passe `quantity` exemplaires non rendus de `line` sur la ligne du même
-    prêt tirée de ce rangement, créée ou augmentée ; `line` baisse d'autant et
-    disparaît si elle ne garde rien (ses retours, eux, restent sur elle)."""
+    """Moves `quantity` unreturned copies of `line` to the line of the same loan taken
+    from this storage location, created or increased; `line` decreases by as much and
+    disappears if it keeps nothing (its returns stay on it).
+    """
     target = db.scalar(
         select(LoanLine).where(
             LoanLine.loan_id == line.loan_id,
@@ -248,10 +244,10 @@ def _move_to_inventory(
 
 
 def _move_off_deck(db: Session, line: LoanLine, quantity: int) -> None:
-    """Passe `quantity` exemplaires non rendus d'une ligne d'emprunt qui sert un
-    deck sur la ligne du même emprunt sans deck, créée ou augmentée ; `line`
-    baisse d'autant et disparaît si elle ne garde rien (ses retours restent sur
-    elle, C23)."""
+    """Moves `quantity` unreturned copies of a borrowing line that serves a deck to the
+    line of the same borrowing without a deck, created or increased; `line` decreases
+    by as much and disappears if it keeps nothing (its returns stay on it, C23).
+    """
     target = db.scalar(
         select(LoanLine).where(
             LoanLine.loan_id == line.loan_id,
@@ -290,8 +286,9 @@ def _recent_first(
     key: tuple[int, str, int],
     direction: LoanDirection,
 ) -> list[LoanLine]:
-    """Les lignes de prêt de ce sens qui touchent ce deck pour cette impression,
-    les plus récentes d'abord (date du prêt décroissante, puis identifiant)."""
+    """The loan lines of this direction that touch this deck for this printing, the most
+    recent first (loan date descending, then identifier).
+    """
     return list(
         db.scalars(
             select(LoanLine)
@@ -318,9 +315,10 @@ def _release_surplus(
     direction: LoanDirection,
     surplus: int,
 ) -> None:
-    """Fait partir `surplus` exemplaires non rendus des lignes de ce sens, les
-    plus récentes d'abord : sur le rangement du deck pour un prêt sortant
-    (D14), hors du deck pour un emprunt (C23)."""
+    """Takes `surplus` unreturned copies out of the lines of this direction, the most
+    recent first: to the deck's storage location for an outgoing loan (D14), out of
+    the deck for a borrowing (C23).
+    """
     for candidate in _recent_first(db, user_id, deck, key, direction):
         if surplus == 0:
             break
@@ -344,24 +342,23 @@ def release_beyond_deck_line(
     language_code: str,
     card_set_id: int,
 ) -> None:
-    """Fait partir de la ligne du deck les exemplaires empruntés puis prêtés
-    qu'elle ne couvre plus (C23, D14, C7).
+    """Takes out of the deck line the borrowed then lent copies it no longer covers
+    (C23, D14, C7).
 
-    À appeler après la modification de la ligne (ou sa suppression) et avant le
-    commit. Deux passes, dans cet ordre, sur la ligne après l'écriture
-    (`real = quantity - proxy_quantity`, 0 si elle a disparu) :
+    To call after the line is modified (or deleted) and before the commit. Two passes,
+    in this order, on the line after the write (`real = quantity - proxy_quantity`, 0 if
+    it disappeared):
 
-    1. les empruntés d'abord gardent leur place : si les exemplaires non rendus
-       des lignes d'emprunt qui servent cette ligne (`borrowed_in_deck`)
-       dépassent `real`, le surplus quitte le deck, sur une ligne du même
-       emprunt sans deck, créée ou augmentée, les emprunts les plus récents
-       d'abord ; ses retours restent sur la ligne d'origine. Aucun proxy n'est
-       remis : c'est la ligne du deck elle-même qui a baissé ;
-    2. puis D14, contre les réels **possédés** (`real - empruntés restants`) :
-       les lignes prêtées depuis le deck cèdent le surplus sur une ligne du même
-       prêt tirée du rangement du deck, les plus récentes d'abord.
+    1. the borrowed ones keep their place first: if the unreturned copies of the
+       borrowing lines that serve this line (`borrowed_in_deck`) exceed `real`, the
+       surplus leaves the deck, onto a line of the same borrowing without a deck,
+       created or increased, the most recent borrowings first; its returns stay on the
+       original line. No proxy is put back: it is the deck line itself that dropped;
+    2. then D14, against the **owned** real copies (`real - remaining borrowed`): the
+       lines lent from the deck give up the surplus to a line of the same loan taken
+       from the deck's storage location, the most recent first.
 
-    Seuls les exemplaires non rendus se déplacent. Ne valide pas.
+    Only the unreturned copies move. Does not commit.
     """
     key = (card_id, language_code, card_set_id)
     borrowed = borrowed_in_deck(db, user_id, deck.id, *key)
@@ -388,7 +385,7 @@ def release_beyond_deck_line(
 
 
 # --------------------------------------------------------------------------
-# D12 : un deck à carte prêtée, en championnat
+# D12: a deck with a lent card, in a championship
 # --------------------------------------------------------------------------
 
 
@@ -399,8 +396,9 @@ def _outstanding(line: LoanLine) -> int:
 def _lent_copies_by_deck(
     db: Session, user_id: int, deck_ids: set[int]
 ) -> dict[int, list[vtes_rules.LentCopies]]:
-    """Les lignes de prêt tirées de ces decks, rendues ou non, avec leurs
-    retours (les emprunts qui servent un deck n'en font pas partie : D19)."""
+    """The loan lines taken from these decks, returned or not, with their returns
+    (borrowings that serve a deck are not among them: D19).
+    """
     rows = db.execute(
         select(LoanLine, Loan.lent_on)
         .join(
@@ -442,14 +440,14 @@ def borrowed_in_deck(
     *,
     excluding_loan_id: int | None = None,
 ) -> int:
-    """Exemplaires non rendus des lignes d'emprunt qui servent la ligne de ce
-    deck pour cette impression (D19, C20) ; `excluding_loan_id` écarte un
-    emprunt qu'on s'apprête à réécrire.
+    """Unreturned copies of the borrowing lines that serve the line of this deck for
+    this printing (D19, C20); `excluding_loan_id` sets aside a borrowing about to be
+    rewritten.
 
-    La ligne du deck les compte parmi ses réels (`quantity - proxy_quantity`)
-    sans les prendre à la collection : ses réels possédés, ce qu'elle prélève
-    dans le rangement du deck et ce qu'elle peut prêter (C6), sont
-    `quantity - proxy_quantity - borrowed_in_deck`.
+    The deck line counts them among its real ones (`quantity - proxy_quantity`) without
+    taking them from the collection: its owned real copies, what it takes from the
+    deck's storage location and what it can lend (C6), are `quantity - proxy_quantity -
+    borrowed_in_deck`.
     """
     return _outstanding_sum(
         db,
@@ -472,12 +470,12 @@ def borrowed_in_inventory_decks(
     *,
     excluding_deck_id: int | None = None,
 ) -> int:
-    """Exemplaires non rendus des lignes d'emprunt qui servent les decks vivants
-    du compte puisant dans ce rangement, pour cette impression (D19, C20).
+    """Unreturned copies of the borrowing lines that serve the live decks of the account
+    drawing from this storage location, for this printing (D19, C20).
 
-    `stock.allocated_real` les retire de la somme des réels des decks : une
-    carte empruntée ne prélève rien dans la collection. `excluding_deck_id`
-    suit celui de `allocated_real`.
+    `stock.allocated_real` removes them from the sum of the real copies of the decks: a
+    borrowed card takes nothing from the collection. `excluding_deck_id` follows that of
+    `allocated_real`.
     """
     stmt = (
         select(func.coalesce(func.sum(LoanLine.quantity - _returned_quantity()), 0))
@@ -498,16 +496,17 @@ def borrowed_in_inventory_decks(
 
 
 def _today() -> date:
-    """Le jour UTC du serveur (D22) ; seule fonction à remplacer dans un test."""
+    """The server's UTC day (D22); the only function to replace in a test."""
     return datetime.now(UTC).date()
 
 
 def _proxy_lines(
     db: Session, user_id: int, deck: Deck
 ) -> list[vtes_rules.DeckProxyLine]:
-    """Les lignes d'un deck pour D20, dans leur état courant : vivantes, ou
-    figées pour un deck supprimé, chacune avec les lignes d'emprunt, rendues ou
-    non, qui la servent ou l'ont servie (C25)."""
+    """The lines of a deck for D20, in their current state: live, or frozen for a
+    deleted deck, each with the borrowing lines, returned or not, that serve or
+    served it (C25).
+    """
     line_type = DeletedDeckCard if deck.deleted_at is not None else DeckCard
     rows = db.execute(
         select(LoanLine, Loan.lent_on)
@@ -540,8 +539,9 @@ def _proxy_lines(
 
 
 def tournament_is_over(tournament) -> bool:
-    """Un tournoi est terminé quand son dernier jour (`end_date`, à défaut
-    `start_date`) est strictement avant le jour UTC du serveur (D22)."""
+    """A tournament is over when its last day (`end_date`, failing that `start_date`) is
+    strictly before the server's UTC day (D22).
+    """
     last = tournament.end_date or tournament.start_date
     return last < _today()
 
@@ -549,20 +549,19 @@ def tournament_is_over(tournament) -> bool:
 def proxy_deck_problems(
     db: Session, user_id: int, deck_ids, tournament
 ) -> list[str]:
-    """D20 pour ces decks et ce tournoi (C25, C26) : un message par deck qui
-    joue un proxy pendant le tournoi, `[]` hors des trois niveaux de
-    championnat (`vtes_rules.PROXY_FORBIDDEN_TIERS`) et pour un tournoi déjà
-    terminé (D22 : pas de contrôle rétroactif, l'état actuel du deck ne dit rien
-    de ce qu'il était alors).
+    """D20 for these decks and this tournament (C25, C26): one message per deck that
+    plays a proxy during the tournament, `[]` outside the three championship tiers
+    (`vtes_rules.PROXY_FORBIDDEN_TIERS`) and for a tournament already over (D22: no
+    retroactive check, the current state of the deck says nothing about what it was
+    then).
 
-    `tournament` porte `event_tier`, `start_date` et `end_date`, comme pour
-    `lent_deck_problems`. Chaque deck se lit dans son **état courant** : ses
-    lignes vivantes (figées dans `deleted_deck_card` pour un deck supprimé),
-    chacune en `vtes_rules.DeckProxyLine` avec ses lignes d'emprunt, rendues
-    ou non, de même deck et même impression (`BorrowedCopies` : `lent_on` du
-    prêt, quantité, retours). Les lignes d'emprunt qu'un deck supprimé a
-    laissées sur son deck d'origine (leurs retours) comptent comme les autres.
-    `play_checks.proxy_problems` l'appelle.
+    `tournament` carries `event_tier`, `start_date` and `end_date`, as for
+    `lent_deck_problems`. Each deck is read in its **current state**: its live lines
+    (frozen in `deleted_deck_card` for a deleted deck), each as a
+    `vtes_rules.DeckProxyLine` with its borrowing lines, returned or not, of the same
+    deck and same printing (`BorrowedCopies`: `lent_on` of the loan, quantity, returns).
+    The borrowing lines a deleted deck left on its original deck (their returns) count
+    like the others. `play_checks.proxy_problems` calls it.
     """
     ids = {ident for ident in deck_ids if ident is not None}
     if not ids or tournament.event_tier not in vtes_rules.PROXY_FORBIDDEN_TIERS:
@@ -570,7 +569,7 @@ def proxy_deck_problems(
     if tournament_is_over(tournament):
         return []
     decks = db.scalars(select(Deck).where(Deck.user_id == user_id, Deck.id.in_(ids)))
-    problems = []
+    problems: list[Cause] = []
     for deck in sorted(decks, key=lambda found: found.id):
         problems += vtes_rules.proxy_deck_issues(
             tournament.event_tier,
@@ -585,11 +584,11 @@ def proxy_deck_problems(
 def lent_deck_problems(
     db: Session, user_id: int, deck_ids, tournament
 ) -> list[str]:
-    """D12 pour ces decks et ce tournoi : un message par deck dont une ligne
-    prêtée court pendant le tournoi, `[]` hors des trois niveaux de championnat.
+    """D12 for these decks and this tournament: one message per deck of which a lent
+    line runs during the tournament, `[]` outside the three championship tiers.
 
-    `tournament` porte `event_tier`, `start_date` et `end_date` : un
-    `Tournament` ou l'état fusionné d'une écriture (`TournamentState`).
+    `tournament` carries `event_tier`, `start_date` and `end_date`: a `Tournament` or
+    the merged state of a write (`TournamentState`).
     """
     ids = {ident for ident in deck_ids if ident is not None}
     if not ids or tournament.event_tier not in vtes_rules.LENT_DECK_FORBIDDEN_TIERS:
@@ -603,7 +602,7 @@ def lent_deck_problems(
             tournament.start_date,
             tournament.end_date,
             lent[deck_id],
-            labels.get(deck_id, f"Le deck {deck_id}"),
+            labels.get(deck_id),
         )
     return problems
 
@@ -611,7 +610,7 @@ def lent_deck_problems(
 def _championships_played(
     db: Session, user_id: int, deck_id: int
 ) -> list[Tournament]:
-    """Les tournois de niveau interdit où **ma** ligne joue ce deck."""
+    """The tournaments of a forbidden tier where **my** line plays this deck."""
     return list(
         db.scalars(
             select(Tournament)
@@ -649,12 +648,11 @@ def _check_recorded_games(
     lent_on: date,
     lines: list[_Line],
 ) -> None:
-    """D12 à rebours (C10) : aucune partie déjà enregistrée ne joue un deck
-    source en championnat pendant que sa ligne court. 409 sinon, un motif par
-    deck et par tournoi, qui compte les seules lignes du prêt écrit (C52). Un
-    emprunt
-    n'a pas de deck source : il ne contrôle rien (C26, pas de contrôle de D20 à
-    rebours)."""
+    """D12 backwards (C10): no game already recorded plays a source deck in a
+    championship while its line runs. 409 otherwise, one reason per deck and per
+    tournament, which counts only the lines of the loan being written (C52). A
+    borrowing has no source deck: it checks nothing (C26, no backwards D20 check).
+    """
     if direction is LoanDirection.IN:
         return
     by_deck: dict[int, list[vtes_rules.LentCopies]] = {}
@@ -670,27 +668,38 @@ def _check_recorded_games(
     for deck_id, copies in by_deck.items():
         for tournament in _championships_played(db, user_id, deck_id):
             problems += [
-                f"Tournoi « {tournament.name} » : {issue}"
+                _in_tournament(tournament.name, issue)
                 for issue in vtes_rules.lent_deck_issues(
                     tournament.event_tier,
                     tournament.start_date,
                     tournament.end_date,
                     copies,
-                    labels.get(deck_id, f"Le deck {deck_id}"),
+                    labels.get(deck_id),
                 )
             ]
     if problems:
-        raise ConflictError("\n".join(problems))
+        raise ConflictError.from_causes(problems)
+
+
+def _in_tournament(tournament_name: str, issue: Cause) -> Cause:
+    """The reason of D12, said about a tournament already played."""
+    return Cause(
+        f"Tournament “{tournament_name}”: {issue}",
+        code="tournament_deck_has_lent_cards",
+        tournament_name=tournament_name,
+        name=issue.params["name"],
+        cards_count=issue.params["cards_count"],
+    )
 
 
 # --------------------------------------------------------------------------
-# Lignes résolues
+# Resolved lines
 # --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class _Line:
-    """Une ligne de prêt dont toutes les désignations sont résolues."""
+    """A loan line whose designations are all resolved."""
 
     card_id: int
     language_code: str
@@ -700,7 +709,7 @@ class _Line:
     deck_id: int | None
     returns: tuple[tuple[date, int], ...]
     lost: bool = False
-    """Ligne de `base_lines` dont la désignation ne mène à rien (D37)."""
+    """Line of `base_lines` whose designation leads nowhere (D37)."""
 
     @property
     def returned(self) -> int:
@@ -741,10 +750,11 @@ def _resolve_source(
     index: int,
     allow_client_ref: bool,
 ) -> tuple[int | None, Deck | None]:
-    """La source d'une ligne de prêt sortant : (rangement, deck), l'un des deux.
-    « Non rangé » si rien n'est désigné ; 409 pour un deck supprimé sur une
-    ligne qui a encore des exemplaires dehors. Une ligne entièrement rendue
-    garde son deck supprimé, à la création comme à la modification."""
+    """The source of an outgoing loan line: (storage location, deck), one of the two.
+    “Non rangé” if nothing is designated; 409 for a deleted deck on a line that still
+    has copies out. A fully returned line keeps its deleted deck, on creation as on
+    modification.
+    """
     where = ("body", "lines", index)
     if line.deck is not None:
         deck = refs.resolve_deck(
@@ -757,8 +767,10 @@ def _resolve_source(
         outstanding = line.quantity - sum(r.quantity for r in line.returns)
         if deck.deleted_at is not None and outstanding > 0:
             raise ConflictError(
-                f"Le deck {deck.name}#{deck.discriminator} est supprimé : il ne "
-                "peut plus prêter de cartes."
+                f"Deck {deck.name}#{deck.discriminator} is deleted: it can no "
+                "longer lend cards.",
+                code="loan_deck_deleted",
+                name=f"{deck.name}#{deck.discriminator}",
             )
         return None, deck
     inventory_id = inventories.resolve_ref(
@@ -778,16 +790,19 @@ def _resolve_served_deck(
     index: int,
     allow_client_ref: bool,
 ) -> Deck | None:
-    """Le deck qu'une ligne d'emprunt sert (D19), résolu par compte (404), ou
-    `None`. Un rangement sur un emprunt : 422 (le schéma ne le voit pas à la
-    modification, le sens n'étant pas dans le corps). Que le deck soit
-    supprimé ou archivé ne se juge qu'à l'entrée d'exemplaires (C21)."""
+    """The deck a borrowing line serves (D19), resolved per account (404), or `None`. A
+    storage location on a borrowing: 422 (the schema does not see it on modification,
+    the direction not being in the body). Whether the deck is deleted or archived is
+    only judged when copies enter (C21).
+    """
     where = ("body", "lines", index)
     if line.inventory is not None:
         raise InvalidRequestError(
-            f"ligne {index} : un emprunt ne se range dans aucun rangement ; il "
-            "peut seulement servir un deck.",
+            f"line {index}: a borrowed card does not go into any storage; it can "
+            "only serve a deck.",
+            code="borrowed_line_with_inventory",
             loc=(*where, "inventory"),
+            line_index=index,
         )
     if line.deck is None:
         return None
@@ -807,8 +822,9 @@ def _resolve_lines(
     lines: list[LoanLineWrite],
     allow_client_ref: bool,
 ) -> list[_Line]:
-    """Langue, impression et source de chaque ligne ; deux lignes identiques
-    une fois résolues : 422."""
+    """Language, printing and source of each line; two lines identical once resolved:
+    422.
+    """
     resolved: list[_Line] = []
     seen: set[tuple] = set()
     for index, line in enumerate(lines):
@@ -834,10 +850,12 @@ def _resolve_lines(
         )
         if item.identity in seen:
             raise InvalidRequestError(
-                f"ligne {index} : même carte, langue, extension et source qu'une "
-                "ligne précédente (une fois les désignations résolues) ; "
-                "additionner les quantités sur une seule ligne.",
+                f"line {index}: same card, language, set and source as an earlier "
+                "line (once the designations are resolved); add the quantities up "
+                "on a single line.",
+                code="loan_line_duplicated",
                 loc=("body", "lines", index),
+                line_index=index,
             )
         seen.add(item.identity)
         resolved.append(item)
@@ -847,28 +865,32 @@ def _resolve_lines(
 def _resolve_player(
     db: Session, user_id: int, ref: PlayerRef, allow_client_ref: bool
 ) -> Player:
-    """La personne du carnet ; « Moi » ne prête pas à « Moi » (422)."""
+    """The person from the address book; “Moi” does not lend to “Moi” (422)."""
     player = refs.resolve_player(db, user_id, ref, allow_client_ref=allow_client_ref)
     if player.is_me:
         raise InvalidRequestError(
-            "On ne prête pas à « Moi » : choisir une autre personne du carnet.",
+            "You cannot lend to “Me”: choose another person from the address book.",
+            code="loan_to_me",
             loc=("body", "player"),
         )
     return player
 
 
 def _check_dates(lent_on: date, due_on: date | None, lines: list[_Line]) -> None:
-    """422 : date prévue ou retour avant le jour du prêt (règle du service, pas
-    du schéma : un refus du schéma ferait échouer tout le lot de `/sync`)."""
+    """422: due date or return before the day of the loan (rule of the service, not of
+    the schema: a schema refusal would fail the whole `/sync` batch).
+    """
     if due_on is not None and due_on < lent_on:
         raise InvalidRequestError(
-            "La date de retour prévue précède le jour du prêt.",
+            "The expected return date is before the day of the loan.",
+            code="loan_due_before_lent",
             loc=("body", "due_on"),
         )
     for index, line in enumerate(lines):
         if any(returned_on < lent_on for returned_on, _ in line.returns):
             raise InvalidRequestError(
-                "Un retour précède le jour du prêt.",
+                "A return is before the day of the loan.",
+                code="loan_return_before_lent",
                 loc=("body", "lines", index, "returns"),
             )
 
@@ -880,12 +902,13 @@ def _check_draw(
     lines: list[_Line],
     loan_id: int | None,
 ) -> None:
-    """Le prélèvement sur l'état final (409), hors ce que ce prêt prélevait
-    avant : rangement source assez libre, ligne de deck assez de réels
-    possédés non prêtés (C20 : une carte empruntée ne se prête pas). Un
-    emprunt ne prélève rien dans la collection ; ce qu'il prend aux proxies d'un
-    deck se contrôle à part (`_check_borrowing`)."""
-    from app.services import stock  # cycle : stock importe ce module (C5)
+    """The draw on the final state (409), leaving out what this loan took before: source
+    storage location free enough, deck line with enough owned real copies not lent
+    (C20: a borrowed card is not lent). A borrowing takes nothing from the
+    collection; what it takes from the proxies of a deck is checked separately
+    (`_check_borrowing`).
+    """
+    from app.services import stock  # cycle: stock imports this module (C5)
 
     if direction is LoanDirection.IN:
         return
@@ -902,10 +925,13 @@ def _check_draw(
             )
             if wanted > owned - taken:
                 raise ConflictError(
-                    f"Exemplaires libres insuffisants : {wanted} à prêter, "
-                    f"{max(owned - taken, 0)} libre(s) dans ce rangement sur "
-                    f"{owned} possédé(s) (le reste est joué dans des decks ou "
-                    "déjà prêté)."
+                    f"Not enough available copies: {wanted} to lend, "
+                    f"{max(owned - taken, 0)} available in this storage out of "
+                    f"{owned} owned (the rest is played in decks or already lent).",
+                    code="loan_inventory_copies_insufficient",
+                    requested_count=wanted,
+                    available_count=max(owned - taken, 0),
+                    owned_count=owned,
                 )
         elif line.deck_id is not None:
             deck_line = db.get(DeckCard, (line.deck_id, *key))
@@ -921,41 +947,42 @@ def _check_draw(
             )
             if wanted + already > possessed:
                 raise ConflictError(
-                    f"Le deck n'a que {max(possessed - already, 0)} exemplaire(s) "
-                    "réel(s) possédé(s) non prêté(s) de cette carte (une carte "
-                    f"empruntée ne se prête pas) : {wanted} demandé(s)."
+                    f"The deck only has {max(possessed - already, 0)} real owned "
+                    "copy(ies) of this card that are not lent (a borrowed card "
+                    f"cannot be lent): {wanted} requested.",
+                    code="loan_deck_copies_insufficient",
+                    available_count=max(possessed - already, 0),
+                    requested_count=wanted,
                 )
 
 
 # --------------------------------------------------------------------------
-# D37 : un `loan.update` à base ne réécrit que ce que le geste a changé
+# D37: a `loan.update` with a base only rewrites what the gesture changed
 # --------------------------------------------------------------------------
 
 _LineKey = tuple  # `_Line.identity` : (carte, langue, extension, source, perdue)
 
 
 def _value(line: _Line | None) -> tuple | None:
-    """La valeur d'une ligne : quantité et retours, sans ordre ; `None` pour
-    « pas de ligne »."""
+    """The value of a line: quantity and returns, unordered; `None` for “no line”."""
     return None if line is None else (line.quantity, tuple(sorted(line.returns)))
 
 
 def merge_loan_lines(
     base: list[_Line], target: list[_Line], current: list[_Line]
 ) -> tuple[list[_Line], list[_LineKey]]:
-    """Fusion ligne à ligne de D37, sur des lignes résolues : (fusion, conflits).
+    """Line-by-line merge of D37, on resolved lines: (merge, conflicts).
 
-    `base` est l'état d'où le client est parti, `target` ce qu'il veut,
-    `current` l'état du serveur. Une ligne de même valeur dans `base` et
-    `target` garde la version du serveur ; une ligne changée, ajoutée ou retirée
-    prend celle de `target` si le serveur a encore celle de `base`, ou déjà
-    celle de `target`. Une ligne que le serveur a seul est gardée. Une clé
-    répétée dans `base`, ou une ligne de base perdue, est en conflit.
+    `base` is the state the client started from, `target` what it wants, `current` the
+    server state. A line with the same value in `base` and `target` keeps the server's
+    version; a line changed, added or removed takes that of `target` if the server still
+    has that of `base`, or already that of `target`. A line only the server has is kept.
+    A key repeated in `base`, or a lost base line, is in conflict.
 
-    La fusion suit l'ordre de `target` puis celui de `current` ; les conflits,
-    l'ordre de première apparition dans `base` puis dans `target`. La fusion
-    n'a de sens que sans conflit. Jumelle : `mergeLoanLines` (`loanDeck.ts`),
-    sur `tests/fixtures/loan_merge_cases.json`.
+    The merge follows the order of `target` then that of `current`; the conflicts, the
+    order of first appearance in `base` then in `target`. The merge only makes sense
+    without conflicts. Twin: `mergeLoanLines` (`loanDeck.ts`), on
+    `tests/fixtures/loan_merge_cases.json`.
     """
     before = {line.identity: line for line in base}
     wanted = {line.identity: line for line in target}
@@ -985,10 +1012,10 @@ def _base_line(
     index: int,
     allow_client_ref: bool,
 ) -> _Line:
-    """Une ligne de `base_lines` résolue. Elle décrit un état et ne demande
-    rien : aucun contrôle du catalogue, ni refus d'un deck supprimé. Une
-    désignation qui ne mène à rien (ou un rangement sur un emprunt) la rend
-    `lost`, au lieu d'un 404."""
+    """A line of `base_lines` resolved. It describes a state and requests nothing: no
+    catalogue check, nor refusal of a deleted deck. A designation that leads nowhere
+    (or a storage location on a borrowing) makes it `lost`, instead of a 404.
+    """
     where = ("body", "base_lines", index)
     inventory_id = deck_id = None
     lost = direction is LoanDirection.IN and line.inventory is not None
@@ -1025,42 +1052,87 @@ def _base_line(
     )
 
 
-def _source_label(db: Session, user_id: int, key: _LineKey) -> str:
-    inventory_id, deck_id, lost = key[3:]
-    if lost:
-        return "source introuvable"
-    if deck_id is not None:
-        return f"deck {_deck_labels(db, user_id, {deck_id})[deck_id]}"
-    if inventory_id is None:
-        return "sans deck"
-    inventory = db.get(Inventory, inventory_id)
-    if inventory.kind is InventoryKind.UNSORTED:
-        return "Non rangé"
-    return f"rangement {inventory.name}"
-
-
-def _changed_label(db: Session, user_id: int, key: _LineKey) -> str:
-    """« {carte} ({langue} · {extension}), {source} » ; la base n'étant pas
-    contrôlée au catalogue, une carte ou une extension inconnue se dit par son
-    identifiant."""
+def _changed_line(db: Session, user_id: int, key: _LineKey) -> Cause:
+    """“{card} ({language} · {set}), {source}”; the base not being checked against the
+    catalogue, an unknown card or set is named by its identifier.
+    """
     card_id, code, card_set_id = key[:3]
+    inventory_id, deck_id, lost = key[3:]
     card = db.get(Card, card_id)
     card_set = db.get(CardSet, card_set_id)
-    name = f"carte {card_id}" if card is None else card.name
-    abbrev = f"extension {card_set_id}" if card_set is None else card_set.abbrev
-    return f"{name} ({code} · {abbrev}), {_source_label(db, user_id, key)}"
+    card_name = None if card is None else card.name
+    abbrev = None if card_set is None else card_set.abbrev
+    head = (
+        f"Changed line: {card_name or f'card {card_id}'} "
+        f"({code} · {abbrev or f'set {card_set_id}'})"
+    )
+    if lost:
+        return Cause(
+            f"{head}, source not found.",
+            code="loan_line_changed_source_lost",
+            card_name=card_name,
+            card_id=card_id,
+            language_code=code,
+            card_set_abbrev=abbrev,
+            card_set_id=card_set_id,
+        )
+    if deck_id is not None:
+        deck_name = _deck_labels(db, user_id, {deck_id})[deck_id]
+        return Cause(
+            f"{head}, deck {deck_name}.",
+            code="loan_line_changed_deck",
+            card_name=card_name,
+            card_id=card_id,
+            language_code=code,
+            card_set_abbrev=abbrev,
+            card_set_id=card_set_id,
+            deck_name=deck_name,
+        )
+    if inventory_id is None:
+        return Cause(
+            f"{head}, no deck.",
+            code="loan_line_changed_no_deck",
+            card_name=card_name,
+            card_id=card_id,
+            language_code=code,
+            card_set_abbrev=abbrev,
+            card_set_id=card_set_id,
+        )
+    inventory = db.get(Inventory, inventory_id)
+    if inventory.kind is InventoryKind.UNSORTED:
+        return Cause(
+            f"{head}, Unsorted.",
+            code="loan_line_changed_unsorted",
+            card_name=card_name,
+            card_id=card_id,
+            language_code=code,
+            card_set_abbrev=abbrev,
+            card_set_id=card_set_id,
+        )
+    return Cause(
+        f"{head}, storage {inventory.name}.",
+        code="loan_line_changed_inventory",
+        card_name=card_name,
+        card_id=card_id,
+        language_code=code,
+        card_set_abbrev=abbrev,
+        card_set_id=card_set_id,
+        inventory_name=inventory.name,
+    )
 
 
 def _loan_changed(db: Session, user_id: int, keys: list[_LineKey]) -> ConflictError:
-    """Le refus de D37, sans saut de ligne (C49)."""
-    labels = " ; ".join(_changed_label(db, user_id, key) for key in keys)
-    head = "Ligne qui a changé" if len(keys) == 1 else "Lignes qui ont changé"
-    return ConflictError(
-        "Ce prêt a changé depuis que cette modification a été préparée, par "
-        f"exemple par un retour saisi sur un autre appareil. {head} : {labels}. "
-        "Rien n'est écrit : relire le prêt dans « Mes prêts » et refaire la "
-        "modification."
+    """The refusal of D37, without line breaks (C49): the sentence of the refusal, then
+    one reason per line that changed.
+    """
+    head = Cause(
+        "This loan has changed since this edit was prepared, for example through "
+        "a return entered on another device. Nothing is written: reread the loan "
+        "in “My loans” and make the edit again.",
+        code="loan_changed",
     )
+    lines = [_changed_line(db, user_id, key) for key in keys]
+    return ConflictError.from_causes(lines, sep=" ", context=head)
 
 
 def _lines_after_update(
@@ -1070,9 +1142,10 @@ def _lines_after_update(
     payload: LoanUpdate,
     allow_client_ref: bool,
 ) -> list[_Line]:
-    """Les lignes du prêt après la modification : inchangées sans `lines`,
-    `lines` sans `base_lines`, leur fusion avec celles du serveur sinon (409 sur
-    un conflit, ou si la fusion ne laisserait aucune ligne)."""
+    """The lines of the loan after the modification: unchanged without `lines`, `lines`
+    without `base_lines`, their merge with those of the server otherwise (409 on a
+    conflict, or if the merge would leave no line).
+    """
     current = [_line_of_row(row) for row in loan.lines]
     if "lines" not in payload.model_fields_set:
         return current
@@ -1087,7 +1160,7 @@ def _lines_after_update(
     ]
     merged, conflicts = merge_loan_lines(base, target, current)
     if not merged:
-        # Un prêt sans ligne n'existe pas : les lignes parties ailleurs refusent.
+        # A loan without a line does not exist: lines gone elsewhere refuse.
         server = {line.identity for line in current}
         conflicts = conflicts or [
             line.identity for line in base if line.identity not in server
@@ -1098,7 +1171,7 @@ def _lines_after_update(
 
 
 # --------------------------------------------------------------------------
-# D19, D21 : une carte empruntée tient la place d'un proxy dans un deck
+# D19, D21: a borrowed card takes the place of a proxy in a deck
 # --------------------------------------------------------------------------
 
 _DeckKey = tuple[int, int, str, int]  # (deck, carte, langue, extension)
@@ -1107,9 +1180,10 @@ _DeckKey = tuple[int, int, str, int]  # (deck, carte, langue, extension)
 def _borrowing_changes(
     direction: LoanDirection, old: list[_Line], new: list[_Line]
 ) -> dict[_DeckKey, int]:
-    """Par ligne de deck, ce que l'écriture change aux exemplaires non rendus
-    servis : positif à l'entrée (les proxies baissent), négatif à la sortie (ils
-    remontent). Vide pour un prêt sortant."""
+    """Per deck line, what the write changes to the unreturned copies served: positive
+    on entry (proxies go down), negative on exit (they go back up). Empty for an
+    outgoing loan.
+    """
     if direction is LoanDirection.OUT:
         return {}
     delta: Counter = Counter()
@@ -1122,43 +1196,54 @@ def _borrowing_changes(
 
 
 def _check_borrowing(db: Session, user_id: int, changes: dict[_DeckKey, int]) -> None:
-    """409 si une entrée n'a pas où se poser (C19) : deck supprimé ou archivé,
-    impression absente du deck, ou moins de proxies que d'exemplaires. Une
-    sortie n'est jamais refusée (C21)."""
+    """409 if an entry has nowhere to go (C19): deleted or archived deck, printing
+    absent from the deck, or fewer proxies than copies. An exit is never refused
+    (C21).
+    """
     for (deck_id, *key), change in changes.items():
         if change <= 0:
             continue
         deck = db.get(Deck, deck_id)
         name = f"{deck.name}#{deck.discriminator}"
         if deck.deleted_at is not None:
-            raise ConflictError(f"Le deck {name} est supprimé : il ne sert plus.")
+            raise ConflictError(
+                f"Deck {name} is deleted: it is no longer in use.",
+                code="borrowing_deck_deleted",
+                name=name,
+            )
         if deck.archived_at is not None:
             raise ConflictError(
-                f"Le deck {name} est archivé : le désarchiver avant d'y mettre "
-                "une carte empruntée."
+                f"Deck {name} is archived: unarchive it before putting a borrowed "
+                "card in it.",
+                code="borrowing_deck_archived",
+                name=name,
             )
         deck_line = db.get(DeckCard, (deck_id, *key))
         proxies = 0 if deck_line is None else deck_line.proxy_quantity
         if change > proxies:
             raise ConflictError(
-                f"Le deck {name} n'a que {proxies} proxy(s) de cette impression "
-                f"à remplacer : {change} carte(s) empruntée(s) demandée(s)."
+                f"Deck {name} only has {proxies} proxy(ies) of this printing to "
+                f"replace: {change} borrowed card(s) requested.",
+                code="borrowing_proxies_insufficient",
+                name=name,
+                proxies_count=proxies,
+                requested_count=change,
             )
 
 
 def _apply_borrowing(
     db: Session, user_id: int, changes: dict[_DeckKey, int]
 ) -> None:
-    """Baisse ou remonte `proxy_quantity` des lignes de deck touchées, une
-    décision par deck (C20, C21, D21).
+    """Lowers or raises `proxy_quantity` of the deck lines touched, one decision per
+    deck (C20, C21, D21).
 
-    L'entrée d'un emprunt passe par la décision du Lot 17 comme toute écriture
-    de ligne : la carte empruntée compte comme réelle, un deck rendu « Complet »
-    perd `proxy_allowed` (hors ligne de `/sync`, c'est `settle_proxy_watch` qui
-    tranche, sur le résultat du lot). Une sortie, qui remet un proxy, rend
-    `proxy_allowed` d'office, sans refus. Aucun commit.
+    A borrowing entering goes through the Lot 17 decision like every line write: the
+    borrowed card counts as real, a deck made “Complete” loses `proxy_allowed` (under
+    `/sync`, it is `settle_proxy_watch` that decides, on the result of the batch). An
+    exit, which puts a proxy back, gives `proxy_allowed` back automatically, without
+    refusal. No commit.
     """
-    from app.services import decks  # cycle : decks importe ce module
+    from app.services import decks  # cycle: decks imports this module
 
     by_deck: dict[int, list[tuple[tuple, int]]] = {}
     for (deck_id, *key), change in changes.items():
@@ -1190,12 +1275,15 @@ _LOAD = (
 
 
 def _not_found(loan_id: int) -> NotFoundError:
-    return NotFoundError(f"Prêt {loan_id} introuvable.")
+    return NotFoundError(
+        f"Loan {loan_id} not found.", code="loan_not_found", loan_id=loan_id
+    )
 
 
 def _load(db: Session, user_id: int, loan_id: int) -> Loan:
-    """Le prêt du compte avec ses lignes, leurs retours et leurs cartes, relu
-    depuis la base ; 404 sinon, avec le message d'un identifiant inconnu."""
+    """The account's loan with its lines, their returns and their cards, reread from the
+    database; 404 otherwise, with the message of an unknown identifier.
+    """
     loan = db.scalar(
         select(Loan)
         .where(Loan.id == loan_id, Loan.user_id == user_id)
@@ -1249,9 +1337,10 @@ def _list_key(loan: Loan) -> tuple:
 
 
 def list_loans(db: Session, user_id: int) -> list[LoanRead]:
-    """Tous les prêts du compte, lignes et retours compris : prêts sortants
-    puis emprunts, et dans chaque sens ceux qui courent avant ceux qui sont
-    rendus, par date de prêt décroissante puis identifiant décroissant (C12)."""
+    """All the loans of the account, lines and returns included: outgoing loans then
+    borrowings, and in each direction those running before those returned, by loan
+    date descending then identifier descending (C12).
+    """
     found = db.scalars(
         select(Loan)
         .where(Loan.user_id == user_id)
@@ -1262,15 +1351,18 @@ def list_loans(db: Session, user_id: int) -> list[LoanRead]:
 
 
 def get_loan(db: Session, user_id: int, loan_id: int) -> LoanRead:
-    """Un prêt du compte ; 404 sinon."""
+    """A loan of the account; 404 otherwise."""
     return _read(_load(db, user_id, loan_id))
 
 
 # --------------------------------------------------------------------------
-# Écriture
+# Writing
 # --------------------------------------------------------------------------
 
-_WRITE_CONFLICT = "Le prêt contredit des données existantes."
+def _write_conflict() -> ConflictError:
+    return ConflictError(
+        "The loan contradicts existing data.", code="loan_write_conflict"
+    )
 
 
 def _add_lines(
@@ -1303,42 +1395,37 @@ def create_loan(
     *,
     allow_client_ref: bool = False,
 ) -> LoanRead:
-    """Crée un prêt, d'un bloc. Contrôles, tous avant la première écriture :
+    """Creates a loan, in one block. Checks, all before the first write:
 
-    1. la personne (`refs.resolve_player`) : 404, `unresolved_client_ref`, 422
-       pour une `client_ref` en ligne ; « Moi » : 422 (`InvalidRequestError`) ;
-    2. les dates : `due_on` avant `lent_on`, ou un retour avant `lent_on` :
-       422 ;
-    3. chaque ligne : langue normalisée (`catalog.normalize_language_code`),
-       langue puis impression (404) ; source : rangement résolu par compte
-       (`inventories.resolve_ref`, « Non rangé » si omis pour un prêt
-       sortant), deck résolu par compte (`refs.resolve_deck`, 404) puis non
-       supprimé si la ligne a encore des exemplaires dehors (409) ; deux lignes
-       de même impression et de même source une
-       fois résolues : 422 ;
-    4. le prélèvement, sur l'état final : pour une ligne prise dans un
-       rangement, ses exemplaires non rendus plus ce que prennent déjà les
-       decks et les autres prêts ne dépassent pas l'entrée (409) ; pour une
-       ligne prise dans un deck, ses exemplaires non rendus plus ceux déjà
-       prêtés depuis la même ligne ne dépassent pas ses exemplaires réels
-       (409) ; un emprunt ne prélève rien ;
-    5. D12 à rebours : aucune partie enregistrée ne joue un deck source dans
-       un tournoi de niveau interdit pendant que la ligne court (409).
+    1. the person (`refs.resolve_player`): 404, `unresolved_client_ref`, 422 for an
+       online `client_ref`; “Moi”: 422 (`InvalidRequestError`);
+    2. the dates: `due_on` before `lent_on`, or a return before `lent_on`: 422;
+    3. each line: normalised language (`catalog.normalize_language_code`), language then
+       printing (404); source: storage location resolved per account
+       (`inventories.resolve_ref`, “Non rangé” if omitted for an outgoing loan), deck
+       resolved per account (`refs.resolve_deck`, 404) then not deleted if the line
+       still has copies out (409); two lines of the same printing and same source once
+       resolved: 422;
+    4. the draw, on the final state: for a line taken from a storage location, its
+       unreturned copies plus what decks and other loans already take do not exceed the
+       entry (409); for a line taken from a deck, its unreturned copies plus those
+       already lent from the same line do not exceed its real copies (409); a borrowing
+       takes nothing;
+    5. D12 backwards: no recorded game plays a source deck in a tournament of a
+       forbidden tier while the line runs (409).
 
-    Puis écrit le prêt, ses lignes (`user_id` et `direction` recopiés) et
-    leurs retours, valide (`commit_or_conflict`) et rend le prêt relu.
+    Then writes the loan, its lines (`user_id` and `direction` copied) and their
+    returns, commits (`commit_or_conflict`) and returns the reread loan.
 
-    **Étape B2 (D19, C19, C20).** Une ligne d'emprunt peut désigner un deck
-    (`deck`) : au point 3, deck résolu par compte (404), puis ni supprimé ni
-    archivé (409) ; au point 4, la ligne du deck de la même impression existe
-    et ses `proxy_quantity` couvrent les exemplaires non rendus de la ligne
-    d'emprunt, toutes lignes du prêt confondues pour ce deck et cette
-    impression (409 sinon). À l'écriture, `proxy_quantity` de la ligne du deck
-    baisse d'autant et `deck.updated_at` change ; la carte empruntée compte
-    comme réelle, donc le deck que l'entrée rend « Complet » perd
-    `proxy_allowed` comme tout deck complété (D21, qui remplace C22 ; dans un lot
-    `/sync`, `settle_proxy_watch` décide en fin de lot). Aucun contrôle de D20
-    (C26).
+    **Step B2 (D19, C19, C20).** A borrowing line can designate a deck (`deck`): at
+    point 3, deck resolved per account (404), then neither deleted nor archived (409);
+    at point 4, the deck line of the same printing exists and its `proxy_quantity`
+    covers the unreturned copies of the borrowing line, all lines of the loan combined
+    for this deck and this printing (409 otherwise). On writing, `proxy_quantity` of the
+    deck line goes down by as much and `deck.updated_at` changes; the borrowed card
+    counts as real, so the deck the entry makes “Complete” loses `proxy_allowed` like
+    any completed deck (D21, which replaces C22; in a `/sync` batch,
+    `settle_proxy_watch` decides at the end of the batch). No D20 check (C26).
     """
     player = _resolve_player(db, user_id, payload.player, allow_client_ref)
     lines = _resolve_lines(
@@ -1362,7 +1449,7 @@ def create_loan(
     db.flush()
     _add_lines(db, loan, lines, direction=payload.direction)
     _apply_borrowing(db, user_id, changes)
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())
     return get_loan(db, user_id, loan.id)
 
 
@@ -1374,27 +1461,26 @@ def update_loan(
     *,
     allow_client_ref: bool = False,
 ) -> LoanRead:
-    """Modification partielle. Le prêt (404), puis les contrôles de
-    `create_loan` sur l'état fusionné : personne si fournie, dates fusionnées
-    (y compris les retours existants si seul `lent_on` change), et si `lines`
-    est fourni, chaque ligne et le prélèvement **hors ce que ce prêt prélevait
-    avant** (`excluding_loan_id`), D12 compris. `lines` remplace toutes les
-    lignes et leurs retours ; sans `lines`, seuls les champs du prêt changent,
-    mais un `lent_on` antidaté rejoue D12.
+    """Partial modification. The loan (404), then the checks of `create_loan` on the
+    merged state: person if supplied, merged dates (including existing returns if
+    only `lent_on` changes), and if `lines` is supplied, each line and the draw
+    **leaving out what this loan took before** (`excluding_loan_id`), D12 included.
+    `lines` replaces all the lines and their returns; without `lines`, only the
+    fields of the loan change, but a backdated `lent_on` replays D12.
 
-    **Étape B2 (D19, C19, C21).** Sur un emprunt, un rangement sur une ligne :
-    422 (`InvalidRequestError`, le sens n'étant pas dans le corps). Par deck et
-    par impression, la différence entre les exemplaires non rendus que les
-    nouvelles lignes y mettent et ceux que les anciennes y tenaient : une
-    hausse se contrôle comme à la création (deck vivant et non archivé, assez
-    de proxies, 409) et baisse `proxy_quantity` ; une baisse la remonte,
-    jamais refusée, même sur un deck archivé, et rend `proxy_allowed` d'office
-    (D21).
+    **Step B2 (D19, C19, C21).** On a borrowing, a storage location on a line: 422
+    (`InvalidRequestError`, the direction not being in the body). Per deck and per
+    printing, the difference between the unreturned copies the new lines put there and
+    those the old ones held there: an increase is checked as on creation (live and not
+    archived deck, enough proxies, 409) and lowers `proxy_quantity`; a decrease raises
+    it back, never refused, even on an archived deck, and gives `proxy_allowed` back
+    automatically (D21).
 
-    **D37 (v2.5.1).** Avec `base_lines`, l'état contrôlé et écrit n'est pas
-    `lines` mais sa fusion ligne à ligne avec les lignes du serveur
-    (`merge_loan_lines`), faite après la résolution de `lines` et avant les
-    contrôles qui précèdent ; un conflit (409) n'écrit rien du patch."""
+    **D37 (v2.5.1).** With `base_lines`, the state checked and written is not `lines`
+    but its line-by-line merge with the server's lines (`merge_loan_lines`), made after
+    `lines` is resolved and before the checks above; a conflict (409) writes nothing of
+    the patch.
+    """
     loan = _load(db, user_id, loan_id)
     fields = payload.model_fields_set
     player_id = loan.player_id
@@ -1427,7 +1513,7 @@ def update_loan(
         _add_lines(db, loan, lines, direction=loan.direction)
         _apply_borrowing(db, user_id, changes)
     loan.updated_at = utcnow()
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())
     return get_loan(db, user_id, loan_id)
 
 
@@ -1439,8 +1525,9 @@ def _find_line(
     index: int,
     allow_client_ref: bool,
 ) -> LoanLine:
-    """La ligne du prêt qu'une ligne de retour désigne (impression et source,
-    « Non rangé » si omise sur un prêt sortant) ; 404 sinon."""
+    """The line of the loan a return line designates (printing and source, “Non rangé”
+    if omitted on an outgoing loan); 404 otherwise.
+    """
     code = catalog.normalize_language_code(row.language_code)
     inventory_id = deck_id = None
     where = ("body", "lines", index)
@@ -1470,8 +1557,13 @@ def _find_line(
         ) == (row.card_id, code, row.card_set_id, inventory_id, deck_id):
             return line
     raise NotFoundError(
-        f"Le prêt {loan.id} n'a pas de ligne pour la carte {row.card_id} en "
-        f"{code} (extension {row.card_set_id}) avec cette source."
+        f"Loan {loan.id} has no line for card {row.card_id} in {code} (set "
+        f"{row.card_set_id}) with this source.",
+        code="loan_line_not_found",
+        loan_id=loan.id,
+        card_id=row.card_id,
+        language_code=code,
+        card_set_id=row.card_set_id,
     )
 
 
@@ -1483,25 +1575,27 @@ def return_loan(
     *,
     allow_client_ref: bool = False,
 ) -> LoanRead:
-    """Ajoute un retour à chaque ligne désignée, d'un bloc.
+    """Adds a return to each designated line, in one block.
 
-    Le prêt (404) ; `returned_on` avant `lent_on` : 422 ; chaque ligne,
-    désignée par son impression (langue normalisée) et sa source résolue
-    (« Non rangé » si omise sur un prêt sortant) : 404 si le prêt n'a pas
-    cette ligne, 409 si la quantité dépasse ce qui court encore. Un retour du
-    même jour sur la même ligne est augmenté, sinon créé. Aucun contrôle D12 :
-    un retour ne fait que raccourcir le prêt.
+    The loan (404); `returned_on` before `lent_on`: 422; each line, designated by its
+    printing (normalised language) and its resolved source (“Non rangé” if omitted on an
+    outgoing loan): 404 if the loan does not have that line, 409 if the quantity exceeds
+    what is still running. A return of the same day on the same line is increased,
+    otherwise created. No D12 check: a return only shortens the loan.
 
-    **Étape B2 (D19, C21, C24).** Une ligne d'emprunt qui sert un deck se
-    désigne par ce deck (`deck`), comme une ligne prêtée depuis un deck : c'est
-    le « Rendre » de la ligne du deck. Les exemplaires rendus y redeviennent des
-    proxies (`proxy_quantity` remonte d'autant, `deck.updated_at` change), sur
-    un deck archivé comme sur un autre, et `proxy_allowed` est rendu d'office
-    (D21). Jamais d'autre refus, ni D12 ni D20."""
+    **Step B2 (D19, C21, C24).** A borrowing line that serves a deck is designated by
+    that deck (`deck`), like a line lent from a deck: it is the “Return” of the deck
+    line. The returned copies become proxies again there (`proxy_quantity` goes back up
+    by as much, `deck.updated_at` changes), on an archived deck as on any other, and
+    `proxy_allowed` is given back automatically (D21). Never any other refusal, neither
+    D12 nor D20.
+    """
     loan = _load(db, user_id, loan_id)
     if payload.returned_on < loan.lent_on:
         raise InvalidRequestError(
-            "Le retour précède le jour du prêt.", loc=("body", "returned_on")
+            "A return is before the day of the loan.",
+            code="loan_return_before_lent",
+            loc=("body", "returned_on"),
         )
     planned: dict[int, int] = {}
     targets: list[tuple[LoanLine, int]] = []
@@ -1510,8 +1604,12 @@ def return_loan(
         planned[line.id] = planned.get(line.id, 0) + row.quantity
         if planned[line.id] > _outstanding(line):
             raise ConflictError(
-                f"Le prêt {loan_id} n'a plus que {_outstanding(line)} exemplaire(s) "
-                f"à rendre sur cette ligne : {planned[line.id]} demandé(s)."
+                f"Loan {loan_id} only has {_outstanding(line)} copy(ies) left to "
+                f"return on this line: {planned[line.id]} requested.",
+                code="loan_return_exceeds_outstanding",
+                loan_id=loan_id,
+                outstanding_count=_outstanding(line),
+                requested_count=planned[line.id],
             )
         targets.append((line, row.quantity))
     back: Counter = Counter()
@@ -1522,12 +1620,12 @@ def return_loan(
             back[slot] -= count
     _apply_borrowing(db, user_id, dict(back))
     loan.updated_at = utcnow()
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())
     return get_loan(db, user_id, loan_id)
 
 
 def _add_return(line: LoanLine, returned_on: date, quantity: int) -> None:
-    """Ajoute un retour à la ligne, additionné à celui du même jour s'il existe."""
+    """Adds a return to the line, added to that of the same day if it exists."""
     same_day = next((r for r in line.returns if r.returned_on == returned_on), None)
     if same_day is not None:
         same_day.quantity += quantity
@@ -1536,12 +1634,13 @@ def _add_return(line: LoanLine, returned_on: date, quantity: int) -> None:
 
 
 def delete_loan(db: Session, user_id: int, loan_id: int) -> None:
-    """Supprime le prêt, ses lignes et ses retours (D11) ; 404 sinon. Jamais
-    refusé pour une règle : ce qu'il prélevait redevient libre.
+    """Deletes the loan, its lines and its returns (D11); 404 otherwise. Never refused
+    for a rule: what it took becomes free again.
 
-    **Étape B2 (D19, C21).** Les exemplaires non rendus d'une ligne d'emprunt
-    qui sert un deck y redeviennent des proxies, comme à un retour, et
-    `proxy_allowed` est rendu d'office (D21)."""
+    **Step B2 (D19, C21).** The unreturned copies of a borrowing line that serves a deck
+    become proxies again there, as on a return, and `proxy_allowed` is given back
+    automatically (D21).
+    """
     loan = _load(db, user_id, loan_id)
     _apply_borrowing(
         db,
@@ -1551,4 +1650,4 @@ def delete_loan(db: Session, user_id: int, loan_id: int) -> None:
         ),
     )
     db.delete(loan)
-    commit_or_conflict(db, _WRITE_CONFLICT)
+    commit_or_conflict(db, _write_conflict())

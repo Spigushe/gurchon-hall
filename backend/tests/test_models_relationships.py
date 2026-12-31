@@ -1,14 +1,14 @@
-"""Relations ORM, cascades et suppressions.
+"""ORM relationships, cascades and deletions.
 
-Deux niveaux à distinguer, car ils ne racontent pas la même chose :
+Two levels to tell apart, because they do not tell the same thing:
 
-* la cascade **ORM** (`cascade="all, delete-orphan"`), qui agit quand on passe
-  par `session.delete(...)` ;
-* la cascade **base** (`ON DELETE CASCADE`), qui agit même en SQL brut, ce qui
-  compte pour les futures migrations de données et pour le rejeu de `/sync`.
+* the **ORM** cascade (`cascade="all, delete-orphan"`), which acts when going through
+  `session.delete(...)`;
+* the **database** cascade (`ON DELETE CASCADE`), which acts even in raw SQL, which
+  matters for future data migrations and for the replay of `/sync`.
 
-Là où le modèle ne définit aucune cascade (`RESTRICT` par défaut), on vérifie
-que la base refuse la suppression d'une ligne encore référencée.
+Where the model defines no cascade (`RESTRICT` by default), we check that the
+database refuses to delete a row still referenced.
 """
 
 import pytest
@@ -52,7 +52,7 @@ def count(db, model) -> int:
 
 
 # --------------------------------------------------------------------------
-# Relations bidirectionnelles
+# Bidirectional relationships
 # --------------------------------------------------------------------------
 
 
@@ -64,9 +64,10 @@ def test_deck_cards_and_deck_card_deck_are_mirrors(db, world):
 def test_a_deck_line_matches_the_entry_of_the_inventory_its_deck_draws_from(
     db, world
 ):
-    """Lot 14 : les relations `CardCopy.deck_allocations` et `DeckCard.card_copy`
-    sont retirées. Une ligne de deck correspond à l'entrée de même carte,
-    langue et extension dans le rangement d'où puise son deck."""
+    """Lot 14: the `CardCopy.deck_allocations` and `DeckCard.card_copy` relationships
+    are removed. A deck line matches the entry of same card, language and set in the
+    storage its deck draws from.
+    """
     assert not hasattr(CardCopy, "deck_allocations")
     assert not hasattr(DeckCard, "card_copy")
     line = world.deck_card
@@ -112,7 +113,7 @@ def test_card_child_collections_point_back_to_the_card(
 
 
 def test_in_memory_append_sets_the_other_side_before_flush(db, world):
-    """Le `back_populates` synchronise les deux côtés sans passer par la base."""
+    """`back_populates` synchronises both sides without going through the database."""
     other = make_deck(db, "Autre deck")
     line = DeckCard(
         card_id=world.card.id,
@@ -128,18 +129,18 @@ def test_in_memory_append_sets_the_other_side_before_flush(db, world):
 
 def test_new_participation_is_appended_to_game_collection(db, world):
     extra = make_player(db, "Troisième")
-    assert len(world.game.participations) == 2  # charge la collection
+    assert len(world.game.participations) == 2  # loads the collection
     participation = Participation(
         user_id=world.user_id, player=extra, game=world.game, seat=5
     )
     assert participation in world.game.participations
-    db.add(participation)  # SQLAlchemy 2.0 : le backref n'ajoute plus à la session
+    db.add(participation)  # SQLAlchemy 2.0: the backref no longer adds to the session
     db.commit()
     assert count(db, Participation) == 3
 
 
 def test_read_only_shortcuts_resolve_through_link_tables(db, world):
-    """`Card.types`, `Card.disciplines` et `DeckCard.card` sont en lecture seule."""
+    """`Card.types`, `Card.disciplines` and `DeckCard.card` are read-only."""
     assert [t.name for t in world.card.types] == ["Action"]
     assert [d.name for d in world.card.disciplines] == ["Dominate"]
     assert world.deck_card.card is world.card
@@ -167,13 +168,13 @@ def test_venue_is_reachable_from_game_and_tournament(db, world):
 
 
 # --------------------------------------------------------------------------
-# Cascade ORM : deck -> deck_card, game -> participation, card -> enfants
+# ORM cascade: deck -> deck_card, game -> participation, card -> children
 # --------------------------------------------------------------------------
 
 
 def test_deleting_a_deck_deletes_its_lines_but_not_the_collection(db, world):
-    """Le deck ne consomme la collection qu'en l'empruntant : elle survit."""
-    # Le deck est référencé par une participation ; on la détache d'abord.
+    """The deck only consumes the collection by borrowing it: it survives."""
+    # The deck is referenced by a participation; it is detached first.
     world.mine.deck_id = None
     db.flush()
 
@@ -187,7 +188,7 @@ def test_deleting_a_deck_deletes_its_lines_but_not_the_collection(db, world):
 
 
 def test_removing_a_line_from_a_deck_deletes_the_row(db, world):
-    """`delete-orphan` : sortir la ligne de `deck.cards` la supprime."""
+    """`delete-orphan`: taking the line out of `deck.cards` deletes it."""
     world.deck.cards.remove(world.deck_card)
     db.commit()
     assert count(db, DeckCard) == 0
@@ -199,7 +200,7 @@ def test_deleting_a_game_deletes_its_participations(db, world):
     db.commit()
     assert count(db, Game) == 0
     assert count(db, Participation) == 0
-    # Joueurs, deck et tournoi ne sont pas touchés.
+    # Players, deck and tournament are not touched.
     assert count(db, Player) == 2
     assert count(db, Deck) == 1
     assert count(db, Tournament) == 1
@@ -212,11 +213,10 @@ def test_removing_a_participation_from_a_game_deletes_the_row(db, world):
 
 
 def test_deleting_a_card_deletes_catalogue_children(db, world):
-    """Types, disciplines, impressions et traductions suivent la carte.
+    """Types, disciplines, printings and translations follow the card.
 
-    La carte de `world` est en collection : on retire d'abord ses copies et le
-    deck qui les alloue (la suppression d'une carte possédée est refusée, cf.
-    plus bas).
+    `world`'s card is in the collection: its copies and the deck that allocates them
+    are removed first (deleting an owned card is refused, see below).
     """
     world.mine.deck_id = None
     db.flush()
@@ -232,7 +232,7 @@ def test_deleting_a_card_deletes_catalogue_children(db, world):
     assert count(db, Card) == 0
     for model in (CardTypeLink, CardDisciplineLink, CardPrinting, CardTranslation):
         assert count(db, model) == 0
-    # Les tables de référence ne sont pas des enfants de la carte.
+    # The reference tables are not children of the card.
     for model in (CardType, Discipline, CardSet, Clan, Language):
         assert count(db, model) >= 1
 
@@ -284,12 +284,12 @@ def test_database_cascades_card_delete_to_catalogue_children(db):
         "card_translation",
     ):
         assert db.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar() == 0
-    # Les lignes de référence, elles, restent.
+    # The reference rows, for their part, remain.
     assert db.execute(text("SELECT COUNT(*) FROM card_type")).scalar() == 1
 
 
 # --------------------------------------------------------------------------
-# Pas de cascade : la base refuse de supprimer ce qui est encore référencé
+# No cascade: the database refuses to delete what is still referenced
 # --------------------------------------------------------------------------
 
 
@@ -337,27 +337,26 @@ def test_referenced_rows_cannot_be_deleted(db, world, sql, why):
 
 
 def test_raw_sql_delete_of_an_allocated_card_copy_now_succeeds(db, world):
-    """Contre-épreuve en SQL brut de la ligne retirée de
-    `test_referenced_rows_cannot_be_deleted` (id `card_copy-used-by-deck_card`) :
+    """Raw SQL counter-test of the line removed from
+    `test_referenced_rows_cannot_be_deleted` (id `card_copy-used-by-deck_card`):
 
-    depuis le Lot 4b (piste A1), `deck_card` ne référence plus `card_copy` par
-    clé étrangère. La base ne bloque donc plus, même en SQL brut, la
-    suppression d'une entrée encore consommée par une ligne de deck vivante —
-    c'est désormais `services/stock.delete_copy` qui le refuse, et seulement
-    si l'entrée est consommée par du réel (`allocated_real(...) > 0`), pas à
-    la seule existence d'une ligne
+    since Lot 4b (track A1), `deck_card` no longer references `card_copy` by foreign
+    key. The database therefore no longer blocks, even in raw SQL, the deletion of an
+    entry still consumed by a live deck line: it is now `services/stock.delete_copy`
+    that refuses it, and only if the entry is consumed by real copies
+    (`allocated_real(...) > 0`), not by the mere existence of a line
     (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     """
     db.execute(text("DELETE FROM card_copy WHERE language_code = 'EN'"))
     db.commit()
     assert count(db, CardCopy) == 1
-    assert count(db, DeckCard) == 1  # la ligne de deck survit, orpheline
+    assert count(db, DeckCard) == 1  # the deck line survives, orphaned
 
 
 def test_orm_delete_of_an_allocated_card_copy_now_succeeds_too(db, world):
-    """Même constat côté ORM : plus de `passive_deletes` à observer ici, la
-    relation `CardCopy.deck_allocations` est `viewonly` depuis le Lot 4b — il
-    n'y a plus de cascade FK à laisser la base trancher.
+    """Same observation on the ORM side: no more `passive_deletes` to observe here, the
+    `CardCopy.deck_allocations` relationship is `viewonly` since Lot 4b: there is no
+    FK cascade left for the database to decide.
     """
     db.delete(world.copy_en)
     db.commit()
@@ -366,18 +365,18 @@ def test_orm_delete_of_an_allocated_card_copy_now_succeeds_too(db, world):
 
 
 def test_deleting_a_card_copy_that_is_not_allocated_is_fine(db, world):
-    """L'exemplaire FR (proxy autorisé, 0 possédé) n'est dans aucun deck."""
+    """The FR copy (proxy allowed, 0 owned) is in no deck."""
     db.delete(world.copy_fr)
     db.commit()
     assert count(db, CardCopy) == 1
 
 
 def test_orm_delete_of_a_tournament_with_games_does_not_go_through(db, world):
-    """Même règle côté tournoi : la base refuse, l'ORM ne détache pas.
+    """Same rule on the tournament side: the database refuses, the ORM does not detach.
 
-    Sans `passive_deletes="all"`, l'ORM aurait mis `game.tournament_id` à NULL
-    et la suppression aurait « réussi » en faisant disparaître la ronde et le
-    rattachement des parties.
+    Without `passive_deletes="all"`, the ORM would have set `game.tournament_id` to
+    NULL and the deletion would have "succeeded" while making the round and the
+    attachment of the games disappear.
     """
     db.delete(world.tournament)
     with pytest.raises(IntegrityError):
@@ -403,7 +402,7 @@ def test_deleting_a_venue_that_nothing_references_is_fine(db):
 
 
 # --------------------------------------------------------------------------
-# Un tournoi, ses parties, mes decks
+# A tournament, its games, my decks
 # --------------------------------------------------------------------------
 
 
@@ -428,9 +427,9 @@ def test_tournament_collects_several_games_in_round_order(db):
 
 
 def test_one_player_can_sit_at_many_games_with_different_decks(db):
-    """Le schéma laisse le deck libre d'une partie à l'autre.
+    """The schema leaves the deck free from one game to the next.
 
-    (La contrainte mono-deck d'un tournoi est une règle de service, Lot 2.)
+    (The single-deck constraint of a tournament is a service rule, Lot 2.)
     """
     me = make_player(db, "Moi", is_me=True)
     first, second = make_deck(db, "Un"), make_deck(db, "Deux")

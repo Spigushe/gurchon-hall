@@ -1,24 +1,23 @@
-"""Rangements de la collection (Lot 14, `docs/lots/14-inventaires/plan.md`).
+"""Storage locations of the collection (Lot 14, `docs/lots/14-inventaires/plan.md`).
 
-Privés à chaque compte, sur le patron des lieux (`app.services.venues`) : le
-rangement d'un autre compte rend 404, avec le message d'un identifiant inconnu ;
-le nom est unique par compte, comparé sans casse ni accents (`fold_text`).
+Private to each account, on the pattern of venues (`app.services.venues`): the storage
+location of another account returns 404, with the message of an unknown identifier; the
+name is unique per account, compared without case or accents (`fold_text`).
 
-**« Non rangé » existe toujours.** R20 le crée pour chaque compte existant et
-`app.services.auth.create_account` avec chaque compte suivant, dans la même
-transaction. `get_or_create_unsorted` le recrée pourtant s'il manque, sur le
-patron de `players.get_or_create_me` : une écriture de collection ou de deck
-ne doit pas échouer parce qu'un compte aurait été créé hors de ces deux
-chemins (insertion à la main, fabrique de test). Les lectures, elles, ne
-créent rien. Il ne se crée pas par l'API, ne se renomme pas, ne change ni de
-genre ni de symbole et ne se supprime pas (409) ; seules ses notes se
-modifient.
+**“Non rangé” always exists.** R20 creates it for every existing account and
+`app.services.auth.create_account` with every following account, in the same
+transaction. `get_or_create_unsorted` nevertheless recreates it if it is missing, on the
+pattern of `players.get_or_create_me`: a collection or deck write must not fail because
+an account was created outside these two paths (manual insertion, test factory). Reads,
+for their part, create nothing. It is not created through the API, is not renamed,
+changes neither kind nor symbol and is not deleted (409); only its notes can be
+modified.
 
-**Supprimer un rangement le verse dans « Non rangé »** (P6) : `delete_inventory`
-fait tout en une transaction (quantités additionnées sous la même clé, notes
-rapprochées comme au transfert, P5), et c'est la fonction que `/sync` appellera
-pour `inventory.delete` (B2, livré). Le rapprochement des notes (`merge_notes`) est
-partagé avec le transfert (`app.services.stock.transfer`).
+**Deleting a storage location pours it into “Non rangé”** (P6): `delete_inventory` does
+everything in one transaction (quantities added under the same key, notes reconciled as
+on a transfer, P5), and it is the function `/sync` will call for `inventory.delete` (B2,
+delivered). The reconciliation of notes (`merge_notes`) is shared with the transfer
+(`app.services.stock.transfer`).
 """
 
 from sqlalchemy import case, func, select, update
@@ -55,12 +54,12 @@ _KIND_ORDER = {
 
 
 # --------------------------------------------------------------------------
-# « Non rangé » et chargement par compte
+# “Non rangé” and loading by account
 # --------------------------------------------------------------------------
 
 
 def get_unsorted(db: Session, user_id: int) -> Inventory | None:
-    """Le « Non rangé » du compte, ou `None` s'il manque (rien n'est créé)."""
+    """The account's “Non rangé”, or `None` if it is missing (nothing is created)."""
     return db.scalar(
         select(Inventory).where(
             Inventory.user_id == user_id,
@@ -70,8 +69,9 @@ def get_unsorted(db: Session, user_id: int) -> Inventory | None:
 
 
 def get_or_create_unsorted(db: Session, user_id: int) -> Inventory:
-    """Le « Non rangé » du compte, créé s'il manque. Ne valide pas : `flush`
-    seulement, la transaction de l'appelant décide."""
+    """The account's “Non rangé”, created if missing. Does not commit: `flush` only, the
+    caller's transaction decides.
+    """
     unsorted = get_unsorted(db, user_id)
     if unsorted is not None:
         return unsorted
@@ -86,17 +86,22 @@ def get_or_create_unsorted(db: Session, user_id: int) -> Inventory:
 
 
 def unsorted_id(db: Session, user_id: int) -> int:
-    """Identifiant du « Non rangé » du compte, créé s'il manque."""
+    """Identifier of the account's “Non rangé”, created if missing."""
     return get_or_create_unsorted(db, user_id).id
 
 
 def _not_found(inventory_id: int) -> NotFoundError:
-    return NotFoundError(f"Rangement {inventory_id} introuvable.")
+    return NotFoundError(
+        f"Storage {inventory_id} not found.",
+        code="inventory_not_found",
+        inventory_id=inventory_id,
+    )
 
 
 def load(db: Session, user_id: int, inventory_id: int) -> Inventory:
-    """Le rangement du compte, ou 404 : un rangement d'un autre compte rend le
-    même message qu'un identifiant inconnu."""
+    """The account's storage location, or 404: a storage location of another account
+    returns the same message as an unknown identifier.
+    """
     inventory = db.scalar(
         select(Inventory).where(
             Inventory.id == inventory_id, Inventory.user_id == user_id
@@ -108,21 +113,26 @@ def load(db: Session, user_id: int, inventory_id: int) -> Inventory:
 
 
 def resolve_id(db: Session, user_id: int, inventory_id: int | None) -> int:
-    """Le rangement d'un paramètre de requête `inventory_id`, vérifié par
-    compte (404) ; omis, celui de « Non rangé », créé au besoin."""
+    """The storage location of a query parameter `inventory_id`, checked per account
+    (404); omitted, that of “Non rangé”, created if needed.
+    """
     if inventory_id is None:
         return unsorted_id(db, user_id)
     return load(db, user_id, inventory_id).id
 
 
 def resolve_read_id(db: Session, user_id: int, inventory_id: int | None) -> int:
-    """Comme `resolve_id`, pour une lecture : omis, « Non rangé » sans le
-    créer (un compte qui n'en a pas n'a aucune entrée : 404)."""
+    """Like `resolve_id`, for a read: omitted, “Non rangé” without creating it (an
+    account without one has no entry: 404).
+    """
     if inventory_id is not None:
         return load(db, user_id, inventory_id).id
     unsorted = get_unsorted(db, user_id)
     if unsorted is None:
-        raise NotFoundError(f"Rangement « {UNSORTED_INVENTORY_NAME} » introuvable.")
+        raise NotFoundError(
+            "The “Unsorted” storage was not found.",
+            code="inventory_unsorted_not_found",
+        )
     return unsorted.id
 
 
@@ -134,9 +144,10 @@ def resolve_ref(
     allow_client_ref: bool = False,
     loc: tuple[str, ...] = ("body", "inventory"),
 ) -> int:
-    """Le rangement qu'une `InventoryRef` désigne, vérifié par compte (404) ;
-    omise, « Non rangé ». Une `client_ref` en ligne rend 422 (`/sync` passe
-    `allow_client_ref=True`)."""
+    """The storage location an `InventoryRef` designates, checked per account (404);
+    omitted, “Non rangé”. An online `client_ref` returns 422 (`/sync` passes
+    `allow_client_ref=True`).
+    """
     if ref is None:
         return unsorted_id(db, user_id)
     ident = refs.inventory_id_of(
@@ -209,8 +220,9 @@ def _read_one(db: Session, inventory: Inventory) -> InventoryRead:
 
 
 def list_inventories(db: Session, user_id: int) -> list[InventoryRead]:
-    """Tous les rangements du compte, « Non rangé » en tête, puis par genre et
-    par nom replié."""
+    """All the storage locations of the account, “Non rangé” first, then by kind and by
+    folded name.
+    """
     kind_rank = case(
         {kind: rank for kind, rank in _KIND_ORDER.items()}, value=Inventory.kind
     )
@@ -227,23 +239,32 @@ def get_inventory(db: Session, user_id: int, inventory_id: int) -> InventoryRead
 
 
 # --------------------------------------------------------------------------
-# Écriture
+# Writing
 # --------------------------------------------------------------------------
 
 
 def reserved_name_error() -> ConflictError:
-    """Le refus du nom de « Non rangé », commun à la route et à `/sync`."""
+    """The refusal of the name of “Non rangé”, common to the route and to `/sync`."""
     return ConflictError(
-        f"« {UNSORTED_INVENTORY_NAME} » est le rangement réservé : choisir un "
-        "autre nom."
+        "“Unsorted” is the reserved storage: choose another name.",
+        code="inventory_name_reserved",
+    )
+
+
+def _name_taken(name: str | None) -> ConflictError:
+    return ConflictError(
+        f"A storage named {name!r} already exists.",
+        code="inventory_name_taken",
+        name=name,
     )
 
 
 def find_by_name(
     db: Session, user_id: int, name: str, *, exclude_id: int | None = None
 ) -> Inventory | None:
-    """Rangement du compte dont le nom replié égale `name` replié (« Non rangé »
-    compris, s'il porte ce nom)."""
+    """Storage location of the account whose folded name equals `name` folded (“Non
+    rangé” included, if it bears that name).
+    """
     stmt = select(Inventory).where(
         Inventory.user_id == user_id, equals_folded(Inventory.name, name)
     )
@@ -255,13 +276,14 @@ def find_by_name(
 def _check_name_free(
     db: Session, user_id: int, name: str, *, exclude_id: int | None = None
 ) -> None:
-    """409 si le nom (replié) est celui d'un autre rangement du compte, ou celui
-    de « Non rangé » même quand celui-ci manque."""
+    """409 if the name (folded) is that of another storage location of the account, or
+    that of “Non rangé” even when the latter is missing.
+    """
     if fold_text(name) == fold_text(UNSORTED_INVENTORY_NAME):
         raise reserved_name_error()
     existing = find_by_name(db, user_id, name, exclude_id=exclude_id)
     if existing is not None:
-        raise ConflictError(f"Un rangement nommé {existing.name!r} existe déjà.")
+        raise _name_taken(existing.name)
 
 
 def create_inventory(
@@ -277,7 +299,7 @@ def create_inventory(
         notes=payload.notes,
     )
     db.add(inventory)
-    commit_or_conflict(db, f"Un rangement nommé {payload.name!r} existe déjà.")
+    commit_or_conflict(db, _name_taken(payload.name))
     db.refresh(inventory)
     return _read(inventory, 0, 0, 0)
 
@@ -291,8 +313,10 @@ def update_inventory(
         forbidden = sorted(set(changes) - {"notes"})
         if forbidden:
             raise ConflictError(
-                f"« {UNSORTED_INVENTORY_NAME} » est le rangement réservé : seules "
-                f"ses notes se modifient (reçu : {', '.join(forbidden)})."
+                "“Unsorted” is the reserved storage: only its notes can be "
+                f"changed (received: {', '.join(forbidden)}).",
+                code="inventory_unsorted_read_only",
+                fields=", ".join(forbidden),
             )
     name = changes.get("name")
     if name is not None and name != inventory.name:
@@ -300,16 +324,17 @@ def update_inventory(
     for field, value in changes.items():
         setattr(inventory, field, value)
     if changes:
-        commit_or_conflict(db, f"Un rangement nommé {name!r} existe déjà.")
+        commit_or_conflict(db, _name_taken(name))
     return _read_one(db, inventory)
 
 
 def merge_notes(destination: str | None, source: str | None) -> str | None:
-    """Rapproche la note d'une entrée qui disparaît de celle qui la reçoit (P5).
+    """Reconciles the note of an entry that disappears with that of the one receiving it
+    (P5).
 
-    Sans note à la destination, elle reprend celle de la source ; sinon la
-    note de la source s'ajoute à la ligne, sauf si elle y est déjà (un aller
-    et retour ne duplique pas la note). Rien à rapprocher sans note source.
+    Without a note at the destination, it takes that of the source; otherwise the
+    source's note is appended on a new line, unless it is already there (a round trip
+    does not duplicate the note). Nothing to reconcile without a source note.
     """
     if not source or not source.strip():
         return destination
@@ -322,15 +347,21 @@ def merge_notes(destination: str | None, source: str | None) -> str | None:
 
 def _overflow(card_id: int, language_code: str, total: int) -> ConflictError:
     return ConflictError(
-        f"Le versement porterait la carte {card_id} à {total} exemplaire(s) en "
-        f"{language_code}, au-delà du plafond de {MAX_DB_INT}."
+        f"Pouring would bring card {card_id} to {total} copy(ies) in "
+        f"{language_code}, beyond the limit of {MAX_DB_INT}.",
+        code="inventory_pour_overflow",
+        card_id=card_id,
+        language_code=language_code,
+        total=total,
+        maximum=MAX_DB_INT,
     )
 
 
 def _move_loan_lines(db: Session, user_id: int, source_id: int, target_id: int) -> None:
-    """Les lignes de prêt tirées du rangement passent sur « Non rangé » (Lot
-    14b) : deux lignes d'un même prêt pour la même impression se fondent en
-    une, la quantité s'additionnant et les retours aussi, jour par jour."""
+    """The loan lines drawn from the storage location move to “Non rangé” (Lot 14b): two
+    lines of the same loan for the same printing merge into one, the quantity adding
+    up and the returns too, day by day.
+    """
     lines = db.scalars(
         select(LoanLine).where(
             LoanLine.user_id == user_id, LoanLine.inventory_id == source_id
@@ -368,13 +399,13 @@ def _move_loan_lines(db: Session, user_id: int, source_id: int, target_id: int) 
 
 
 def pour_into_unsorted(db: Session, user_id: int, source_id: int) -> tuple[int, int]:
-    """Verse toutes les entrées du rangement `source_id` dans « Non rangé » et
-    rend (entrées, exemplaires) versés. Ne valide pas.
+    """Pours all the entries of the storage location `source_id` into “Non rangé” and
+    returns (entries, copies) poured. Does not commit.
 
-    Une entrée sans homologue change simplement de rangement ; sinon sa
-    quantité s'ajoute à celle de « Non rangé » sous la même clé et sa note est
-    rapprochée, puis elle disparaît. Les decks qui puisaient dans ce rangement
-    passent à « Non rangé » (Lot 15 ; aucun au Lot 14).
+    An entry without a counterpart simply changes storage location; otherwise its
+    quantity is added to that of “Non rangé” under the same key and its note is
+    reconciled, then it disappears. The decks that drew from this storage location move
+    to “Non rangé” (Lot 15; none in Lot 14).
     """
     target_id = unsorted_id(db, user_id)
     sources = list(
@@ -393,7 +424,7 @@ def pour_into_unsorted(db: Session, user_id: int, source_id: int) -> tuple[int, 
         )
     }
     moved_copies = sum(c.quantity_owned for c in sources)
-    # Plafond vérifié avant toute écriture : un refus ne laisse rien derrière lui.
+    # Ceiling checked before any write: a refusal leaves nothing behind.
     for copy in sources:
         key = (copy.card_id, copy.language_code, copy.card_set_id)
         twin = homologues.get(key)
@@ -421,18 +452,22 @@ def pour_into_unsorted(db: Session, user_id: int, source_id: int) -> tuple[int, 
 def delete_inventory(
     db: Session, user_id: int, inventory_id: int
 ) -> InventoryDeleteResult:
-    """Supprime un rangement après avoir versé son contenu dans « Non rangé »,
-    en une transaction. 409 pour « Non rangé » lui-même."""
+    """Deletes a storage location after pouring its contents into “Non rangé”, in one
+    transaction. 409 for “Non rangé” itself.
+    """
     inventory = load(db, user_id, inventory_id)
     if inventory.kind is InventoryKind.UNSORTED:
         raise ConflictError(
-            f"« {UNSORTED_INVENTORY_NAME} » est le rangement réservé : il ne se "
-            "supprime pas."
+            "“Unsorted” is the reserved storage: it cannot be deleted.",
+            code="inventory_unsorted_not_deletable",
         )
     target_id = unsorted_id(db, user_id)
     entries, copies = pour_into_unsorted(db, user_id, inventory.id)
     db.delete(inventory)
-    with integrity_as_conflict(db, "Ce rangement est encore utilisé."):
+    refusal = ConflictError(
+        "This storage is still in use.", code="inventory_still_referenced"
+    )
+    with integrity_as_conflict(db, refusal):
         db.commit()
     return InventoryDeleteResult(
         unsorted_inventory_id=target_id, moved_entries=entries, moved_copies=copies

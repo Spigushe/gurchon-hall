@@ -1,18 +1,17 @@
-"""Contrôles d'un tournoi sur plusieurs parties (Lot 7, B2).
+"""Checks of a tournament over several games (Lot 7, B2).
 
-Les fonctions pures de `vtes_rules` jugent des valeurs ; ce module les nourrit
-avec l'état du compte et, surtout, avec un état **hypothétique** : une écriture
-se contrôle sur l'état fusionné, avant tout `flush`, sans quoi les CHECK de R10
-répondraient par un 500. L'appelant retire de `load_rounds` la partie qu'il
-modifie, y ajoute sa version voulue, et rend le tout à `deck_problems` et
-`ranking_problems`.
+The pure functions of `vtes_rules` judge values; this module feeds them with the
+account's state and, above all, with a **hypothetical** state: a write is checked on the
+merged state, before any `flush`, without which the CHECKs of R10 would answer with a
+500. The caller removes from `load_rounds` the game it modifies, adds its intended
+version, and hands the whole to `deck_problems` and `ranking_problems`.
 
-Ne regarde que **ma** participation à chaque partie (A7, A11, A12) : un deck
-prêté à un adversaire (P4) n'entre jamais dans ces contrôles.
+Only looks at **my** participation in each game (A7, A11, A12): a deck lent to an
+opponent (P4) never enters these checks.
 
-Les fonctions rendent des messages ; le choix du code HTTP revient à l'appelant :
-une écriture de partie qui contredit le tournoi est un 409 (l'état des données),
-un `PATCH` de tournoi dont l'état fusionné se contredit un 422.
+The functions return messages; choosing the HTTP code is up to the caller: a game write
+that contradicts the tournament is a 409 (the state of the data), a tournament `PATCH`
+whose merged state contradicts itself is a 422.
 """
 
 from dataclasses import dataclass
@@ -29,7 +28,7 @@ from app.services.vtes_rules import RoundResult
 
 @dataclass(frozen=True)
 class Round:
-    """Ma participation à une partie d'un tournoi, ce que les règles regardent."""
+    """My participation in a tournament game, what the rules look at."""
 
     game_id: int | None
     round_type: RoundType
@@ -45,8 +44,9 @@ class Round:
 
 @dataclass(frozen=True)
 class TournamentState:
-    """Les champs d'un tournoi que les contrôles lisent, copiés : un état
-    fusionné se construit sans toucher à l'objet de la session."""
+    """The fields of a tournament that the checks read, copied: a merged state is built
+    without touching the session object.
+    """
 
     start_date: date
     end_date: date | None
@@ -74,7 +74,7 @@ def state_of(tournament: Tournament) -> TournamentState:
 def rounds_by_tournament(
     db: Session, user_id: int, tournament_ids: list[int]
 ) -> dict[int, list[Round]]:
-    """Mes parties de ces tournois, une requête, groupées par tournoi."""
+    """My games of these tournaments, one query, grouped by tournament."""
     grouped: dict[int, list[Round]] = {ident: [] for ident in tournament_ids}
     if not tournament_ids:
         return grouped
@@ -119,7 +119,7 @@ def load_rounds(db: Session, user_id: int, tournament_id: int) -> list[Round]:
 
 
 def split(rounds: list[Round]) -> tuple[list[Round], Round | None]:
-    """Préliminaires dans l'ordre des rondes, et la finale s'il y en a une."""
+    """Preliminaries in round order, and the final if there is one."""
     preliminaries = sorted(
         (r for r in rounds if r.round_type is RoundType.PRELIMINARY),
         key=lambda r: (r.round_number or 0, r.game_id or 0),
@@ -133,7 +133,7 @@ def deck_label(deck: Deck) -> str:
 
 
 def deck_labels(db: Session, user_id: int, deck_ids: set[int]) -> dict[int, str]:
-    """`nom#discriminant` des decks du compte, pour les messages des règles."""
+    """`name#discriminator` of the account's decks, for the rule messages."""
     if not deck_ids:
         return {}
     decks = db.scalars(
@@ -143,8 +143,9 @@ def deck_labels(db: Session, user_id: int, deck_ids: set[int]) -> dict[int, str]
 
 
 def state_issues(state: TournamentState) -> list[str]:
-    """Ce qui contredit l'état d'un tournoi en lui-même (422) : dates, niveau
-    contre politique de deck (A11), règle de finale contre politique."""
+    """What contradicts the state of a tournament in itself (422): dates, tier against
+    deck policy (A11), final rule against policy.
+    """
     return [
         *vtes_rules.date_range_issues(state.start_date, state.end_date),
         *vtes_rules.multi_deck_tier_issues(state.deck_policy, state.event_tier),
@@ -153,7 +154,7 @@ def state_issues(state: TournamentState) -> list[str]:
 
 
 def ranking_problems(state: TournamentState, rounds: list[Round]) -> list[str]:
-    """Mon classement saisi contre le nombre de joueurs et ma finale (A12)."""
+    """My recorded ranking against the number of players and my final (A12)."""
     _, final = split(rounds)
     return vtes_rules.ranking_issues(
         state.my_ranking,
@@ -166,7 +167,7 @@ def ranking_problems(state: TournamentState, rounds: list[Round]) -> list[str]:
 def deck_problems(
     db: Session, user_id: int, state: TournamentState, rounds: list[Round]
 ) -> list[str]:
-    """Mono-deck (A7) ou deck de la finale selon la règle annoncée (A11)."""
+    """Single-deck (A7) or final deck according to the announced rule (A11)."""
     deck_ids = {r.deck_id for r in rounds if r.deck_id is not None}
     if len(deck_ids) < 2 and state.deck_policy is DeckPolicy.MONO:
         return []
@@ -187,10 +188,10 @@ def deck_problems(
 def lent_problems(
     db: Session, user_id: int, state: TournamentState, rounds: list[Round]
 ) -> list[str]:
-    """D12 (Lot 14b, C9 et C10) : ma ligne ne joue pas, à un niveau de
-    championnat, un deck dont une carte prêtée court pendant le tournoi. Ne
-    regarde que le deck de ma ligne : un deck prêté à un adversaire n'est ni
-    contrôlé ni annoté (D16)."""
+    """D12 (Lot 14b, C9 and C10): my line does not play, at a championship tier, a deck
+    of which a lent card runs during the tournament. Only looks at the deck of my
+    line: a deck lent to an opponent is neither checked nor annotated (D16).
+    """
     deck_ids = {r.deck_id for r in rounds if r.deck_id is not None}
     return loans.lent_deck_problems(db, user_id, deck_ids, state)
 
@@ -198,26 +199,26 @@ def lent_problems(
 def proxy_problems(
     db: Session, user_id: int, state: TournamentState, rounds: list[Round]
 ) -> list[str]:
-    """D20 (Lot 14b, VEKN 4.5, C25 et C26) : ma ligne ne joue pas, à un niveau
-    de championnat, un deck qui porte un proxy pendant le tournoi, une carte
-    empruntée qui couvre tout le tournoi comptant comme réelle (D19). Ma ligne
-    seule, comme D12 (D16).
+    """D20 (Lot 14b, VEKN 4.5, C25 and C26): my line does not play, at a championship
+    tier, a deck that carries a proxy during the tournament, a borrowed card covering
+    the whole tournament counting as real (D19). My line only, like D12 (D16).
 
-    Appelée avec D12, seulement quand la paire (deck de ma ligne, tournoi) est
-    nouvelle : création d'une partie de tournoi, modification qui fait entrer la
-    partie dans un tournoi ou en change, ou qui change le deck de ma ligne
-    (`games._check_tournament`) ; et pour un tournoi, quand son niveau entre
-    dans `PROXY_FORBIDDEN_TIERS` (`tournaments.update_tournament`). Une
-    modification qui ne touche ni le deck de ma ligne ni le tournoi de la
-    partie ne la contrôle pas (C26). Un tournoi déjà terminé n'est jamais
-    contrôlé (D22, `loans.proxy_deck_problems`)."""
+    Called with D12, only when the pair (deck of my line, tournament) is new: creation
+    of a tournament game, modification that brings the game into a tournament or changes
+    it, or that changes the deck of my line (`games._check_tournament`); and for a
+    tournament, when its tier enters `PROXY_FORBIDDEN_TIERS`
+    (`tournaments.update_tournament`). A modification that touches neither the deck of
+    my line nor the tournament of the game does not check it (C26). A tournament already
+    over is never checked (D22, `loans.proxy_deck_problems`).
+    """
     deck_ids = {r.deck_id for r in rounds if r.deck_id is not None}
     return loans.proxy_deck_problems(db, user_id, deck_ids, state)
 
 
 def admissible_decks(state: TournamentState, rounds: list[Round]) -> list[int] | None:
-    """Decks que ma finale peut jouer, triés ; `None` quand rien n'est contrôlable
-    (mono-deck compris)."""
+    """Decks my final can play, sorted; `None` when nothing can be checked (single-deck
+    included).
+    """
     if state.deck_policy is not DeckPolicy.MULTI:
         return None
     preliminaries, _ = split(rounds)

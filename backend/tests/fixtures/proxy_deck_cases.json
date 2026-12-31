@@ -1,5 +1,5 @@
 {
-  "description": "Table de cas de la règle D20 du Lot 14b (docs/lots/14b-prets/plan.md, C25) : borrowed_throughout, tournament_proxy_count et proxy_deck_issues (Python, backend/app/services/vtes_rules.py) et leurs jumelles TypeScript (frontend/src/offline/vtes/, étape C2). Un deck qui joue un proxy ne se joue pas en championnat national, en Grand Prix ni en championnat continental (VEKN 4.5). Une ligne de deck donne ses proxies d'aujourd'hui (`proxy_quantity`, déjà diminué des exemplaires empruntés qu'elle tient encore) et ses lignes d'emprunt, rendues ou non. Une carte empruntée ne compte comme réelle que si elle est dans le deck du premier au dernier jour du tournoi : empruntée au plus tard le premier jour, pas rendue au plus tard le dernier. Le tournoi couvre ses dates calendaires, de start à end inclus (end nul : un seul jour). Dates au format AAAA-MM-JJ. `expected` : le nombre de proxies joués pendant le tournoi ; le refus vaut pour count > 0 aux trois niveaux de championnat. v2.5.1 (docs/lots/14d-suites-prets/plan.md, C48). Section « messages » : le texte exact du refus (`expected`) pour le deck nommé `label`, et `strong`, la seule partie que l'écran met en gras (C50 : `/\\d+ cartes? (?:prêtées?|proxy)(?= pendant le tournoi)/g`). Les deux tests lisent ce fichier : une évolution de la règle se fait ici et dans les deux implémentations.",
+  "description": "Case table of rule D20 of Lot 14b (docs/lots/14b-prets/plan.md, C25): borrowed_throughout, tournament_proxy_count and proxy_deck_issues (Python, backend/app/services/vtes_rules.py) and their TypeScript twins (frontend/src/offline/vtes/, step C2). A deck that plays a proxy is not played in a national championship, a Grand Prix or a continental championship (VEKN 4.5). A deck line gives its proxies of today (`proxy_quantity`, already lowered by the borrowed copies it still holds) and its borrowing lines, returned or not. A borrowed card only counts as real if it is in the deck from the first to the last day of the tournament: borrowed at the latest on the first day, not returned at the latest on the last. The tournament covers its calendar dates, from start to end included (end null: a single day). Dates as YYYY-MM-DD. `expected`: the number of proxies played during the tournament; the refusal holds for count > 0 at the three championship levels. v2.5.1 (docs/lots/14d-suites-prets/plan.md, C48). Section \"messages\": the refusal for the deck named `label`: `expected` its {code, params}, compared by both sides, `message` its English sentence, compared by the server only, and `strong`, the only part of the English sentence that the screen shows in bold (C50: `/\\d+ (?:lent|proxy) cards?(?= during the tournament)/g`). Both tests read this file: a change of the rule is made here and in both implementations.",
   "throughout": [
     { "name": "emprunté avant, jamais rendu", "start": "2026-12-10", "end": null, "copies": { "lent_on": "2026-12-01", "quantity": 2, "returns": [] }, "expected": 2 },
     { "name": "emprunté le premier jour", "start": "2026-12-10", "end": "2026-12-11", "copies": { "lent_on": "2026-12-10", "quantity": 1, "returns": [] }, "expected": 1 },
@@ -32,8 +32,9 @@
       "end": null,
       "label": "Grinder#0002",
       "lines": [{ "proxy_quantity": 1, "borrowed": [] }],
-      "expected": "Grinder#0002 joue 1 carte proxy pendant le tournoi : les proxies ne sont pas admis en championnat national, en Grand Prix ni en championnat continental (VEKN 4.5). Une carte empruntée ne compte comme réelle que si elle est dans le deck du premier au dernier jour du tournoi.",
-      "strong": "1 carte proxy"
+      "expected": {"code": "deck_has_proxies", "params": {"name": "Grinder#0002", "cards_count": 1}},
+      "message": "Grinder#0002 plays 1 proxy card during the tournament: proxies are not allowed in a national championship, a Grand Prix or a continental championship (VEKN 4.5). A borrowed card only counts as real if it is in the deck from the first to the last day of the tournament.",
+      "strong": "1 proxy card"
     },
     {
       "name": "D20, deux cartes : pluriel, « proxy » invariable",
@@ -42,8 +43,9 @@
       "end": null,
       "label": "Grinder#0002",
       "lines": [{ "proxy_quantity": 2, "borrowed": [] }],
-      "expected": "Grinder#0002 joue 2 cartes proxy pendant le tournoi : les proxies ne sont pas admis en championnat national, en Grand Prix ni en championnat continental (VEKN 4.5). Une carte empruntée ne compte comme réelle que si elle est dans le deck du premier au dernier jour du tournoi.",
-      "strong": "2 cartes proxy"
+      "expected": {"code": "deck_has_proxies", "params": {"name": "Grinder#0002", "cards_count": 2}},
+      "message": "Grinder#0002 plays 2 proxy cards during the tournament: proxies are not allowed in a national championship, a Grand Prix or a continental championship (VEKN 4.5). A borrowed card only counts as real if it is in the deck from the first to the last day of the tournament.",
+      "strong": "2 proxy cards"
     }
   ]
 }

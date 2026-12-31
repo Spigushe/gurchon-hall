@@ -1,9 +1,9 @@
-"""Base déclarative SQLAlchemy 2.0 et conventions communes.
+"""SQLAlchemy 2.0 declarative base and common conventions.
 
-Toutes les tables du projet héritent de `Base`. La convention de nommage des
-contraintes est posée ici : sans elle, SQLite génère des noms anonymes que le
-mode batch d'Alembic (recréation de table, cf. skill `migrations-alembic`) ne
-sait pas cibler lors d'un `drop_constraint` / `alter_column`.
+All tables of the project inherit from `Base`. The naming convention of constraints
+is set here: without it, SQLite generates anonymous names that Alembic's batch mode
+(table recreation, see the `migrations-alembic` skill) cannot target in a
+`drop_constraint` / `alter_column`.
 """
 
 from datetime import UTC, datetime
@@ -22,44 +22,40 @@ NAMING_CONVENTION = {
 }
 
 
-# Option de table pour les ressources que l'on supprime physiquement et que
-# le client désigne par leur identifiant ou par une `client_ref` du journal de
-# synchronisation : `player`, `venue`, `tournament`, `game` (Lot 7, R11). Sans
-# `AUTOINCREMENT`, SQLite redonne à la ligne suivante l'identifiant de la
-# dernière ligne supprimée, et une référence périmée désignerait en silence
-# une autre ressource (la `client_ref` de Marc, supprimé, renommerait Julie).
-# Avec, un identifiant n'est jamais réattribué : la référence périmée ne
-# trouve plus rien et rend `not_found`. Sans effet hors de SQLite. Les tables
-# à suppression logique (`deck`) ou jamais désignées par leur identifiant
-# (`participation`, remplacée en bloc avec sa partie) n'en ont pas besoin.
-# Contrepartie SQLite : la clé primaire est rendue en ligne
-# (`id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT`) et perd son nom `pk_…`.
+# Table option for resources that are physically deleted and that the client designates
+# by their identifier or by a `client_ref` of the sync journal: `player`, `venue`,
+# `tournament`, `game` (Lot 7, R11). Without `AUTOINCREMENT`, SQLite gives the next row
+# the identifier of the last deleted row, and a stale reference would silently designate
+# another resource (the `client_ref` of Marc, deleted, would rename Julie). With it, an
+# identifier is never reassigned: the stale reference finds nothing any more and returns
+# `not_found`. No effect outside SQLite. Tables with soft deletion (`deck`) or never
+# designated by their identifier (`participation`, replaced as a block with its game) do
+# not need it. SQLite trade-off: the primary key is rendered inline (`id INTEGER NOT
+# NULL PRIMARY KEY AUTOINCREMENT`) and loses its `pk_…` name.
 NEVER_REUSE_IDS = {"sqlite_autoincrement": True}
 
 
 class Base(DeclarativeBase):
-    """Classe de base de tous les modèles."""
+    """Base class of all models."""
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
 def utcnow() -> datetime:
-    """Horodatage UTC, utilisé comme valeur par défaut côté Python."""
+    """UTC timestamp, used as the Python-side default value."""
     return datetime.now(UTC)
 
 
 class TimestampMixin:
-    """Colonnes d'audit `created_at` / `updated_at`.
+    """Audit columns `created_at` / `updated_at`.
 
-    Réservé aux entités saisies par l'utilisateur (decks, parties, tournois…).
-    Le catalogue de cartes, lui, est un import reproductible : il n'a pas
-    besoin d'être horodaté ligne à ligne.
+    Reserved for entities entered by the user (decks, games, tournaments…). The card
+    catalogue is a reproducible import: it does not need a timestamp on every row.
 
-    Comme toutes les colonnes date-heure du modèle, elles sont en UTC naïf
-    (cf. `app.models.types.UtcDateTime`) : `utcnow()` produit un instant
-    *aware*, que le type convertit avant écriture. `CURRENT_TIMESTAMP`, le
-    défaut côté base, est déjà de l'UTC en SQLite — les deux chemins
-    concordent donc.
+    Like all date-time columns of the model, they are naive UTC (see
+    `app.models.types.UtcDateTime`): `utcnow()` produces an *aware* instant, which
+    the type converts before writing. `CURRENT_TIMESTAMP`, the database-side default,
+    is already UTC in SQLite, so both paths agree.
     """
 
     created_at: Mapped[datetime] = mapped_column(

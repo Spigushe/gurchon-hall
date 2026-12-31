@@ -1,17 +1,15 @@
-"""Tables de référence (listes fermées ou semi-fermées) — CLAUDE.md §6.
+"""Reference tables (closed or semi-closed lists), CLAUDE.md §6.
 
-`Language` mérite une note : l'énumération des langues n'est **pas** figée
-(`docs/lots/00-02-socle/decisions.md` (décision 2) : « FR, ES, EN, ou autre —
-énumération exacte à
-confirmer »). Elle est donc portée par une table de référence alimentée en
-données de départ par la migration initiale, et non par un `Enum` Python ou une
-contrainte `CHECK` : ajouter une langue reste une simple insertion de ligne.
+`Language` deserves a note: the enumeration of languages is **not** frozen
+(`docs/lots/00-02-socle/decisions.md` (decision 2): "FR, ES, EN, or other, exact
+enumeration to be confirmed"). It is therefore carried by a reference table fed with
+starting data by the initial migration, and not by a Python `Enum` or a `CHECK`
+constraint: adding a language stays a simple row insert.
 
-Constat d'import (JSON krcg, cf. `docs/lots/00-02-socle/decisions.md` (décision 1)) : le
-catalogue est publié en
-anglais, avec des traductions partielles (fr et es, 428 cartes sur 4149). La
-langue n'est donc pas une propriété du catalogue mais de l'exemplaire possédé
-(`CardCopy`) et, pour les libellés localisés, de `CardTranslation`.
+Import finding (krcg JSON, see `docs/lots/00-02-socle/decisions.md` (decision 1)):
+the catalogue is published in English, with partial translations (fr and es, 428
+cards out of 4149). Language is therefore not a property of the catalogue but of the
+owned copy (`CardCopy`) and, for localised labels, of `CardTranslation`.
 """
 
 from datetime import date
@@ -31,10 +29,10 @@ from app.models.base import NEVER_REUSE_IDS, Base
 
 
 class Language(Base):
-    """Langue d'un exemplaire de carte (EN, FR, ES, … « autre »).
+    """Language of a card copy (EN, FR, ES, … "other").
 
-    Liste ouverte : la migration initiale insère EN/FR/ES plus une entrée
-    fourre-tout `XX`, et rien n'empêche d'en ajouter d'autres.
+    Open list: the initial migration inserts EN/FR/ES plus a catch-all entry `XX`,
+    and nothing prevents adding others.
     """
 
     __tablename__ = "language"
@@ -45,7 +43,7 @@ class Language(Base):
 
 
 class Clan(Base):
-    """Clan VtES (valeur reprise telle quelle du catalogue VEKN)."""
+    """VtES clan (value taken as is from the VEKN catalogue)."""
 
     __tablename__ = "clan"
 
@@ -55,11 +53,11 @@ class Clan(Base):
 
 
 class Discipline(Base):
-    """Discipline VtES.
+    """VtES discipline.
 
-    `abbrev` correspond au code trois lettres de krcg (« ani », « dom »…),
-    dont la casse encode le niveau : minuscule = inférieur, majuscule =
-    supérieur. Le niveau est stocké sur le lien carte↔discipline, pas ici.
+    `abbrev` is krcg's three-letter code ("ani", "dom"…), whose case encodes the
+    level: lower-case = inferior, upper-case = superior. The level is stored on the
+    card↔discipline link, not here.
     """
 
     __tablename__ = "discipline"
@@ -70,15 +68,14 @@ class Discipline(Base):
 
 
 class Sect(Base):
-    """Secte (Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued).
+    """Sect (Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued).
 
-    Ni les CSV VEKN ni le JSON krcg n'exposent la secte : pour les cartes de
-    crypte, elle n'apparaît que dans le texte de carte (« Sabbat. »,
-    « Advanced, Independent: »…). Depuis le lot Chercher (P13), l'import la
-    dérive de ce texte comme le fait VDB (`vtes_rules.crypt_sect`) et remplit
-    cette table au besoin. `Card.sect_id` reste nullable : une carte de
-    bibliothèque n'a pas de secte, et un vampire dont le texte ne commence pas
-    par une secte connue est signalé par l'import plutôt que deviné.
+    Neither the VEKN CSVs nor the krcg JSON expose the sect: for crypt cards, it only
+    appears in the card text ("Sabbat.", "Advanced, Independent:"…). Since the
+    Chercher lot (P13), the import derives it from this text as VDB does
+    (`vtes_rules.crypt_sect`) and fills this table as needed. `Card.sect_id` stays
+    nullable: a library card has no sect, and a vampire whose text does not start
+    with a known sect is reported by the import rather than guessed.
     """
 
     __tablename__ = "sect"
@@ -88,10 +85,10 @@ class Sect(Base):
 
 
 class CardType(Base):
-    """Type de carte de library (Master, Action, Combat…) ou de crypt.
+    """Type of a library (Master, Action, Combat…) or crypt card.
 
-    Une carte de library peut porter plusieurs types (« Action Modifier /
-    Combat ») : le lien est donc un many-to-many (`card_type_link`).
+    A library card may carry several types ("Action Modifier / Combat"): the link is
+    therefore a many-to-many (`card_type_link`).
     """
 
     __tablename__ = "card_type"
@@ -101,13 +98,12 @@ class CardType(Base):
 
 
 class CardSet(Base):
-    """Extension / produit dans lequel une carte a été imprimée.
+    """Set / product in which a card was printed.
 
-    Alimentée par `expansions.json` de krcg (51 entrées, qui regroupent les
-    promos sous « Promo » et « POD »). L'identifiant krcg n'y est **pas**
-    unique — « Promo » et « POD » portent tous deux `id = 0` — d'où la clé
-    locale `id` et l'unicité sur `abbrev`, qui est le code réellement
-    référencé par les impressions.
+    Fed by krcg's `expansions.json` (51 entries, which group promos under "Promo" and
+    "POD"). The krcg identifier is **not** unique there ("Promo" and "POD" both carry
+    `id = 0`), hence the local key `id` and uniqueness on `abbrev`, which is the code
+    actually referenced by the printings.
     """
 
     __tablename__ = "card_set"
@@ -117,11 +113,11 @@ class CardSet(Base):
     full_name: Mapped[str | None] = mapped_column(String(120))
     release_date: Mapped[date | None] = mapped_column(Date())
     company: Mapped[str | None] = mapped_column(String(60))
-    # Extension tampon (Lot 4, décision D2b) : créée par l'import, une seule
-    # pour tout le catalogue, pour rattacher une carte que krcg publierait sans
-    # aucune impression — la carte reste ainsi saisissable en collection. Rien
-    # de tel n'existe dans la source aujourd'hui. `server_default` : les lignes
-    # existantes (et toute insertion hors ORM) valent `false`.
+    # Placeholder set (Lot 4, decision D2b): created by the import, a single one for the
+    # whole catalogue, to attach a card that krcg would publish without any printing, so
+    # that the card can still be entered in the collection. Nothing of the sort exists
+    # in the source today. `server_default`: existing rows (and any insert outside the
+    # ORM) are `false`.
     is_placeholder: Mapped[bool] = mapped_column(
         default=False,
         server_default=false(),
@@ -134,19 +130,17 @@ class CardSet(Base):
 
 
 class Bundle(Base):
-    """Produit vendu à l'intérieur d'une extension : deck préconstruit, boîte…
+    """Product sold within a set: preconstructed deck, box…
 
-    C'est l'unité d'achat. Deux usages la justifient : savoir quel produit
-    acheter pour compléter un deck, et verser le contenu d'un produit d'un
-    coup dans la collection. Ce contenu se lit sur les occurrences de type
-    « precon » (`CardPrintingOccurrence`), qui donnent la carte et le nombre
-    d'exemplaires.
+    It is the unit of purchase. Two uses justify it: knowing which product to buy to
+    complete a deck, and adding the content of a product to the collection in one go.
+    This content is read from the occurrences of type "precon"
+    (`CardPrintingOccurrence`), which give the card and the number of copies.
 
-    Clé naturelle : (extension, code). Le code **n'est pas unique** d'une
-    extension à l'autre — « PV » désigne Ventrue dans trois extensions
-    différentes — et il est **vide** pour les 14 extensions dont le précon
-    unique n'a pas de code propre. Vide plutôt que nul : la contrainte
-    d'unicité reste alors réellement appliquée par SQLite.
+    Natural key: (set, code). The code is **not unique** across sets ("PV" designates
+    Ventrue in three different sets) and it is **empty** for the 14 sets whose single
+    precon has no code of its own. Empty rather than null: the uniqueness constraint
+    then stays really applied by SQLite.
     """
 
     __tablename__ = "bundle"
@@ -159,17 +153,17 @@ class Bundle(Base):
     card_set_id: Mapped[int] = mapped_column(ForeignKey("card_set.id"))
     code: Mapped[str] = mapped_column(String(10), default="")
     name: Mapped[str | None] = mapped_column(String(60))
-    # Nombre de cartes annoncé par le produit. Valeur déclarative : sur 13 des
-    # 113 produits, elle ne colle pas exactement à la somme des exemplaires
-    # listés. Ne pas s'en servir comme d'un total calculé.
+    # Number of cards announced by the product. Declarative value: for 13 of the 113
+    # products, it does not exactly match the sum of the listed copies. Do not use it as
+    # a computed total.
     size: Mapped[int | None] = mapped_column()
     release_date: Mapped[date | None] = mapped_column(Date())
 
     card_set: Mapped[CardSet] = relationship(back_populates="bundles")
-    # Le contenu du produit : une ligne par carte, avec son nombre
-    # d'exemplaires (cf. `CardPrintingOccurrence`). Nom de classe en chaîne,
-    # résolu par le registre SQLAlchemy : la classe vit dans `catalog`, qui
-    # importe ce module — l'annoter sans guillemets créerait un cycle.
+    # The content of the product: one row per card, with its number of copies (see
+    # `CardPrintingOccurrence`). Class name as a string, resolved by the SQLAlchemy
+    # registry: the class lives in `catalog`, which imports this module, and annotating
+    # it without quotes would create a cycle.
     card_occurrences: Mapped[list["CardPrintingOccurrence"]] = relationship(  # noqa: F821, UP037
         back_populates="bundle",
         passive_deletes="all",
@@ -177,22 +171,21 @@ class Bundle(Base):
 
 
 class Venue(Base):
-    """Lieu de jeu (club, boutique, convention…) — le `Lieu` du §6.
+    """Play venue (club, shop, convention…), the `Lieu` of §6.
 
-    **Propre à un compte** (Lot 6, P5), bien qu'il vive parmi les tables de
-    référence : « mon club » est une saisie de l'utilisateur, pas une donnée
-    publique. Partagé, il ferait de l'unicité du nom un oracle et laisserait un
-    compte renommer le lieu des autres. Deux comptes peuvent donc avoir chacun
-    leur « Le Bar à Dés », sans conséquence : rien ne compare les parties de
-    deux comptes.
+    **Private to an account** (Lot 6, P5), although it lives among the reference
+    tables: "my club" is something the user enters, not public data. Shared, it would
+    make name uniqueness an oracle and let one account rename the venue of others.
+    Two accounts may therefore each have their "Le Bar à Dés", with no consequence:
+    nothing compares the games of two accounts.
     """
 
     __tablename__ = "venue"
     __table_args__ = (
         UniqueConstraint("user_id", "name"),
-        # Cible des clés composites de `tournament` et `game`.
+        # Target of the composite keys of `tournament` and `game`.
         UniqueConstraint("id", "user_id"),
-        # Identifiant jamais réattribué après une suppression (Lot 7, R11).
+        # Identifier never reassigned after a deletion (Lot 7, R11).
         NEVER_REUSE_IDS,
     )
 

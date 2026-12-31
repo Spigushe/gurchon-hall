@@ -1,27 +1,26 @@
-"""Normalisation des textes pour la recherche : sans casse, sans accents.
+"""Text normalisation for search: ignoring case and accents.
 
-Une seule fonction, utilisée des deux côtés d'une recherche : en Python sur le
-texte tapé, et en SQL (enregistrée sous le nom `fold_text` sur chaque connexion
-SQLite, cf. `app.db.session`) sur la colonne. Les deux côtés se replient donc
-de la même façon, par construction.
+A single function, used on both sides of a search: in Python on the typed text, and
+in SQL (registered under the name `fold_text` on every SQLite connection, see
+`app.db.session`) on the column. Both sides therefore fold the same way, by
+construction.
 
-Ce module vit dans `app.db` (et non dans les services) pour que `session.py`
-puisse l'importer sans dépendre de la couche de services.
+This module lives in `app.db` (and not in the services) so that `session.py` can
+import it without depending on the service layer.
 
-Portée réelle, à ne pas sur-promettre : la décomposition NFKD sépare les lettres
-de leurs marques (é -> e + accent, ç -> c + cédille, ñ -> n + tilde), les marques
-sont retirées, puis `casefold()` replie la casse (ß -> ss, Ł -> ł). Les lettres
-qui ne se décomposent pas restent telles quelles : « œ » et « ł » ne deviennent
-ni « oe » ni « l ».
+Actual scope, not to be over-promised: the NFKD decomposition separates letters from
+their marks (é -> e + accent, ç -> c + cedilla, ñ -> n + tilde), the marks are
+removed, then `casefold()` folds the case (ß -> ss, Ł -> ł). Letters that do not
+decompose stay as they are: "œ" and "ł" become neither "oe" nor "l".
 
-Deux évolutions à garder en tête :
+Two evolutions to keep in mind:
 
-* si la base migre vers Postgres (§2), l'équivalent serait l'extension
-  `unaccent` (plus `lower`), à brancher au même point d'appel
-  (`app.services.text_search`) ;
-* la recherche locale du Lot 3 (IndexedDB, côté front) devra appliquer la même
-  normalisation (`normalize("NFKD")`, retrait de `\\p{M}`, `toLowerCase`) pour
-  que hors-ligne et en ligne trouvent les mêmes cartes.
+* if the database moves to Postgres (§2), the equivalent would be the `unaccent`
+  extension (plus `lower`), to plug in at the same call point
+  (`app.services.text_search`);
+* the local search of Lot 3 (IndexedDB, front end side) must apply the same
+  normalisation (`normalize("NFKD")`, removal of `\\p{M}`, `toLowerCase`) so that
+  offline and online find the same cards.
 """
 
 import unicodedata
@@ -32,9 +31,9 @@ def _strip_marks(text: str) -> str:
 
 
 def fold_text(text: str | None) -> str | None:
-    """Texte sans casse ni accents ; `None` reste `None` (colonne NULL en SQL)."""
+    """Text without case or accents; `None` stays `None` (NULL column in SQL)."""
     if text is None:
         return None
-    # Le second retrait des marques rattrape celles que `casefold` fait naître
-    # (« İ » devient « i » + point combinant).
+    # The second removal of marks catches those that `casefold` creates ("İ" becomes "i"
+    # + combining dot).
     return _strip_marks(_strip_marks(unicodedata.normalize("NFKD", text)).casefold())

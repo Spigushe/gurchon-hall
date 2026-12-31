@@ -1,27 +1,25 @@
-"""Liens publics vers une decklist (Lot 13, `docs/lots/13-partage/plan.md`, A1).
+"""Public links to a decklist (Lot 13, `docs/lots/13-partage/plan.md`, A1).
 
-Cinq opérations :
+Five operations:
 
-* `GET /decks/{id}/partages`, `POST /decks/{id}/partages` — les liens d'un
-  deck, sous session ; 404 pour le deck d'un autre compte, comme toute route
-  de deck ;
-* `GET /moi/partages`, `DELETE /moi/partages` — tous les liens du compte, et
-  les trois purges, seul moyen de révoquer (P5). Sous `/moi` et non sous le
-  deck : un deck supprimé refuse toute écriture, et ses figés doivent pouvoir
-  se purger ;
-* `GET /listes/{token}` — **publique**, sans session ni cookie : la seule
-  route du contrat qui lit une donnée privée sans session, derrière un jeton
-  de huit caractères (P3, A4).
+* `GET /decks/{id}/partages`, `POST /decks/{id}/partages`: the links of a deck, with a
+  session; 404 for the deck of another account, like every deck route;
+* `GET /moi/partages`, `DELETE /moi/partages`: all the links of the account, and the
+  three revocations, the only way to revoke (P5). Under `/moi` and not under the deck: a
+  deleted deck refuses every write, and its frozen links must remain revocable;
+* `GET /listes/{token}`: **public**, without session or cookie: the only route of the
+  contract that reads private data without a session, behind an eight-character token
+  (P3, A4).
 
-**Étapes B1 et B2** : le service est `app.services.shares`. Les quatre routes
-sous session passent par `CurrentUser` (401 avant tout, 404 pour le deck ou le
-lien d'un autre compte). La route publique n'a aucune dépendance de session :
-ordre des contrôles 422 (forme du jeton), 429 (limite par IP), 404.
+**Steps B1 and B2**: the service is `app.services.shares`. The four routes with a
+session go through `CurrentUser` (401 before anything, 404 for the deck or link of
+another account). The public route has no session dependency: order of checks 422 (shape
+of the token), 429 (limit by IP), 404.
 """
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
+from fastapi import APIRouter, Path, Query, Request, Response
 from pydantic import Field
 
 from app.models.share import SHARE_TOKEN_LENGTH
@@ -47,7 +45,7 @@ from app.schemas.share import (
     SharePurgeScope,
 )
 from app.services import shares
-from app.services.errors import InvalidRequestError, NotFoundError
+from app.services.errors import InvalidRequestError
 from app.services.rate_limit import limiter, shared_list_rate_limit
 
 router = APIRouter(tags=["partages"])
@@ -68,9 +66,9 @@ ShareIds = Annotated[
         min_length=1,
         max_length=PURGE_MAX_SHARES,
         description=(
-            "Liens à purger, répété (`share_id=3&share_id=7`), de 1 à 200, avec "
-            "`scope=selected` seulement : 422 s'il manque, ou s'il accompagne "
-            "une autre portée."
+            "Links to revoke, repeated (`share_id=3&share_id=7`), from 1 to 200, with "
+            "`scope=selected` only: 422 if it is missing, or if it comes with another "
+            "scope."
         ),
     ),
 ]
@@ -78,13 +76,13 @@ ShareIds = Annotated[
 _PUBLIC_LIST_HEADERS = {
     "Cache-Control": {
         "description": (
-            "`public, max-age=60` : une purge prend effet en une minute au plus "
-            "(A4). Jamais `private` : la réponse ne dépend d'aucune session."
+            "`public, max-age=60`: a revocation takes effect within a minute at most "
+            "(A4). Never `private`: the response depends on no session."
         ),
         "schema": {"type": "string"},
     },
     "X-Robots-Tag": {
-        "description": "`noindex` : une liste partagée ne s'indexe pas.",
+        "description": "`noindex`: a shared list is not indexed.",
         "schema": {"type": "string"},
     },
 }
@@ -93,20 +91,24 @@ _PUBLIC_LIST_HEADERS = {
 def check_purge_selection(
     scope: SharePurgeScope, share_ids: list[int] | None
 ) -> list[int]:
-    """Contrôle croisé de `scope` et `share_id` (A1), en 422 au format de
-    FastAPI : une sélection exige ses liens, les deux autres portées les
-    refusent. Rend la sélection sans doublon, dans l'ordre reçu."""
+    """Cross-check of `scope` and `share_id` (A1), as a 422 in FastAPI's format: a
+    selection requires its links, the two other scopes refuse them. Returns the
+    selection without duplicates, in the order received.
+    """
     if scope is SharePurgeScope.SELECTED:
         if not share_ids:
             raise InvalidRequestError(
-                "share_id est obligatoire avec scope=selected (1 à 200 liens).",
+                "share_id is required with scope=selected (1 to 200 links).",
+                code="share_ids_required",
                 loc=("query", "share_id"),
             )
         return list(dict.fromkeys(share_ids))
     if share_ids:
         raise InvalidRequestError(
-            f"share_id ne vaut qu'avec scope=selected, pas avec scope={scope.value}.",
+            f"share_id only goes with scope=selected, not with scope={scope.value}.",
+            code="share_ids_not_allowed",
             loc=("query", "share_id"),
+            scope=scope.value,
         )
     return []
 
@@ -115,12 +117,11 @@ def check_purge_selection(
     "/decks/{deck_id}/partages",
     response_model=list[DeckShareRead],
     operation_id="listDeckShares",
-    summary="Liens publics d'un deck",
+    summary="Public links of a deck",
     description=(
-        "Les liens du deck, du plus récent au plus ancien, chacun avec son "
-        "jeton. Lisible pour un deck supprimé, qui ne garde que ses liens "
-        "figés (les vivants sont révoqués avec lui, P5). En ligne seulement, "
-        "hors du miroir."
+        "The links of the deck, most recent first, each with its token. Readable for "
+        "a deleted deck, which only keeps its frozen links (live ones are revoked "
+        "with it, P5). Online only, outside the mirror."
     ),
     responses={**UNAUTHENTICATED, **NOT_FOUND},
 )
@@ -133,16 +134,16 @@ def list_deck_shares(deck_id: PathId, db: DbSession, user: CurrentUser):
     response_model=DeckShareRead,
     status_code=201,
     operation_id="createDeckShare",
-    summary="Crée un lien public vers la liste d'un deck",
+    summary="Create a public link to the list of a deck",
     description=(
-        "Tire un jeton de huit caractères et crée un lien `live` (suit le deck) "
-        "ou `frozen` (copie la liste courante, ou la version jouée "
-        "`deck_version_number`, avec le nom, l'archétype et, si "
-        "`show_notes`, les notes du moment). Un deck archivé se partage ; un "
-        "deck supprimé, non (409). 404 pour un deck inconnu ou d'un autre "
-        "compte, et pour un numéro de version que le deck n'a pas ; 422 pour "
-        "`deck_version_number` sur un lien vivant. En ligne seulement, hors "
-        "`/sync` : le serveur fige la liste qu'il connaît (P4)."
+        "Draws an eight-character token and creates a `live` link (follows the deck) "
+        "or a `frozen` one (copies the current list, or the played version "
+        "`deck_version_number`, with the name, the archetype and, if `show_notes`, "
+        "the notes of the moment). An archived deck can be shared; a deleted deck "
+        "cannot (409). 404 for an unknown or another account's deck, and for a "
+        "version number the deck does not have; 422 for `deck_version_number` on a "
+        "live link. Online only, outside `/sync`: the server freezes the list it "
+        "knows (P4)."
     ),
     responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **NOT_FOUND, **CONFLICT},
 )
@@ -156,12 +157,12 @@ def create_deck_share(
     "/moi/partages",
     response_model=list[DeckShareRead],
     operation_id="listMyShares",
-    summary="Tous les liens publics du compte",
+    summary="All the public links of the account",
     description=(
-        "Tous les liens du compte, decks supprimés compris, du plus récent au "
-        "plus ancien, chacun avec l'état de son deck (`deck.archived_at`, "
-        "`deck.deleted_at`) : l'écran Compte les groupe par deck et range à "
-        "part ceux des decks supprimés (P5)."
+        "All the links of the account, deleted decks included, most recent first, "
+        "each with the state of its deck (`deck.archived_at`, `deck.deleted_at`): the "
+        "Account screen groups them by deck and sets apart those of deleted decks "
+        "(P5)."
     ),
     responses={**UNAUTHENTICATED},
 )
@@ -173,16 +174,15 @@ def list_my_shares(db: DbSession, user: CurrentUser):
     "/moi/partages",
     response_model=SharePurgeResult,
     operation_id="purgeShares",
-    summary="Purge des liens publics",
+    summary="Revoke public links",
     description=(
-        "Seul moyen de révoquer un lien (P5) ; un lien purgé rend 404 à sa "
-        "lecture publique, dans la minute (cache). `scope=selected` : les liens "
-        "`share_id`, decks supprimés compris, tous refusés si l'un est inconnu "
-        "ou d'un autre compte (404 « Lien N introuvable. »), rien n'étant alors "
-        "purgé. `scope=deleted_decks` : les liens figés des decks "
-        "supprimés. `scope=all` : tous les liens du compte. Ces deux dernières "
-        "sont idempotentes (`revoked` à 0 au second appel). Rend le nombre de "
-        "liens purgés."
+        "The only way to revoke a link (P5); a revoked link returns 404 on public "
+        "reading, within a minute (cache). `scope=selected`: the `share_id` links, "
+        "deleted decks included, all refused if one is unknown or belongs to another "
+        "account (404 “Link N not found.”), nothing then being revoked. "
+        "`scope=deleted_decks`: the frozen links of deleted decks. `scope=all`: all "
+        "the links of the account. These last two are idempotent (`revoked` at 0 on "
+        "the second call). Returns the number of links revoked."
     ),
     responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **NOT_FOUND, **CONFLICT},
 )
@@ -193,8 +193,8 @@ def purge_shares(
         SharePurgeScope,
         Query(
             description=(
-                "`selected` (les liens `share_id`), `deleted_decks` (les liens "
-                "des decks supprimés) ou `all` (tous)."
+                "`selected` (the `share_id` links), `deleted_decks` (the links of "
+                "deleted decks) or `all` (all of them)."
             )
         ),
     ],
@@ -208,19 +208,18 @@ def purge_shares(
     "/listes/{token}",
     response_model=SharedDecklistRead,
     operation_id="readSharedDecklist",
-    summary="Lit une liste partagée (publique)",
+    summary="Read a shared list (public)",
     description=(
-        "**Publique** : ni session ni cookie, et un cookie envoyé n'y change "
-        "rien. Nom du deck sans discriminant, archétype, nom d'utilisateur du "
-        "propriétaire, notes si le lien les montre, et cartes entières avec "
-        "leurs quantités ; jamais de langue, d'extension, de proxy ni rien de "
-        "la collection. 422 pour un jeton hors motif, avant toute lecture ; "
-        "429 au-delà de la limite de débit par adresse IP ; 404 « Liste "
-        "introuvable. », le même pour un jeton inconnu, purgé ou dont le deck "
-        "a été supprimé (lien vivant)."
+        "**Public**: no session and no cookie, and a cookie sent changes nothing. "
+        "Name of the deck without discriminator, archetype, username of the owner, "
+        "notes if the link shows them, and whole cards with their quantities; never "
+        "language, set, proxy or anything from the collection. 422 for a token that "
+        "does not match the pattern, before any reading; 429 beyond the rate limit by "
+        "IP address; 404 “List not found.”, the same for an unknown or revoked token "
+        "or one whose deck was deleted (live link)."
     ),
     responses={
-        200: {"description": "La liste partagée.", "headers": _PUBLIC_LIST_HEADERS},
+        200: {"description": "The shared list.", "headers": _PUBLIC_LIST_HEADERS},
         **NOT_FOUND,
         **TOO_MANY_REQUESTS,
     },
@@ -229,11 +228,8 @@ def purge_shares(
 def read_shared_decklist(
     request: Request, token: ShareTokenPath, db: DbSession, response: Response
 ):
-    try:
-        decklist = shares.read_shared_decklist(db, token)
-    except NotFoundError as error:
-        raise HTTPException(status_code=404, detail=error.message) from error
-    # Aucune session n'est lue : jamais `private, no-store` (A4).
+    decklist = shares.read_shared_decklist(db, token)
+    # No session is read: never `private, no-store` (A4).
     response.headers["Cache-Control"] = "public, max-age=60"
     response.headers["X-Robots-Tag"] = "noindex"
     return decklist

@@ -37,7 +37,7 @@ does not touch `/sync` adds nothing.
   online settings of the report, `PATCH /moi` (v1.2.2) and all
   reads.
 
-**Since v2.7.0, not released yet (R24):** a thirty-first type, `account.set_locale`,
+**After v2.7.0, not released yet (R24):** a thirty-first type, `account.set_locale`,
 a twelfth kind, `account`, and optional details on a refusal (`reason`, `params`,
 `causes`). See the last two sections.
 
@@ -583,7 +583,7 @@ among the applied creations **of the expected kind** (`resource_kind`): that
 of a venue passed where a tournament is expected designates nothing. A reference
 of another kind, of another account, never created or whose creation was
 refused is rejected as `unresolved_client_ref`, with a message such as
-“No tournament was created under client reference 'x' (creation absent from the
+“No tournament was created under client reference 'x' (creation missing from the
 journal, or refused).”. Resolution ignores the current state of the resource:
 the reference of a player deleted since still resolves to their
 identifier, and it is the service that then answers `not_found` (“Player 12
@@ -619,11 +619,11 @@ the existing identifier. Three consequences:
   notes: the venue stays as it was, and it is a `venue.update` that
   changes it;
 - a table that designates the same player twice through two references so
-  linked is refused as `invalid` (“The table designates the same player
-  several times.”).
+  linked is refused as `invalid` (“The table names the same player
+  more than once.”).
 
 “Me” is excluded from the upsert. A `player.create` whose folded name is
-that of “Me” is a `conflict`, “This name is already carried by your Me
+that of “Me” is a `conflict`, “This name is already the one of your Me
 player.”, instead of linking an opponent reference to my own row. The
 routes `POST /joueurs` and `POST /lieux` keep their 409 on a duplicate, and
 renaming (`player.update`, `venue.update`) the rules of the route: a name
@@ -658,8 +658,8 @@ never interrupts the batch.
   `final_deck_rule: null` in the same `data` is an `invalid`: the server
   does not clear the rule of its own accord.
 - `conflict`: what contradicts existing data. Round or final already
-  entered (“Round 2 is already entered for this tournament (on another
-  device?).”, “The final is already entered for this tournament.”); deck
+  entered (“Round 2 is already recorded for this tournament (on another
+  device?).”, “The final is already recorded for this tournament.”); deck
   deleted on a new row or on one whose deck changes; game write
   that contradicts the tournament (single-deck, final deck according to the announced rule,
   standing); removal of a preliminary, by `game.delete` or by a
@@ -920,7 +920,7 @@ Rules, read in `tournament_reports.apply_request` and
 - A version cut, a report created or deleted, or a setting changed
   advance `tournament.updated_at`, so that the mirror rereads the tournament.
 - `tournament.delete` is refused as `conflict` as long as the tournament has a
-  report (“This tournament has a report: delete it first (P10).”).
+  report (“This tournament has a report: delete it first.”).
 - The link token and `show_previous_versions` do not go through the queue
   (`POST/DELETE /tournois/{id}/compte-rendu/lien`, `PATCH …/compte-rendu`).
 
@@ -1640,3 +1640,8 @@ it is, and a v2.7 client ignores the three fields. Codes and params are listed i
 
 Tests: `backend/tests/test_error_details.py`, `backend/tests/test_error_codes.py`,
 `backend/tests/test_migrations.py` (R24).
+
+On the client (`frontend/`): `account.set_locale` is queued like any write; no local mirror
+holds it, and its settled entry is pruned with the tutorial progress. While one is pending or
+being sent, the language read from `GET /moi` is ignored. `reason`, `params` and `causes` are
+kept on the rejected queue entry and translated when displayed (`frontend/src/i18n/refusal.ts`).

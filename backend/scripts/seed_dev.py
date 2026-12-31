@@ -1,31 +1,31 @@
-"""Base de développement garnie de données fictives, pour manipuler l'app à la main.
+"""Development database filled with fictitious data, to handle the app by hand.
 
-    uv run python scripts/seed_dev.py          # backend/vtes-dev.db, 10 cartes
-    uv run python scripts/seed_dev.py --catalog-from vtes.db   # catalogue complet local
-    uv run python scripts/seed_dev.py --force              # refait une base existante
+    uv run python scripts/seed_dev.py          # backend/vtes-dev.db, 10 cards
+    uv run python scripts/seed_dev.py --catalog-from vtes.db   # full local catalogue
+    uv run python scripts/seed_dev.py --force              # rebuilds an existing
+    database
 
-Le script crée une base **neuve**, jamais une base en place : il migre à la tête,
-charge un catalogue, puis écrit les données par l'API du back (donc par les mêmes
-règles que l'application : légalité, comptabilité du stock, statut calculé, version
-figée des decks joués). Il refuse `backend/vtes.db` (la base de développement
-habituelle) et toute base qui existe, sans `--force`.
+The script creates a **new** database, never a database in place: it migrates to the
+head, loads a catalogue, then writes the data through the back end API (hence by the
+same rules as the application: legality, stock accounting, computed status, frozen
+version of played decks). It refuses `backend/vtes.db` (the usual development
+database) and any existing database, without `--force`.
 
-Deux comptes, mot de passe `DEV_PASSWORD` ci-dessous (données fictives, base locale
-uniquement) :
+Two accounts, password `DEV_PASSWORD` below (fictitious data, local database only):
 
-* `demo` : une collection, des rangements, des decks de tous les états, des parties
-  et deux tournois, étalés sur cinq mois (de quoi voir « Derniers modifiés »,
-  « Derniers joués », le compteur GW sur trois mois, un tournoi en cours) ;
-* `novice` : un compte vide, pour l'accueil guidé, le tour et l'onboarding.
+* `demo`: a collection, storages, decks of all states, games and two tournaments,
+  spread over five months (enough to see "Recently modified", "Recently played", the
+  three-month GW counter, a tournament in progress);
+* `novice`: an empty account, for the guided welcome, the tour and onboarding.
 
-`--catalog-from <base>` ne copie que les tables du catalogue et des référentiels
-(jamais une table qui porte un compte, un deck ou une partie) et exige la même
-révision Alembic. Sans lui, le catalogue est l'échantillon de dix cartes de
-`tests/fixtures` : trop court pour un deck légal avec des cartes distinctes, mais le
-script s'en accommode en jouant plusieurs exemplaires.
+`--catalog-from <database>` only copies the tables of the catalogue and references
+(never a table that carries an account, a deck or a game) and requires the same
+Alembic revision. Without it, the catalogue is the ten-card sample of
+`tests/fixtures`: too short for a legal deck with distinct cards, but the script
+copes by playing several copies.
 
-Pour s'en servir : `DATABASE_URL=sqlite+pysqlite:///<chemin>/vtes-dev.db`, puis
-`scripts/run.ps1 dev` ou `uv run uvicorn app.main:app`. `*.db` est ignoré par git.
+To use it: `DATABASE_URL=sqlite+pysqlite:///<path>/vtes-dev.db`, then
+`scripts/run.ps1 dev` or `uv run uvicorn app.main:app`. `*.db` is ignored by git.
 """
 
 import argparse
@@ -45,16 +45,15 @@ DEFAULT_DB = BACKEND / "vtes-dev.db"
 PROTECTED_DB = BACKEND / "vtes.db"
 FIXTURES = BACKEND / "tests" / "fixtures"
 
-# Données fictives d'une base locale : jamais un mot de passe réel.
+# Fictitious data of a local database: never a real password.
 DEV_PASSWORD = "Dev-Seed-2026!"
 ACCOUNTS = {
     "demo": "demo@example.com",
     "novice": "novice@example.com",
 }
 
-# Tables du catalogue et des référentiels partagés. Aucune ne porte de compte
-# ni de donnée privée
-# (`venue`, qui en porte, est volontairement absente).
+# Tables of the catalogue and shared references. None carries an account or private data
+# (`venue`, which does, is deliberately absent).
 CATALOG_TABLES = (
     "language",
     "clan",
@@ -85,19 +84,19 @@ def log(message: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Base : création, migration, catalogue
+# Database: creation, migration, catalogue
 # ---------------------------------------------------------------------------
 
 
 def prepare_database(db_path: Path, force: bool) -> None:
     if db_path.resolve() == PROTECTED_DB.resolve():
         sys.exit(
-            "Refus : backend/vtes.db est la base de développement habituelle, "
-            "pas une base à regarnir."
+            "Refused: backend/vtes.db is the usual development database, "
+            "not a database to refill."
         )
     if db_path.exists():
         if not force:
-            sys.exit(f"{db_path} existe déjà : relancer avec --force pour la refaire.")
+            sys.exit(f"{db_path} already exists: rerun with --force to rebuild it.")
         for suffix in ("", "-wal", "-shm", "-journal"):
             Path(str(db_path) + suffix).unlink(missing_ok=True)
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -113,7 +112,7 @@ def migrate() -> None:
 
 def copy_catalog(db_path: Path, source: Path) -> None:
     if not source.exists():
-        sys.exit(f"Catalogue source introuvable : {source}")
+        sys.exit(f"Source catalogue not found: {source}")
     connection = sqlite3.connect(f"file:{db_path.resolve().as_posix()}", uri=True)
     connection.execute("PRAGMA foreign_keys = OFF")
     connection.execute(
@@ -128,8 +127,8 @@ def copy_catalog(db_path: Path, source: Path) -> None:
         ).fetchone()
         if mine != theirs:
             sys.exit(
-                f"Révisions différentes (cette base {mine}, la source {theirs}) : "
-                "migrer la source d'abord."
+                f"Different revisions (this database {mine}, the source {theirs}): "
+                "migrate the source first."
             )
         for table in CATALOG_TABLES:
             connection.execute(f"DELETE FROM main.{table}")
@@ -137,7 +136,7 @@ def copy_catalog(db_path: Path, source: Path) -> None:
         connection.commit()
         broken = connection.execute("PRAGMA foreign_key_check").fetchall()
         if broken:
-            sys.exit(f"Catalogue copié incohérent : {broken[:3]}")
+            sys.exit(f"Inconsistent copied catalogue: {broken[:3]}")
     finally:
         connection.close()
 
@@ -163,7 +162,7 @@ def import_fixture_catalog(db_url: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Données : tout passe par l'API
+# Data: everything goes through the API
 # ---------------------------------------------------------------------------
 
 
@@ -193,8 +192,8 @@ class Seeder:
             )
         return response.json() if response.content else None
 
-    # -- choix des cartes (lecture directe du catalogue, ordre et tirage
-    # déterministes) --------
+    # -- choice of cards (direct read of the catalogue, deterministic order and draw)
+    # --------
 
     def first_printing(self, card_id: int) -> int | None:
         if card_id not in self.printing_cache:
@@ -231,8 +230,7 @@ class Seeder:
         return [card for card in cards if self.first_printing(card.id) is not None]
 
     def crypt_for(self, clan_name: str | None, size: int = 12) -> list[tuple[int, int]]:
-        """Des lignes (carte, quantité) de crypte légales : deux groupes consécutifs
-        au plus."""
+        """Legal crypt lines (card, quantity): at most two consecutive groups."""
         pool = self.legal_cards("crypt")
         wanted = [
             card
@@ -257,7 +255,7 @@ class Seeder:
             copies = min(2, size - total) if len(chosen) < size else 1
             lines.append((card.id, copies))
             total += copies
-        # catalogue très court : on rejoue les mêmes cartes
+        # very short catalogue: the same cards are replayed
         if total < size and lines:
             lines[0] = (lines[0][0], lines[0][1] + size - total)
         return lines
@@ -290,8 +288,9 @@ class Seeder:
         archetype: str | None = None,
         language: str = "EN",
     ) -> int:
-        """Un deck dont la part `owned` des lignes est de vrais exemplaires (acquis
-        avec la ligne), le reste en proxies."""
+        """A deck whose `owned` share of the lines is real copies (acquired with the
+        line), the rest as proxies.
+        """
         body = {"name": name, "proxy_allowed": proxy_allowed or owned < 1.0}
         if archetype:
             body["archetype"] = archetype
@@ -387,7 +386,7 @@ def seed_demo(client, session, rng: random.Random) -> None:
     seeder = Seeder(client, session, rng, today)
     call = seeder.call
 
-    log("  rangements, lieux, joueurs")
+    log("  storages, venues, players")
     inventories = {
         name: call("post", "/inventaires", 201, json={"name": name, "kind": kind})["id"]
         for name, kind in INVENTORIES
@@ -449,10 +448,10 @@ def seed_demo(client, session, rng: random.Random) -> None:
     log("  collection")
     seeder.collection(inventories)
 
-    log("  parties et tournois")
+    log("  games and tournaments")
     now = now_utc()
-    # Cinq mois de parties amicales : les plus anciennes sortent de la fenêtre
-    # « 3 mois » du compteur GW.
+    # Five months of casual games: the oldest ones fall out of the "3 months" window of
+    # the GW counter.
     for days_ago, deck_id, vp, win, venue in (
         (150, ventrue, 3.0, True, "Le Donjon"),
         (128, toreador, 1.0, False, "Le Donjon"),
@@ -476,8 +475,8 @@ def seed_demo(client, session, rng: random.Random) -> None:
             seats=5 if days_ago % 2 else 4,
         )
 
-    # Un tournoi terminé le mois dernier (trois rondes et une finale), avec un
-    # seul deck (mono-deck).
+    # A tournament finished last month (three rounds and a final), with a single deck
+    # (single-deck).
     finished = call(
         "post",
         "/tournois",
@@ -523,8 +522,8 @@ def seed_demo(client, session, rng: random.Random) -> None:
         },
     )
 
-    # Un tournoi en cours aujourd'hui : deux rondes jouées sur trois, la
-    # troisième à saisir.
+    # A tournament in progress today: two rounds played out of three, the third to be
+    # entered.
     running = call(
         "post",
         "/tournois",
@@ -552,9 +551,8 @@ def seed_demo(client, session, rng: random.Random) -> None:
             },
         )
 
-    # Dates de modification étalées : « Derniers modifiés » montre des écarts
-    # réels. Posées après
-    # coup, en base, parce que le serveur date toute écriture de l'instant présent.
+    # Spread modification dates: "Recently modified" shows real gaps. Set afterwards, in
+    # the database, because the server dates every write at the present instant.
     spread = {
         ventrue: 21,
         toreador: 3,
@@ -581,15 +579,15 @@ def seed(db_path: Path, catalog_from: Path | None, rng_seed: int) -> None:
 
     logging.disable(
         logging.CRITICAL
-    )  # journaux d'accès et d'Alembic : le script a les siens
-    log(f"Base : {db_path}")
-    log("  migration à la tête")
+    )  # access and Alembic logs: the script has its own
+    log(f"Database: {db_path}")
+    log("  migration to head")
     migrate()
     if catalog_from is not None:
-        log(f"  catalogue copié depuis {catalog_from}")
+        log(f"  catalogue copied from {catalog_from}")
         copy_catalog(db_path, catalog_from)
     else:
-        log("  catalogue : échantillon de dix cartes (tests/fixtures)")
+        log("  catalogue: ten-card sample (tests/fixtures)")
         import_fixture_catalog(db_url)
 
     from fastapi.testclient import TestClient
@@ -608,7 +606,7 @@ def seed(db_path: Path, catalog_from: Path | None, rng_seed: int) -> None:
                 password=DEV_PASSWORD,
                 role=UserRole.USER,
             )
-        log(f"  comptes créés : {', '.join(ACCOUNTS)}")
+        log(f"  accounts created: {', '.join(ACCOUNTS)}")
 
     with TestClient(app) as client:
         client.post(
@@ -618,37 +616,37 @@ def seed(db_path: Path, catalog_from: Path | None, rng_seed: int) -> None:
         with SessionLocal() as session:
             seed_demo(client, session, random.Random(rng_seed))
 
-    log("Terminé.")
+    log("Done.")
     log(
-        f"Comptes : {', '.join(ACCOUNTS)} "
-        "(mot de passe : DEV_PASSWORD de scripts/seed_dev.py)."
+        f"Accounts: {', '.join(ACCOUNTS)} "
+        "(password: DEV_PASSWORD in scripts/seed_dev.py)."
     )
     log(
-        f'Servir : DATABASE_URL="{db_url}" puis scripts/run.ps1 dev, '
-        "ou uvicorn app.main:app."
+        f'Serve: DATABASE_URL="{db_url}" then scripts/run.ps1 dev, '
+        "or uvicorn app.main:app."
     )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Crée une base de développement avec des données fictives."
+        description="Creates a development database with fictitious data."
     )
     parser.add_argument(
         "--db",
         type=Path,
         default=DEFAULT_DB,
-        help=f"base à créer (défaut : {DEFAULT_DB.name})",
+        help=f"database to create (default: {DEFAULT_DB.name})",
     )
     parser.add_argument(
         "--catalog-from",
         type=Path,
-        help="base locale d'où copier le catalogue (tables partagées seulement)",
+        help="local database to copy the catalogue from (shared tables only)",
     )
     parser.add_argument(
-        "--force", action="store_true", help="refaire une base qui existe déjà"
+        "--force", action="store_true", help="rebuild a database that already exists"
     )
     parser.add_argument(
-        "--seed", type=int, default=2026, help="graine du tirage des cartes"
+        "--seed", type=int, default=2026, help="seed of the card draw"
     )
     args = parser.parse_args()
 
