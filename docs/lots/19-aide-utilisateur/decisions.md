@@ -329,3 +329,12 @@ Demandé par l'utilisateur après la fusion du Lot 14b : un dixième article,
 « Prêts et emprunts », lié depuis « Mes prêts », et une huitième étape au tour
 « Découvrir l'application », sur le bouton « Rangements » de la Collection. Qui a
 déjà terminé ou quitté le tour ne le revoit pas.
+
+## Master of the Night dans l'aide (2026-12-31, v2.7.1)
+
+Demandé par l'utilisateur : un onzième article, « Jouer sur Master of the Night », explique
+comment copier un deck vers le jeu et récupérer le résultat. « Enregistrer une partie » n'en
+garde qu'un renvoi. L'article montre le menu « Partager » d'un deck et le menu du jeu,
+premières images de l'aide : des PNG de `features/help/images/`, embarqués et précachés,
+donc lisibles hors ligne. Le Markdown de l'aide n'accepte qu'un fichier de ce dossier,
+jamais une adresse.

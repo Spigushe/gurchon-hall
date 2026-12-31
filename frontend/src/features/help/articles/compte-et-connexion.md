@@ -2,7 +2,7 @@
 title: Compte et connexion
 summary: Se connecter, rester connecté, changer son mot de passe, voir ses sessions et exporter ses données.
 category: Compte et appareil
-order: 9
+order: 10
 ---
 
 Chaque compte a ses propres données : collection, decks, parties et tournois ne sont jamais visibles d'un autre compte.

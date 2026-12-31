@@ -4,7 +4,8 @@
  * typés, que `HelpMarkdown` rend en éléments React, dont le texte est échappé par
  * React lui-même. Seul le sous-ensemble qu'écrivent nos articles est reconnu :
  * titres (`#` à `######`), paragraphes, listes (`-`, `*`, `+`, `1.`), citations (`>`),
- * ligne de séparation (ignorée), et en ligne `**gras**`, `*italique*`, `` `code` `` et
+ * ligne de séparation (ignorée), image seule sur sa ligne (`![description](../images/fichier.png)`,
+ * un fichier du dépôt, jamais une adresse), et en ligne `**gras**`, `*italique*`, `` `code` `` et
  * `[texte](adresse)`. Une adresse n'est suivie que si elle est interne (`#/…`, une
  * route de l'application) ou en `https://` ; sinon seul le texte du lien reste. Le
  * reste, balises HTML comprises, passe en texte brut.
@@ -21,12 +22,15 @@ export type HelpBlock =
   | { kind: "heading"; level: 2 | 3; text: string }
   | { kind: "paragraph"; text: string }
   | { kind: "quote"; text: string }
+  /** `text` est la description de l'image. */
+  | { kind: "image"; text: string; file: string }
   | { kind: "list"; ordered: boolean; items: string[] };
 
 const HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const BULLET_RE = /^\s*[-*+]\s+(.*)$/;
 const ORDERED_RE = /^\s*\d+[.)]\s+(.*)$/;
 const QUOTE_RE = /^\s*>\s?(.*)$/;
+const IMAGE_RE = /^\s*!\[([^\]]+)\]\(\.\.\/images\/([a-z0-9-]+\.png)\)\s*$/;
 const RULE_RE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 
 /** Le contenu d'un article : titre et métadonnées en tête, entre deux lignes `---`, puis le corps. */
@@ -72,11 +76,15 @@ export function parseHelpBlocks(markdown: string): HelpBlock[] {
     const heading = HEADING_RE.exec(line);
     const quoted = QUOTE_RE.exec(line);
     const item = listItemOf(line);
+    const image = IMAGE_RE.exec(line);
     if (line.trim() === "" || RULE_RE.test(line)) {
       flush();
     } else if (heading) {
       flush();
       blocks.push({ kind: "heading", level: heading[1].length <= 2 ? 2 : 3, text: heading[2] });
+    } else if (image) {
+      flush();
+      blocks.push({ kind: "image", text: image[1], file: image[2] });
     } else if (quoted) {
       if (paragraph.length > 0 || list) flush();
       quote.push(quoted[1].trim());
