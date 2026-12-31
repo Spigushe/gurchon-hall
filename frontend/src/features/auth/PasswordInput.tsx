@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
+import { t } from "../../i18n";
 
 /**
  * Champ de mot de passe avec un bouton pour afficher la saisie en clair, puis
@@ -28,7 +29,7 @@ export function PasswordInput({
   describedBy?: string;
 }) {
   const [visible, setVisible] = useState(false);
-  const label = visible ? "Masquer le mot de passe" : "Afficher le mot de passe";
+  const label = visible ? t("auth.hidePassword") : t("auth.showPassword");
 
   return (
     <div className="password-field">

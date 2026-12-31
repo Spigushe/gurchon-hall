@@ -3,7 +3,7 @@ import { CaretDownIcon, CaretUpIcon, ClockCountdownIcon, PlusIcon, TrashIcon } f
 import { LoadingState } from "../../components/Loading";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { CATEGORY_LABELS, cardSetLabelById, plural, stockEntryLabel } from "../../labels";
+import { CATEGORY_LABELS, cardSetLabelById, stockEntryLabel } from "../../labels";
 import {
   useDeckCountByCardId,
   useVtesOffline,
@@ -36,6 +36,7 @@ import { planLine, removedCopies } from "./bulkRemoveModel";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useCardsById } from "./useCardsById";
 import { ZoneSymbols } from "./ZoneSymbols";
+import { t } from "../../i18n";
 
 /** Sélection de lignes pour une suppression groupée ; absente hors du mode « Sélectionner ». */
 export interface StockSelection {
@@ -76,14 +77,14 @@ function RemoveStepper({
     <div
       className={`stepper stepper--row stock-remove-count${compact ? " stock-remove-count--compact" : ""}`}
       role="group"
-      title={`Exemplaires à retirer, sur ${max}`}
-      aria-label={`Exemplaires à retirer de ${who}`}
+      title={t("stock.removeCountOf", { max })}
+      aria-label={t("stock.removeCountFrom", { who })}
       data-testid="stock-entry-remove-count"
     >
       <button
         type="button"
         className="stepper__btn"
-        aria-label={`Retirer un exemplaire de moins de ${who}`}
+        aria-label={t("stock.removeOneLess", { who })}
         disabled={value <= 1}
         onClick={() => selection.setCount(line, value - 1)}
       >
@@ -98,13 +99,13 @@ function RemoveStepper({
       <button
         type="button"
         className="stepper__btn stepper__btn--accent"
-        aria-label={`Retirer un exemplaire de plus de ${who}`}
+        aria-label={t("stock.removeOneMore", { who })}
         disabled={value >= max}
         onClick={() => selection.setCount(line, value + 1)}
       >
         +
       </button>
-      <span className="hint stock-remove-count__label">à supprimer</span>
+      <span className="hint stock-remove-count__label">{t("stock.toDelete")}</span>
     </div>
   );
 }
@@ -118,7 +119,7 @@ function SelectBox({ line, who, selection }: { line: LocalStockLine; who: string
         className="share-row__check"
         checked={selection.has(line.key)}
         onChange={() => selection.toggle(line)}
-        aria-label={`Sélectionner ${who}`}
+        aria-label={t("stock.selectNamed", { name: who })}
         data-testid="stock-entry-select"
       />
     </label>
@@ -144,8 +145,8 @@ function QuickRemoveButton({
       <button
         type="button"
         className={className}
-        aria-label={`Supprimer ${who} de la collection`}
-        title="Aucun exemplaire, dans aucun deck : supprimer l'entrée"
+        aria-label={t("stock.deleteFromCollection", { who })}
+        title={t("stock.quickDeleteTitle")}
         data-testid="stock-entry-quick-delete"
         disabled={action.pending}
         onClick={() =>
@@ -183,8 +184,8 @@ function useSaveQuantity(line: LocalStockLine, scope: WriteScope, target: LineTa
   return { action, save };
 }
 
-const LOADING_TARGET_HINT = "Rangements en cours de lecture";
-const NO_COPY_HINT = "Aucun exemplaire dans ce rangement";
+const LOADING_TARGET_HINT = t("stock.storagesLoading");
+const NO_COPY_HINT = t("stock.noCopyHere");
 
 /** Sous le nombre d'un rangement filtré : ce qui reste libre quand des decks en jouent. */
 function FocusFree({ line, inventory }: { line: LocalStockLine; inventory: LocalInventory }) {
@@ -265,7 +266,7 @@ function StockRow({
       <button
         type="button"
         className="row__title-button"
-        aria-label={selection ? `Sélectionner ${who}` : `Modifier ${who}`}
+        aria-label={selection ? t("stock.selectNamed", { name: who }) : t("stock.editEntry", { who })}
         aria-pressed={selection ? selection.has(line.key) : undefined}
         onClick={() => (selection ? selection.toggle(line) : onEdit(line))}
       >
@@ -282,7 +283,7 @@ function StockRow({
           )}
           {line.category === "crypt" && card?.capacity != null && (
             <>
-              <span data-testid="stock-entry-capacity">cap. {card.capacity}</span>
+              <span data-testid="stock-entry-capacity">{t("stock.capacityShort", { capacity: card.capacity })}</span>
               {" · "}
             </>
           )}
@@ -294,7 +295,7 @@ function StockRow({
           {deckCount !== undefined && deckCount > 0 && (
             <>
               {" · "}
-              <span data-testid="stock-entry-decks">dans {plural(deckCount, "deck")}</span>
+              <span data-testid="stock-entry-decks">{t("stock.inDecks", { count: deckCount })}</span>
             </>
           )}
         </span>
@@ -307,7 +308,7 @@ function StockRow({
         {line.pending && (
           <span className="row__pending" data-testid="pending-badge">
             <ClockCountdownIcon size={14} />
-            En attente de synchronisation
+            {t("stock.pendingSync")}
           </span>
         )}
       </button>
@@ -317,7 +318,7 @@ function StockRow({
       {selection ? (
         <RemoveStepper line={line} who={who} scope={scope} selection={selection} />
       ) : (
-        <div className="stepper stepper--row" role="group" aria-label={`Exemplaires de ${who}`}>
+        <div className="stepper stepper--row" role="group" aria-label={t("stock.copiesOf", { who })}>
           {/* À 0 exemplaire et hors de tout deck, le « − » (inutile à 0) cède la place à la corbeille. */}
           {removableLine(line, target, deckCount) ? (
             <QuickRemoveButton line={line} scope={scope} who={who} className="stepper__btn stepper__btn--danger" />
@@ -325,7 +326,7 @@ function StockRow({
             <button
               type="button"
               className="stepper__btn"
-              aria-label={`Retirer un exemplaire de ${who}`}
+              aria-label={t("stock.removeCopyOf", { who })}
               title={target === undefined ? LOADING_TARGET_HINT : noCopy ? NO_COPY_HINT : undefined}
               disabled={action.pending || target === undefined || noCopy}
               onClick={() => target && void save(target.owned - 1)}
@@ -339,7 +340,7 @@ function StockRow({
           <button
             type="button"
             className="stepper__btn stepper__btn--accent"
-            aria-label={`Ajouter un exemplaire de ${who}`}
+            aria-label={t("stock.addCopyOf", { who })}
             title={target === undefined ? LOADING_TARGET_HINT : undefined}
             disabled={action.pending || target === undefined}
             onClick={() => target && void save(target.owned + 1)}
@@ -496,7 +497,7 @@ function StockTable({
     <div
       className={selection ? "stock-table stock-table--selecting" : "stock-table"}
       role="table"
-      aria-label="Collection"
+      aria-label={t("stock.collection")}
       data-testid="stock-table"
       ref={tableRef}
     >
@@ -525,7 +526,7 @@ function StockTable({
             );
           })}
           <div className="stock-table__cell stock-table__cell--head" role="columnheader">
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">{t("stock.actions")}</span>
           </div>
         </div>
       </div>
@@ -566,7 +567,7 @@ function StockTable({
                 <button
                   type="button"
                   className="stock-table__name-btn"
-                  aria-label={selection ? `Sélectionner ${who}` : `Modifier ${who}`}
+                  aria-label={selection ? t("stock.selectNamed", { name: who }) : t("stock.editEntry", { who })}
                   aria-pressed={selection ? selection.has(rowKey) : undefined}
                   onClick={() => (selection ? selection.toggle(line) : onEdit(line))}
                   onKeyDown={(event) => {
@@ -582,7 +583,7 @@ function StockTable({
                 {line.pending && (
                   <span className="row__pending" data-testid="pending-badge">
                     <ClockCountdownIcon size={14} />
-                    En attente de synchronisation
+                    {t("stock.pendingSync")}
                   </span>
                 )}
                 {previewKey === rowKey && (
@@ -635,7 +636,7 @@ function StockTable({
                     step={1}
                     autoFocus
                     className="stock-table__qty-input"
-                    aria-label={`Exemplaires de ${who}`}
+                    aria-label={t("stock.copiesOf", { who })}
                     data-testid="stock-table-qty-input"
                     value={editing.value}
                     // `readOnly` et non `disabled` : un champ focalisé qui devient
@@ -672,7 +673,7 @@ function StockTable({
               </div>
               <div className="stock-table__cell stock-table__cell--notes" role="cell">
                 {isEditing ? (
-                  <span className="hint">↵ valider · Échap annuler</span>
+                  <span className="hint">{t("stock.editKeys")}</span>
                 ) : (
                   (row.notes ?? "—")
                 )}
@@ -720,11 +721,9 @@ function EmptyStock({
   if (focus) {
     return (
       <div className="empty-state" data-testid="stock-empty">
-        <h3 className="empty-state__title">Rien dans « {focus.name} »</h3>
+        <h3 className="empty-state__title">{t("stock.emptyStorageTitle", { name: focus.name })}</h3>
         <p className="empty-state__body" data-testid="stock-empty-inventory">
-          {contentFiltered
-            ? "Aucune carte ne correspond à cette recherche ou à ces filtres dans ce rangement."
-            : "Ce rangement est vide."}
+          {contentFiltered ? t("stock.emptyStorageFiltered") : t("stock.emptyStorage")}
         </p>
         <div className="empty-state__actions">
           <button
@@ -734,7 +733,7 @@ function EmptyStock({
             onClick={onAdd}
           >
             <PlusIcon size={18} />
-            Ajouter une carte
+            {t("stock.addCard")}
           </button>
           <button
             type="button"
@@ -742,7 +741,7 @@ function EmptyStock({
             data-testid="stock-empty-deposit"
             onClick={onDeposit}
           >
-            Verser un produit
+            {t("stock.addProduct")}
           </button>
           {canMove && !isProvisionalUnsorted(focus) && (
             <button
@@ -751,7 +750,7 @@ function EmptyStock({
               data-testid="stock-empty-move"
               onClick={() => onMoveHere(focus.key)}
             >
-              Ranger des cartes ici
+              {t("stock.moveHere")}
             </button>
           )}
           <button
@@ -760,7 +759,7 @@ function EmptyStock({
             data-testid="stock-empty-clear-inventory"
             onClick={onClearInventory}
           >
-            Voir toute la collection
+            {t("stock.seeAll")}
           </button>
         </div>
       </div>
@@ -769,20 +768,20 @@ function EmptyStock({
   if (filtered) {
     return (
       <p className="empty-state__body" data-testid="stock-empty">
-        Aucune entrée ne correspond à cette recherche.
+        {t("stock.noMatch")}
       </p>
     );
   }
   return (
     <div className="empty-state" data-testid="stock-empty">
-      <h3 className="empty-state__title">Collection vide</h3>
+      <h3 className="empty-state__title">{t("stock.emptyCollection")}</h3>
       <p className="empty-state__body">
-        Aucune carte en collection pour l'instant. Ajoutez-en une, ou versez un produit entier.
+        {t("stock.emptyCollectionBody")}
       </p>
       <div className="empty-state__actions">
         <button type="button" className="btn btn-primary btn--pill" data-testid="stock-add" onClick={onAdd}>
           <PlusIcon size={18} />
-          Ajouter une carte
+          {t("stock.addCard")}
         </button>
         <button
           type="button"
@@ -790,7 +789,7 @@ function EmptyStock({
           data-testid="bundle-open"
           onClick={onDeposit}
         >
-          Verser un produit
+          {t("stock.addProduct")}
         </button>
       </div>
     </div>

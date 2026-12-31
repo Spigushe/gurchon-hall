@@ -25,6 +25,7 @@ import { BorrowedField } from "../loans/BorrowedField";
 import { availableBorrowed, printingOptions, useBorrowedChoice } from "../loans/borrowedPick";
 import { buildAddOperation, stockFreeFor, type AddChoice, type AddPlan } from "./addOperation";
 import type { SearchPageModel } from "./useSearchPage";
+import { hasMessage, t } from "../../i18n/translate";
 
 /**
  * Feuille d'ajout de Chercher (D2, P10 ; handoff 36 à 38, d19) : vers un deck,
@@ -41,15 +42,18 @@ export interface AddedNotice {
 }
 
 const CHOICES: Array<{ id: AddChoice; label: string; submit: string }> = [
-  { id: "deck", label: "Deck", submit: "Ajouter au deck" },
-  { id: "collection", label: "Collection", submit: "Ajouter à la collection" },
-  { id: "both", label: "Les deux", submit: "Ajouter au deck et à la collection" },
+  { id: "deck", label: t("search.choiceDeck"), submit: t("search.submitDeck") },
+  { id: "collection", label: t("search.choiceCollection"), submit: t("search.submitCollection") },
+  { id: "both", label: t("search.choiceBoth"), submit: t("search.submitBoth") },
 ];
 
 const NO_DECK = "id:0" as DeckKey;
 
 /** « Vous en aurez 6 en anglais (KoT) » : la langue en toutes lettres, le code sinon. */
-const LANGUAGE_NAMES: Record<string, string> = { EN: "anglais", FR: "français", ES: "espagnol", XX: "autre langue" };
+function inLanguage(code: string): string {
+  const key = `search.language${code}`;
+  return hasMessage(key) ? t(key) : t("search.languageCode", { code });
+}
 
 /** Langue et extension de départ : l'entrée de collection la mieux fournie, sinon la dernière version en français. */
 function initialPrinting(item: SearchableCard, copies: ReadonlyArray<{ languageCode: string; cardSetId: number; quantityOwned: number }>) {
@@ -61,7 +65,7 @@ const deckOptionLabel = (deck: LocalDeck) => `${deck.name}${deck.discriminator ?
 
 function ChoiceSwitch({ choice, onChange, decksAvailable }: { choice: AddChoice; onChange: (choice: AddChoice) => void; decksAvailable: boolean }) {
   return (
-    <div className="segmented segmented--wide" role="radiogroup" aria-label="Ajouter à">
+    <div className="segmented segmented--wide" role="radiogroup" aria-label={t("search.addTo")}>
       {CHOICES.map((option) => (
         <button
           key={option.id}
@@ -128,8 +132,9 @@ function useAddSheet(page: SearchPageModel, item: SearchableCard) {
     (entries ?? []).find(
       (entry) => entry.cardId === item.card.id && entry.languageCode === languageCode && entry.cardSetId === cardSetId,
     )?.quantityOwned ?? 0;
-  const named = inventoryArg !== undefined && inventory.chosen ? ` dans « ${inventory.chosen.name} »` : "";
-  const where = `en ${LANGUAGE_NAMES[languageCode] ?? languageCode} (${page.setsById.get(cardSetId)?.abbrev ?? cardSetId})${named}`;
+  const named = inventoryArg !== undefined && inventory.chosen ? inventory.chosen.name : null;
+  const printed = { language: inLanguage(languageCode), set: page.setsById.get(cardSetId)?.abbrev ?? cardSetId };
+  const where = named === null ? t("search.where", printed) : t("search.whereNamed", { ...printed, inventory: named });
   // Rien n'est jugé avant d'avoir lu les decks, la collection et le stock disponible :
   // sinon « Choisissez un deck » s'afficherait le temps d'une lecture.
   const ready =
@@ -181,7 +186,7 @@ function DeckField({ model }: { model: AddModel }) {
   if (model.choice === "collection") return null;
   return (
     <label className="field">
-      <span className="field__label">Deck</span>
+      <span className="field__label">{t("search.deckField")}</span>
       <select className="underline-field" value={model.effectiveDeckKey ?? ""} onChange={(event) => model.setDeckKey(event.target.value as DeckKey)} data-testid="search-add-deck">
         {(model.decks ?? []).map((candidate) => (
           <option key={candidate.key} value={candidate.key}>
@@ -189,7 +194,7 @@ function DeckField({ model }: { model: AddModel }) {
           </option>
         ))}
       </select>
-      <span className="filter-help">Les decks archivés ne sont pas proposés.</span>
+      <span className="filter-help">{t("search.archivedNotOffered")}</span>
     </label>
   );
 }
@@ -198,15 +203,15 @@ function PrintingFields({ model, page, item }: { model: AddModel; page: SearchPa
   const languages = useLanguageOptions();
   return (
     <>
-      <LanguageChips legend="Langue" value={model.languageCode} onChange={(code) => model.choosePrinting({ languageCode: code })} options={languages} />
+      <LanguageChips legend={t("search.languageLegend")} value={model.languageCode} onChange={(code) => model.choosePrinting({ languageCode: code })} options={languages} />
       <label className="field">
-        <span className="field__label">Extension</span>
+        <span className="field__label">{t("search.setField")}</span>
         <select className="underline-field" value={model.cardSetId} onChange={(event) => model.choosePrinting({ cardSetId: Number(event.target.value) })} data-testid="search-add-card-set">
           {item.card.cardSetIds.map((id) => {
             const option = page.setsById.get(id);
             return (
               <option key={id} value={id}>
-                {option ? cardSetLabel(option) : `Extension n° ${id}`}
+                {option ? cardSetLabel(option) : t("search.setNumber", { id })}
               </option>
             );
           })}
@@ -216,13 +221,18 @@ function PrintingFields({ model, page, item }: { model: AddModel; page: SearchPa
   );
 }
 
-const QUANTITY_LABELS: Record<AddChoice, string> = { deck: "Copies", collection: "Quantité", both: "Quantité achetée" };
+const QUANTITY_LABELS: Record<AddChoice, string> = {
+  deck: t("search.quantityDeck"),
+  collection: t("search.quantityCollection"),
+  both: t("search.quantityBought"),
+};
 
 function quantityHelp(model: AddModel): string {
   const helps: Record<AddChoice, () => string> = {
-    collection: () => `S'ajoute aux ${model.owned} possédés.`,
-    both: () => (model.existing?.proxyQuantity ? `Le deck en joue ${model.existing.proxyQuantity} en proxy.` : "Le deck n'en joue aucun en proxy."),
-    deck: () => (model.existing ? `Déjà ${model.existing.quantity} dans le deck.` : ""),
+    collection: () => t("search.helpAddsToOwned", { count: model.owned }),
+    both: () =>
+      model.existing?.proxyQuantity ? t("search.helpDeckProxies", { total: model.existing.proxyQuantity }) : t("search.helpNoProxy"),
+    deck: () => (model.existing ? t("search.helpAlreadyInDeck", { total: model.existing.quantity }) : ""),
   };
   return helps[model.choice]();
 }
@@ -247,7 +257,7 @@ function BorrowedSection({ model, page }: { model: AddModel; page: SearchPageMod
       onChange={borrowed.setLent}
       languageCode={model.languageCode}
       cardSetId={model.cardSetId}
-      setName={(id) => page.setsById.get(id)?.fullName || page.setsById.get(id)?.abbrev || `Extension n° ${id}`}
+      setName={(id) => page.setsById.get(id)?.fullName || page.setsById.get(id)?.abbrev || t("search.setNumber", { id })}
       onPick={(option) => model.choosePrinting({ languageCode: option.languageCode, cardSetId: option.cardSetId })}
     />
   );
@@ -264,8 +274,8 @@ function QuantityFields({ model }: { model: AddModel }) {
       </div>
       {askPossessed && (
         <div data-testid="search-add-possessed">
-          <Stepper label="Dont possédées" value={Math.min(possessed, quantity, stockFree)} min={0} max={Math.min(quantity, stockFree)} onChange={model.setPossessed} />
-          <p className="filter-help">{model.available === undefined ? "Lecture du stock…" : `${stockFree} disponible${stockFree > 1 ? "s" : ""} au stock`}</p>
+          <Stepper label={t("search.possessed")} value={Math.min(possessed, quantity, stockFree)} min={0} max={Math.min(quantity, stockFree)} onChange={model.setPossessed} />
+          <p className="filter-help">{model.available === undefined ? t("search.readingStock") : t("search.availableInStock", { count: stockFree })}</p>
         </div>
       )}
     </>
@@ -297,16 +307,15 @@ export function AddSheet({
       operation.kind === "stock" ? actions.saveStock(operation.input) : actions.saveDeckCard(operation.deckKey, operation.input),
     );
     if (!done) return;
-    const destination = choice === "collection" ? "à la collection" : `au deck ${model.deck?.name ?? ""}`.trim();
-    const both = choice === "both" ? " et à la collection" : "";
-    const added = `${cardLabel(item.card)} : +${plan.added} ${destination}${both}.`;
+    const addedKeys = { deck: "search.addedDeck", collection: "search.addedCollection", both: "search.addedBoth" } as const;
+    const added = t(addedKeys[choice], { card: cardLabel(item.card), added: plan.added, deck: model.deck?.name ?? "" });
     onAdded({ cardId: item.card.id, added: plan.added, message: [added, plan.notice].filter(Boolean).join(" ") });
     onClose();
   };
 
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} onPrimaryAction={() => void submit()} className="add-sheet" data-testid="search-add-sheet">
-      <SheetHeader kicker="Ajouter" title={cardLabel(item.card)} titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader kicker={t("search.addKicker")} title={cardLabel(item.card)} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <ChoiceSwitch choice={choice} onChange={model.setChoice} decksAvailable={model.decks === undefined || model.decks.length > 0} />
       <DeckField model={model} />
       <InventorySection choice={model.inventory} show={choice === "collection"} />
@@ -317,14 +326,14 @@ export function AddSheet({
         <EffectBlock plan={plan} error={action.error} />
       ) : (
         <p className="hint" aria-busy="true">
-          Lecture de la collection…
+          {t("search.readingCollection")}
         </p>
       )}
       <div className="sheet-form__footer add-sheet__footer">
         <button type="button" className="pill pill--compact" onClick={() => void submit()} disabled={!ready || !plan.ok || action.pending} data-testid="search-add-submit" aria-keyshortcuts="Meta+Enter Control+Enter">
           {CHOICES.find((option) => option.id === choice)!.submit}
         </button>
-        <p className="filter-help">Enregistré localement, envoyé au prochain réseau.</p>
+        <p className="filter-help">{t("search.savedLocally")}</p>
       </div>
     </Sheet>
   );

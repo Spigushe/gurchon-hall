@@ -4,8 +4,8 @@ import { Sheet } from "../../components/Sheet";
 import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { plural, stockEntryLabel } from "../../labels";
-import { useVtesOffline, type InventoryKey, type LocalStockLine } from "../../offline/vtes";
+import { stockEntryLabel } from "../../labels";
+import { UNSORTED_INVENTORY_LABEL, useVtesOffline, type InventoryKey, type LocalStockLine } from "../../offline/vtes";
 import { MobileTitle, SheetActions, SheetHeading } from "./StockFormParts";
 import {
   decksReminder,
@@ -15,9 +15,9 @@ import {
   transferSource,
 } from "./stockLineSheetModel";
 import type { ZoneContext } from "./stockLinesModel";
+import { t } from "../../i18n";
 
-const PROVISIONAL_HINT =
-  "Les rangements sont en cours de lecture : ranger depuis ou vers « Non rangé » sera possible après la prochaine synchronisation.";
+const PROVISIONAL_HINT = t("stock.transferProvisional", { name: UNSORTED_INVENTORY_LABEL });
 
 /**
  * Transfert d'exemplaires d'un rangement à un autre (Lot 14, D2, A5) : une seule
@@ -61,7 +61,7 @@ export function StockTransferForm({
   const destination = destinations.find((inventory) => inventory.key === destinationKey);
   const provisional = isProvisionalUnsorted(read?.block.inventory) || isProvisionalUnsorted(destination);
   const name = stockEntryLabel(line);
-  const title = `Ranger ${name}`;
+  const title = t("stock.moveName", { name });
 
   const runSubmit = async () => {
     if (!read) return;
@@ -98,7 +98,7 @@ export function StockTransferForm({
     >
       <SheetHeading
         isDesktop={isDesktop}
-        kicker="Ranger des exemplaires"
+        kicker={t("stock.moveCopies")}
         title={name}
         backLabel={name}
         titleId={titleId}
@@ -112,15 +112,19 @@ export function StockTransferForm({
         data-testid="stock-transfer-form"
         aria-label={title}
       >
-        {!isDesktop && <MobileTitle kicker="Ranger des exemplaires" title={name} titleId={titleId} titleRef={titleRef} />}
+        {!isDesktop && <MobileTitle kicker={t("stock.moveCopies")} title={name} titleId={titleId} titleRef={titleRef} />}
 
         {read ? (
           <p className="hint" data-testid="stock-transfer-source">
-            Depuis « {read.block.name} » : {plural(read.block.owned, "exemplaire")}, dont {plural(read.block.free, "libre")}.
+            {t("stock.fromStorage", {
+              name: read.block.name,
+              copies: t("stock.copies", { count: read.block.owned }),
+              free: t("stock.free", { count: read.block.free }),
+            })}
           </p>
         ) : (
           <p className="error-text" role="alert">
-            Cette carte n'est plus dans ce rangement.
+            {t("stock.notInStorage")}
           </p>
         )}
         {reminder && (
@@ -130,7 +134,7 @@ export function StockTransferForm({
         )}
 
         <div className="field">
-          <label htmlFor={`${formId}-destination`}>Vers le rangement</label>
+          <label htmlFor={`${formId}-destination`}>{t("stock.toStorage")}</label>
           <div className="inventory-field">
             {destination?.icon && destination.color && (
               <InventorySymbol icon={destination.icon} color={destination.color} size={20} />
@@ -145,11 +149,10 @@ export function StockTransferForm({
               }}
               data-testid="stock-transfer-destination"
             >
-              <option value="">Choisir un rangement…</option>
+              <option value="">{t("stock.chooseStorage")}</option>
               {destinations.map((inventory) => (
                 <option key={inventory.key} value={inventory.key} disabled={isProvisionalUnsorted(inventory)}>
-                  {inventory.name}
-                  {isProvisionalUnsorted(inventory) ? " (en cours de lecture)" : ""}
+                  {isProvisionalUnsorted(inventory) ? t("stock.optionLoading", { name: inventory.name }) : inventory.name}
                 </option>
               ))}
             </select>
@@ -157,7 +160,7 @@ export function StockTransferForm({
         </div>
 
         <Stepper
-          label="Exemplaires à ranger"
+          label={t("stock.copiesToStore")}
           value={quantity}
           onChange={(next) => {
             setQuantity(next);
@@ -185,7 +188,7 @@ export function StockTransferForm({
 
         <SheetActions
           isDesktop={isDesktop}
-          label="Ranger"
+          label={t("stock.move")}
           pending={action.pending}
           disabled={read === undefined || provisional}
           kind="transfer"

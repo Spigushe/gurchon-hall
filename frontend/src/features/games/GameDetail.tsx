@@ -27,6 +27,7 @@ import { decksOfGame, versionNote } from "./freezeModel";
 import { GameForm } from "./GameForm";
 import { GamePageView } from "./GamePageView";
 import { opponentName } from "./gameFormat";
+import { t } from "../../i18n/translate";
 
 type Editing = null | "game" | "table" | "freeze";
 
@@ -54,7 +55,7 @@ function opponentDeckText(line: LocalTableLine, clans: readonly ClanOption[] | u
   const clan =
     line.opponentClanId === null
       ? null
-      : (clans?.find((item) => item.id === line.opponentClanId)?.name ?? (clans ? "Clan inconnu" : null));
+      : (clans?.find((item) => item.id === line.opponentClanId)?.name ?? (clans ? t("games.unknownClan") : null));
   const parts = [
     clan,
     line.opponentDeckArchetype ? DECK_ARCHETYPE_LABELS[line.opponentDeckArchetype] : null,
@@ -109,15 +110,15 @@ export function GameDetail({
   const canEditTable = game.table !== null;
   useKeyboardShortcuts(
     [
-      { keys: ["e"], onTrigger: () => setEditing("game"), legend: "Modifier la partie" },
-      ...(canEditTable ? [{ keys: ["t"], onTrigger: () => setEditing("table"), legend: "Modifier la table" }] : []),
+      { keys: ["e"], onTrigger: () => setEditing("game"), legend: t("games.shortcutEditGame") },
+      ...(canEditTable ? [{ keys: ["t"], onTrigger: () => setEditing("table"), legend: t("games.shortcutEditTable") }] : []),
     ],
     { enabled: isDesktop && shortcuts && editing === null },
   );
 
   const deckName = (key: LocalGame["me"]["deckKey"]): string | null => {
     if (key === null) return null;
-    return decks?.find((deck) => deck.key === key)?.name ?? (decks ? "Deck inconnu sur cet appareil" : "…");
+    return decks?.find((deck) => deck.key === key)?.name ?? (decks ? t("games.unknownDeckHere") : "…");
   };
   const venue = game.venueKey && venues ? findByKey(venues, game.venueKey) : undefined;
   const myDeckRow = game.me.deckKey === null ? undefined : decks?.find((deck) => deck.key === game.me.deckKey);
@@ -140,9 +141,9 @@ export function GameDetail({
   const confirmation = confirming && (
     <div data-testid="game-delete-confirmation">
       <p className="error-text" role="alert">
-        Supprimer cette partie ? Sa table part avec elle.
+        {t("games.deleteGameQuestion")}
       </p>
-      <div className="confirm-row" role="group" aria-label="Confirmer la suppression">
+      <div className="confirm-row" role="group" aria-label={t("games.confirmDeletion")}>
         <button
           type="button"
           className="chip-action chip-action--accent"
@@ -159,7 +160,7 @@ export function GameDetail({
               })
           }
         >
-          Confirmer la suppression
+          {t("games.confirmDeletion")}
         </button>
         <button
           type="button"
@@ -168,7 +169,7 @@ export function GameDetail({
           data-testid="game-delete-keep"
           onClick={() => setConfirming(false)}
         >
-          Garder
+          {t("games.keep")}
         </button>
       </div>
     </div>
@@ -221,12 +222,14 @@ function seatRows(
   const table = game.table;
   const seats: SeatRow[] = [];
   if (!table) return seats;
-  const lineName = (line: LocalTableLine) => (line.isMe ? "Moi" : opponentName(players, line.playerKey));
+  const lineName = (line: LocalTableLine) => (line.isMe ? t("games.me") : opponentName(players, line.playerKey));
   // Ma ligne : « Banu Princes · v2 » ; un prêt : « avec mon …, prêté » ; sinon le deck adverse saisi.
   const lineDeck = (line: LocalTableLine): { clan: string | null; text: string | null } => {
     const name = deckName(line.deckKey);
     if (name !== null) {
-      const text = line.isMe ? [name, versionMark(line.deckVersionNumber)].filter(Boolean).join(" · ") : `avec mon ${name}, prêté`;
+      const text = line.isMe
+        ? [name, versionMark(line.deckVersionNumber)].filter(Boolean).join(" · ")
+        : t("games.lentDeckLine", { deck: name });
       return { clan: null, text };
     }
     return line.isMe ? { clan: null, text: null } : opponentDeckText(line, clans);
@@ -254,7 +257,7 @@ function seatRows(
         : {
             key: `seat-${seat}`,
             seat,
-            name: "non nommé",
+            name: t("games.seatUnnamed"),
             sub: null,
             clan: null,
             position: null,
@@ -299,7 +302,7 @@ function GameActions({
   onDelete: () => void;
 }) {
   return (
-    <div className="confirm-row" role="group" aria-label="Actions sur la partie">
+    <div className="confirm-row" role="group" aria-label={t("games.gameActions")}>
       <button
         type="button"
         className="btn btn-primary"
@@ -308,7 +311,8 @@ function GameActions({
         aria-keyshortcuts="e"
         onClick={() => onEdit("game")}
       >
-        Modifier
+        {t("games.edit")}
+        {/* i18n-ignore: keyboard key */}
         {isDesktop && <Kbd>E</Kbd>}
       </button>
       {canFreeze && (
@@ -320,7 +324,7 @@ function GameActions({
           onClick={() => onEdit("freeze")}
         >
           <PushPinIcon size={16} aria-hidden="true" />
-          Figer sur la liste actuelle
+          {t("games.freezeToCurrent")}
         </button>
       )}
       {!confirming && (
@@ -332,7 +336,7 @@ function GameActions({
           onClick={onDelete}
         >
           <TrashIcon size={16} />
-          Supprimer
+          {t("games.delete")}
         </button>
       )}
     </div>

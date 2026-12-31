@@ -6,7 +6,6 @@ import type { DeckKey, LocalDeck } from "../../offline/vtes";
 import {
   DEFAULT_BILAN_FILTERS,
   filterFacts,
-  gamesCount,
   PERIOD_LABELS,
   PERIOD_PRESETS,
   periodRange,
@@ -18,6 +17,7 @@ import {
   type GameFact,
 } from "./bilanModel";
 import { ClanMark } from "./BilanParts";
+import { t } from "../../i18n/translate";
 
 interface FilterControlsProps {
   filters: BilanFilters;
@@ -32,7 +32,7 @@ function PeriodControls({ filters, onChange, now, idPrefix }: FilterControlsProp
   const range = periodRange(filters, now);
   return (
     <>
-      <div className="language-chips__row bilan-filter__chips" role="radiogroup" aria-label="Période">
+      <div className="language-chips__row bilan-filter__chips" role="radiogroup" aria-label={t("analysis.period")}>
         {PERIOD_PRESETS.map((preset) => (
           <label key={preset} className="chip">
             <input
@@ -48,7 +48,7 @@ function PeriodControls({ filters, onChange, now, idPrefix }: FilterControlsProp
       </div>
       <div className="bilan-filter__dates">
         <label className="bilan-filter__date">
-          <span>De</span>
+          <span>{t("analysis.from")}</span>
           <input
             type="date"
             className="underline-field"
@@ -58,7 +58,7 @@ function PeriodControls({ filters, onChange, now, idPrefix }: FilterControlsProp
           />
         </label>
         <label className="bilan-filter__date">
-          <span>À</span>
+          <span>{t("analysis.to")}</span>
           <input
             type="date"
             className="underline-field"
@@ -74,7 +74,7 @@ function PeriodControls({ filters, onChange, now, idPrefix }: FilterControlsProp
 
 function TypeControls({ filters, onChange }: FilterControlsProps) {
   return (
-    <div className="language-chips__row bilan-filter__chips" role="group" aria-label="Type de partie">
+    <div className="language-chips__row bilan-filter__chips" role="group" aria-label={t("analysis.gameType")}>
       {ROUND_TYPES.map((type) => (
         <label key={type} className="chip">
           <input
@@ -117,10 +117,10 @@ function DeckChoice({
 function DeckControls({ filters, onChange, decks, deckClan, idPrefix }: FilterControlsProps) {
   const name = `${idPrefix}-deck`;
   return (
-    <div className="language-chips__row bilan-filter__chips bilan-filter__decks" role="radiogroup" aria-label="Deck">
+    <div className="language-chips__row bilan-filter__chips bilan-filter__decks" role="radiogroup" aria-label={t("analysis.deck")}>
       <DeckChoice
         name={name}
-        label="Tous les decks"
+        label={t("analysis.allDecks")}
         clan={null}
         checked={filters.deckKey === null}
         onSelect={() => onChange({ ...filters, deckKey: null })}
@@ -148,15 +148,15 @@ export function BilanFilterBar(props: Omit<FilterControlsProps, "idPrefix">) {
   return (
     <div className="bilan-filterbar" data-testid="bilan-filterbar">
       <div className="bilan-filterbar__group">
-        <span className="bilan-filterbar__label">Période</span>
+        <span className="bilan-filterbar__label">{t("analysis.period")}</span>
         <PeriodControls {...controls} />
       </div>
       <div className="bilan-filterbar__group">
-        <span className="bilan-filterbar__label">Type</span>
+        <span className="bilan-filterbar__label">{t("analysis.type")}</span>
         <TypeControls {...controls} />
       </div>
       <div className="bilan-filterbar__group">
-        <span className="bilan-filterbar__label">Deck</span>
+        <span className="bilan-filterbar__label">{t("analysis.deck")}</span>
         <DeckControls {...controls} />
       </div>
     </div>
@@ -189,24 +189,24 @@ export function BilanFilterSheet({
   const controls = { filters: draft, onChange: setDraft, decks, deckClan, now, idPrefix };
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="bilan-filter-sheet">
-      <SheetHeader kicker="Bilan" title="Filtres" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader kicker={t("analysis.statsTitle")} title={t("analysis.filtersTitle")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <div className="sheet-form bilan-filter">
         <section className="filter-section">
-          <h3 className="filter-subtitle">Période</h3>
+          <h3 className="filter-subtitle">{t("analysis.period")}</h3>
           <PeriodControls {...controls} />
         </section>
         <section className="filter-section">
-          <h3 className="filter-subtitle">Type de partie</h3>
+          <h3 className="filter-subtitle">{t("analysis.gameType")}</h3>
           <TypeControls {...controls} />
-          <p className="filter-help">Plusieurs au choix ; aucun coché : tous les types.</p>
+          <p className="filter-help">{t("analysis.typesHelp")}</p>
         </section>
         <section className="filter-section">
-          <h3 className="filter-subtitle">Deck</h3>
+          <h3 className="filter-subtitle">{t("analysis.deck")}</h3>
           <DeckControls {...controls} />
         </section>
         <div className="filter-sheet__foot">
           <Pill onClick={() => onApply(draft)} data-testid="bilan-filter-apply">
-            {count === 0 ? "Aucune partie" : `Voir ${gamesCount(count)}`}
+            {count === 0 ? t("analysis.noGames") : t("analysis.viewGames", { count })}
           </Pill>
           <button
             type="button"
@@ -214,7 +214,7 @@ export function BilanFilterSheet({
             onClick={() => setDraft(DEFAULT_BILAN_FILTERS)}
             data-testid="bilan-filter-clear"
           >
-            Effacer les filtres
+            {t("analysis.clearFilters")}
           </button>
         </div>
       </div>
@@ -231,7 +231,7 @@ export function BilanFilterLine({ summary, onOpen }: { summary: string; onOpen: 
       </span>
       <button type="button" className="btn btn-secondary" onClick={onOpen} data-testid="bilan-filter-open">
         <FunnelSimpleIcon size={16} />
-        Filtres
+        {t("analysis.filtersTitle")}
       </button>
     </div>
   );

@@ -4,6 +4,7 @@ import { useOpenEditor } from "../../components/openEditors";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { PendingLinkNotice } from "../games/PendingLinkNotice";
 import { NotesText } from "./ReportView";
+import { t } from "../../i18n/translate";
 
 /**
  * Une note du compte-rendu, modifiable sur place dans l'aperçu (P1) : celle du
@@ -47,7 +48,7 @@ export function NotesEditor({
           onClick={() => setDraft(notes ?? "")}
           data-testid={`${testId}-edit`}
         >
-          <PencilSimpleIcon size={14} aria-hidden="true" /> Modifier
+          <PencilSimpleIcon size={14} aria-hidden="true" /> {t("report.edit")}
         </button>
       </div>
     );
@@ -69,10 +70,10 @@ export function NotesEditor({
       {action.error && <p className="form-error">{action.error}</p>}
       <div className="report__editor-actions">
         <button type="button" className="btn btn-primary" disabled={action.pending} onClick={() => void save()} data-testid={`${testId}-save`}>
-          Enregistrer
+          {t("report.save")}
         </button>
         <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>
-          Annuler
+          {t("report.cancel")}
         </button>
       </div>
     </div>

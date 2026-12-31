@@ -1,4 +1,5 @@
 import { foldText } from "../core/foldText";
+import { t } from "../../i18n";
 import type { InventoryColor, InventoryIcon, InventoryKind } from "./types";
 
 /**
@@ -8,7 +9,11 @@ import type { InventoryColor, InventoryIcon, InventoryKind } from "./types";
  */
 
 /** Nom du rangement réservé, tel que le serveur le stocke (`UNSORTED_INVENTORY_NAME`). */
+// i18n-ignore: stored by the server and compared, not a label
 export const UNSORTED_INVENTORY_NAME = "Non rangé";
+
+/** Its name on screen, in the language of the interface. */
+export const UNSORTED_INVENTORY_LABEL = t("offline.unsortedStorage");
 
 /** Genres qu'un utilisateur choisit, dans l'ordre d'affichage ; `unsorted` n'en fait pas partie. */
 export const CHOOSABLE_INVENTORY_KINDS: readonly Exclude<InventoryKind, "unsorted">[] = [

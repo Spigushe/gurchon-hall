@@ -12,6 +12,7 @@ import {
   type ResourceKey,
 } from "../../offline/vtes";
 import { formatVp, numberWord } from "./gameFormat";
+import { t } from "../../i18n/translate";
 
 /**
  * Brouillon de la saisie d'une partie et règles locales qui le concernent
@@ -101,8 +102,8 @@ export function gameWinAdvice(
       locked: true,
       checked: true,
       help: lockAttempt
-        ? "Victoire certaine : le Game Win ne peut pas être retiré."
-        : `Coché d'office : ${formatVp(vp)} VP à ${playerCount} joueurs, vous êtes seul en tête.`,
+        ? t("games.gwLockAttempt")
+        : t("games.gwAutoChecked", { vp: formatVp(vp), players: playerCount }),
       error: null,
     };
   }
@@ -112,16 +113,16 @@ export function gameWinAdvice(
       locked: false,
       checked: declared,
       help: isFinal
-        ? "En finale, à égalité de VP, la victoire va au mieux classé à l'issue des rondes."
-        : `À vous de le dire : ${formatVp(vp)} VP à ${playerCount} ne suffisent pas à le savoir.`,
+        ? t("games.gwFinalTie")
+        : t("games.gwYourCall", { vp: formatVp(vp), players: playerCount }),
       error: null,
     };
   }
   return {
     locked: false,
     checked: declared,
-    help: `Possible à partir de ${formatVp(minimum)} VP.`,
-    error: declared ? `Un Game Win demande au moins ${formatVp(minimum)} VP.` : null,
+    help: t("games.gwPossibleFrom", { vp: formatVp(minimum) }),
+    error: declared ? t("games.gwNeeds", { vp: formatVp(minimum) }) : null,
   };
 }
 
@@ -157,7 +158,7 @@ export function formErrors(draft: GameDraft): FormError[] {
   const overflow = tableOverflow(draft);
   if (overflow) errors.push({ id: "table", message: overflow });
   if (draft.opponents.some(isEmptyUnnamed)) {
-    errors.push({ id: "unnamed", message: "Une ligne sans nom doit porter un siège ou un deck pour être enregistrée." });
+    errors.push({ id: "unnamed", message: t("games.unnamedNeedsSeat") });
   }
   return errors;
 }
@@ -183,7 +184,7 @@ export function isEmptyUnnamed(line: OpponentDraft): boolean {
 /** Trop d'adversaires pour la table, sinon `null`. */
 export function tableOverflow(draft: Pick<GameDraft, "opponents" | "playerCount">): string | null {
   return draft.opponents.length + 1 > draft.playerCount
-    ? `La table compte au plus ${draft.playerCount} joueurs : retirez un adversaire.`
+    ? t("games.tableOverflow", { players: draft.playerCount })
     : null;
 }
 
@@ -191,16 +192,16 @@ export function tableOverflow(draft: Pick<GameDraft, "opponents" | "playerCount"
 export function finalDeckNote(rule: "best_performing" | "free_choice" | null, count: number): string {
   if (rule === "best_performing") {
     return count === 1
-      ? "Seul deck admis par la règle « meilleur deck » de ce tournoi."
-      : "Decks à égalité de meilleure ronde, tous admis par la règle « meilleur deck » de ce tournoi.";
+      ? t("games.finalOnlyDeck")
+      : t("games.finalTiedDecks");
   }
-  return "Decks joués en préliminaires.";
+  return t("games.finalPreliminaryDecks");
 }
 
 /** « Au plus 4 VP à quatre joueurs. » quand mes VP dépassent la table, sinon `null`. */
 export function vpOverTable(playerCount: number, vp: number): string | null {
   if (vp <= playerCount) return null;
-  return `Au plus ${formatVp(playerCount)} VP à ${numberWord(playerCount)} joueurs.`;
+  return t("games.vpOverTable", { vp: formatVp(playerCount), players: numberWord(playerCount) });
 }
 
 /** Note d'une ligne de table : rognée, `null` si vide (le brouillon garde le texte tel quel). */
@@ -269,13 +270,13 @@ export function opponentDeckSummary(
   line: Pick<OpponentDraft, "opponentDeckName" | "opponentDeckArchetype" | "opponentClanId">,
   clans: readonly ClanOption[],
 ): { clan: string | null; text: string } {
-  const clan = line.opponentClanId == null ? null : (clans.find((item) => item.id === line.opponentClanId)?.name ?? "Clan inconnu");
+  const clan = line.opponentClanId == null ? null : (clans.find((item) => item.id === line.opponentClanId)?.name ?? t("games.unknownClan"));
   const parts = [
     clan,
     line.opponentDeckArchetype ? DECK_ARCHETYPE_LABELS[line.opponentDeckArchetype] : null,
     (line.opponentDeckName ?? "").trim() || null,
   ].filter((part): part is string => part !== null);
-  return { clan, text: parts.length === 0 ? "Facultatif" : parts.join(" · ") };
+  return { clan, text: parts.length === 0 ? t("games.optional") : parts.join(" · ") };
 }
 
 /** Les trois derniers clans saisis pour un adversaire, du plus récent au plus ancien (1b-49). */

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CardsIcon, ImageIcon, WifiSlashIcon } from "@phosphor-icons/react";
 import { useConnectivity } from "../offline/react";
+import { t } from "../i18n";
 
 /**
  * Deux tailles d'usage prévues par le handoff bureau (`DESKTOP.md`, « Images de
@@ -106,8 +107,8 @@ export function CardImageView({
 }
 
 const REASONS = {
-  offline: { Icon: WifiSlashIcon, text: "Image indisponible hors ligne" },
-  missing: { Icon: ImageIcon, text: "Pas d'image pour cette impression" },
+  offline: { Icon: WifiSlashIcon, text: t("catalog.imageOffline") },
+  missing: { Icon: ImageIcon, text: t("catalog.imageMissing") },
 } as const;
 
 function Placeholder({ alt, size, reason }: { alt: string; size: CardImageSize; reason: keyof typeof REASONS | null }) {
@@ -121,7 +122,7 @@ function Placeholder({ alt, size, reason }: { alt: string; size: CardImageSize; 
   }
   const { Icon, text } = REASONS[reason];
   return (
-    <span className="card-image__placeholder card-image__placeholder--explained" role="img" aria-label={`${alt} : ${text}`}>
+    <span className="card-image__placeholder card-image__placeholder--explained" role="img" aria-label={t("catalog.imageReason", { name: alt, reason: text })}>
       <Icon size={iconSize} weight="light" aria-hidden="true" />
       <span className="card-image__reason" aria-hidden="true">
         {text}

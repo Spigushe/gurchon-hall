@@ -1,4 +1,4 @@
-import { plural } from "../../labels";
+import { t } from "../../i18n/translate";
 
 /**
  * Écarts d'une révision de liste partagée (Lot 13, P8, A10), fonctions pures.
@@ -154,14 +154,10 @@ export interface RevisionNoticeCounts {
 /** Une phrase par sorte d'écart écarté : jamais deviné, toujours dit. */
 export function noticeMessages({ unreadable, unknown, clamped, lookupFailed }: RevisionNoticeCounts): string[] {
   const messages: string[] = [];
-  if (unreadable > 0) messages.push(`${plural(unreadable, "modification illisible ignorée", "modifications illisibles ignorées")}`);
+  if (unreadable > 0) messages.push(t("share.unreadableChanges", { count: unreadable }));
   if (unknown > 0) {
-    messages.push(
-      lookupFailed
-        ? `${plural(unknown, "carte ajoutée n'a pas pu être lue (réseau) et est ignorée", "cartes ajoutées n'ont pas pu être lues (réseau) et sont ignorées")}`
-        : `${plural(unknown, "carte inconnue ignorée", "cartes inconnues ignorées")}`,
-    );
+    messages.push(t(lookupFailed ? "share.unreadAddedCards" : "share.unknownCards", { count: unknown }));
   }
-  if (clamped > 0) messages.push(`${plural(clamped, "retrait supérieur à la quantité ramené à zéro", "retraits supérieurs à la quantité ramenés à zéro")}`);
+  if (clamped > 0) messages.push(t("share.clampedRemovals", { count: clamped }));
   return messages;
 }

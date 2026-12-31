@@ -4,9 +4,11 @@ import { Link } from "../../app/Link";
 import { GlyphIcon } from "../../components/glyphs/Glyph";
 import { clanGlyph } from "../../components/glyphs/glyphs";
 import { DECK_ARCHETYPE_LABELS, type DeckArchetype } from "../../offline/vtes";
+import { numericDayMonth } from "../games/gameFormat";
 import { ResultMark } from "../games/ResultMark";
 import { averageVp, type GameFact, type Stats } from "./bilanModel";
 import { gameContext } from "./bilanView";
+import { t } from "../../i18n/translate";
 
 /** Échelle fixe de la barre VP (handoff : de 0 à 5). */
 const VP_SCALE = 5;
@@ -41,11 +43,11 @@ export function BarsLegend() {
     <p className="bilan-legend" data-testid="bilan-legend">
       <span className="bilan-legend__item">
         <span className="bilan-legend__swatch bilan-legend__swatch--gw" aria-hidden="true" />
-        GW sur parties
+        {t("analysis.gwOverGames")}
       </span>
       <span className="bilan-legend__item">
         <span className="bilan-legend__swatch bilan-legend__swatch--vp" aria-hidden="true" />
-        VP par partie, de 0 à 5
+        {t("analysis.vpPerGameScale")}
       </span>
     </p>
   );
@@ -72,7 +74,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** « 24/10 ». */
 function shortDay(day: string): string {
-  return `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+  return numericDayMonth(new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))));
 }
 
 /**
@@ -80,7 +82,7 @@ function shortDay(day: string): string {
  * Quand le panneau est celui du deck (`ownDeck`), son nom ne se répète pas : le contexte passe devant.
  */
 export function FactLine({ fact, deckName, ownDeck }: { fact: GameFact; deckName: string | null; ownDeck: boolean }) {
-  const version = fact.versionNumber !== null ? `v${fact.versionNumber}` : fact.pending ? "à la synchro" : null;
+  const version = fact.versionNumber !== null ? `v${fact.versionNumber}` : fact.pending ? t("analysis.onSync") : null;
   const time = new Date(fact.playedAt);
   const clock = Number.isNaN(time.getTime()) ? "" : ` ${pad(time.getHours())}:${pad(time.getMinutes())}`;
   return (
@@ -92,9 +94,9 @@ export function FactLine({ fact, deckName, ownDeck }: { fact: GameFact; deckName
         </span>
         <span className="round-card__main">
           <span className="round-card__name">
-            {ownDeck ? gameContext(fact) : (deckName ?? "Sans deck")}
+            {ownDeck ? gameContext(fact) : (deckName ?? t("analysis.noDeck"))}
             {version && <span className="round-card__meta"> · {version}</span>}
-            {fact.pending && <ClockCountdownIcon size={13} aria-label="En attente de synchronisation" role="img" />}
+            {fact.pending && <ClockCountdownIcon size={13} aria-label={t("analysis.pendingSync")} role="img" />}
           </span>
           {!ownDeck && <span className="round-card__meta">{gameContext(fact)}</span>}
         </span>

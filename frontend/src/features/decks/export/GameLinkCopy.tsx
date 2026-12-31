@@ -5,12 +5,13 @@ import type { LocalDeck, LocalDeckCard } from "../../../offline/vtes";
 import { useImportCardIndex } from "../vdb/useImportCardIndex";
 import { gameDeckLink } from "./gameDeckLink";
 import type { GameLinkResult } from "./useGameLinkCopy";
+import { t } from "../../../i18n/translate";
 
 /** Pourquoi l'action est grisée. */
 function unavailableReason(deck: LocalDeck, lines: readonly LocalDeckCard[] | undefined): string {
-  if (deck.id === null) return "Disponible après synchronisation.";
-  if (lines?.length === 0) return "Le deck est vide.";
-  return "Le catalogue des cartes n'est pas encore complet sur cet appareil.";
+  if (deck.id === null) return t("decks.linkAfterSync");
+  if (lines?.length === 0) return t("decks.linkDeckEmpty");
+  return t("decks.linkCatalogIncomplete");
 }
 
 /** « Copier pour Master of the Night » (Lot 20, P8), dans le menu « Partager ». */
@@ -36,8 +37,8 @@ export function GameLinkItem({
   return (
     <ActionMenuItem
       data-testid="deck-export-game-link"
-      label="Copier pour Master of the Night"
-      description="Copier le lien qui ouvre ce deck dans le jeu."
+      label={t("decks.copyForMotn")}
+      description={t("decks.copyForMotnDescription")}
       icon={<CopyIcon size={16} aria-hidden="true" />}
       disabled={link === null}
       reason={link === null && !loading ? unavailableReason(deck, lines) : null}
@@ -62,7 +63,7 @@ function GameLinkField({ link }: { link: string }) {
       ref={ref}
       type="text"
       className="underline-field"
-      aria-label="Lien pour Master of the Night"
+      aria-label={t("decks.motnLink")}
       value={link}
       readOnly
       onFocus={(event) => event.target.select()}
@@ -78,8 +79,8 @@ export function GameLinkOutcome({ result }: { result: GameLinkResult | null }) {
       {result?.outcome === "fallback" && <GameLinkField link={result.link} />}
       {/* Toujours monté pour que l'annonce soit lue ; hors du flux tant qu'il est vide. */}
       <p className={result ? "hint" : "sr-only"} aria-live="polite" data-testid="deck-export-game-link-outcome">
-        {result?.outcome === "copied" && "Lien copié dans le presse-papiers."}
-        {result?.outcome === "fallback" && "Copie automatique impossible : copiez le lien à la main."}
+        {result?.outcome === "copied" && t("decks.linkCopied")}
+        {result?.outcome === "fallback" && t("decks.linkCopyManual")}
       </p>
     </>
   );

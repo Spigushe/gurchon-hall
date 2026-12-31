@@ -1,7 +1,7 @@
 ---
 title: Synchronisation et hors ligne
 summary: Ce qui marche sans réseau, comment les saisies sont envoyées et quoi faire d'une saisie refusée.
-category: Compte et appareil
+category: account
 order: 8
 ---
 

@@ -5,7 +5,9 @@ import {
   type LocalGame,
   type LocalTournament,
 } from "../../offline/vtes";
-import { roundLabel } from "./gameFormat";
+import { byRound } from "./gameFormat";
+import { formatList } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 /**
  * « Figer sur la liste actuelle » (Lot 8, P3 ; écrans 1b-51 et d29). Fonctions
@@ -87,16 +89,11 @@ export function freezeOutcome(
  * plusieurs parties seront rattachées (tournoi).
  */
 export function freezeSentence(outcome: FreezeOutcome, playedNumber: number, plural: boolean): string {
-  if (outcome.kind === "same") {
-    return `La liste actuelle est celle de la v${playedNumber} : ${plural ? "les parties ne changent" : "la partie ne change"} pas.`;
-  }
-  if (outcome.kind === "reuse") {
-    return `La liste actuelle est celle de la v${outcome.number} : ${plural ? "les parties passeront" : "la partie passera"} de la v${playedNumber} à la v${outcome.number}.`;
-  }
-  if (outcome.kind === "new") {
-    return `La liste actuelle diffère de la v${playedNumber} : elle deviendra la v${outcome.number}.`;
-  }
-  return `La v${playedNumber} n'est pas encore sur cet appareil : la synchronisation dira si la liste a changé.`;
+  const count = plural ? 2 : 1;
+  if (outcome.kind === "same") return t("games.freezeSame", { count, number: playedNumber });
+  if (outcome.kind === "reuse") return t("games.freezeReuse", { count, number: outcome.number, played: playedNumber });
+  if (outcome.kind === "new") return t("games.freezeNew", { number: outcome.number, played: playedNumber });
+  return t("games.freezeUnknown", { played: playedNumber });
 }
 
 /** Les decks joués à la table d'une partie (ma ligne, puis les decks prêtés), sans doublon. */
@@ -139,19 +136,26 @@ export function versionNote(
   if (deckKey === null) return null;
   if (game.me.deckVersionId === null) {
     return game.pending
-      ? { text: "liste figée à la synchronisation", pending: true }
-      : { text: "liste non figée", pending: false };
+      ? { text: t("games.noteFreezeAtSync"), pending: true }
+      : { text: t("games.noteNotFrozen"), pending: false };
   }
   const tournament = game.tournamentKey ? findByKey(tournaments, game.tournamentKey) : undefined;
   if (!tournament) return null;
   const frozen = tournament.deckVersions.find((item) => item.deckKey === deckKey);
-  if (!frozen) return { text: "liste du tournoi", pending: false };
+  if (!frozen) return { text: t("games.noteTournamentList"), pending: false };
   if (game.key === frozen.frozenByGameKey || game.aliases.includes(frozen.frozenByGameKey)) {
-    return { text: `liste du tournoi, figée à cette ${game.roundType === "final" ? "finale" : "ronde"}`, pending: false };
+    const text = t(game.roundType === "final" ? "games.noteFrozenThisFinal" : "games.noteFrozenThisRound");
+    return { text, pending: false };
   }
   const by = findByKey(games, frozen.frozenByGameKey);
-  const round = by ? roundLabel(by) : null;
-  return { text: round ? `liste du tournoi, figée à la ${round}` : "liste du tournoi", pending: false };
+  const text = by
+    ? byRound(by, {
+        final: "games.noteFrozenAtFinal",
+        round: "games.noteFrozenAtRound",
+        other: "games.noteTournamentList",
+      })
+    : t("games.noteTournamentList");
+  return { text, pending: false };
 }
 
 /**
@@ -164,10 +168,16 @@ export function roundsPhrase(games: ReadonlyArray<Pick<LocalGame, "roundType" | 
       games.filter((game) => game.roundType === "preliminary" && game.roundNumber !== null).map((game) => game.roundNumber as number),
     ),
   ].sort((a, b) => a - b);
+  return roundsText(numbers, games.some((game) => game.roundType === "final"));
+}
+
+/** « rondes 2 et 3, finale », from the preliminary numbers already sorted. */
+export function roundsText(numbers: readonly number[], final: boolean): string {
   const parts: string[] = [];
-  if (numbers.length === 1) parts.push(`ronde ${numbers[0]}`);
-  if (numbers.length > 1) parts.push(`rondes ${numbers.slice(0, -1).join(", ")} et ${numbers[numbers.length - 1]}`);
-  if (games.some((game) => game.roundType === "final")) parts.push("finale");
+  if (numbers.length > 0) {
+    parts.push(t("games.roundsList", { count: numbers.length, rounds: formatList(numbers.map(String)) }));
+  }
+  if (final) parts.push(t("games.finalInline"));
   return parts.join(", ");
 }
 
@@ -207,8 +217,7 @@ export function freezeScope(
 
 /** « Banu Princes », « Banu Princes et Toreador Mass Vote », « A, B et C ». */
 export function namesPhrase(names: readonly string[]): string {
-  if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`;
+  return formatList(names);
 }
 
 /** Le texte principal de la confirmation (1b-51 en tournoi, d29 en amicale). */
@@ -218,18 +227,17 @@ export function freezeBody(
   deckNames: readonly string[],
 ): string {
   const decks = namesPhrase(deckNames);
-  const their = deckNames.length > 1 ? "leur" : "sa";
+  const several = deckNames.length > 1;
   if (game.tournamentName === null) {
-    const modified = deckNames.length > 1 ? "les decks" : "le deck";
-    return `La partie sera rattachée à la liste actuelle de ${decks}. Utile si vous avez saisi la partie après avoir modifié ${modified}.`;
+    return t(several ? "games.freezeCasualManyDecks" : "games.freezeCasualOneDeck", { decks });
   }
-  const count = scope.affected.length;
-  const rounds = roundsPhrase(scope.affected);
-  const where = `du tournoi « ${game.tournamentName} »`;
-  const which = rounds ? ` (${rounds})` : "";
-  return count === 1
-    ? `La partie ${where} jouée avec ${decks}${which} sera rattachée à ${their} liste actuelle.`
-    : `Les ${count} parties ${where} jouées avec ${decks}${which} seront rattachées à ${their} liste actuelle.`;
+  const phrase = roundsPhrase(scope.affected);
+  return t(several ? "games.freezeTournamentManyDecks" : "games.freezeTournamentOneDeck", {
+    count: scope.affected.length,
+    tournament: game.tournamentName,
+    decks,
+    rounds: phrase ? ` (${phrase})` : "",
+  });
 }
 
 /**
@@ -239,11 +247,15 @@ export function freezeBody(
 export function untouchedSentence(scope: FreezeScope, deckNameOf: (key: DeckKey | null) => string | null): string | null {
   const { untouched } = scope;
   if (untouched.length === 0) return null;
-  if (untouched.length > 1) {
-    return `Les ${untouched.length} autres parties du tournoi, jouées avec d'autres decks, ne changent pas.`;
-  }
+  if (untouched.length > 1) return t("games.untouchedOthers", { count: untouched.length });
   const other = untouched[0];
-  const round = roundLabel(other) ?? "partie";
   const deck = deckNameOf(other.me.deckKey);
-  return `La ${round}, jouée ${deck ? `avec ${deck}` : "sans deck"}, ne change pas.`;
+  const keys = deck
+    ? ({ final: "games.untouchedFinal", round: "games.untouchedRound", other: "games.untouchedGame" } as const)
+    : ({
+        final: "games.untouchedFinalNoDeck",
+        round: "games.untouchedRoundNoDeck",
+        other: "games.untouchedGameNoDeck",
+      } as const);
+  return byRound(other, keys, deck ? { deck } : {});
 }

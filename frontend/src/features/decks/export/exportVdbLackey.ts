@@ -25,7 +25,7 @@ const LATIN_EXTRAS: Record<string, string> = {
   Ð: "D",
   þ: "th",
   Þ: "Th",
-  "’": "'",
+  "’": "'", // i18n-ignore: transliteration of card names in an exported file
   "‘": "'",
   "–": "-",
   "—": "-",

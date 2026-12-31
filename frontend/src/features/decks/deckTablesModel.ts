@@ -1,6 +1,7 @@
 import type { CardDetailRow, CardRow, LocalDeckCard } from "../../offline/vtes";
 import { borrowedLeaving } from "../loans/loansModel";
 import { compareLibraryTypeGroups, libraryTypeGroup, type LibraryTypeGroup } from "./libraryTypeOrder";
+import { t } from "../../i18n/translate";
 
 /**
  * Tableaux crypte / bibliothèque d'un deck (lot Affichage des decks, handoff
@@ -82,8 +83,8 @@ export interface DeckTables {
   library: LibrarySection;
 }
 
-export const PENDING_DETAILS_LABEL = "Bibliothèque · détails à venir";
-export const OUTSIDE_CATALOG_LABEL = "Hors catalogue local";
+export const PENDING_DETAILS_LABEL = t("decks.pendingDetails");
+export const OUTSIDE_CATALOG_LABEL = t("decks.outsideCatalog");
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -98,6 +99,7 @@ export function isTrifle(details: CardDetailRow | null): boolean {
 export function mergeDeckLines(
   lines: readonly LocalDeckCard[],
   facts: ReadonlyMap<number, DeckCardFacts>,
+  fallbackName: (cardId: number) => string = (id) => t("decks.unknownCard", { id }),
 ): DeckTableRow[] {
   const rows = new Map<number, DeckTableRow>();
   for (const line of lines) {
@@ -110,7 +112,7 @@ export function mergeDeckLines(
       continue;
     }
     const known = facts.get(line.cardId) ?? null;
-    const name = known?.card.name ?? line.cardName ?? `Carte n° ${line.cardId}`;
+    const name = known?.card.name ?? line.cardName ?? fallbackName(line.cardId);
     rows.set(line.cardId, {
       cardId: line.cardId,
       name,
@@ -322,7 +324,7 @@ export function plusDecision(
   );
   if (options.length > 0 || borrowed > 0) return { kind: "choose", options };
   if (proxyAllowed) return { kind: "proxy" };
-  return { kind: "disabled", reason: "Plus d'exemplaire disponible au stock, et ce deck n'autorise pas les proxies." };
+  return { kind: "disabled", reason: t("decks.plusDisabled") };
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { DeckCardInput, DeckImportInput, DeckRefreshInput, LocalDeckCard } from "../../../offline/vtes";
 import type { NeedLine, StockNeed, StockServePlan } from "./stockServeTypes";
+import { t } from "../../../i18n/translate";
 
 /**
  * Les besoins du formulaire de service, un par carte, pour chacune des trois
@@ -7,7 +8,7 @@ import type { NeedLine, StockNeed, StockServePlan } from "./stockServeTypes";
  * (`deckRefreshPlan.ts` les construit pour ses cas), « Prendre au stock ».
  */
 
-const labelFallback = (cardId: number) => `Carte n° ${cardId}`;
+const labelFallback = (cardId: number) => t("decks.unknownCard", { id: cardId });
 
 /** Import : chaque ligne du plan est une carte toute en proxy, à servir en entier. */
 export function needsFromImport(

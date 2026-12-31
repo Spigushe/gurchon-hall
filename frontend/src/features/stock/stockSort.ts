@@ -1,5 +1,6 @@
 import { CATEGORY_LABELS } from "../../labels";
 import type { CardRow, LocalStockEntry } from "../../offline/vtes";
+import { t } from "../../i18n";
 
 /**
  * Tri de la collection, partagé par le tableau bureau et la liste mobile (Lot 5c,
@@ -24,15 +25,15 @@ export type StockSortColumn =
 export type StockSortDir = "asc" | "desc";
 
 export const STOCK_SORT_COLUMNS: Array<{ key: StockSortColumn; label: string }> = [
-  { key: "name", label: "Nom" },
-  { key: "type", label: "Type" },
-  { key: "clan", label: "Clan / discipline" },
-  { key: "capacity", label: "Cap. / coût" },
-  { key: "language", label: "Langue" },
-  { key: "quantity", label: "Ex." },
-  { key: "zones", label: "Rangements" },
-  { key: "decks", label: "Decks" },
-  { key: "notes", label: "Notes" },
+  { key: "name", label: t("stock.sortName") },
+  { key: "type", label: t("stock.sortType") },
+  { key: "clan", label: t("stock.sortClan") },
+  { key: "capacity", label: t("stock.sortCapacity") },
+  { key: "language", label: t("stock.sortLanguage") },
+  { key: "quantity", label: t("stock.sortQuantity") },
+  { key: "zones", label: t("stock.sortZones") },
+  { key: "decks", label: t("stock.sortDecks") },
+  { key: "notes", label: t("stock.sortNotes") },
 ];
 
 export const DEFAULT_STOCK_SORT: { column: StockSortColumn; dir: StockSortDir } = {

@@ -10,11 +10,12 @@ import {
   storeFormat,
   type ExportFormat,
 } from "./exportFormats";
+import { rich } from "../../../i18n/rich";
+import { t } from "../../../i18n/translate";
 
 const COPY_MESSAGES: Record<CopyOutcome, string> = {
-  copied: "Liste copiée dans le presse-papiers.",
-  fallback:
-    "Copie automatique impossible : le texte est sélectionné, copiez-le à la main ou téléchargez le fichier.",
+  copied: t("decks.copied"),
+  fallback: t("decks.copyFallback"),
 };
 
 /**
@@ -71,9 +72,9 @@ export function DeckExportSheet({
 
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="deck-export-sheet">
-      <SheetHeader kicker="Exporter vers VDB" title={title} titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader kicker={t("decks.exportToVdb")} title={title} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <div className="sheet-form deck-export">
-        <div className="segmented segmented--wide" role="radiogroup" aria-label="Format de l'export">
+        <div className="segmented segmented--wide" role="radiogroup" aria-label={t("decks.exportFormat")}>
           {EXPORT_FORMATS.map((option) => (
             <button
               key={option.id}
@@ -89,14 +90,18 @@ export function DeckExportSheet({
           ))}
         </div>
         <p className="hint" data-testid="deck-export-hint">
-          {info.hint} Le fichier se nomme <span data-testid="deck-export-filename">{fileName}</span>.
+          {rich("decks.fileName", {
+            hint: info.hint,
+            f: (file) => <span data-testid="deck-export-filename">{file}</span>,
+            file: fileName,
+          })}
         </p>
         {text === undefined ? (
-          <LoadingState caption="Lecture de la liste…" />
+          <LoadingState caption={t("decks.readingList")} />
         ) : (
           <>
             <label htmlFor={`${id}-text`} className="sr-only">
-              Liste au format {info.label}
+              {t("decks.listInFormat", { format: info.label })}
             </label>
             <textarea
               id={`${id}-text`}
@@ -108,20 +113,20 @@ export function DeckExportSheet({
               rows={14}
               data-testid="deck-export-text"
             />
-            <div className="confirm-row" role="group" aria-label="Exporter la liste">
+            <div className="confirm-row" role="group" aria-label={t("decks.exportTheList")}>
               <button type="button" className="btn btn-primary" data-testid="deck-export-copy" onClick={() => void copy()}>
                 <CopyIcon size={16} />
-                Copier
+                {t("decks.copy")}
               </button>
               <button type="button" className="btn btn-secondary" data-testid="deck-export-download" onClick={download}>
                 <DownloadSimpleIcon size={16} />
-                Télécharger (.txt)
+                {t("decks.download")}
               </button>
             </div>
           </>
         )}
         <p className="hint" aria-live="polite" data-testid="deck-export-outcome" data-outcome={outcome ?? undefined}>
-          {outcome === "downloaded" ? `Fichier ${fileName} téléchargé.` : outcome ? COPY_MESSAGES[outcome] : ""}
+          {outcome === "downloaded" ? t("decks.fileDownloaded", { file: fileName }) : outcome ? COPY_MESSAGES[outcome] : ""}
         </p>
       </div>
     </Sheet>

@@ -1,5 +1,6 @@
 import { Link } from "../../app/Link";
 import type { LocalTournament } from "../../offline/vtes";
+import { t } from "../../i18n/translate";
 
 /**
  * Sélecteur « Parties | Tournois | Bilan » (P2 du Lot 7, P10 du Lot 8). Il change de **route** (`#/parties` ↔
@@ -19,14 +20,14 @@ export function PlaySwitcher({
 }) {
   const ongoing = tournaments?.filter((tournament) => tournament.myRanking === null).length ?? 0;
   return (
-    <nav aria-label="Parties, tournois et bilan" className="play-switch" data-testid="play-switch">
+    <nav aria-label={t("games.switcherAria")} className="play-switch" data-testid="play-switch">
       <Link
         to={{ name: "games" }}
         current={active === "games"}
         className="play-switch__item"
         data-testid="play-switch-games"
       >
-        Parties
+        {t("games.gamesTitle")}
         {gameCount !== undefined && <span className="play-switch__count"> · {gameCount}</span>}
       </Link>
       <Link
@@ -35,12 +36,12 @@ export function PlaySwitcher({
         className="play-switch__item"
         data-testid="play-switch-tournaments"
       >
-        Tournois
+        {t("games.tournamentsTitle")}
         {tournaments && <span className="play-switch__count"> · {tournaments.length}</span>}
         {ongoing > 0 && (
           <span className="play-switch__ongoing" data-testid="play-switch-ongoing">
             {ongoing}
-            <span className="play-switch__ongoing-label"> en cours</span>
+            <span className="play-switch__ongoing-label"> {t("games.inProgressInline")}</span>
           </span>
         )}
       </Link>
@@ -50,7 +51,7 @@ export function PlaySwitcher({
         className="play-switch__item"
         data-testid="play-switch-bilan"
       >
-        Bilan
+        {t("games.statsTab")}
       </Link>
     </nav>
   );

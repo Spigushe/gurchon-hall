@@ -1,7 +1,7 @@
 ---
 title: Ma collection
 summary: Chercher une carte, ajouter des exemplaires, choisir la langue et l'extension.
-category: Collection
+category: collection
 order: 2
 tutorial: ajouter-une-carte
 ---

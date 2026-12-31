@@ -1,9 +1,11 @@
+import { t } from "../../i18n";
 import type { RefBinding } from "../core/types";
 import type { InventoryRow } from "./db";
 import {
   DEFAULT_ICON_BY_KIND,
   DEFAULT_INVENTORY_COLOR,
   sameInventoryName,
+  UNSORTED_INVENTORY_LABEL,
   UNSORTED_INVENTORY_NAME,
 } from "./inventories";
 import { Registry, type LocalResource } from "./overlayPlay";
@@ -94,7 +96,7 @@ const NO_COUNTS: InventoryCounts = { entryCount: 0, copyCount: 0, deckCount: 0 }
 
 const unsortedOf = (base: LocalResource): LocalInventory => ({
   ...base,
-  name: UNSORTED_INVENTORY_NAME,
+  name: UNSORTED_INVENTORY_LABEL,
   kind: "unsorted",
   icon: null,
   color: null,
@@ -112,7 +114,7 @@ function placeholderOf(key: InventoryKey): LocalInventory {
     clientRef: byId ? null : key.slice(4),
     aliases: [],
     pending: false,
-    name: byId ? `Rangement n° ${id}` : "Rangement",
+    name: byId ? t("offline.storageNumbered", { id: String(id) }) : t("offline.storageUnnamed"),
     kind: "other",
     icon: DEFAULT_ICON_BY_KIND.other,
     color: DEFAULT_INVENTORY_COLOR,
@@ -148,7 +150,7 @@ export function createInventoryProjector(
   const inventories = new Registry<LocalInventory>(bindingsOfKind(refs, "inventory"));
   inventories.seed(rows, (row, base) => ({
     ...base,
-    name: row.name,
+    name: row.kind === "unsorted" ? UNSORTED_INVENTORY_LABEL : row.name,
     kind: row.kind,
     icon: row.icon,
     color: row.color,
@@ -186,11 +188,14 @@ export function createInventoryProjector(
     const ref = operation.client_ref;
     if (inventories.knows(ref)) return; // déjà représentée : le miroir fait foi
     const { name, kind, icon, color, notes } = operation.data;
-    const existing = [...inventories.items.values()].find((item) => sameInventoryName(item.name, name));
+    // The server refuses the reserved name: nothing to project.
+    if (sameInventoryName(name, UNSORTED_INVENTORY_NAME)) return;
+    const existing = [...inventories.items.values()].find(
+      (item) => item.kind !== "unsorted" && sameInventoryName(item.name, name),
+    );
     if (existing) {
-      // Upsert par nom : le rangement existant garde son genre, ses symboles et ses
-      // notes. Le nom de « Non rangé » est refusé par le serveur : rien à projeter.
-      if (existing.kind !== "unsorted") inventories.alias(ref, existing.key);
+      // Upsert by name: the existing storage place keeps its kind, symbols and notes.
+      inventories.alias(ref, existing.key);
       return;
     }
     if (kind === "unsorted") return; // refusé (422) : jamais appliqué

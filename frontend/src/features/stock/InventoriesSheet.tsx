@@ -9,7 +9,7 @@ import {
   INVENTORY_COLORS,
   INVENTORY_ICONS,
   PROVISIONAL_UNSORTED_KEY,
-  UNSORTED_INVENTORY_NAME,
+  UNSORTED_INVENTORY_LABEL,
   todayLocal,
   useLocalInventories,
   useLocalLoans,
@@ -36,6 +36,7 @@ import {
   type InventoryDraft,
 } from "./inventoriesModel";
 import { loanTotals, totalsLabel } from "../loans/loansModel";
+import { t } from "../../i18n";
 
 /** Ce que la feuille montre : la liste, l'éditeur (nouveau rangement ou rangement existant), puis les deux temps d'une suppression. */
 type View =
@@ -75,13 +76,13 @@ function InventoryRow({
           {inventory.name}
         </button>
         <span className="inventory-row__sub" data-testid="inventory-row-counts">
-          {reserved ? "Rangement réservé · " : `${KIND_LABELS[inventory.kind as ChoosableKind]} · `}
+          {`${reserved ? t("stock.reservedStorage") : KIND_LABELS[inventory.kind as ChoosableKind]} · `}
           {countsLabel(inventory)}
         </span>
         {inventory.notes && <span className="inventory-row__sub">{inventory.notes}</span>}
         {inventory.pending && (
           <span className="row__pending" data-testid="inventory-row-pending">
-            En attente de synchronisation
+            {t("stock.pendingSync")}
           </span>
         )}
       </div>
@@ -89,23 +90,23 @@ function InventoryRow({
         <button
           type="button"
           className="btn-text notebook-row__action"
-          aria-label={reserved ? `Modifier les notes de ${inventory.name}` : `Modifier ${inventory.name}`}
+          aria-label={reserved ? t("stock.editNotesOf", { name: inventory.name }) : t("stock.editName", { name: inventory.name })}
           onClick={onEdit}
           data-testid="inventory-edit"
         >
           <PencilSimpleIcon size={18} className="notebook-row__icon" />
-          <span className="notebook-row__action-label">{reserved ? "Notes" : "Modifier"}</span>
+          <span className="notebook-row__action-label">{reserved ? t("stock.notes") : t("stock.edit")}</span>
         </button>
         {!reserved && (
           <button
             type="button"
             className="btn-text notebook-row__action"
-            aria-label={`Supprimer ${inventory.name}`}
+            aria-label={t("stock.deleteName", { name: inventory.name })}
             onClick={onDelete}
             data-testid="inventory-delete"
           >
             <TrashIcon size={18} className="notebook-row__icon" />
-            <span className="notebook-row__action-label">Supprimer</span>
+            <span className="notebook-row__action-label">{t("stock.delete")}</span>
           </button>
         )}
       </div>
@@ -126,7 +127,7 @@ function IconGrid({
   const name = useId();
   return (
     <fieldset className="symbol-grid" data-testid="inventory-icon-grid">
-      <legend>Pictogramme</legend>
+      <legend>{t("stock.pictogram")}</legend>
       {/* Une seule grille continue, dans l'ordre d'A1 (contenants, lieux, échanges, marques). */}
       <div
         className="symbol-grid__cells symbol-grid__cells--bleed"
@@ -164,7 +165,7 @@ function ColorGrid({
   const name = useId();
   return (
     <fieldset className="symbol-grid" data-testid="inventory-color-grid">
-      <legend>Couleur</legend>
+      <legend>{t("stock.color")}</legend>
       <div className="symbol-grid__cells" style={{ "--symbol-columns": COLOR_COLUMNS } as CSSProperties}>
         {INVENTORY_COLORS.map((color) => (
           <label key={color} className="symbol-choice" title={INVENTORY_COLOR_LABELS[color]}>
@@ -201,7 +202,7 @@ function ChoiceFields({
   return (
     <>
       <div className="field">
-        <label htmlFor={nameId}>Nom</label>
+        <label htmlFor={nameId}>{t("stock.name")}</label>
         <input
           id={nameId}
           className="underline-field"
@@ -220,7 +221,7 @@ function ChoiceFields({
           </p>
         )}
       </div>
-      <fieldset className="tabs tabs--fieldset" aria-label="Genre" data-testid="inventory-kind">
+      <fieldset className="tabs tabs--fieldset" aria-label={t("stock.kind")} data-testid="inventory-kind">
         {KINDS.map((kind) => (
           <label key={kind} className="tab-option">
             <input
@@ -297,14 +298,13 @@ function InventoryEditor({
     <form className="sheet-form" onSubmit={(event) => void submit(event)} noValidate data-testid="inventory-form">
       {reserved ? (
         <p className="hint" data-testid="inventory-reserved-hint">
-          « {UNSORTED_INVENTORY_NAME} » reçoit toute carte sans rangement : il ne se renomme ni ne se supprime, seules ses
-          notes se modifient.
+          {t("stock.reservedHint", { name: UNSORTED_INVENTORY_LABEL })}
         </p>
       ) : (
         <ChoiceFields draft={draft} onChange={setDraft} nameId={nameId} error={nameError} />
       )}
       <div className="field">
-        <label htmlFor={notesId}>Notes</label>
+        <label htmlFor={notesId}>{t("stock.notes")}</label>
         <textarea
           id={notesId}
           className="underline-field"
@@ -324,13 +324,13 @@ function InventoryEditor({
           type="submit"
           className="btn btn-primary"
           disabled={action.pending || provisional}
-          title={provisional ? "Rangements en cours de lecture" : undefined}
+          title={provisional ? t("stock.storagesLoading") : undefined}
           data-testid="inventory-save"
         >
-          {inventory ? "Enregistrer" : "Créer le rangement"}
+          {inventory ? t("stock.save") : t("stock.createStorage")}
         </button>
         <button type="button" className="btn btn-secondary" onClick={onDone} data-testid="inventory-cancel">
-          Annuler
+          {t("stock.cancel")}
         </button>
       </div>
     </form>
@@ -361,12 +361,12 @@ function DeleteSteps({
     return (
       <div data-testid="inventory-delete-warning">
         <p className="inventory-delete__text">{deleteWarning(inventory)}</p>
-        <div className="confirm-row" role="group" aria-label="Première confirmation">
+        <div className="confirm-row" role="group" aria-label={t("stock.firstConfirmation")}>
           <button type="button" className="chip-action chip-action--accent" onClick={onNext} data-testid="inventory-delete-continue">
-            Continuer
+            {t("stock.continue")}
           </button>
           <button type="button" className="chip-action chip-action--neutral" onClick={onCancel} data-testid="inventory-delete-keep">
-            Garder
+            {t("stock.keep")}
           </button>
         </div>
       </div>
@@ -375,9 +375,9 @@ function DeleteSteps({
   return (
     <div data-testid="inventory-delete-confirmation">
       <p className="error-text" role="alert">
-        Cette suppression est définitive ; les cartes restent dans {UNSORTED_INVENTORY_NAME}.
+        {t("stock.deleteFinal", { name: UNSORTED_INVENTORY_LABEL })}
       </p>
-      <div className="confirm-row" role="group" aria-label="Seconde confirmation">
+      <div className="confirm-row" role="group" aria-label={t("stock.secondConfirmation")}>
         <button
           type="button"
           className="chip-action chip-action--accent"
@@ -398,7 +398,7 @@ function DeleteSteps({
           onClick={onCancel}
           data-testid="inventory-delete-cancel"
         >
-          Annuler
+          {t("stock.cancel")}
         </button>
       </div>
       {action.error && (
@@ -413,11 +413,12 @@ function DeleteSteps({
 function viewTitle(view: View, current: LocalInventory | undefined): string {
   switch (view.name) {
     case "list":
-      return "Rangements";
+      return t("stock.storages");
     case "edit":
-      return current ? (current.kind === "unsorted" ? "Notes de Non rangé" : "Modifier le rangement") : "Nouveau rangement";
+      if (!current) return t("stock.newStorage");
+      return current.kind === "unsorted" ? t("stock.unsortedNotesTitle", { name: UNSORTED_INVENTORY_LABEL }) : t("stock.editStorage");
     default:
-      return current ? `Supprimer « ${current.name} »` : "Supprimer un rangement";
+      return current ? t("stock.deleteQuoted", { name: current.name }) : t("stock.deleteStorage");
   }
 }
 
@@ -453,15 +454,15 @@ export function InventoriesSheet({
   return (
     <Sheet titleId={`${id}-title`} titleRef={titleRef} onClose={onClose} variant="pushed" data-testid="inventories-sheet">
       {effective.name === "list" ? (
-        <BackRow label="Collection" onClick={onClose} />
+        <BackRow label={t("stock.collection")} onClick={onClose} />
       ) : (
-        <BackRow label="Rangements" onClick={toList} data-testid="inventories-back" />
+        <BackRow label={t("stock.storages")} onClick={toList} data-testid="inventories-back" />
       )}
       <h2 id={`${id}-title`} ref={titleRef} tabIndex={-1} className="sheet__title">
         {viewTitle(effective, current)}
       </h2>
       {inventories === undefined ? (
-        <LoadingState caption="Lecture des rangements…" />
+        <LoadingState caption={t("stock.storagesReading")} />
       ) : (
         <InventoriesBody
           view={effective}
@@ -489,10 +490,10 @@ function LoansRow({ onShow }: { onShow: () => void }) {
       <LoansSymbol size={22} />
       <div className="inventory-row__main">
         <button type="button" className="inventory-row__name" onClick={onShow} data-testid="inventory-loans-name">
-          Mes prêts
+          {t("stock.myLoans")}
         </button>
         <span className="inventory-row__sub" data-testid="inventory-loans-counts">
-          Rangement fictif{totals !== null && ` · ${totalsLabel(totals)}`}
+          {t("stock.virtualStorage")}{totals !== null && ` · ${totalsLabel(totals)}`}
         </span>
       </div>
     </li>
@@ -567,7 +568,7 @@ function InventoriesBody({
           data-testid="inventory-new"
         >
           <PlusIcon size={18} />
-          Nouveau rangement
+          {t("stock.newStorage")}
         </button>
       </div>
     </>

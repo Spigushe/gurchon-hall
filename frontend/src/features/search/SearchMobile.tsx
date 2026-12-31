@@ -8,6 +8,8 @@ import { FilterSheet } from "./FilterPanels";
 import { SearchResultList } from "./SearchResults";
 import { AddFeedback, CategoryTabs, EmptyCatalog, Loading, NoResult, OutdatedNotice, PageHead, ResultCount, SearchField, SortSelect } from "./SearchParts";
 import type { SearchPageModel } from "./useSearchPage";
+import { rich } from "../../i18n/rich";
+import { t } from "../../i18n/translate";
 
 /**
  * Chercher au mobile (handoff, écrans 26 à 40) : champ, onglets de catégorie
@@ -37,10 +39,10 @@ export function SearchMobile({ page }: { page: SearchPageModel }) {
           <FunnelSimpleIcon size={18} aria-hidden="true" />
           {activeFilters > 0 ? (
             <span data-testid="search-filters-count">
-              {activeFilters} filtre{activeFilters > 1 ? "s" : ""} · <span className="accent">Modifier</span>
+              {rich("search.activeFilters", { count: activeFilters, accent: (text) => <span className="accent">{text}</span> })}
             </span>
           ) : (
-            "Filtres"
+            t("search.filters")
           )}
         </button>
       </div>
@@ -90,7 +92,7 @@ function CardSheet({ page, item, onClose, onAdd }: { page: SearchPageModel; item
         className="card-sheet__handle"
         onClick={expand}
         aria-expanded={expanded}
-        aria-label={expanded ? "Réduire la fiche" : "Étendre la fiche : image, impressions, légalité"}
+        aria-label={t(expanded ? "search.sheetCollapse" : "search.sheetExpandLabel")}
         data-testid="search-detail-expand"
       />
       <CardDetail
@@ -102,19 +104,19 @@ function CardSheet({ page, item, onClose, onAdd }: { page: SearchPageModel; item
         titleId={titleId}
         titleRef={titleRef}
         header={
-          <button type="button" className="sheet__close" onClick={onClose} aria-label="Fermer la fiche" data-testid="search-detail-close">
+          <button type="button" className="sheet__close" onClick={onClose} aria-label={t("search.sheetClose")} data-testid="search-detail-close">
             <XIcon size={20} />
           </button>
         }
       />
       {!expanded && (
         <button type="button" className="btn-text card-sheet__invite" onClick={expand}>
-          Étendre : image, impressions, légalité
+          {t("search.sheetExpand")}
         </button>
       )}
       <button type="button" className="pill pill--compact card-sheet__add" onClick={onAdd} data-testid="search-detail-add">
         <PlusIcon size={18} aria-hidden="true" />
-        Ajouter…
+        {t("search.addEllipsis")}
       </button>
     </Sheet>
   );

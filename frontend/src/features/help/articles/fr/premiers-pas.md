@@ -1,7 +1,7 @@
 ---
 title: Premiers pas
 summary: Les rubriques de l'application, où trouver chaque chose et comment commencer.
-category: Démarrer
+category: start
 order: 1
 tutorial: decouvrir-l-application
 ---

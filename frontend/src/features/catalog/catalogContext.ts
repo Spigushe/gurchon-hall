@@ -37,7 +37,7 @@ export const CatalogContext = createContext<CatalogState | null>(null);
 
 export function useCatalog(): CatalogState {
   const state = useContext(CatalogContext);
-  if (!state) throw new Error("useCatalog : aucun <CatalogProvider> au-dessus de ce composant.");
+  if (!state) throw new Error("useCatalog: no <CatalogProvider> above this component.");
   return state;
 }
 

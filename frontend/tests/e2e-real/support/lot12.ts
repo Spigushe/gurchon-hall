@@ -2,6 +2,8 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { deviceLabel } from "../../../src/features/auth/deviceLabel";
+import fr from "../../../src/i18n/messages/fr";
+import { installMessages } from "../../../src/i18n/translate";
 import {
   CARDS,
   addStock,
@@ -19,6 +21,9 @@ import {
 import { expect, TEST_ACCOUNT, type Api } from "./backend";
 import { FRONTEND_DIR } from "./env";
 import { goToAccountDesktop, goToStockDesktop, openAppDesktop } from "../../e2e-desktop-real/support/nav";
+
+// `deviceLabel` runs here in Node, where no language is loaded: the French of the suite.
+installMessages("fr", fr);
 
 /**
  * Scénarios de bout en bout du Lot 12 (`docs/lots/12-consolidation/plan.md`,

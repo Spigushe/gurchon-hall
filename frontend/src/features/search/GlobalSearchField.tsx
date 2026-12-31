@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Kbd } from "../../components/Kbd";
 import { navigate } from "../../app/routes";
+import { t } from "../../i18n/translate";
 import { GLOBAL_SEARCH_ATTR, focusSearch } from "./globalSearch";
 
 /**
@@ -23,8 +24,8 @@ export function GlobalSearchField({ onSearchPage }: { onSearchPage: boolean }) {
       <div className="topbar-search topbar-search--here" data-testid="topnav-search" data-tour="nav-search">
         <button type="button" className="topbar-search__here" onClick={() => focusSearch(true)} data-testid="topbar-search">
           <MagnifyingGlassIcon size={16} aria-hidden="true" />
-          Chercher
-          <span className="topbar-search__hint">sur cette page</span>
+          {t("search.title")}
+          <span className="topbar-search__hint">{t("search.onThisPage")}</span>
           <Kbd>/</Kbd>
         </button>
       </div>
@@ -49,8 +50,8 @@ export function GlobalSearchField({ onSearchPage }: { onSearchPage: boolean }) {
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={submit}
-        placeholder="Chercher une carte (catalogue)"
-        aria-label="Chercher une carte (catalogue)"
+        placeholder={t("search.globalField")}
+        aria-label={t("search.globalField")}
         aria-keyshortcuts="/"
         autoComplete="off"
         {...{ [GLOBAL_SEARCH_ATTR]: "" }}

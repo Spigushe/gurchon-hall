@@ -19,7 +19,12 @@ export async function loadLocale(locale: Locale): Promise<void> {
 
 export const loadStoredLocale = (): Promise<void> => loadLocale(readStoredLocale());
 
-/** Keeps the language on this device and reloads if it is not the one displayed. */
-export function switchLocale(locale: Locale, reload: () => void = () => window.location.reload()): void {
-  if (storeLocale(locale) && locale !== currentLocale()) reload();
+/**
+ * Keeps the language on this device and reloads if it is not the one displayed.
+ * `false` when the device refuses storage: nothing was changed.
+ */
+export function switchLocale(locale: Locale, reload: () => void = () => window.location.reload()): boolean {
+  if (!storeLocale(locale)) return false;
+  if (locale !== currentLocale()) reload();
+  return true;
 }

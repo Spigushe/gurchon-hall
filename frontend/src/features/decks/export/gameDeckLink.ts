@@ -26,5 +26,6 @@ export function gameDeckLink(
     .map(([veknId, quantity]) => `${veknId}=${quantity}`)
     .join(";");
   const vdb = deck.vdbDeckId ? `vdb=${encodeURIComponent(deck.vdbDeckId)}&` : "";
+  // i18n-ignore: URL read by the game, not interface text
   return `${origin}${pathname}#/decks/id:${deck.id}?${vdb}nom=${encodeURIComponent(deck.name)}&deck=${list}`;
 }

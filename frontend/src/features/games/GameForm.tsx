@@ -37,6 +37,7 @@ import { ChoicePanel } from "./ChoicePanel";
 import { ClanPanel, OpponentsSection } from "./OpponentsSection";
 import {
   formatLocalDate,
+  byRound,
   formatVp,
   fromLocalInput,
   opponentName,
@@ -71,6 +72,8 @@ import {
 } from "./receivedDraft";
 import { ReceivedGamePanel } from "./ReceivedGamePanel";
 import { ReceivedRefreshSheet, type RefreshRequest } from "./ReceivedRefreshSheet";
+import { compareText, formatList } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 /** Ce qu'un écran appelant (la fiche d'un tournoi, D2) peut imposer au départ d'une nouvelle partie. */
 export interface GameFormInitial {
@@ -132,7 +135,7 @@ function sortedDecks(decks: LocalDeck[], recency: Map<DeckKey, number>): LocalDe
     (a, b) =>
       rank(a) - rank(b) ||
       (recency.get(a.key) ?? Number.POSITIVE_INFINITY) - (recency.get(b.key) ?? Number.POSITIVE_INFINITY) ||
-      a.name.localeCompare(b.name, "fr"),
+      compareText(a.name, b.name),
   );
 }
 
@@ -145,7 +148,9 @@ function bestRoundMeta(deckKey: DeckKey, tournamentGames: LocalGame[]): string |
       Number(b.me.gameWin === true) - Number(a.me.gameWin === true) ||
       (b.me.victoryPoints ?? 0) - (a.me.victoryPoints ?? 0),
   )[0];
-  const parts = [`Meilleure ronde : ${roundLabel(best) ?? "ronde"}`];
+  const parts = [
+    byRound(best, { final: "games.bestRoundFinal", round: "games.bestRound", other: "games.bestRoundUnnumbered" }),
+  ];
   if (best.me.gameWin) parts.push("GW");
   const vp = vpLabel(best.me.victoryPoints);
   if (vp) parts.push(vp);
@@ -156,7 +161,7 @@ function bestRoundMeta(deckKey: DeckKey, tournamentGames: LocalGame[]): string |
 function venueOptions(venues: LocalVenue[], term: string) {
   const typed = term.trim();
   return [
-    ...(typed === "" ? [{ value: "", label: "Aucun lieu" }] : []),
+    ...(typed === "" ? [{ value: "", label: t("games.noVenue") }] : []),
     ...venues
       .filter((venue) => foldText(venue.name).includes(foldText(typed)))
       .map((venue) => ({ value: venue.key, label: venue.name, meta: venue.city ?? undefined })),
@@ -167,7 +172,7 @@ function venueOptions(venues: LocalVenue[], term: string) {
 function venueCreation(venues: LocalVenue[], term: string, onCreate: () => void) {
   const typed = term.trim();
   if (typed === "" || venues.some((venue) => foldText(venue.name) === foldText(typed))) return null;
-  return { label: `Créer le lieu « ${typed} »`, onCreate };
+  return { label: t("games.createVenue", { name: typed }), onCreate };
 }
 
 /** Rondes proposées : jusqu'au nombre annoncé, à la ronde saisie ou à la suivante, puis la finale. */
@@ -182,8 +187,11 @@ function roundOptions(tournament: LocalTournament, draft: GameDraft, tournamentG
     ),
   );
   return [
-    ...Array.from({ length }, (_, index) => ({ value: String(index + 1), label: `Ronde ${index + 1}` })),
-    { value: "final", label: "Finale" },
+    ...Array.from({ length }, (_, index) => ({
+      value: String(index + 1),
+      label: t("games.roundNumbered", { number: index + 1 }),
+    })),
+    { value: "final", label: t("games.final") },
   ];
 }
 
@@ -191,7 +199,7 @@ function roundOptions(tournament: LocalTournament, draft: GameDraft, tournamentG
 function deckMeta(deck: LocalDeck): string {
   return [
     DECK_STATUS_LABELS[deck.status],
-    deck.archivedAt ? "archivé" : null,
+    deck.archivedAt ? t("games.archived") : null,
     deck.discriminator ? `#${deck.discriminator}` : null,
   ]
     .filter(Boolean)
@@ -201,7 +209,7 @@ function deckMeta(deck: LocalDeck): string {
 /** Decks proposés ; en finale à decks restreints, sans « Aucun deck » et avec la meilleure ronde de chacun. */
 function deckOptions(deckChoices: LocalDeck[], restrictedKeys: DeckKey[] | null, tournamentGames: LocalGame[]) {
   return [
-    ...(restrictedKeys ? [] : [{ value: "", label: "Aucun deck" }]),
+    ...(restrictedKeys ? [] : [{ value: "", label: t("games.noDeckOption") }]),
     ...deckChoices.map((deck) => ({
       value: deck.key,
       label: deck.name,
@@ -213,7 +221,7 @@ function deckOptions(deckChoices: LocalDeck[], restrictedKeys: DeckKey[] | null,
 /** Avertissement quand le deck choisi n'est pas celui que le mono-deck impose. */
 function monoDeckWarning(monoDeckKey: DeckKey | null, deckKey: DeckKey | null, monoDeck: LocalDeck | undefined) {
   if (monoDeckKey === null || deckKey === null || deckKey === monoDeckKey) return null;
-  return `Tournoi mono-deck : vos rondes ont été jouées avec ${monoDeck?.name ?? "un autre deck"}. Un autre deck sera refusé.`;
+  return t("games.monoWarning", { deck: monoDeck?.name ?? t("games.anotherDeck") });
 }
 
 /** Surtitre, titre et libellé d'envoi du formulaire. */
@@ -221,9 +229,9 @@ function formTexts(game: LocalGame | undefined, tournament: LocalTournament | un
   const round = draft.roundType === "casual" ? null : (roundLabel(draft) ?? null);
   const final = draft.roundType === "final";
   return {
-    kicker: tournament ? [tournament.name, round].filter(Boolean).join(" · ") : "Amicale",
-    title: game ? "Modifier la partie" : "Nouvelle partie",
-    submitLabel: game ? "Enregistrer" : final ? "Enregistrer la finale" : "Enregistrer la partie",
+    kicker: tournament ? [tournament.name, round].filter(Boolean).join(" · ") : t("games.casual"),
+    title: game ? t("games.editGame") : t("games.newGame"),
+    submitLabel: game ? t("games.save") : final ? t("games.saveFinal") : t("games.saveGame"),
   };
 }
 
@@ -359,12 +367,12 @@ export function GameForm({
     return (
       <Sheet titleId={loadingId} titleRef={loadingRef} onClose={onClose} data-testid="game-form-sheet">
         <SheetHeader
-          title={game ? "Modifier la partie" : "Nouvelle partie"}
+          title={game ? t("games.editGame") : t("games.newGame")}
           titleId={loadingId}
           titleRef={loadingRef}
           onClose={onClose}
         />
-        <LoadingState groups={3} caption="Chargement…" />
+        <LoadingState groups={3} caption={t("games.loading")} />
       </Sheet>
     );
   }
@@ -469,7 +477,7 @@ function GameFormBody({
   }, [adversariesOpen]);
 
   const { kicker, title, submitLabel: baseLabel } = formTexts(game, tournament, draft);
-  const submitLabel = refTaken ? "Enregistrer quand même" : baseLabel;
+  const submitLabel = refTaken ? t("games.saveAnyway") : baseLabel;
 
   // --- Choix de valeurs ---------------------------------------------------------
 
@@ -515,12 +523,14 @@ function GameFormBody({
   const choosePlayerCount = (count: number) => {
     // Un siège qui n'existe plus à la nouvelle table est retiré : on le dit.
     const lost: string[] = [];
-    if (draft.seat !== null && draft.seat > count) lost.push(`votre siège ${draft.seat}`);
+    if (draft.seat !== null && draft.seat > count) lost.push(t("games.yourSeat", { seat: draft.seat }));
     for (const opponent of draft.opponents) {
-      if (opponent.seat !== null && opponent.seat > count) lost.push(`le siège ${opponent.seat} de ${opponent.name}`);
+      if (opponent.seat !== null && opponent.seat > count) lost.push(t("games.seatOf", { seat: opponent.seat, name: opponent.name }));
     }
     setSeatNotice(
-      lost.length === 0 ? null : `À ${count} joueurs, ${lost.join(" et ")} n'existe plus : à choisir de nouveau.`,
+      lost.length === 0
+        ? null
+        : t("games.seatsLost", { count: lost.length, players: count, seats: formatList(lost) }),
     );
     patch((current) => ({
       playerCount: count,
@@ -595,7 +605,7 @@ function GameFormBody({
     }
     const playedIso = fromLocalInput(draft.playedAt);
     if (playedIso === null) {
-      setInvalid("La date et l'heure de la partie sont obligatoires.");
+      setInvalid(t("games.dateRequired"));
       return;
     }
     setInvalid(null);
@@ -715,11 +725,14 @@ function GameFormBody({
   // --- Formulaire ---------------------------------------------------------------
 
   const deckHint = (() => {
-    if (monoDeckKey !== null && draft.deckKey === monoDeckKey) return "Deck du tournoi · mono-deck";
+    if (monoDeckKey !== null && draft.deckKey === monoDeckKey) return t("games.tournamentDeckMono");
     if (restrictedKeys) return finalDeckNote(tournament?.finalDeckRule ?? null, deckChoices.length);
     if (lastPlayed && lastPlayed.me.deckKey === draft.deckKey) {
-      const round = roundLabel(lastPlayed);
-      return round ? `Dernier joué · ${round}` : "Dernier joué";
+      return byRound(lastPlayed, {
+        final: "games.lastPlayedFinal",
+        round: "games.lastPlayedRound",
+        other: "games.lastPlayed",
+      });
     }
     return null;
   })();
@@ -738,7 +751,7 @@ function GameFormBody({
       <Pill type="submit" disabled={action.pending} data-testid="game-form-submit">
         {submitLabel}
       </Pill>
-      <p className="floating-hint">Enregistrée sur cet appareil, envoyée au prochain réseau</p>
+      <p className="floating-hint">{t("games.savedOnDevice")}</p>
     </div>
   );
 
@@ -835,12 +848,12 @@ function GameFormBody({
           </>
         ) : (
           <p className="hint" data-testid="game-form-table-unknown">
-            Le résultat et les adversaires de cette partie seront modifiables à la prochaine connexion.
+            {t("games.tableLater")}
           </p>
         )}
 
         <div className="field">
-          <label htmlFor={`${formId}-notes`}>Notes</label>
+          <label htmlFor={`${formId}-notes`}>{t("games.notes")}</label>
           <textarea
             id={`${formId}-notes`}
             className="underline-field"
@@ -858,8 +871,7 @@ function GameFormBody({
         )}
         {refTaken && (
           <p className="error-text" role="alert" data-testid="game-form-ref-taken">
-            Une partie reçue avec ce lien a déjà été enregistrée, puis supprimée ou refusée. Vous pouvez
-            l'enregistrer quand même.
+            {t("games.refTaken")}
           </p>
         )}
         {action.error && (
@@ -927,12 +939,12 @@ function GameChoiceSheet({
       {view === "venue" && (
         <ChoicePanel
           kicker={title}
-          title="Lieu"
+          title={t("games.venue")}
           titleId={titleId}
           titleRef={titleRef}
           onClose={onClose}
           testId="game-venue-picker"
-          search={{ term: venueTerm, onChange: setVenueTerm, placeholder: "Rechercher ou créer un lieu" }}
+          search={{ term: venueTerm, onChange: setVenueTerm, placeholder: t("games.searchOrCreateVenue") }}
           options={venueOptions(data.venues, venueTerm)}
           selected={canonical(data.venues, draft.venueKey) ?? ""}
           onSelect={(value) => {
@@ -947,13 +959,13 @@ function GameChoiceSheet({
       {view === "tournament" && (
         <ChoicePanel
           kicker={title}
-          title="Tournoi"
+          title={t("games.tournament")}
           titleId={titleId}
           titleRef={titleRef}
           onClose={onClose}
           testId="game-tournament-picker"
           options={[
-            { value: "", label: "Amicale", meta: "Aucun tournoi" },
+            { value: "", label: t("games.casual"), meta: t("games.noTournament") },
             ...data.tournaments.map((candidate) => ({
               value: candidate.key,
               label: candidate.name,
@@ -967,7 +979,7 @@ function GameChoiceSheet({
       {view === "round" && tournament && (
         <ChoicePanel
           kicker={title}
-          title="Ronde"
+          title={t("games.round")}
           titleId={titleId}
           titleRef={titleRef}
           onClose={onClose}
@@ -979,26 +991,26 @@ function GameChoiceSheet({
       )}
       {view === "count" && (
         <ChoicePanel
-          title="Joueurs à la table"
+          title={t("games.playersAtTable")}
           titleId={titleId}
           titleRef={titleRef}
           onClose={onClose}
           testId="game-count-picker"
           options={Array.from({ length: MAX_TABLE - MIN_TABLE + 1 }, (_, index) => ({
             value: String(MIN_TABLE + index),
-            label: `${MIN_TABLE + index} joueurs`,
+            label: t("games.playerCount", { count: MIN_TABLE + index }),
           }))}
           selected={String(draft.playerCount)}
           onSelect={(value) => {
             onChoosePlayerCount(Number(value));
             setView("form");
           }}
-          note="En tournoi, une table compte quatre ou cinq joueurs."
+          note={t("games.tournamentTableNote")}
         />
       )}
       {view === "clan" && clanLine && (
         <ClanPanel
-          kicker={[clanLine.seat !== null ? `Siège ${clanLine.seat}` : null, clanLine.name].filter(Boolean).join(" · ")}
+          kicker={[clanLine.seat !== null ? t("games.seatKicker", { seat: clanLine.seat }) : null, clanLine.name].filter(Boolean).join(" · ")}
           titleId={titleId}
           titleRef={titleRef}
           onClose={onClose}
@@ -1011,7 +1023,7 @@ function GameChoiceSheet({
       {view === "deck" && (
         <ChoicePanel
           kicker={title}
-          title="Mon deck"
+          title={t("games.myDeck")}
           titleId={titleId}
           titleRef={titleRef}
           onClose={onClose}
@@ -1022,7 +1034,7 @@ function GameChoiceSheet({
             patch({ deckKey: value === "" ? null : (value as DeckKey) });
             setView("form");
           }}
-          emptyLabel="Aucun deck à proposer."
+          emptyLabel={t("games.noDeckToOffer")}
           note={
             restrictedKeys
               ? finalDeckNote(tournament?.finalDeckRule ?? null, deckChoices.length)
@@ -1067,10 +1079,10 @@ function MyLineFields({
   return (
     <>
       <div className="field">
-        <span className="field__label">Mon deck</span>
+        <span className="field__label">{t("games.myDeck")}</span>
         <div className="chosen-row">
           <span data-testid="game-form-deck">
-            {chosenDeck ? chosenDeck.name : draft.deckKey ? "Deck inconnu sur cet appareil" : "Aucun deck choisi"}
+            {chosenDeck ? chosenDeck.name : draft.deckKey ? t("games.unknownDeckHere") : t("games.noDeckChosen")}
           </span>
           <button
             type="button"
@@ -1079,7 +1091,7 @@ function MyLineFields({
             data-return-focus="deck"
             data-testid="game-form-deck-change"
           >
-            Changer
+            {t("games.change")}
           </button>
         </div>
         {deckHint && (
@@ -1097,7 +1109,7 @@ function MyLineFields({
                 onClick={() => patch({ deckKey: monoDeckKey })}
                 data-testid="game-form-mono-resume"
               >
-                Reprendre {monoDeck?.name ?? "ce deck"}
+                {t("games.resumeDeck", { deck: monoDeck?.name ?? t("games.thisDeck") })}
               </button>
             )}
           </p>
@@ -1105,7 +1117,7 @@ function MyLineFields({
       </div>
 
       <fieldset className="language-chips" data-testid="game-form-seats">
-        <legend>Mon siège</legend>
+        <legend>{t("games.mySeat")}</legend>
         <div className="language-chips__row">
           {Array.from({ length: draft.playerCount }, (_, index) => index + 1).map((seat) => (
             <label key={seat} className="chip chip--square">
@@ -1124,18 +1136,18 @@ function MyLineFields({
 
       <div className="field">
         <Stepper
-          label="Mes VP"
+          label={t("games.myVp")}
           value={draft.vp ?? 0}
           min={0}
           max={draft.playerCount}
           step={0.5}
           // Les VP vont par demi-points : une saisie au clavier est arrondie au demi-point.
           onChange={(next) => patch({ vp: Math.max(0, Math.round(next * 2) / 2) })}
-          decrementLabel="Retirer un demi-point de VP"
-          incrementLabel="Ajouter un demi-point de VP"
+          decrementLabel={t("games.vpDecrement")}
+          incrementLabel={t("games.vpIncrement")}
         />
         <p className="hint" data-testid="game-form-vp-value">
-          {draft.vp === null ? "VP non saisis" : `${formatVp(draft.vp)} VP`} · pas de 0,5
+          {draft.vp === null ? t("games.vpNotEntered") : `${formatVp(draft.vp)} VP`} · {t("games.vpStep")}
         </p>
         {errorOf("vp") && (
           <p className="error-text" role="alert" tabIndex={-1} data-form-error data-testid="game-form-vp-error">
@@ -1158,7 +1170,7 @@ function MyLineFields({
             setLockAttempt(false);
             patch({ gameWin: next });
           }}
-          label="Game Win"
+          label={t("games.gameWin")}
           labelIcon={
             advice.locked ? (
               <LockSimpleIcon size={14} className="switch-row__lock" data-testid="game-form-gw-lock" />
@@ -1182,7 +1194,7 @@ function MyLineFields({
 function MyNoteField({ formId, draft, patch }: { formId: string; draft: GameDraft; patch: Patch }) {
   return (
     <div className="field">
-      <label htmlFor={`${formId}-me-notes`}>Note</label>
+      <label htmlFor={`${formId}-me-notes`}>{t("games.note")}</label>
       <textarea
         id={`${formId}-me-notes`}
         className="underline-field"
@@ -1193,7 +1205,7 @@ function MyNoteField({ formId, draft, patch }: { formId: string; draft: GameDraf
         data-testid="game-form-me-notes"
       />
       <p className="hint" id={`${formId}-me-notes-hint`}>
-        Ce qui ne concerne que vous, comme votre tirage de départ. Le déroulé de la partie va dans ses notes.
+        {t("games.myNoteHint")}
       </p>
     </div>
   );
@@ -1221,7 +1233,7 @@ function GameContextFields({
     <div className="ctx-grid">
       <div className="ctx-field">
         <label className="ctx-field__label" htmlFor={`${formId}-when`}>
-          Quand
+          {t("games.whenLabelField")}
         </label>
         <input
           id={`${formId}-when`}
@@ -1238,7 +1250,7 @@ function GameContextFields({
       </div>
       <div className="ctx-field">
         <span className="ctx-field__label" id={`${formId}-venue-label`}>
-          Lieu
+          {t("games.venue")}
         </span>
         <button
           type="button"
@@ -1255,7 +1267,7 @@ function GameContextFields({
       </div>
       <div className="ctx-field">
         <span className="ctx-field__label" id={`${formId}-tournament-label`}>
-          Tournoi
+          {t("games.tournament")}
         </span>
         <button
           type="button"
@@ -1265,13 +1277,13 @@ function GameContextFields({
           data-return-focus="tournament"
           data-testid="game-form-tournament"
         >
-          <span id={`${formId}-tournament`}>{tournament ? tournament.name : "Amicale"}</span>
+          <span id={`${formId}-tournament`}>{tournament ? tournament.name : t("games.casual")}</span>
         </button>
       </div>
       {tournament && (
         <div className="ctx-field">
           <span className="ctx-field__label" id={`${formId}-round-label`}>
-            Ronde
+            {t("games.round")}
           </span>
           <button
             type="button"
@@ -1281,7 +1293,7 @@ function GameContextFields({
             data-return-focus="round"
             data-testid="game-form-round"
           >
-            <span id={`${formId}-round`}>{isFinal ? "Finale" : `Ronde ${draft.roundNumber ?? ""}`}</span>
+            <span id={`${formId}-round`}>{isFinal ? t("games.final") : t("games.roundNumbered", { number: draft.roundNumber ?? "" })}</span>
           </button>
         </div>
       )}
@@ -1307,7 +1319,7 @@ function TableCountField({
 }) {
   return (
     <fieldset className="language-chips" data-testid="game-form-count">
-      <legend>Joueurs à la table</legend>
+      <legend>{t("games.playersAtTable")}</legend>
       <div className="language-chips__row">
         {PRESET_COUNTS.map((count) => (
           <label key={count} className="chip">
@@ -1333,7 +1345,9 @@ function TableCountField({
             data-return-focus="count"
             data-testid="game-form-count-other"
           />
-          {PRESET_COUNTS.includes(draft.playerCount) ? "Autre" : `${draft.playerCount} joueurs`}
+          {PRESET_COUNTS.includes(draft.playerCount)
+            ? t("games.otherCount")
+            : t("games.playerCount", { count: draft.playerCount })}
         </label>
       </div>
       {seatNotice && (

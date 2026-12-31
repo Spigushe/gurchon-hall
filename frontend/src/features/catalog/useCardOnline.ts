@@ -31,6 +31,7 @@ export function useCardOnline(cardId: number | null): CardRead | undefined {
     if (cardId === null || !online || cache.has(cardId)) return;
     let live = true;
     client
+      // i18n-ignore: API path
       .GET("/cartes/{card_id}", { params: { path: { card_id: cardId } } })
       .then(({ data }) => {
         if (!data) return;

@@ -11,7 +11,9 @@
  * déclare « Mac OS X ».
  */
 
-export const UNKNOWN_DEVICE = "Appareil inconnu";
+import { t } from "../../i18n";
+
+export const UNKNOWN_DEVICE = t("auth.unknownDevice");
 
 const BROWSERS: Array<[RegExp, string]> = [
   [/\bEdg(?:e|A|iOS)?\//, "Edge"],
@@ -41,8 +43,8 @@ export function deviceLabel(userAgent: string | null | undefined): string {
   if (value === "") return UNKNOWN_DEVICE;
   const browser = firstMatch(BROWSERS, value);
   const system = firstMatch(SYSTEMS, value);
-  if (browser && system) return `${browser} sur ${system}`;
+  if (browser && system) return t("auth.browserOnSystem", { browser, system });
   if (browser) return browser;
-  if (system) return `Navigateur sur ${system}`;
+  if (system) return t("auth.someBrowserOnSystem", { system });
   return UNKNOWN_DEVICE;
 }

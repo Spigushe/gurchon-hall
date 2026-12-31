@@ -12,6 +12,7 @@ import { Kbd } from "../../components/Kbd";
 import { useLiveQuery } from "../../offline/react";
 import { readLocalAccount, useVtesOffline } from "../../offline/vtes";
 import { LogoutControl } from "./LogoutControl";
+import { t } from "../../i18n";
 
 /**
  * Entrée vers le compte, dans la coquille (Lot 6, revue au Lot 12). Rend `null`
@@ -121,7 +122,7 @@ function AccountDropdown({
         <CaretDownIcon size={12} />
       </button>
       {open && (
-        <div className="account-dropdown__panel" role="menu" aria-label="Compte" data-testid="account-menu-panel">
+        <div className="account-dropdown__panel" role="menu" aria-label={t("auth.account")} data-testid="account-menu-panel">
           <Link
             to={{ name: "account" }}
             className="account-dropdown__item"
@@ -130,7 +131,7 @@ function AccountDropdown({
             onClick={() => setOpen(false)}
           >
             <UserCircleIcon size={16} />
-            Compte
+            {t("auth.account")}
           </Link>
           <Link
             to={{ name: "help" }}
@@ -140,7 +141,7 @@ function AccountDropdown({
             onClick={() => setOpen(false)}
           >
             <QuestionIcon size={16} />
-            Aide
+            {t("common.help")}
           </Link>
           {onShowShortcuts && (
             <button
@@ -156,7 +157,7 @@ function AccountDropdown({
               }}
             >
               <KeyboardIcon size={16} />
-              Raccourcis
+              {t("auth.shortcuts")}
               <span className="account-dropdown__kbd">
                 <Kbd>?</Kbd>
               </span>
@@ -170,7 +171,7 @@ function AccountDropdown({
             onClick={() => setOpen(false)}
           >
             <ClockCounterClockwiseIcon size={16} />
-            Journal des versions
+            {t("auth.releaseJournal")}
           </Link>
           <hr className="account-dropdown__rule" />
           <div className="account-dropdown__logout">

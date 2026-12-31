@@ -1,5 +1,6 @@
 import { Pill } from "../../../components/Pill";
 import { useIsDesktop } from "../../../components/useIsDesktop";
+import { t } from "../../../i18n/translate";
 
 /**
  * Pied des deux étapes de l'import, sur le patron de « Nouveau deck » : au
@@ -28,7 +29,7 @@ export function ImportFooter({
     return (
       <div className="sheet__footer">
         <button type="button" className="btn btn-secondary" onClick={onCancel}>
-          Annuler
+          {t("decks.cancel")}
         </button>
         <button
           type="button"

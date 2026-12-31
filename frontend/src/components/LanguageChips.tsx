@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import type { LanguageOption } from "../features/stock/useLanguageOptions";
+import { t } from "../i18n";
 
 const MAIN_CODES = ["EN", "FR", "ES"];
 
@@ -58,13 +59,13 @@ export function LanguageChips({
             }}
             disabled={disabled || otherOptions.length === 0}
           />
-          Autre <CaretDownIcon size={12} />
+          {t("stock.languageOther")} <CaretDownIcon size={12} />
         </label>
       </div>
       {isOther && (
         <select
           id={selectId}
-          aria-label="Autre langue"
+          aria-label={t("stock.languageOtherLabel")}
           className="underline-field"
           value={value}
           onChange={(event) => onChange(event.target.value)}

@@ -1,7 +1,7 @@
 ---
 title: Tournois et bilans
 summary: Suivre un tournoi ronde par ronde, saisir le classement, lire le bilan et partager un compte-rendu.
-category: Parties et tournois
+category: play
 order: 7
 ---
 

@@ -4,6 +4,7 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { logIn, type UserRead } from "./authApi";
 import { PasswordInput } from "./PasswordInput";
 import { useBrowserOnline } from "./useBrowserOnline";
+import { t } from "../../i18n";
 
 /**
  * Formulaire de connexion (`POST /connexion`), nécessairement en ligne : on ne
@@ -18,7 +19,7 @@ import { useBrowserOnline } from "./useBrowserOnline";
 export function LoginForm({
   onSuccess,
   prefillIdentifier,
-  submitLabel = "Se connecter",
+  submitLabel = t("auth.signIn"),
 }: {
   onSuccess: (user: UserRead) => void | Promise<void>;
   prefillIdentifier?: string;
@@ -35,7 +36,7 @@ export function LoginForm({
   const submit = async () => {
     setError(null);
     if (!online) {
-      setError("Connexion au compte impossible hors ligne : réessayez une fois le réseau revenu.");
+      setError(t("auth.loginOffline"));
       return;
     }
     await action.run(async () => {
@@ -45,11 +46,13 @@ export function LoginForm({
         return;
       }
       if (result.kind === "network") {
-        setError("Le serveur est injoignable. Vérifiez la connexion puis réessayez.");
+        setError(t("auth.serverUnreachable"));
         return;
       }
       const retry =
-        result.retryAfterMs !== undefined ? ` Réessayez dans ${Math.ceil(result.retryAfterMs / 1000)} s.` : "";
+        result.retryAfterMs !== undefined
+          ? ` ${t("auth.retryAfter", { seconds: Math.ceil(result.retryAfterMs / 1000) })}`
+          : "";
       setError(`${result.message}${retry}`);
     });
   };
@@ -65,10 +68,10 @@ export function LoginForm({
       noValidate
       className="sheet-form"
       data-testid="login-form"
-      aria-label="Connexion"
+      aria-label={t("auth.loginForm")}
     >
       <div className="field">
-        <label htmlFor={`${formId}-identifier`}>Adresse e-mail ou nom d'utilisateur</label>
+        <label htmlFor={`${formId}-identifier`}>{t("auth.identifier")}</label>
         <input
           id={`${formId}-identifier`}
           className="underline-field"
@@ -83,7 +86,7 @@ export function LoginForm({
         />
       </div>
       <div className="field">
-        <label htmlFor={`${formId}-password`}>Mot de passe</label>
+        <label htmlFor={`${formId}-password`}>{t("auth.password")}</label>
         <PasswordInput
           id={`${formId}-password`}
           autoComplete="current-password"
@@ -95,7 +98,7 @@ export function LoginForm({
 
       {!online && (
         <p className="hint" data-testid="login-offline-hint">
-          Hors ligne : la connexion demande le réseau.
+          {t("auth.loginOfflineHint")}
         </p>
       )}
       {error && (
@@ -110,7 +113,7 @@ export function LoginForm({
         disabled={action.pending || !online || identifier.trim() === "" || password === ""}
         data-testid="login-submit"
       >
-        {action.pending ? "Connexion…" : submitLabel}
+        {action.pending ? t("auth.loggingIn") : submitLabel}
       </button>
     </form>
   );

@@ -1,5 +1,6 @@
 import { CheckCircleIcon, CircleIcon } from "@phosphor-icons/react";
 import { passwordRules } from "./passwordRules";
+import { t } from "../../i18n";
 
 /**
  * Règles d'un nouveau mot de passe, cochées au fil de la saisie (handoff
@@ -24,7 +25,7 @@ export function PasswordRulesList({
         <li key={rule.key} className="password-rules__item" data-met={rule.met} data-testid={`password-rule-${rule.key}`}>
           {rule.met ? <CheckCircleIcon size={16} aria-hidden="true" /> : <CircleIcon size={16} aria-hidden="true" />}
           <span>{rule.label}</span>
-          <span className="sr-only">{rule.met ? " : remplie" : " : manquante"}</span>
+          <span className="sr-only">{rule.met ? t("auth.ruleMet") : t("auth.ruleMissing")}</span>
         </li>
       ))}
     </ul>

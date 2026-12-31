@@ -1,5 +1,6 @@
 import { toDeckRef, type DeckPolicy, type EventTier, type FinalDeckRule, type VtesOperation } from "../../offline/vtes";
 import type { components } from "../../api-client/schema.d.ts";
+import { t } from "../../i18n";
 
 type Schemas = components["schemas"];
 
@@ -218,7 +219,7 @@ function parseNumber(raw: string, label: string): { value: number | null } | { e
   const trimmed = raw.trim();
   if (trimmed === "") return { value: null };
   const value = Number(trimmed.replace(",", "."));
-  if (!Number.isFinite(value)) return { error: `${label} : indiquez un nombre.` };
+  if (!Number.isFinite(value)) return { error: t("sync.errorNumber", { label }) };
   return { value };
 }
 
@@ -240,12 +241,12 @@ interface DraftNumbers {
 /** Lit les nombres du brouillon ; la première saisie illisible, dans l'ordre du formulaire, l'emporte. */
 function parseDraftNumbers(draft: PlayDraft): { numbers: DraftNumbers } | { error: string } {
   const inputs: [keyof DraftNumbers, string, string][] = [
-    ["round", draft.roundNumber, "Numéro de ronde"],
-    ["seat", draft.seat, "Siège"],
-    ["vp", draft.victoryPoints, "Victory Points"],
-    ["roundCount", draft.roundCount, "Nombre de rondes"],
-    ["players", draft.tournamentPlayerCount, "Nombre de joueurs"],
-    ["ranking", draft.ranking, "Classement"],
+    ["round", draft.roundNumber, t("sync.fieldRoundNumber")],
+    ["seat", draft.seat, t("sync.fieldSeat")],
+    ["vp", draft.victoryPoints, t("sync.fieldVictoryPoints")],
+    ["roundCount", draft.roundCount, t("sync.fieldRoundCount")],
+    ["players", draft.tournamentPlayerCount, t("sync.fieldPlayerCount")],
+    ["ranking", draft.ranking, t("sync.fieldRanking")],
   ];
   const numbers = {} as DraftNumbers;
   for (const [key, raw, label] of inputs) {
@@ -363,7 +364,7 @@ export function applyDraft(operation: VtesOperation, draft: PlayDraft): DraftRes
   const { numbers } = parsed;
 
   const name = draft.name.trim();
-  if (fields.name && name === "") return { error: "Le nom est obligatoire." };
+  if (fields.name && name === "") return { error: t("sync.errorNameRequired") };
 
   switch (operation.type) {
     case "player.create":
@@ -381,7 +382,7 @@ export function applyDraft(operation: VtesOperation, draft: PlayDraft): DraftRes
     case "game.update":
       return { operation: correctGameUpdate(operation, fields, draft, numbers) };
     default:
-      return { error: "Cette opération ne se corrige pas ici." };
+      return { error: t("sync.errorNotCorrectable") };
   }
 }
 

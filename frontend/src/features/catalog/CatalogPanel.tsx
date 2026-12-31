@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useConnectivity } from "../../offline/react";
-import { plural } from "../../labels";
 import { ReconnectSheet } from "../auth/ReconnectSheet";
 import { useCatalog } from "./catalogContext";
+import { t } from "../../i18n";
 
 /**
  * Où en est le catalogue, et le moyen de le mettre à jour.
@@ -25,9 +25,9 @@ export function CatalogPanel({ compact = false }: { compact?: boolean }) {
   // reconnecter, avec le même formulaire que le bandeau global.
   const authHint = authRequired && (
     <p className="hint" data-testid="catalog-auth-required">
-      Reconnexion nécessaire pour mettre à jour le catalogue.{" "}
+      {t("catalog.authRequired")}{" "}
       <button type="button" className="btn-text" onClick={() => setReconnecting(true)} data-testid="catalog-reconnect">
-        Se reconnecter →
+        {t("catalog.signIn")}
       </button>
       {reconnecting && <ReconnectSheet onClose={() => setReconnecting(false)} />}
     </p>
@@ -35,10 +35,10 @@ export function CatalogPanel({ compact = false }: { compact?: boolean }) {
 
   const stateText =
     count === undefined
-      ? "Lecture du catalogue…"
+      ? t("catalog.reading")
       : missing
-        ? "Le catalogue n'est pas encore téléchargé sur cet appareil."
-        : `Catalogue à jour — ${plural(count, "carte")}`;
+        ? t("catalog.notDownloaded")
+        : t("catalog.upToDate", { count });
 
   if (compact) {
     return (
@@ -55,7 +55,7 @@ export function CatalogPanel({ compact = false }: { compact?: boolean }) {
                 disabled={!online || loading}
                 data-testid="catalog-update"
               >
-                {loading ? "Téléchargement en cours…" : "Mettre à jour"}
+                {loading ? t("catalog.downloading") : t("catalog.update")}
               </button>
             </>
           )}
@@ -64,7 +64,7 @@ export function CatalogPanel({ compact = false }: { compact?: boolean }) {
           <p className="row__meta">
             {!online && (
               <span data-testid="catalog-offline-hint">
-                Hors ligne : connectez-vous une première fois pour le télécharger.{" "}
+                {t("catalog.offlineFirst")}{" "}
               </span>
             )}
             <button
@@ -74,13 +74,13 @@ export function CatalogPanel({ compact = false }: { compact?: boolean }) {
               disabled={!online || loading}
               data-testid="catalog-update"
             >
-              {loading ? "Téléchargement en cours…" : "Télécharger le catalogue"}
+              {loading ? t("catalog.downloading") : t("catalog.download")}
             </button>
           </p>
         )}
         {status === "error" && (
           <p className="error-text" role="alert" data-testid="catalog-error">
-            Téléchargement impossible : {error}
+            {t("catalog.downloadFailed", { error: error ?? "" })}
           </p>
         )}
         {authHint}
@@ -91,20 +91,19 @@ export function CatalogPanel({ compact = false }: { compact?: boolean }) {
   return (
     <section aria-labelledby="catalog-title" data-testid="catalog-panel">
       <h2 id="catalog-title" className="kicker">
-        Catalogue des cartes
+        {t("catalog.title")}
       </h2>
       <p data-testid="catalog-state" data-count={count ?? ""} aria-live="polite">
         {stateText}
       </p>
       {missing && !online && (
         <p className="hint" data-testid="catalog-offline-hint">
-          Vous êtes hors ligne : sans le catalogue, impossible de chercher une carte à saisir.
-          Connectez-vous une première fois pour le télécharger (environ 4 000 cartes).
+          {t("catalog.offlineFull")}
         </p>
       )}
       {status === "error" && (
         <p className="error-text" role="alert" data-testid="catalog-error">
-          Téléchargement impossible : {error}
+          {t("catalog.downloadFailed", { error: error ?? "" })}
         </p>
       )}
       {authHint}
@@ -115,9 +114,9 @@ export function CatalogPanel({ compact = false }: { compact?: boolean }) {
         disabled={!online || loading}
         data-testid="catalog-update"
       >
-        {loading ? "Téléchargement en cours…" : "Mettre à jour le catalogue"}
+        {loading ? t("catalog.downloading") : t("catalog.updateCatalog")}
       </button>
-      {!online && !missing && <p className="hint">La mise à jour demande une connexion.</p>}
+      {!online && !missing && <p className="hint">{t("catalog.updateNeedsNetwork")}</p>}
     </section>
   );
 }

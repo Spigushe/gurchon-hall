@@ -1,5 +1,6 @@
 import { ClipboardTextIcon } from "@phosphor-icons/react";
 import { requestVdbImport } from "./copiedVdbLink";
+import { t } from "../../../i18n/translate";
 
 /**
  * « Coller un lien VDB », sur l'accueil mobile (Lot 20) : le geste qu'exigent
@@ -19,7 +20,7 @@ export function PasteVdbLinkButton() {
   return (
     <button type="button" className="btn-text home-paste-link" data-testid="home-paste-vdb" onClick={() => void paste()}>
       <ClipboardTextIcon size={16} aria-hidden="true" />
-      Coller un lien VDB
+      {t("decks.pasteVdbLink")}
     </button>
   );
 }

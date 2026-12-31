@@ -9,6 +9,7 @@ import {
   appUpdateStatus,
 } from "./appUpdateCopy";
 import { ReleaseNotesView } from "./ReleaseNotesView";
+import { t } from "../../i18n";
 
 /**
  * Popup « nouvelle version » (Lot 12, P5, en bandeau jusqu'au 2026-12-09) :
@@ -69,7 +70,7 @@ function AppUpdateSheet({
     >
       <div className="app-update-dialog__body" data-testid="app-update-banner" data-state={view.kind}>
         <SheetHeader
-          kicker="Mise à jour"
+          kicker={t("sync.updateKicker")}
           title={appUpdateHeading(view.notes)}
           titleId={titleId}
           titleRef={titleRef}
@@ -98,7 +99,7 @@ function AppUpdateSheet({
           ))}
           {failed && (
             <p className="error-text" role="alert" data-testid="app-update-error">
-              La nouvelle version n'a pas pu s'installer. Réessayez.
+              {t("sync.updateFailed")}
             </p>
           )}
           <div className="app-update-dialog__actions">
@@ -109,10 +110,10 @@ function AppUpdateSheet({
               data-testid="app-update-apply"
               onClick={() => void install()}
             >
-              {applying ? "Mise à jour…" : "Mettre à jour"}
+              {applying ? t("sync.updating") : t("sync.updateApply")}
             </button>
             <button type="button" className="btn btn-secondary" data-testid="app-update-later" onClick={dismiss}>
-              Plus tard
+              {t("sync.updateLater")}
             </button>
           </div>
         </div>

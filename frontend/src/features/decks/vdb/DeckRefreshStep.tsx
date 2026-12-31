@@ -38,6 +38,7 @@ import {
 import { ImportFooter } from "./ImportFooter";
 import { ImportReportDetails } from "./ImportReportDetails";
 import { useReadVdbDeck, type VdbDeckRead } from "./useReadVdbDeck";
+import { t } from "../../../i18n/translate";
 
 /** Exemplaires pris à la collection, par carte, selon le plan du formulaire (vide tant que la collection n'est pas lue). */
 const takenByCard = (serve: StockServePlan | null): Map<number, number> =>
@@ -117,7 +118,7 @@ function RefreshPlanView({
   const apply = async () => {
     const done = await action.run(async () => {
       const current = await readDeck(db, deck.key);
-      if (!current) throw new Error("Ce deck n'est plus sur cet appareil.");
+      if (!current) throw new Error(t("decks.deckGone"));
       const currentLines = await readDeckCards(db, deck.key);
       const fresh = planDeckRefresh(currentLines, match.cards, choicesOf(current, index));
       // La collection est relue ici : le service se recalcule sur le stock de cet instant (P5).
@@ -141,11 +142,11 @@ function RefreshPlanView({
         </p>
       )}
       <ImportFooter
-        label={plan.empty ? "Rien à mettre à jour" : "Appliquer"}
+        label={plan.empty ? t("decks.nothingToUpdate") : t("decks.apply")}
         disabled={plan.empty || action.pending}
         onClick={() => void apply()}
         onCancel={onCancel}
-        hint={plan.empty ? undefined : "Écrit sur cet appareil, envoyé au prochain réseau"}
+        hint={plan.empty ? undefined : t("decks.writtenLocally")}
         testId="deck-refresh-apply"
       />
     </>
@@ -213,17 +214,17 @@ export function DeckRefreshStep({
   const vdbDeckId = deck?.vdbDeckId ?? null;
   const vdb = useVdbDeckOnce(vdbDeckId, online && !archived, preloaded);
 
-  if (deck === undefined || lines === undefined) return <LoadingState caption="Lecture du deck…" />;
+  if (deck === undefined || lines === undefined) return <LoadingState caption={t("decks.readingDeck")} />;
 
   return (
     <div className="sheet-form deck-import" data-testid="deck-refresh">
       {deck && vdbDeckId && (
         <p className="hint" data-testid="deck-refresh-source">
-          Deck VDB{" "}
+          {t("decks.vdbDeck")}{" "}
           <a href={vdbDeckUrl(vdbDeckId)} target="_blank" rel="noopener noreferrer">
             {vdbDeckId}
           </a>
-          {vdb.vdbDeck?.name ? ` · « ${vdb.vdbDeck.name} »` : ""}
+          {vdb.vdbDeck?.name ? ` · ${t("decks.quotedName", { name: vdb.vdbDeck.name })}` : ""}
         </p>
       )}
       <RefreshContent
@@ -262,10 +263,10 @@ function RefreshContent({
   const blocked = (message: string, testId: string) => (
     <>
       <RefreshBlocked message={message} testId={testId} />
-      <ImportFooter label="Appliquer" disabled onClick={() => undefined} onCancel={onCancel} testId="deck-refresh-apply" />
+      <ImportFooter label={t("decks.apply")} disabled onClick={() => undefined} onCancel={onCancel} testId="deck-refresh-apply" />
     </>
   );
-  if (deck === null || deck.vdbDeckId === null) return blocked("Ce deck n'est pas lié à un deck VDB sur cet appareil.", "deck-refresh-unlinked");
+  if (deck === null || deck.vdbDeckId === null) return blocked(t("decks.notLinked"), "deck-refresh-unlinked");
   if (archived) return blocked(VDB_REFRESH_ARCHIVED_MESSAGE, "deck-refresh-archived");
   if (vdb.vdbDeck) {
     return <RefreshPlanView deck={deck} lines={lines} vdbDeck={vdb.vdbDeck} index={index} onDone={onDone} onCancel={onCancel} />;
@@ -277,9 +278,9 @@ function RefreshContent({
         <p className="error-text" role="alert" data-testid="deck-refresh-error">
           {vdb.state.message}
         </p>
-        <ImportFooter label="Réessayer" disabled={false} onClick={vdb.retry} onCancel={onCancel} testId="deck-refresh-retry" />
+        <ImportFooter label={t("decks.retry")} disabled={false} onClick={vdb.retry} onCancel={onCancel} testId="deck-refresh-retry" />
       </>
     );
   }
-  return <LoadingState caption="Lecture du deck chez VDB…" />;
+  return <LoadingState caption={t("decks.readingFromVdb")} />;
 }

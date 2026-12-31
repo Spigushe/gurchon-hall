@@ -37,6 +37,7 @@ import {
 import { revisionLink, useExternalRevision } from "./useExternalRevision";
 import type { SharedDecklist } from "./usePublicDecklist";
 import { useCardsByIds, type RevisionCard } from "./useRevisionCards";
+import { t } from "../../i18n/translate";
 
 /**
  * Corps de la page publique d'une liste prête : en-tête, actions, tableaux, et
@@ -48,10 +49,10 @@ import { useCardsByIds, type RevisionCard } from "./useRevisionCards";
 
 function ListHeader({ list, tables, revising }: { list: SharedDecklist; tables: DeckTablesModel; revising: boolean }) {
   const meta = [
-    `par @${list.author}`,
+    t("share.byAuthor", { author: list.author }),
     list.archetype ? DECK_ARCHETYPE_LABELS[list.archetype] : null,
-    `${tables.crypt.total} crypte`,
-    `${tables.library.total} bibliothèque`,
+    t("share.metaCrypt", { total: tables.crypt.total }),
+    t("share.metaLibrary", { total: tables.library.total }),
   ].filter(Boolean);
   return (
     <header className="public-list__header">
@@ -63,12 +64,12 @@ function ListHeader({ list, tables, revising }: { list: SharedDecklist; tables: 
       </p>
       {revising && (
         <p className="revision-banner" data-testid="revision-banner">
-          Révision de la liste de @{list.author}
+          {t("share.revisionOf", { author: list.author })}
         </p>
       )}
       {list.kind === "frozen" && list.frozen_at && (
         <p className="public-list__frozen" data-testid="public-list-frozen">
-          Liste du {formatListDate(list.frozen_at)}
+          {t("share.frozenListDate", { date: formatListDate(list.frozen_at) })}
         </p>
       )}
     </header>
@@ -121,7 +122,7 @@ function RevisionSession({
   const revising = state.deltas.length > 0 || editing;
   const removed: RemovedCard[] = applied.lines
     .filter((line) => line.quantity === 0)
-    .map((line) => ({ cardId: line.cardId, name: names.get(line.cardId) ?? `Carte ${line.cardId}`, originalQuantity: line.originalQuantity }));
+    .map((line) => ({ cardId: line.cardId, name: names.get(line.cardId) ?? t("share.removedCardName", { id: line.cardId }), originalQuantity: line.originalQuantity }));
 
   const commit = (deltas: RevisionDelta[], extra: Map<number, RevisionCard> = state.extra) => {
     setState({ deltas, extra });
@@ -149,7 +150,7 @@ function RevisionSession({
       <div className="public-list__actions" data-testid="public-list-actions">
         <button type="button" className="btn btn-secondary" data-testid="public-list-export" onClick={() => setExporting(true)}>
           <ExportIcon size={16} />
-          Exporter
+          {t("share.export")}
         </button>
         <button
           type="button"
@@ -159,12 +160,12 @@ function RevisionSession({
           onClick={() => setEditing((value) => !value)}
         >
           <PencilSimpleIcon size={16} />
-          {editing ? "Terminer la révision" : "Réviser"}
+          {editing ? t("share.finishRevising") : t("share.revise")}
         </button>
         {state.deltas.length > 0 && (
           <button type="button" className="btn btn-secondary" data-testid="revision-copy-link" onClick={() => void copyLink()}>
             <LinkIcon size={16} />
-            Copier le lien de la révision
+            {t("share.copyRevisionLink")}
           </button>
         )}
         <PublicListAccountActions token={token} revision={encodeRevision(state.deltas)} />
@@ -253,7 +254,7 @@ function RevisionLoader({
   const inList = useMemo(() => new Set(list.cards.map(({ card }) => card.id)), [list]);
   const missing = useMemo(() => parsed.deltas.filter(({ cardId }) => !inList.has(cardId)).map(({ cardId }) => cardId), [parsed, inList]);
   const fetched = useCardsByIds(missing);
-  if (fetched.status === "loading") return <LoadingState groups={2} caption="Chargement de la révision…" />;
+  if (fetched.status === "loading") return <LoadingState groups={2} caption={t("share.loadingRevision")} />;
 
   const known = new Set<number>([...inList, ...fetched.cards.keys()]);
   const { kept, unknown } = splitKnown(parsed.deltas, known);

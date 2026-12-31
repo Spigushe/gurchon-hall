@@ -1273,3 +1273,12 @@ dedicated prefix or a hash router.
   banner ("Multi-account and authentication pause"); it has its own tests
   (`frontend/tests/unit/features/auth/`) and three end-to-end scenarios against the
   real back end (`frontend/tests/e2e-real/lot6-comptes.spec.ts`).
+
+## Interface language of the account
+
+```ts
+actions.setAccountLocale(locale: Locale): Promise<Entry>   // queues `account.set_locale`
+```
+
+It resolves once the operation is stored: a language change may then reload the page. See
+`features/language/accountLocale.ts` for the reverse direction (account to device).

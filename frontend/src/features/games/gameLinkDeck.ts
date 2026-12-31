@@ -11,6 +11,8 @@ import { versionChanges, type VersionChanges } from "../decks/deckVersionModel";
 import type { CardIndex } from "../decks/import";
 import { decklistOf, sameDecklist, type Decklist } from "./freezeModel";
 import type { GameLink } from "./gameLink";
+import { compareText } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 /** Distance au-delà de laquelle une liste n'est plus « proche ». */
 export const NEAR_DISTANCE = 10;
@@ -106,7 +108,7 @@ export function closestDistance(
 function rank(input: DeckMatchInput, decks: readonly LocalDeck[], played: Decklist | null): DeckCandidate[] {
   return decks
     .map((deck) => ({ deck, distance: played ? closestDistance(input, deck, played) : null }))
-    .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0) || a.deck.name.localeCompare(b.deck.name, "fr"));
+    .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0) || compareText(a.deck.name, b.deck.name));
 }
 
 interface Found {
@@ -153,7 +155,7 @@ function isFar({ by, deck, candidates }: Found): boolean {
 function compareToCurrent(input: DeckMatchInput, deck: LocalDeck | null, played: Decklist | null, complete: boolean) {
   if (!deck || !played) return { distance: null, changes: null };
   const current = currentList(input, deck);
-  const nameOf = (cardId: number) => input.index.byId.get(cardId)?.name ?? `Carte ${cardId}`;
+  const nameOf = (cardId: number) => input.index.byId.get(cardId)?.name ?? t("games.cardFallback", { id: cardId });
   return {
     distance: decklistDistance(current, played),
     changes: complete ? versionChanges(toRows(current), toRows(played), nameOf) : null,

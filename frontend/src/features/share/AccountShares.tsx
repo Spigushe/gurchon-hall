@@ -11,11 +11,12 @@ import {
   type PurgeKind,
 } from "./shareModel";
 import { failureMessage, useShares } from "./useShares";
+import { t } from "../../i18n/translate";
 
 const PURGE_LABELS: Record<PurgeKind, string> = {
-  selected: "Purger la sélection",
-  deleted_decks: "Purger les liens des decks supprimés",
-  all: "Tout purger",
+  selected: t("share.purgeSelected"),
+  deleted_decks: t("share.purgeDeletedDecks"),
+  all: t("share.purgeAll"),
 };
 
 /**
@@ -67,7 +68,7 @@ export function AccountShares({ online }: { online: boolean }) {
       if (outcome.kind === "error" && (outcome.status === 404 || outcome.status === 409)) {
         // Un lien déjà purgé ailleurs, ou tombé avec son deck : la liste affichée est périmée.
         setSelected(new Set());
-        setError("La sélection ne correspond plus à vos liens : la liste a été relue, recommencez.");
+        setError(t("share.selectionStale"));
         return;
       }
       setError(failureMessage(outcome));
@@ -78,12 +79,12 @@ export function AccountShares({ online }: { online: boolean }) {
     if (!online) {
       return (
         <div className="account-offline-block" data-testid="account-shares-offline">
-          <p className="account-offline-block__title">Liste indisponible hors ligne</p>
-          <p className="hint">Les liens de partage se lisent sur le serveur. Ils s'afficheront au retour du réseau.</p>
+          <p className="account-offline-block__title">{t("share.offlineTitle")}</p>
+          <p className="hint">{t("share.offlineBody")}</p>
         </div>
       );
     }
-    if (state.kind === "loading") return <LoadingState caption="Lecture des liens…" />;
+    if (state.kind === "loading") return <LoadingState caption={t("share.readingLinks")} />;
     if (state.kind === "error") {
       return (
         <>
@@ -91,7 +92,7 @@ export function AccountShares({ online }: { online: boolean }) {
             {state.message}
           </p>
           <button type="button" className="btn-text" data-testid="account-shares-retry" onClick={reload}>
-            Réessayer
+            {t("share.retry")}
           </button>
         </>
       );
@@ -99,7 +100,7 @@ export function AccountShares({ online }: { online: boolean }) {
     if (shares.length === 0) {
       return (
         <p className="hint" data-testid="account-shares-empty">
-          Aucun lien de partage. Créez-en depuis le détail d'un deck, avec « Partager », puis « Partager un lien ».
+          {t("share.accountEmpty")}
         </p>
       );
     }
@@ -109,7 +110,7 @@ export function AccountShares({ online }: { online: boolean }) {
           <div key={group.deck.id} className="share-group" data-testid="account-shares-group">
             <h4 className="share-group__title" data-testid="account-shares-group-title">
               {deckLabel(group.deck)}
-              {group.deck.archived_at !== null && <span className="share-group__tag"> · archivé</span>}
+              {group.deck.archived_at !== null && <span className="share-group__tag">{t("share.archivedTag")}</span>}
             </h4>
             <ul className="share-list">
               {group.shares.map((share) => (
@@ -127,8 +128,8 @@ export function AccountShares({ online }: { online: boolean }) {
         ))}
         {deleted.length > 0 && (
           <div className="share-group share-group--deleted" data-testid="account-shares-deleted">
-            <h4 className="share-group__title">Decks supprimés</h4>
-            <p className="hint">Ces listes figées restent publiques tant que leur lien n'est pas purgé.</p>
+            <h4 className="share-group__title">{t("share.deletedDecks")}</h4>
+            <p className="hint">{t("share.deletedDecksHint")}</p>
             <ul className="share-list">
               {deleted.map((share) => (
                 <li key={share.id} className="share-deleted-item" data-testid="account-shares-deleted-item">
@@ -150,7 +151,7 @@ export function AccountShares({ online }: { online: boolean }) {
         <CopiedLink copied={copied} prefix="account-shares" />
 
         {confirming ? (
-          <div className="confirm-row" role="group" aria-label="Confirmer la purge">
+          <div className="confirm-row" role="group" aria-label={t("share.confirmPurge")}>
             <span className="hint" data-testid="account-shares-purge-warning">
               {purgeConfirmation(confirming, counts[confirming]).question}
             </span>
@@ -170,7 +171,7 @@ export function AccountShares({ online }: { online: boolean }) {
               data-testid="account-shares-purge-cancel"
               onClick={() => setConfirming(null)}
             >
-              Annuler
+              {t("share.cancel")}
             </button>
           </div>
         ) : (
@@ -189,7 +190,7 @@ export function AccountShares({ online }: { online: boolean }) {
             ))}
           </div>
         )}
-        <p className="account-note">La purge est le seul moyen de retirer un lien de partage.</p>
+        <p className="account-note">{t("share.purgeOnlyWayLink")}</p>
       </>
     );
   };
@@ -197,10 +198,10 @@ export function AccountShares({ online }: { online: boolean }) {
   return (
     <section className="account-section account-shares" aria-labelledby="account-shares-title" data-testid="account-shares">
       <h3 id="account-shares-title" className="kicker">
-        Listes partagées
+        {t("share.accountTitle")}
       </h3>
       <p className="account-text">
-        Les adresses publiques de vos decklists, vivantes ou figées. Un deck supprimé ne garde que ses liens figés.
+        {t("share.accountIntro")}
       </p>
       {feedback && (
         <p className="feedback-text account-feedback" aria-live="polite" data-testid="account-shares-feedback">

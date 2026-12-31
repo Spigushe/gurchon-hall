@@ -9,8 +9,9 @@ import { matchGameDeck, type DeckMatchInput } from "./gameLinkDeck";
 import { releaseGameLink, type QueuedGameLink } from "./gameLinkStore";
 import { receivedClientRef, type ReceivedInfo } from "./receivedDraft";
 import { useDeckMatchData } from "./useDeckMatchData";
+import { t } from "../../i18n/translate";
 
-const TITLE = "Partie reçue";
+const TITLE = t("games.received");
 
 /** Feuille d'un message ou d'une attente, avant (ou à la place de) la saisie. */
 function NoticeSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
@@ -58,10 +59,10 @@ function ReceivedForm({
   return (
     <NoticeSheet onClose={onClose}>
       <p className="quote-block" data-testid="received-game-known">
-        Cette partie est déjà enregistrée.
+        {t("games.alreadySaved")}
       </p>
       <Link to={{ name: "game", key: known.key }} className="btn btn-primary" onClick={onClose} data-testid="received-game-open">
-        Voir la partie
+        {t("games.viewGame")}
       </Link>
     </NoticeSheet>
   );
@@ -74,7 +75,7 @@ function ReceivedLink({ link, onClose, onSaved }: Props & { link: GameLink }) {
   if (!data || !games || !decks) {
     return (
       <NoticeSheet onClose={onClose}>
-        <LoadingState groups={3} caption="Chargement…" />
+        <LoadingState groups={3} caption={t("games.loading")} />
       </NoticeSheet>
     );
   }
@@ -88,8 +89,7 @@ function ReceivedGame({ query, onClose, onSaved }: Props & { query: string }) {
   return (
     <NoticeSheet onClose={onClose}>
       <p className="error-text" role="alert" data-testid="received-game-unsupported">
-        Ce lien utilise un format que cette version de Gurchon Hall ne lit pas : aucun champ n'est rempli. Mettez
-        l'application à jour, puis renvoyez la partie depuis le jeu.
+        {t("games.unsupportedLink")}
       </p>
     </NoticeSheet>
   );

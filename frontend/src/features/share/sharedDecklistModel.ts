@@ -5,6 +5,7 @@ import { EXPORT_FORMATS, exportAs, type ExportFormat } from "../decks/export/exp
 import { exportFileName } from "../decks/export/exportFile";
 import type { RevisedLine } from "./revisionModel";
 import type { SharedDecklist } from "./usePublicDecklist";
+import { formatDate } from "../../i18n/format";
 
 /**
  * Ce que la page publique tire de la réponse de `GET /listes/{token}` (Lot 13,
@@ -71,7 +72,7 @@ export const sharedListFileName = (name: string, suffix: string | null) => expor
 export function formatListDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return formatDate(date, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 type SharedCard = SharedDecklist["cards"][number]["card"];

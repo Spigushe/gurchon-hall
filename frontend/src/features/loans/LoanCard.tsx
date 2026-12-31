@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { ArrowUUpLeftIcon, ClockCountdownIcon, PencilSimpleIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { useGuardedAction } from "../../components/useGuardedAction";
-import { plural } from "../../labels";
 import { useVtesOffline, isLoanOverdue, type DeckKey, type LocalInventory, type LocalLoan, type LocalLoanLine } from "../../offline/vtes";
 import { formatDay, lineCardName, loanTitle, overdueLabel, shortNotes, sourceLabel } from "./loansModel";
+import { t } from "../../i18n";
 
 /**
  * Un prêt de « Mes prêts » (Lot 14b, C17) : la personne, le sens, les dates, ses
@@ -23,12 +23,12 @@ export interface LoanCardContext {
 export function LoansHead() {
   return (
     <div className="ledger-row ledger-head" aria-hidden="true" data-testid="loans-head">
-      <span className="ledger__what">Carte</span>
-      <span className="ledger__qty">Reste</span>
-      <span className="ledger__who">Qui</span>
-      <span className="ledger__from">Du</span>
-      <span className="ledger__to">Échéance</span>
-      <span className="ledger__notes">Notes</span>
+      <span className="ledger__what">{t("loans.headCard")}</span>
+      <span className="ledger__qty">{t("loans.headLeft")}</span>
+      <span className="ledger__who">{t("loans.headWho")}</span>
+      <span className="ledger__from">{t("loans.headFrom")}</span>
+      <span className="ledger__to">{t("loans.headDue")}</span>
+      <span className="ledger__notes">{t("loans.headNotes")}</span>
       <span className="ledger__act" />
     </div>
   );
@@ -66,17 +66,16 @@ function LineItem({
         <small className="ledger__meta">
           {" "}
           {line.languageCode} · {context.setAbbrev(line.cardSetId)}
-          {from !== null && !serves && ` · depuis ${from}`}
+          {from !== null && !serves && ` · ${t("loans.metaFrom", { source: from })}`}
           {serves && (
             <span data-testid="loan-line-deck">
-              {" · pour le deck « "}
-              {context.deckNames.get(line.deckKey as DeckKey) ?? "Deck"}
-              {" »"}
+              {" · "}
+              {t("loans.metaForDeck", { name: context.deckNames.get(line.deckKey as DeckKey) ?? t("loans.unnamedDeck") })}
             </span>
           )}
         </small>
       </span>
-      <span className="ledger__qty" data-testid="loan-line-remaining" title={`${plural(line.outstanding, "exemplaire")} à rendre sur ${line.quantity}`}>
+      <span className="ledger__qty" data-testid="loan-line-remaining" title={t("loans.leftTitle", { count: line.outstanding, total: line.quantity })}>
         {line.outstanding} / {line.quantity}
       </span>
       <span className="ledger__who" {...(first ? { "data-testid": "loan-title" } : {})}>
@@ -107,8 +106,8 @@ function LineItem({
               <button
                 type="button"
                 className="btn-text ledger__btn"
-                aria-label={loan.direction === "out" ? `Cartes rendues par ${personName}` : `Rendre les cartes empruntées à ${personName}`}
-                title={loan.direction === "out" ? "Cartes rendues" : "Rendre"}
+                aria-label={t(loan.direction === "out" ? "loans.returnedByBorrower" : "loans.returnToLender", { person: personName })}
+                title={t(loan.direction === "out" ? "loans.cardsReturned" : "loans.return")}
                 data-testid="loan-return"
                 onClick={actions.onReturn}
               >
@@ -118,8 +117,8 @@ function LineItem({
             <button
               type="button"
               className="btn-text ledger__btn"
-              aria-label={`Modifier le prêt de ${personName}`}
-              title="Modifier"
+              aria-label={t("loans.editLoanOf", { person: personName })}
+              title={t("loans.edit")}
               data-testid="loan-edit"
               onClick={actions.onEdit}
             >
@@ -128,8 +127,8 @@ function LineItem({
             <button
               type="button"
               className="btn-text ledger__btn"
-              aria-label={`Supprimer le prêt de ${personName}`}
-              title="Supprimer"
+              aria-label={t("loans.deleteLoanOf", { person: personName })}
+              title={t("loans.delete")}
               data-testid="loan-delete"
               onClick={actions.onDelete}
             >
@@ -142,7 +141,7 @@ function LineItem({
         <ul className="ledger__sub" data-testid="loan-line-returns">
           {line.returns.map((item) => (
             <li key={item.returnedOn}>
-              {plural(item.quantity, "exemplaire")} rendu{item.quantity > 1 ? "s" : ""} le {formatDay(item.returnedOn)}
+              {t("loans.returnedEntry", { count: item.quantity, day: formatDay(item.returnedOn) })}
             </li>
           ))}
         </ul>
@@ -159,7 +158,7 @@ function refillSentence(loan: LocalLoan, deckNames: ReadonlyMap<DeckKey, string>
     if (line.deckKey !== null && line.outstanding > 0) found.set(line.deckKey, (found.get(line.deckKey) ?? 0) + line.outstanding);
   }
   return [...found]
-    .map(([deck, count]) => ` Le deck « ${deckNames.get(deck) ?? "Deck"} » retrouve ${plural(count, "proxy", "proxies")}.`)
+    .map(([deck, count]) => ` ${t("loans.refill", { name: deckNames.get(deck) ?? t("loans.unnamedDeck"), count })}`)
     .join("");
 }
 
@@ -172,11 +171,11 @@ export function LoanDelete({ loan, deckNames, onDone }: { loan: LocalLoan; deckN
       <p className="error-text" role="alert">
         {loan.running
           ? lent
-            ? "Supprimer ce prêt ? Les cartes qui n'ont pas été rendues redeviennent libres dans la collection."
-            : `Supprimer cet emprunt ? Les cartes qui n'ont pas été rendues sortent de la collection.${refillSentence(loan, deckNames)}`
-          : "Supprimer ce prêt rendu ? Son historique disparaît."}
+            ? t("loans.deleteOutQuestion")
+            : `${t("loans.deleteInQuestion")}${refillSentence(loan, deckNames)}`
+          : t("loans.deleteClosedQuestion")}
       </p>
-      <div className="confirm-row" role="group" aria-label="Confirmer la suppression du prêt">
+      <div className="confirm-row" role="group" aria-label={t("loans.confirmLoanDeletion")}>
         <button
           type="button"
           className="chip-action chip-action--accent"
@@ -184,7 +183,7 @@ export function LoanDelete({ loan, deckNames, onDone }: { loan: LocalLoan; deckN
           data-testid="loan-delete-confirm"
           onClick={() => void action.run(() => actions.deleteLoan(loan.key)).then((done) => done && onDone())}
         >
-          Confirmer la suppression
+          {t("loans.confirmRemoval")}
         </button>
         <button
           type="button"
@@ -193,7 +192,7 @@ export function LoanDelete({ loan, deckNames, onDone }: { loan: LocalLoan; deckN
           data-testid="loan-delete-keep"
           onClick={onDone}
         >
-          Garder
+          {t("loans.keep")}
         </button>
       </div>
       {action.error && (
@@ -212,19 +211,19 @@ function Status({ loan, today }: { loan: LocalLoan; today: string }) {
       {late !== null && (
         <span className="loan-badge loan-badge--overdue" data-testid="loan-overdue">
           <WarningIcon size={14} aria-hidden="true" />
-          En retard
-          <span className="sr-only">{late.slice("En retard".length)}</span>
+          {t("loans.overdue")}
+          <span className="sr-only">{` ${t("loans.overdueSinceDetail", { day: formatDay(loan.dueOn ?? "") })}`}</span>
         </span>
       )}
       {!loan.running && loan.returnedOn !== null && (
         <span className="loan-badge" data-testid="loan-returned">
-          Rendu le {formatDay(loan.returnedOn)}
+          {t("loans.returnedOn", { day: formatDay(loan.returnedOn) })}
         </span>
       )}
       {loan.pending && (
         <span className="row__pending" data-testid="pending-badge">
           <ClockCountdownIcon size={14} />
-          En attente de synchronisation
+          {t("loans.pendingSync")}
         </span>
       )}
     </>

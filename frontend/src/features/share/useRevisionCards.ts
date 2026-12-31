@@ -33,7 +33,7 @@ export function useCardsByIds(ids: readonly number[]): CardsByIds {
     for (let at = 0; at < wanted.length; at += IDS_PER_READ) chunks.push(wanted.slice(at, at + IDS_PER_READ));
     Promise.all(
       chunks.map((chunk) =>
-        client.GET("/cartes", { params: { query: { ids: chunk, limit: chunk.length } }, credentials: "omit" }),
+        client.GET("/cartes", { params: { query: { ids: chunk, limit: chunk.length } }, credentials: "omit" }), // i18n-ignore: API path
       ),
     )
       .then((answers) => {
@@ -75,7 +75,7 @@ export function useCardSearch(text: string): CardSearch {
     let cancelled = false;
     const timer = setTimeout(() => {
       client
-        .GET("/cartes", { params: { query: { q: query, limit: SEARCH_LIMIT } }, credentials: "omit" })
+        .GET("/cartes", { params: { query: { q: query, limit: SEARCH_LIMIT } }, credentials: "omit" }) // i18n-ignore: API path
         .then((answer) => {
           if (!cancelled) setResult({ query, value: answer.data ? { status: "done", cards: answer.data } : { status: "failed" } });
         })

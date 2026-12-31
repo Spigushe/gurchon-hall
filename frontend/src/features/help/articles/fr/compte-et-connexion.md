@@ -1,7 +1,7 @@
 ---
 title: Compte et connexion
 summary: Se connecter, rester connecté, changer son mot de passe, voir ses sessions et exporter ses données.
-category: Compte et appareil
+category: account
 order: 9
 ---
 

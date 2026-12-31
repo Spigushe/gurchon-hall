@@ -1,4 +1,14 @@
 import { describe, expect, it } from "vitest";
+import deArticles from "../../../../src/features/help/articles/de";
+import enArticles from "../../../../src/features/help/articles/en";
+import esArticles from "../../../../src/features/help/articles/es";
+import frArticles from "../../../../src/features/help/articles/fr";
+import ptArticles from "../../../../src/features/help/articles/pt-BR";
+import deHelp from "../../../../src/i18n/messages/de/help";
+import enHelp from "../../../../src/i18n/messages/en/help";
+import esHelp from "../../../../src/i18n/messages/es/help";
+import frHelp from "../../../../src/i18n/messages/fr/help";
+import ptHelp from "../../../../src/i18n/messages/pt-BR/help";
 import { parseHash } from "../../../../src/app/routes";
 import {
   articleForTutorial,
@@ -90,6 +100,56 @@ describe("les articles livrés", () => {
   it("répondent aux liens contextuels des écrans", () => {
     for (const topic of Object.values(HELP_TOPICS)) {
       expect(findArticle(topic.article)?.title).toBe(topic.title);
+    }
+  });
+});
+
+describe.each([
+  ["en", enArticles, enHelp],
+  ["fr", frArticles, frHelp],
+  ["es", esArticles, esHelp],
+  ["de", deArticles, deHelp],
+  ["pt-BR", ptArticles, ptHelp],
+] as const)("articles in %s", (_locale, files, messages) => {
+  const parse = (source: Record<string, string>) =>
+    Object.entries(source)
+      .map(([path, raw]) => parseArticle(/([^/]+)\.md$/.exec(path)?.[1] ?? path, raw))
+      .sort((a, b) => a.slug.localeCompare(b.slug));
+  const articles = parse(files);
+  const metadata = (list: typeof articles) =>
+    list.map(({ slug, category, order, tutorial }) => ({ slug, category, order, tutorial }));
+
+  it("has the same slugs, categories, ranks and tutorials as English", () => {
+    expect(articles.map((article) => article.slug)).toEqual([...EXPECTED_SLUGS].sort());
+    expect(metadata(articles)).toEqual(metadata(parse(enArticles)));
+  });
+
+  it.each(articles.map((article) => [article.slug, article] as const))("%s: content and links", (_slug, article) => {
+    expect(article.title.trim()).not.toBe("");
+    expect(article.summary.trim()).not.toBe("");
+    expect(article.summary.length).toBeLessThanOrEqual(140);
+    expect(HELP_CATEGORIES).toContain(article.category);
+    expect(article.body.trim().length).toBeGreaterThan(200);
+    const text = `${article.title}\n${article.summary}\n${article.body}`;
+    for (const word of FORBIDDEN) expect(text).not.toMatch(word);
+    for (const { href } of linksOf(article.body)) {
+      const route = parseHash(href);
+      expect(href.startsWith("#/")).toBe(true);
+      expect(route.name).not.toBe("not-found");
+      if (route.name === "help") expect(findArticle(route.article)).toBeDefined();
+    }
+  });
+
+  it("matches the titles of the contextual help links", () => {
+    const titles = {
+      start: messages.topicStart,
+      collection: messages.topicCollection,
+      loans: messages.topicLoans,
+      decks: messages.topicDecks,
+      sync: messages.topicSync,
+    };
+    for (const [key, topic] of Object.entries(HELP_TOPICS)) {
+      expect(articles.find((article) => article.slug === topic.article)?.title).toBe(titles[key as keyof typeof titles]);
     }
   });
 });

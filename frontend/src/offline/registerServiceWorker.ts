@@ -75,7 +75,7 @@ export function registerServiceWorker(
       }
     },
     onNeedRefresh() {
-      console.info("[pwa] nouvelle version de l'app shell en attente");
+      console.info("[pwa] new app shell version waiting");
       const install = async () => {
         await updateSW();
         setTimeout(reload, RELOAD_FALLBACK_MS);
@@ -91,10 +91,10 @@ export function registerServiceWorker(
         .then((notes) => store.offer(install, notes));
     },
     onOfflineReady() {
-      console.info("[pwa] app shell disponible hors-ligne");
+      console.info("[pwa] app shell available offline");
     },
     onRegisterError(error) {
-      console.error("[pwa] échec de l'enregistrement du service worker", error);
+      console.error("[pwa] service worker registration failed", error);
     },
   });
 }

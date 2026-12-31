@@ -26,6 +26,7 @@ import {
   venueUsage,
   venueUsageLabel,
 } from "./notebookModel";
+import { t } from "../../i18n/translate";
 
 /** Une ligne du Carnet, déjà préparée : nom, étiquette, mention d'usage, motif de refus de suppression. */
 interface NotebookEntry {
@@ -41,7 +42,7 @@ interface NotebookEntry {
 interface SectionProps {
   /** Préfixe des `data-testid` (`player`, `venue`). */
   prefix: "player" | "venue";
-  noun: "adversaire" | "lieu";
+  duplicate: "games.duplicateOpponent" | "games.duplicateVenue";
   entries: NotebookEntry[];
   add: (name: string) => Promise<unknown>;
   rename: (key: ResourceKey, name: string) => Promise<unknown>;
@@ -53,7 +54,7 @@ interface SectionProps {
  * joué. Même garde qu'au renommage (nom vide, doublon casse et accents ignorés) ; l'écriture
  * passe par la file, comme la création à la volée d'une partie ou d'un prêt.
  */
-function NotebookAdd({ prefix, noun, entries, add }: Pick<SectionProps, "prefix" | "noun" | "entries" | "add">) {
+function NotebookAdd({ prefix, duplicate, entries, add }: Pick<SectionProps, "prefix" | "duplicate" | "entries" | "add">) {
   const id = useId();
   const action = useGuardedAction();
   const [value, setValue] = useState("");
@@ -63,11 +64,11 @@ function NotebookAdd({ prefix, noun, entries, add }: Pick<SectionProps, "prefix"
   const submit = async () => {
     const name = value.trim();
     if (name === "") {
-      setError("Le nom ne peut pas être vide.");
+      setError(t("games.emptyName"));
       return;
     }
     if (duplicateName(name, entries, "")) {
-      setError(`Un ${noun} porte déjà ce nom.`);
+      setError(t(duplicate));
       return;
     }
     const done = await action.run(() => add(name));
@@ -85,14 +86,14 @@ function NotebookAdd({ prefix, noun, entries, add }: Pick<SectionProps, "prefix"
       }}
     >
       <label htmlFor={id} className="sr-only">
-        {prefix === "player" ? "Nom de la personne à ajouter" : "Nom du lieu à ajouter"}
+        {prefix === "player" ? t("games.personNameLabel") : t("games.venueNameLabel")}
       </label>
       <input
         id={id}
         className="underline-field"
         value={value}
         autoComplete="off"
-        placeholder={prefix === "player" ? "Ajouter une personne" : "Ajouter un lieu"}
+        placeholder={prefix === "player" ? t("games.addPerson") : t("games.addVenue")}
         onChange={(event) => {
           setValue(event.target.value);
           setError(null);
@@ -106,7 +107,7 @@ function NotebookAdd({ prefix, noun, entries, add }: Pick<SectionProps, "prefix"
         data-testid={`notebook-${prefix}-add-submit`}
       >
         <PlusIcon size={18} className="notebook-row__icon" aria-hidden="true" />
-        <span>Ajouter</span>
+        <span>{t("games.add")}</span>
       </button>
       {(error ?? action.error) && (
         <p className="notebook-refusal" role="alert" data-testid={`notebook-${prefix}-add-error`}>
@@ -122,7 +123,7 @@ function NotebookAdd({ prefix, noun, entries, add }: Pick<SectionProps, "prefix"
  * suppression en deux temps, refusée avec son motif quand la ressource est utilisée. Un seul
  * champ de renommage et une seule confirmation à la fois.
  */
-function NotebookSection({ prefix, noun, entries, add, rename, remove }: SectionProps) {
+function NotebookSection({ prefix, duplicate, entries, add, rename, remove }: SectionProps) {
   const action = useGuardedAction();
   const inputRef = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState<ResourceKey | null>(null);
@@ -150,7 +151,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
   const commitRename = async (entry: NotebookEntry) => {
     const name = value.trim();
     if (name === "") {
-      setRenameError("Le nom ne peut pas être vide.");
+      setRenameError(t("games.emptyName"));
       return;
     }
     if (name === entry.name) {
@@ -158,7 +159,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
       return;
     }
     if (duplicateName(name, entries, entry.key)) {
-      setRenameError(`Un ${noun} porte déjà ce nom.`);
+      setRenameError(t(duplicate));
       return;
     }
     const done = await action.run(() => rename(entry.key, name));
@@ -189,7 +190,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
 
   return (
     <>
-    <NotebookAdd prefix={prefix} noun={noun} entries={entries} add={add} />
+    <NotebookAdd prefix={prefix} duplicate={duplicate} entries={entries} add={add} />
     <ul className="notebook-list" data-testid={`notebook-${prefix}-list`}>
       {entries.map((entry) => (
         <li key={entry.key} className="notebook-row" data-testid={`notebook-${prefix}`} data-me={entry.isMe}>
@@ -199,7 +200,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
                 ref={inputRef}
                 className="underline-field"
                 value={value}
-                aria-label={`Nouveau nom de ${entry.name}`}
+                aria-label={t("games.newNameOf", { name: entry.name })}
                 autoComplete="off"
                 autoFocus
                 onChange={(event) => {
@@ -216,7 +217,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
                 onClick={() => void commitRename(entry)}
                 data-testid={`notebook-${prefix}-rename-ok`}
               >
-                OK
+                {t("games.ok")}
               </button>
               <button
                 type="button"
@@ -224,9 +225,9 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
                 onClick={cancelRename}
                 data-testid={`notebook-${prefix}-rename-cancel`}
               >
-                Annuler
+                {t("games.cancel")}
               </button>
-              {isDesktop && <span className="notebook-rename__hint">↵ valider · Échap annuler</span>}
+              {isDesktop && <span className="notebook-rename__hint">{t("games.renameHint")}</span>}
             </div>
           ) : (
             <div className="notebook-row__line">
@@ -235,7 +236,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
                   {entry.name}
                   {entry.isMe && (
                     <span className="notebook-badge" data-testid="notebook-me-badge">
-                      Moi
+                      {t("games.me")}
                     </span>
                   )}
                 </span>
@@ -248,23 +249,23 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
                 <button
                   type="button"
                   className="btn-text notebook-row__action"
-                  aria-label={`Renommer ${entry.name}`}
+                  aria-label={t("games.renameName", { name: entry.name })}
                   onClick={() => startRename(entry)}
                   data-testid={`notebook-${prefix}-rename-button`}
                 >
                   <PencilSimpleIcon size={18} className="notebook-row__icon" />
-                  <span className="notebook-row__action-label">Renommer</span>
+                  <span className="notebook-row__action-label">{t("games.rename")}</span>
                 </button>
                 {!entry.isMe && (
                   <button
                     type="button"
                     className="btn-text notebook-row__action"
-                    aria-label={`Supprimer ${entry.name}`}
+                    aria-label={t("games.deleteName", { name: entry.name })}
                     onClick={() => askDelete(entry)}
                     data-testid={`notebook-${prefix}-delete`}
                   >
                     <TrashIcon size={18} className="notebook-row__icon" />
-                    <span className="notebook-row__action-label">Supprimer</span>
+                    <span className="notebook-row__action-label">{t("games.delete")}</span>
                   </button>
                 )}
               </div>
@@ -283,9 +284,9 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
           {confirmingKey === entry.key && (
             <div data-testid={`notebook-${prefix}-confirmation`}>
               <p className="error-text" role="alert">
-                Supprimer « {entry.name} » ?
+                {t("games.deleteNameQuestion", { name: entry.name })}
               </p>
-              <div className="confirm-row" role="group" aria-label="Confirmer la suppression">
+              <div className="confirm-row" role="group" aria-label={t("games.confirmDeletion")}>
                 <button
                   type="button"
                   className="chip-action chip-action--accent"
@@ -297,7 +298,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
                     })
                   }
                 >
-                  Confirmer la suppression
+                  {t("games.confirmDeletion")}
                 </button>
                 <button
                   type="button"
@@ -306,7 +307,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
                   data-testid={`notebook-${prefix}-delete-keep`}
                   onClick={() => setConfirmingKey(null)}
                 >
-                  Garder
+                  {t("games.keep")}
                 </button>
               </div>
             </div>
@@ -354,7 +355,7 @@ export function NotebookPage() {
         return {
           key: player.key,
           name: player.name,
-          sub: player.isMe ? "Renommable, jamais supprimé" : null,
+          sub: player.isMe ? t("games.meRenameOnly") : null,
           usage: player.isMe ? "" : [tablesLabel(tables), loansLabel(loanCount)].filter(Boolean).join(" · "),
           isMe: player.isMe,
           refusal: player.isMe ? null : playerDeleteRefusal(player.name, tables, loanCount),
@@ -378,7 +379,7 @@ export function NotebookPage() {
   const playersSection = (
     <NotebookSection
       prefix="player"
-      noun="adversaire"
+      duplicate="games.duplicateOpponent"
       entries={playerEntries}
       add={(name) => actions.createPlayer({ name })}
       rename={(key, name) => actions.updatePlayer(key, { name })}
@@ -388,7 +389,7 @@ export function NotebookPage() {
   const venuesSection = (
     <NotebookSection
       prefix="venue"
-      noun="lieu"
+      duplicate="games.duplicateVenue"
       entries={venueEntries}
       add={(name) => actions.createVenue({ name })}
       rename={(key, name) => actions.updateVenue(key, { name })}
@@ -399,35 +400,35 @@ export function NotebookPage() {
   return (
     <div className="page page--notebook" data-testid="notebook-page">
       <div>
-        <BackRow label="Parties" onClick={() => navigate({ name: "games" })} data-testid="notebook-back" />
-        <h2 className="page-title">Carnet</h2>
+        <BackRow label={t("games.gamesTitle")} onClick={() => navigate({ name: "games" })} data-testid="notebook-back" />
+        <h2 className="page-title">{t("games.addressBook")}</h2>
         <p className="page-meta">
           {isDesktop
-            ? "Les noms s'ajoutent ici, ou à la volée pendant la saisie d'une partie ou d'un prêt."
-            : "Ajoutez un nom ici, ou à la volée pendant une saisie."}
+            ? t("games.notebookHintDesktop")
+            : t("games.notebookHintMobile")}
         </p>
       </div>
 
       {!ready ? (
-        <LoadingState caption="Lecture du carnet…" />
+        <LoadingState caption={t("games.readingBook")} />
       ) : isDesktop ? (
         <div className="notebook-grid" data-testid="notebook-columns">
-          <section aria-label="Adversaires">
+          <section aria-label={t("games.opponents")}>
             <p className="kicker" data-testid="notebook-players-title">
-              Adversaires · {players.length}
+              {t("games.opponentsCount", { total: players.length })}
             </p>
             {playersSection}
           </section>
-          <section aria-label="Lieux">
+          <section aria-label={t("games.venues")}>
             <p className="kicker" data-testid="notebook-venues-title">
-              Lieux · {venues.length}
+              {t("games.venuesCount", { total: venues.length })}
             </p>
             {venuesSection}
           </section>
         </div>
       ) : (
         <>
-          <fieldset className="seg" aria-label="Carnet" data-testid="notebook-tabs">
+          <fieldset className="seg" aria-label={t("games.addressBook")} data-testid="notebook-tabs">
             <label className="seg__option">
               <input
                 type="radio"
@@ -436,7 +437,7 @@ export function NotebookPage() {
                 onChange={() => setTab("players")}
                 data-testid="notebook-tab-players"
               />
-              Adversaires · {players.length}
+              {t("games.opponentsCount", { total: players.length })}
             </label>
             <label className="seg__option">
               <input
@@ -446,7 +447,7 @@ export function NotebookPage() {
                 onChange={() => setTab("venues")}
                 data-testid="notebook-tab-venues"
               />
-              Lieux · {venues.length}
+              {t("games.venuesCount", { total: venues.length })}
             </label>
           </fieldset>
           {tab === "players" ? playersSection : venuesSection}

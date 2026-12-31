@@ -13,6 +13,7 @@ import { InventoryField } from "./InventoryField";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useInventoryChoice } from "./useInventoryChoice";
 import { useLanguageOptions } from "./useLanguageOptions";
+import { t } from "../../i18n";
 
 /**
  * Verse le contenu d'un produit (précon, boîte) dans la collection.
@@ -69,16 +70,14 @@ export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey
 
   const runSubmit = async () => {
     setSaved(null);
-    if (!chosen) return setInvalid("Choisissez un produit.");
+    if (!chosen) return setInvalid(t("stock.chooseProductError"));
     if (!Number.isInteger(count) || count < 1 || count > 1000) {
-      return setInvalid("Le nombre de produits est un entier entre 1 et 1000.");
+      return setInvalid(t("stock.productCountError"));
     }
     setInvalid(null);
     const done = await action.run(() => actions.depositBundle(chosen.id, languageCode, count, choice.arg));
     if (!done) return;
-    setSaved(
-      `Versement de ${bundleLabel(chosen)} enregistré. Les cartes apparaîtront dans la collection après la synchronisation.`,
-    );
+    setSaved(t("stock.productSaved", { product: bundleLabel(chosen) }));
     setChosenId("");
     setCount(1);
   };
@@ -99,17 +98,17 @@ export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey
     >
       {isDesktop ? (
         <>
-          <SheetHeader title="Verser un produit" titleId={titleId} titleRef={titleRef} onClose={onClose} />
-          <p className="page-meta">Précon ou boîte : tout son contenu entre en collection.</p>
+          <SheetHeader title={t("stock.addProduct")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
+          <p className="page-meta">{t("stock.productIntro")}</p>
         </>
       ) : (
         <>
-          <BackRow label="Collection" onClick={onClose} />
+          <BackRow label={t("stock.collection")} onClick={onClose} />
           <div>
             <h2 id={titleId} ref={titleRef} tabIndex={-1} className="sheet__title sheet__title--large">
-              Verser un produit
+              {t("stock.addProduct")}
             </h2>
-            <p className="page-meta">Précon ou boîte : tout son contenu entre en collection.</p>
+            <p className="page-meta">{t("stock.productIntro")}</p>
           </div>
         </>
       )}
@@ -117,11 +116,11 @@ export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey
         onSubmit={onFormSubmit}
         noValidate
         className="sheet-form"
-        aria-label="Verser un produit dans la collection"
+        aria-label={t("stock.productFormLabel")}
       >
         <div className="field">
           <label htmlFor={`${formId}-bundle`} className="field__label">
-            Produit
+            {t("stock.product")}
           </label>
           <select
             id={`${formId}-bundle`}
@@ -130,7 +129,7 @@ export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey
             disabled={!online || !loaded}
             data-testid="bundle-select"
           >
-            <option value="">Choisir un produit…</option>
+            <option value="">{t("stock.chooseProduct")}</option>
             {groups.map((group) => (
               <optgroup key={group.cardSetId} label={group.label}>
                 {group.bundles.map((bundle) => (
@@ -143,12 +142,12 @@ export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey
           </select>
           {!online && (
             <p className="hint" data-testid="bundle-offline-hint">
-              La liste des produits demande une connexion.
+              {t("stock.productsNeedNetwork")}
             </p>
           )}
           {bundles === "error" && (
             <p className="error-text" role="alert">
-              Les produits n'ont pas pu être chargés.
+              {t("stock.productsFailed")}
             </p>
           )}
         </div>
@@ -156,14 +155,14 @@ export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey
         <InventoryField choice={choice} testId="bundle-inventory" />
 
         <LanguageChips
-          legend="Langue du produit"
+          legend={t("stock.productLanguage")}
           value={languageCode}
           onChange={setLanguageCode}
           options={languages}
         />
 
         <div className="field">
-          <Stepper label="Nombre de produits" value={count} onChange={setCount} min={1} max={1000} />
+          <Stepper label={t("stock.productCount")} value={count} onChange={setCount} min={1} max={1000} />
         </div>
 
         {invalid && (
@@ -181,20 +180,20 @@ export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey
           aria-live="polite"
           data-testid="bundle-feedback"
         >
-          {saved ?? "Entier entre 1 et 1000"}
+          {saved ?? t("stock.productCountHint")}
         </p>
 
         {isDesktop ? (
           <SheetFooter
             onCancel={onClose}
-            primaryLabel="Verser dans la collection"
+            primaryLabel={t("stock.productSubmit")}
             primaryDisabled={action.pending || !chosen}
             primaryTestId="bundle-submit"
           />
         ) : (
           <div className="sheet-form__footer">
             <Pill type="submit" disabled={action.pending || !chosen} data-testid="bundle-submit">
-              Verser dans la collection
+              {t("stock.productSubmit")}
             </Pill>
           </div>
         )}

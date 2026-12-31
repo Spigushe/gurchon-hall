@@ -11,17 +11,18 @@ import {
   type VtesOperation,
 } from "../../offline/vtes";
 import { fieldsOf, missesFinalRuleReset, type PlayDraft } from "./playCorrection";
+import { t } from "../../i18n";
 
-const POLICY_LABELS: Record<DeckPolicy, string> = { mono: "Mono-deck", multi: "Multi-deck" };
+const POLICY_LABELS: Record<DeckPolicy, string> = { mono: t("sync.policyMono"), multi: t("sync.policyMulti") };
 const TIER_LABELS: Record<EventTier, string> = {
-  standard: "Standard",
-  national_championship: "Championnat national",
-  grand_prix: "Grand Prix",
-  continental_championship: "Championnat continental",
+  standard: t("sync.tierStandard"),
+  national_championship: t("sync.tierNational"),
+  grand_prix: t("sync.tierGrandPrix"),
+  continental_championship: t("sync.tierContinental"),
 };
 const RULE_LABELS: Record<FinalDeckRule, string> = {
-  best_performing: "Meilleur deck des préliminaires",
-  free_choice: "Choix libre",
+  best_performing: t("sync.ruleBest"),
+  free_choice: t("sync.ruleFree"),
 };
 
 type TournamentRef = { tournament_id?: number | null; client_ref?: string | null };
@@ -107,7 +108,7 @@ export function PlayCorrectionFields({
     <>
       {fields.name && (
         <div className="field">
-          <label htmlFor={`${id}-name`}>Nom</label>
+          <label htmlFor={`${id}-name`}>{t("sync.name")}</label>
           <input
             id={`${id}-name`}
             className="underline-field"
@@ -118,7 +119,7 @@ export function PlayCorrectionFields({
       )}
       {fields.city && (
         <div className="field">
-          <label htmlFor={`${id}-city`}>Ville</label>
+          <label htmlFor={`${id}-city`}>{t("sync.city")}</label>
           <input
             id={`${id}-city`}
             className="underline-field"
@@ -130,7 +131,7 @@ export function PlayCorrectionFields({
 
       {fields.policy && (
         <div className="field">
-          <label htmlFor={`${id}-policy`}>Politique de deck</label>
+          <label htmlFor={`${id}-policy`}>{t("sync.deckPolicy")}</label>
           <select
             id={`${id}-policy`}
             className="underline-field"
@@ -144,14 +145,14 @@ export function PlayCorrectionFields({
       )}
       {fields.finalRule && !(fields.policy && draft.policy === "mono") && (
         <div className="field">
-          <label htmlFor={`${id}-final-rule`}>Deck de la finale</label>
+          <label htmlFor={`${id}-final-rule`}>{t("sync.finalDeck")}</label>
           <select
             id={`${id}-final-rule`}
             className="underline-field"
             value={draft.finalRule}
             onChange={(event) => set("finalRule", event.target.value as "" | FinalDeckRule)}
           >
-            <option value="">Pas encore annoncé</option>
+            <option value="">{t("sync.ruleUnannounced")}</option>
             <option value="best_performing">{RULE_LABELS.best_performing}</option>
             <option value="free_choice">{RULE_LABELS.free_choice}</option>
           </select>
@@ -160,13 +161,13 @@ export function PlayCorrectionFields({
       {fields.policy && draft.policy === "mono" && (
         <p className="hint" data-testid="correction-final-rule-reset">
           {missesFinalRuleReset(operation)
-            ? "Le passage en mono-deck efface aussi la règle du deck de finale : elle sera envoyée avec la correction."
-            : "En mono-deck, la règle du deck de finale est effacée."}
+            ? t("sync.finalRuleResetAuto")
+            : t("sync.finalRuleReset")}
         </p>
       )}
       {fields.tier && (
         <div className="field">
-          <label htmlFor={`${id}-tier`}>Niveau</label>
+          <label htmlFor={`${id}-tier`}>{t("sync.tier")}</label>
           <select
             id={`${id}-tier`}
             className="underline-field"
@@ -181,14 +182,14 @@ export function PlayCorrectionFields({
           </select>
         </div>
       )}
-      {fields.roundCount && numberField("roundCount", "Nombre de rondes")}
-      {fields.tournamentPlayerCount && numberField("tournamentPlayerCount", "Nombre de joueurs")}
-      {fields.ranking && numberField("ranking", "Classement final")}
+      {fields.roundCount && numberField("roundCount", t("sync.fieldRoundCount"))}
+      {fields.tournamentPlayerCount && numberField("tournamentPlayerCount", t("sync.fieldPlayerCount"))}
+      {fields.ranking && numberField("ranking", t("sync.fieldFinalRanking"))}
 
-      {fields.roundNumber && numberField("roundNumber", "Numéro de ronde")}
+      {fields.roundNumber && numberField("roundNumber", t("sync.fieldRoundNumber"))}
       {fields.playerCount && (
         <Stepper
-          label="Joueurs à la table"
+          label={t("sync.tablePlayers")}
           value={draft.playerCount}
           onChange={(next) => set("playerCount", next)}
           min={2}
@@ -197,31 +198,31 @@ export function PlayCorrectionFields({
       )}
       {fields.meLine && (
         <>
-          {numberField("seat", "Mon siège")}
-          {numberField("victoryPoints", "Mes Victory Points", "0.5")}
+          {numberField("seat", t("sync.mySeat"))}
+          {numberField("victoryPoints", t("sync.myVictoryPoints"), "0.5")}
           <div className="field">
-            <label htmlFor={`${id}-gw`}>Game Win</label>
+            <label htmlFor={`${id}-gw`}>{/* i18n-ignore: game term */}Game Win</label>
             <select
               id={`${id}-gw`}
               className="underline-field"
               value={draft.gameWin}
               onChange={(event) => set("gameWin", event.target.value as PlayDraft["gameWin"])}
             >
-              <option value="">Non précisé</option>
-              <option value="yes">Oui</option>
-              <option value="no">Non</option>
+              <option value="">{t("sync.gameWinUnspecified")}</option>
+              <option value="yes">{t("sync.yes")}</option>
+              <option value="no">{t("sync.no")}</option>
             </select>
           </div>
           <div className="field">
-            <label htmlFor={`${id}-deck`}>Mon deck</label>
+            <label htmlFor={`${id}-deck`}>{t("sync.myDeck")}</label>
             <select
               id={`${id}-deck`}
               className="underline-field"
               value={draft.deckKey}
               onChange={(event) => set("deckKey", event.target.value)}
             >
-              <option value="">Aucun</option>
-              {draft.deckKey === "keep" && <option value="keep">Deck de la saisie</option>}
+              <option value="">{t("sync.none")}</option>
+              {draft.deckKey === "keep" && <option value="keep">{t("sync.entryDeck")}</option>}
               {(decks ?? []).map((deck) => (
                 <option key={deck.key} value={deck.key}>
                   {deck.name}
@@ -233,8 +234,8 @@ export function PlayCorrectionFields({
           {admitted && (
             <p className="hint" data-testid="correction-admitted-decks">
               {admitted.length > 0
-                ? `Decks admis en finale : ${admitted.map(quote).join(", ")}.`
-                : "Aucun deck n'est admis en finale d'après les rondes saisies."}
+                ? t("sync.admittedDecks", { decks: admitted.map(quote).join(", ") })
+                : t("sync.noAdmittedDeck")}
             </p>
           )}
         </>

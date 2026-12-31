@@ -3,6 +3,7 @@ import { useConnectivity } from "../../offline/react";
 import { findByKey, type DeckKey, type LocalGame, type LocalTournament } from "../../offline/vtes";
 import { frozenAtLabel, roundsPlayedLabel, versionLegalityTag } from "./tournamentDecksModel";
 import { useVersionLegality } from "./useVersionLegality";
+import { t } from "../../i18n/translate";
 
 /**
  * Pastille « Légal le 24 octobre » (P11) : élément à part, qu'on retire sans
@@ -42,7 +43,7 @@ export function TournamentDecks({
   if (tournament.deckVersions.length === 0) return null;
   return (
     <section className="game-page__deck" data-testid="tournament-decks">
-      <h3 className="game-page__heading">{tournament.deckVersions.length > 1 ? "Decks joués" : "Mon deck"}</h3>
+      <h3 className="game-page__heading">{tournament.deckVersions.length > 1 ? t("games.decksPlayed") : t("games.myDeck")}</h3>
       <ul className="play-decks">
         {tournament.deckVersions.map((entry) => {
           const played = games.filter((game) => game.me.deckKey === entry.deckKey);
@@ -53,7 +54,8 @@ export function TournamentDecks({
             <li key={entry.deckKey} className="game-deck" data-testid="tournament-deck" data-deck-key={entry.deckKey}>
               <div className="game-deck__main">
                 <p className="game-deck__name">
-                  {deckName(entry.deckKey) ?? "Deck"} · v{entry.deckVersionNumber}
+                  {/* i18n-ignore: version mark */}
+                  {deckName(entry.deckKey) ?? t("games.deck")} · v{entry.deckVersionNumber}
                 </p>
                 {sub && (
                   <p className="facts__note" data-testid="tournament-deck-frozen">
@@ -67,7 +69,7 @@ export function TournamentDecks({
                 className="btn btn-secondary"
                 data-testid="tournament-deck-version-link"
               >
-                Voir la liste
+                {t("games.viewList")}
               </Link>
             </li>
           );

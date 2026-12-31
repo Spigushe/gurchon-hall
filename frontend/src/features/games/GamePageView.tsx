@@ -7,6 +7,7 @@ import { positionLabel, positionsOfSeat } from "../analysis/analysisModel";
 import { formatVp, longDateTime, roundLabel } from "./gameFormat";
 import type { SeatRow } from "./GameDetail";
 import "./gamePage.css";
+import { t } from "../../i18n/translate";
 
 /** Le résultat en grand, puis la date et le lieu sur une ligne. */
 function GameHero({ game, venueName }: { game: LocalGame; venueName: string | undefined }) {
@@ -14,21 +15,21 @@ function GameHero({ game, venueName }: { game: LocalGame; venueName: string | un
   return (
     <div>
       <p className="kicker" data-testid="game-detail-kicker">
-        {game.tournamentName ? [game.tournamentName, roundLabel(game)].filter(Boolean).join(" · ") : "Partie amicale"}
+        {game.tournamentName ? [game.tournamentName, roundLabel(game)].filter(Boolean).join(" · ") : t("games.casualGame")}
       </p>
       <h2 className="game-hero__result" data-testid="game-detail-title">
         {vp === null ? (
-          <span className="game-hero__empty">Sans VP</span>
+          <span className="game-hero__empty">{t("games.noVp")}</span>
         ) : (
           <span className="game-hero__vp">
             {formatVp(vp)}
-            <small> VP</small>
+            <small> {t("games.vp")}</small>
           </span>
         )}
         {game.me.gameWin === true && (
           <>
             <span className="sr-only"> · </span>
-            <span className="game-hero__win">Game Win</span>
+            <span className="game-hero__win">{t("games.gameWin")}</span>
           </>
         )}
       </h2>
@@ -52,11 +53,11 @@ function DeckCard({
   const { deckKey, deckVersionNumber: number } = game.me;
   return (
     <section className="game-page__deck">
-      <h3 className="game-page__heading">Mon deck</h3>
+      <h3 className="game-page__heading">{t("games.myDeck")}</h3>
       <div className="game-deck">
         <div className="game-deck__main">
           <p className="game-deck__name" data-testid="game-fact-deck">
-            {deckKey === null ? "Aucun deck saisi" : myDeck}
+            {deckKey === null ? t("games.noDeckEntered") : myDeck}
           </p>
           {note && (
             <p
@@ -72,10 +73,10 @@ function DeckCard({
           <Link
             to={{ name: "deckVersion", key: deckKey, number }}
             className="btn btn-secondary"
-            aria-label={`Voir la liste v${number}`}
+            aria-label={t("games.viewListVersion", { number })}
             data-testid="game-fact-version-link"
           >
-            Voir la liste
+            {t("games.viewList")}
           </Link>
         )}
       </div>
@@ -91,10 +92,10 @@ function SeatStrip({ game, rows }: { game: LocalGame; rows: SeatRow[] }) {
       {seats.map((row) => (
         <li key={row.key} data-testid="game-seat" data-me={row.me} data-unnamed={row.unnamed}>
           <b>
-            <span className="sr-only">Siège </span>
+            <span className="sr-only">{t("games.seatSpoken")} </span>
             {row.seat}
           </b>{" "}
-          <span>{row.me ? "moi" : positionLabel(positionsOfSeat(game.me.seat, game.playerCount, row.seat))}</span>
+          <span>{row.me ? t("games.seatMe") : positionLabel(positionsOfSeat(game.me.seat, game.playerCount, row.seat))}</span>
         </li>
       ))}
     </ol>
@@ -144,14 +145,14 @@ function TableSection({
   const anonymous = rows.every((row) => row.me || row.unnamed);
   return (
     <section className="game-page__table">
-      <h3 className="game-page__heading">Table de {game.playerCount} joueurs</h3>
+      <h3 className="game-page__heading">{t("games.tableOfPlayers", { count: game.playerCount })}</h3>
       {game.table === null && (
         <p className="hint" data-testid="game-table-unknown">
-          La table de cette partie s'affichera à la prochaine connexion.
+          {t("games.tableUnknown")}
         </p>
       )}
       {game.table !== null && (anonymous ? <SeatStrip game={game} rows={rows} /> : <SeatRows rows={rows} />)}
-      {game.table !== null && game.me.seat === null && <p className="hint">Votre siège n'est pas saisi.</p>}
+      {game.table !== null && game.me.seat === null && <p className="hint">{t("games.seatNotEntered")}</p>}
       {game.table !== null && (
         <button
           type="button"
@@ -161,7 +162,7 @@ function TableSection({
           aria-keyshortcuts="t"
           onClick={onEditTable}
         >
-          {anonymous ? "Nommer les adversaires" : "Modifier la table"}
+          {anonymous ? t("games.nameOpponents") : t("games.editTable")}
         </button>
       )}
     </section>
@@ -203,7 +204,7 @@ export function GamePageView({
       {game.pending && (
         <p className="row__pending" data-testid="pending-badge">
           <ClockCountdownIcon size={14} />
-          En attente de synchronisation
+          {t("games.pendingSync")}
         </p>
       )}
       <div className="game-page__body">
@@ -211,7 +212,7 @@ export function GamePageView({
         <TableSection game={game} rows={rows} disabled={disabled} onEditTable={onEditTable} />
         {game.notes && (
           <section className="game-page__notes">
-            <h3 className="game-page__heading">Notes</h3>
+            <h3 className="game-page__heading">{t("games.notes")}</h3>
             <p>{game.notes}</p>
           </section>
         )}

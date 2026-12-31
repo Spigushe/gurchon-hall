@@ -1,6 +1,7 @@
 import { useId, type RefObject } from "react";
 import { CheckIcon, PlusIcon } from "@phosphor-icons/react";
 import { SheetHeader } from "../../components/Sheet";
+import { t } from "../../i18n/translate";
 
 export interface ChoiceOption {
   value: string;
@@ -31,7 +32,7 @@ export function ChoicePanel({
   create,
   note,
   error,
-  emptyLabel = "Aucun résultat.",
+  emptyLabel = t("games.noResult"),
   testId,
 }: {
   kicker?: string;
@@ -62,7 +63,7 @@ export function ChoicePanel({
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}
-        closeLabel="Revenir à la saisie"
+        closeLabel={t("games.backToEntry")}
       />
       {search && (
         <div className="field">

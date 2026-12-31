@@ -270,16 +270,16 @@ describe("playedLabel", () => {
 describe("dayLabel", () => {
   const now = new Date(2026, 11, 27, 15, 0);
   it("dit le verbe aujourd'hui et hier, puis les jours, puis la date", () => {
-    expect(dayLabel(new Date(2026, 11, 27, 9, 0).toISOString(), now, "Modifié")).toBe("Modifié aujourd'hui");
-    expect(dayLabel(new Date(2026, 11, 26, 23, 0).toISOString(), now, "Joué")).toBe("Joué hier");
-    expect(dayLabel(new Date(2026, 11, 24, 20, 0).toISOString(), now, "Modifié")).toBe("Il y a 3 jours");
-    expect(dayLabel(new Date(2026, 10, 28, 20, 0).toISOString(), now, "Joué")).toBe("Le 28 novembre");
-    expect(dayLabel(new Date(2025, 10, 28, 20, 0).toISOString(), now, "Joué")).toBe("Le 28 novembre 2025");
+    expect(dayLabel(new Date(2026, 11, 27, 9, 0).toISOString(), now, "modified")).toBe("Modifié aujourd'hui");
+    expect(dayLabel(new Date(2026, 11, 26, 23, 0).toISOString(), now, "played")).toBe("Joué hier");
+    expect(dayLabel(new Date(2026, 11, 24, 20, 0).toISOString(), now, "modified")).toBe("Il y a 3 jours");
+    expect(dayLabel(new Date(2026, 10, 28, 20, 0).toISOString(), now, "played")).toBe("Le 28 novembre");
+    expect(dayLabel(new Date(2025, 10, 28, 20, 0).toISOString(), now, "played")).toBe("Le 28 novembre 2025");
   });
 
   it("lit un horodatage du serveur, UTC sans suffixe, comme de l'UTC", () => {
     // Lu en heure locale, l'écart avec `now` changerait avec le fuseau ; lu en UTC, il vaut un jour partout.
-    expect(dayLabel("2026-12-26T12:00:00.123456", new Date("2026-12-27T12:00:00Z"), "Modifié")).toBe("Modifié hier");
+    expect(dayLabel("2026-12-26T12:00:00.123456", new Date("2026-12-27T12:00:00Z"), "modified")).toBe("Modifié hier");
   });
 });
 

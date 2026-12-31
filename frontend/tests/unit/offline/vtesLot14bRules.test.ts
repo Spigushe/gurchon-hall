@@ -13,6 +13,7 @@ import {
   type LentCopies,
 } from "../../../src/offline/vtes/loanRules";
 import { refusalLines } from "../../../src/offline/vtes/refusalLines";
+import { quantityOf, sentenceOf, type CodedRefusal } from "../support/refusalCases";
 import type { EventTier } from "../../../src/offline/vtes/types";
 
 /**
@@ -57,8 +58,7 @@ interface MessageCase {
   end: string | null;
   label: string;
   lines: RawCopies[];
-  expected: string;
-  strong: string;
+  expected: CodedRefusal;
 }
 
 const copiesOf = (raw: RawCopies): LentCopies => ({ lentOn: raw.lent_on, quantity: raw.quantity, returns: raw.returns });
@@ -118,11 +118,12 @@ describe("tournamentLentCount sur la table de cas du serveur", () => {
 describe("le texte du refus D12 et sa quantité en gras (C48, C50)", () => {
   it.each(CASES.messages)("$name", (item) => {
     const messages = lentDeckIssues(item.tier, item.start, item.end, item.lines.map(copiesOf), item.label);
-    expect(messages).toEqual([item.expected]);
+    const sentence = sentenceOf(item.expected);
+    expect(messages).toEqual([sentence]);
     const [line, ...others] = refusalLines(messages[0]);
     expect(others).toEqual([]);
-    expect(line.filter((segment) => segment.strong).map((segment) => segment.text)).toEqual([item.strong]);
-    expect(line.map((segment) => segment.text).join("")).toBe(item.expected);
+    expect(line.filter((segment) => segment.strong).map((segment) => segment.text)).toEqual([quantityOf(item.expected)]);
+    expect(line.map((segment) => segment.text).join("")).toBe(sentence);
   });
 });
 

@@ -17,6 +17,8 @@ import {
 import { seatPositions } from "../analysis/analysisModel";
 import { formatVp } from "../games/gameFormat";
 import { FORMAT_LABELS, POLICY_LABELS, TIER_LABELS } from "../games/tournamentModel";
+import { formatDate } from "../../i18n/format";
+import { currentLocale, intlTag, t } from "../../i18n/translate";
 
 /**
  * Compte-rendu de tournoi (lot Compte-rendu, `docs/lots/13b-compte-rendu/plan.md`),
@@ -237,9 +239,8 @@ export function sameSnapshot(a: ReportSnapshot, b: ReportSnapshot): boolean {
 // Mise en forme de la trame
 // --------------------------------------------------------------------------
 
-const MONTH_YEAR = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
-const MONTH = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" });
-const WEEKDAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" });
+const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" };
+const WEEKDAY_DAY: Intl.DateTimeFormatOptions = { weekday: "long", ...DAY };
 
 function dateOf(day: string): Date | null {
   const date = new Date(`${day}T00:00:00Z`);
@@ -247,9 +248,24 @@ function dateOf(day: string): Date | null {
 }
 
 /** Le jour du mois, « 1er » pour le premier (handoff `COMPTE-RENDU.md`, « Dates »). */
-const dayOfMonth = (date: Date) => (date.getUTCDate() === 1 ? "1er" : String(date.getUTCDate()));
-const fullDay = (date: Date) => `${dayOfMonth(date)} ${MONTH_YEAR.format(date)}`;
+const dayOfMonth = (date: Date) => (date.getUTCDate() === 1 ? t("report.firstOfMonth") : String(date.getUTCDate()));
+// French writes the first of a month « 1er », which `Intl` does not do.
+const frenchFullDay = (date: Date) =>
+  `${dayOfMonth(date)} ${formatDate(date, { month: "long", year: "numeric", timeZone: "UTC" })}`;
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** French range: the head drops the month and the year it shares with the end. */
+function frenchRange(from: Date, to: Date): string {
+  const sameYear = from.getUTCFullYear() === to.getUTCFullYear();
+  if (sameYear && from.getUTCMonth() === to.getUTCMonth()) return t("report.dateRange", { from: dayOfMonth(from), to: frenchFullDay(to) });
+  const head = sameYear ? `${dayOfMonth(from)} ${formatDate(from, { month: "long", timeZone: "UTC" })}` : frenchFullDay(from);
+  return t("report.dateRange", { from: head, to: frenchFullDay(to) });
+}
+
+function singleDay(date: Date): string {
+  if (currentLocale() !== "fr") return capitalize(formatDate(date, WEEKDAY_DAY));
+  return capitalize(`${formatDate(date, { weekday: "long", timeZone: "UTC" })} ${frenchFullDay(date)}`);
+}
 
 /**
  * « Samedi 14 novembre 2026 » ; « Du 5 au 6 décembre 2026 » ; « Du 30 novembre
@@ -259,24 +275,16 @@ export function tournamentDates(start: string, end: string | null): string {
   const from = dateOf(start);
   if (from === null) return start;
   const to = end === null || end === start ? null : dateOf(end);
-  if (to === null) return capitalize(`${WEEKDAY.format(from)} ${fullDay(from)}`);
-  const sameYear = from.getUTCFullYear() === to.getUTCFullYear();
-  const sameMonth = sameYear && from.getUTCMonth() === to.getUTCMonth();
-  const head = sameMonth
-    ? dayOfMonth(from)
-    : sameYear
-      ? `${dayOfMonth(from)} ${MONTH.format(from)}`
-      : fullDay(from);
-  return `Du ${head} au ${fullDay(to)}`;
+  if (to === null) return singleDay(from);
+  if (currentLocale() === "fr") return frenchRange(from, to);
+  return t("report.dateRange", { from: formatDate(from, DAY), to: formatDate(to, DAY) });
 }
-
-const DAY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** « 24 novembre 2026 », « 1er décembre 2026 », pour la date d'une version. */
 export function versionDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.getUTCDate() === 1 ? fullDay(date) : DAY.format(date);
+  return currentLocale() === "fr" && date.getUTCDate() === 1 ? frenchFullDay(date) : formatDate(date, DAY);
 }
 
 /** La ligne de faits de l'en-tête : lieu, niveau, format, politique, joueurs, rondes. */
@@ -289,8 +297,8 @@ export function headerFacts(tournament: ReportSnapshot["tournament"]): string[] 
     TIER_LABELS[tournament.event_tier],
     FORMAT_LABELS[tournament.format],
     POLICY_LABELS[tournament.deck_policy],
-    tournament.player_count === null ? null : `${tournament.player_count} joueurs`,
-    tournament.round_count === null ? null : `${tournament.round_count} rondes`,
+    tournament.player_count === null ? null : t("report.headerPlayers", { count: tournament.player_count }),
+    tournament.round_count === null ? null : t("report.headerRounds", { count: tournament.round_count }),
   ].filter((item): item is string => item !== null && item !== "");
 }
 
@@ -306,16 +314,22 @@ export function rankingLabel(ranking: number | null, players: number | null): st
   return parts.of === null ? parts.place : `${parts.place} ${parts.of}`;
 }
 
+const PLACE_KEYS = { one: "report.placeOne", two: "report.placeTwo", few: "report.placeFew" } as const;
+
+/** "1st", "2nd", « 1er », « 3e »: the form follows the ordinal rules of the language. */
+function ordinalPlace(n: number): string {
+  const form = new Intl.PluralRules(intlTag(), { type: "ordinal" }).select(n);
+  return t(PLACE_KEYS[form as keyof typeof PLACE_KEYS] ?? "report.placeOther", { n });
+}
+
 /** « 3e » et « sur 22 », séparés pour la grille du résultat ; `null` sans classement. */
 export function rankingParts(
   ranking: number | null,
   players: number | null,
 ): { place: string; of: string | null } | null {
   if (ranking === null) return null;
-  return { place: ranking === 1 ? "1er" : `${ranking}e`, of: players === null ? null : `sur ${players}` };
+  return { place: ordinalPlace(ranking), of: players === null ? null : t("report.placeOf", { players }) };
 }
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** « 2 GW · 6,5 VP » ; jamais de pourcentage (P8 du Lot 8). */
 export function preliminaryScore(summary: ReportSnapshot["summary"]): string {
@@ -324,7 +338,9 @@ export function preliminaryScore(summary: ReportSnapshot["summary"]): string {
 
 /** « en 3 rondes », « en 1 ronde ». */
 export function roundsPlayedLabel(summary: ReportSnapshot["summary"]): string {
-  return `en ${plural(summary.rounds_played, "ronde", "rondes")}`;
+  const total = summary.rounds_played;
+  // Zero takes the plural here, unlike the French plural rule.
+  return t("report.roundsPlayed", { count: total === 1 ? 1 : 2, total });
 }
 
 /** « 2 GW · 6,5 VP en 3 rondes ». */
@@ -345,8 +361,8 @@ export function finalLabel(summary: ReportSnapshot["summary"]): string | null {
 
 /** « Ronde 2 » ou « Finale ». */
 export function roundTitle(round: Pick<ReportRound, "round_type" | "round_number">): string {
-  if (round.round_type === "final") return "Finale";
-  return round.round_number === null ? "Ronde" : `Ronde ${round.round_number}`;
+  if (round.round_type === "final") return t("report.final");
+  return round.round_number === null ? t("report.round") : t("report.roundNumber", { n: round.round_number });
 }
 
 /** Le deck d'une ligne : « Ventrue · Vote · Princes de Paris ». */
@@ -361,13 +377,13 @@ export function seatDeck(seat: ReportSeat): string | null {
 
 /** Mon nom : le nom à afficher de l'instantané, à défaut « @pseudo », à défaut « Moi » (A12). */
 export function myName(author: string | null, displayName: string | null | undefined): string {
-  return displayName || (author ? `@${author}` : "Moi");
+  return displayName || (author ? `@${author}` : t("report.me"));
 }
 
 /** Le nom d'une ligne : le mien (`myName`), le joueur, ou « Joueur non nommé ». */
 export function seatName(seat: ReportSeat, author: string | null, displayName: string | null = null): string {
   if (seat.is_me) return myName(author, displayName);
-  return seat.player_name ?? "Joueur non nommé";
+  return seat.player_name ?? t("report.unnamedPlayer");
 }
 
 /** Ma proie et mon prédateur au départ, par leur nom, quand mon siège est saisi. */
@@ -381,7 +397,7 @@ export function myPositions(
   const nameAt = (seat: number | null) => {
     if (seat === null) return null;
     const line = round.seats.find((item) => item.seat === seat);
-    return line ? seatName(line, author, displayName) : `siège ${seat}`;
+    return line ? seatName(line, author, displayName) : t("report.seatNumber", { seat });
   };
   return { prey: nameAt(prey), predator: nameAt(predator) };
 }

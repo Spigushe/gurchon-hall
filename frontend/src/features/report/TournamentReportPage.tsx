@@ -28,6 +28,7 @@ import { ReportPanel, ReportVersionBar, type ReportSettingsProps, type Selection
 import { ReportPrint } from "./ReportPrint";
 import { buildPreview, orderedGames, sameSnapshot, versionDate, type ReportSnapshot } from "./reportModel";
 import { ReportView } from "./ReportView";
+import { t } from "../../i18n/translate";
 
 /**
  * Le compte-rendu d'un tournoi dans l'application (lot Compte-rendu,
@@ -105,15 +106,13 @@ function useAccountNames(): { username: string | null; displayName: string | nul
 /** La phrase qui compare l'aperçu à la dernière version, ou rien. */
 function previewDiffText(same: boolean | null, latest: number | null): string | null {
   if (same === null) return null;
-  return same
-    ? `L'aperçu ne diffère pas de la version ${latest} : « Mettre à jour » ne créerait pas de version.`
-    : `L'aperçu diffère de la version ${latest}.`;
+  return t(same ? "report.diffSame" : "report.diffDifferent", { version: latest ?? "" });
 }
 
 function versionLabelOf(selected: Selection, report: TournamentReportRow | null): string {
-  if (selected === "preview") return "Aperçu, non synchronisé";
+  if (selected === "preview") return t("report.labelPreview");
   const createdAt = report?.versions.find((version) => version.number === selected)?.createdAt ?? "";
-  return `Version ${selected} du ${versionDate(createdAt)}`;
+  return t("report.labelVersion", { version: selected, date: versionDate(createdAt) });
 }
 
 /** La trame d'écran, avec les notes modifiables dans l'aperçu. */
@@ -140,10 +139,10 @@ function ReportContent({
   if (shown === null || facts === undefined) {
     return selected !== "preview" && versionsLoaded ? (
       <p className="page-meta" data-testid="report-version-missing">
-        Cette version n'est pas encore chargée sur cet appareil.
+        {t("report.versionNotLoaded")}
       </p>
     ) : (
-      <LoadingState groups={2} caption="Chargement du compte-rendu…" />
+      <LoadingState groups={2} caption={t("report.loading")} />
     );
   }
   const editing = selected === "preview";
@@ -159,8 +158,8 @@ function ReportContent({
           ? (notes) => (
               <NotesEditor
                 notes={notes}
-                label="Notes du tournoi"
-                emptyText="Pas encore de notes sur le tournoi."
+                label={t("report.tournamentNotes")}
+                emptyText={t("report.tournamentNotesEmpty")}
                 onSave={(value) => actions.updateTournament(tournament.key, { notes: value })}
                 testId="report-tournament-notes-editor"
               />
@@ -172,8 +171,8 @@ function ReportContent({
           ? (index, notes) => (
               <NotesEditor
                 notes={notes}
-                label="Notes de la partie"
-                emptyText="Pas de notes sur cette partie."
+                label={t("report.gameNotes")}
+                emptyText={t("report.gameNotesEmpty")}
                 onSave={(value) => actions.updateGame(previewGames[index].key, { fields: { notes: value } })}
                 testId="report-round-notes-editor"
               />
@@ -254,12 +253,12 @@ function ReportBody({ tournament }: { tournament: LocalTournament }) {
 
 export function TournamentReportPage({ tournamentKey }: { tournamentKey: ResourceKey }) {
   const tournament = useLocalTournament(tournamentKey);
-  if (tournament === undefined) return <LoadingState groups={2} caption="Chargement du compte-rendu…" />;
+  if (tournament === undefined) return <LoadingState groups={2} caption={t("report.loading")} />;
   if (tournament === null) {
     return (
       <section className="page" data-testid="report-not-found">
-        <h1 className="page-title">Tournoi introuvable</h1>
-        <Link to={{ name: "tournaments" }}>Retour aux tournois</Link>
+        <h1 className="page-title">{t("report.tournamentNotFound")}</h1>
+        <Link to={{ name: "tournaments" }}>{t("report.backToTournaments")}</Link>
       </section>
     );
   }

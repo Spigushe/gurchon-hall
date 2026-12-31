@@ -37,6 +37,7 @@ import {
   withTier,
   type TournamentDraft,
 } from "./tournamentModel";
+import { t } from "../../i18n/translate";
 
 /**
  * Feuille « Nouveau tournoi » (écran 18, d13), et « Modifier le tournoi » avec la même
@@ -69,12 +70,12 @@ export function TournamentForm({
     return (
       <Sheet titleId={loadingId} titleRef={loadingRef} onClose={onClose} data-testid="tournament-form-sheet">
         <SheetHeader
-          title={tournament ? "Modifier le tournoi" : "Nouveau tournoi"}
+          title={tournament ? t("games.editTournament") : t("games.newTournament")}
           titleId={loadingId}
           titleRef={loadingRef}
           onClose={onClose}
         />
-        <LoadingState caption="Lecture des lieux…" />
+        <LoadingState caption={t("games.readingVenues")} />
       </Sheet>
     );
   }
@@ -142,7 +143,7 @@ function TournamentFormBody({
   const patch = (changes: Partial<TournamentDraft>) => setDraft((current) => ({ ...current, ...changes }));
   const errors = tournamentFormErrors(draft);
   const errorOf = (field: keyof typeof errors) => (showErrors ? errors[field] : undefined);
-  const title = tournament ? "Modifier le tournoi" : "Nouveau tournoi";
+  const title = tournament ? t("games.editTournament") : t("games.newTournament");
   const multiForbidden = forbidsMultiDeck(draft.eventTier);
   const venue = draft.venueKey ? findByKey(venues, draft.venueKey) : undefined;
   const roundEffect = roundEffectOf(draft, tournament, games);
@@ -244,7 +245,7 @@ function TournamentFormBody({
     );
   }
 
-  const submitLabel = tournament ? "Enregistrer" : "Créer le tournoi";
+  const submitLabel = tournament ? t("games.save") : t("games.createTournament");
   const footer = (
     <TournamentFormFooter isDesktop={isDesktop} label={submitLabel} disabled={action.pending || roundsPending} onCancel={onClose} />
   );
@@ -253,22 +254,22 @@ function TournamentFormBody({
     <>
       <div className="tournament-form__counts">
         <OptionalStepper
-          label="Rondes prévues"
+          label={t("games.plannedRounds")}
           value={draft.roundCount}
           onChange={(roundCount) => patch({ roundCount })}
           data-testid="tournament-form-round-count"
         />
         <OptionalStepper
-          label="Nombre de joueurs"
+          label={t("games.numberOfPlayers")}
           value={draft.playerCount}
           min={2}
           onChange={(playerCount) => patch({ playerCount })}
-          hint="Souvent inconnu à l'arrivée ; corrigeable à tout moment."
+          hint={t("games.playerCountHint")}
           data-testid="tournament-form-player-count"
         />
       </div>
       <div className="field">
-        <label htmlFor={`${formId}-notes`}>Notes</label>
+        <label htmlFor={`${formId}-notes`}>{t("games.notes")}</label>
         <textarea
           id={`${formId}-notes`}
           className="underline-field"
@@ -292,13 +293,13 @@ function TournamentFormBody({
       <SheetHeader title={title} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <form onSubmit={onFormSubmit} noValidate className="sheet-form" data-testid="tournament-form" aria-label={title}>
         <div className="field">
-          <label htmlFor={`${formId}-name`}>Nom</label>
+          <label htmlFor={`${formId}-name`}>{t("games.name")}</label>
           <input
             id={`${formId}-name`}
             className="underline-field"
             value={draft.name}
             onChange={(event) => patch({ name: event.target.value })}
-            placeholder="ex. Open de Lyon"
+            placeholder={t("games.tournamentNameExample")}
             autoComplete="off"
             required
             data-testid="tournament-form-name"
@@ -312,7 +313,7 @@ function TournamentFormBody({
 
         <div className="tournament-form__dates">
           <div className="field">
-            <label htmlFor={`${formId}-start`}>Début</label>
+            <label htmlFor={`${formId}-start`}>{t("games.start")}</label>
             <input
               id={`${formId}-start`}
               type="date"
@@ -329,7 +330,7 @@ function TournamentFormBody({
             )}
           </div>
           <div className="field">
-            <label htmlFor={`${formId}-end`}>Fin (facultatif)</label>
+            <label htmlFor={`${formId}-end`}>{t("games.endOptional")}</label>
             <input
               id={`${formId}-end`}
               type="date"
@@ -346,10 +347,10 @@ function TournamentFormBody({
             )}
           </div>
           <div className="field">
-            <span className="field__label">Lieu</span>
+            <span className="field__label">{t("games.venue")}</span>
             <div className="chosen-row">
               <span data-testid="tournament-form-venue">
-                {draft.venueKey ? (venue?.name ?? "Lieu inconnu") : "Aucun lieu"}
+                {draft.venueKey ? (venue?.name ?? t("games.unknownVenue")) : t("games.noVenue")}
               </span>
               <button
                 type="button"
@@ -358,14 +359,14 @@ function TournamentFormBody({
                 data-return-focus="tournament-venue"
                 data-testid="tournament-form-venue-change"
               >
-                Changer
+                {t("games.change")}
               </button>
             </div>
           </div>
         </div>
 
         <fieldset className="language-chips" data-testid="tournament-form-tier">
-          <legend>Niveau</legend>
+          <legend>{t("games.tier")}</legend>
           <div className="language-chips__row language-chips__row--wrap">
             {TIERS.map((tier) => (
               <label key={tier} className="chip">
@@ -384,7 +385,7 @@ function TournamentFormBody({
         </fieldset>
 
         <fieldset className="seg-field" data-testid="tournament-form-policy">
-          <legend>Decks</legend>
+          <legend>{t("games.decks")}</legend>
           <div className="seg">
             <label className="seg__option">
               <input
@@ -395,7 +396,7 @@ function TournamentFormBody({
                 onChange={() => setDraft((current) => withPolicy(current, "mono"))}
                 data-testid="tournament-form-policy-mono"
               />
-              Mono-deck
+              {t("games.policyMonoChoice")}
             </label>
             <label className="seg__option">
               <input
@@ -408,7 +409,7 @@ function TournamentFormBody({
                 onChange={() => setDraft((current) => withPolicy(current, "multi"))}
                 data-testid="tournament-form-policy-multi"
               />
-              Multi-deck
+              {t("games.policyMultiChoice")}
             </label>
           </div>
           {multiForbidden && (
@@ -420,7 +421,7 @@ function TournamentFormBody({
 
         {draft.deckPolicy === "multi" && (
           <fieldset className="language-chips" data-testid="tournament-form-final-rule">
-            <legend>Deck en finale</legend>
+            <legend>{t("games.finalDeck")}</legend>
             <div className="language-chips__row language-chips__row--wrap">
               {FINAL_RULE_CHOICES.map((choice) => (
                 <label key={choice.value ?? "none"} className="chip">
@@ -443,7 +444,7 @@ function TournamentFormBody({
         )}
 
         <fieldset className="language-chips" data-testid="tournament-form-format">
-          <legend>Format</legend>
+          <legend>{t("games.format")}</legend>
           <div className="language-chips__row">
             {FORMAT_CHOICES.map((choice) => (
               <label key={choice.value} className="chip">
@@ -472,7 +473,7 @@ function TournamentFormBody({
               onClick={() => setMoreOpen((open) => !open)}
               data-testid="tournament-form-more-toggle"
             >
-              <span className="toggle-row__label">Rondes, joueurs, notes</span>
+              <span className="toggle-row__label">{t("games.moreFields")}</span>
               {moreOpen ? <CaretUpIcon size={18} /> : <CaretDownIcon size={18} />}
             </button>
             {moreOpen && <div className="tournament-form__more">{more}</div>}
@@ -481,7 +482,7 @@ function TournamentFormBody({
 
         {roundEffect.kind === "convert" && (
           <p className="hint" data-testid="tournament-form-round-convert">
-            La ronde {roundEffect.round}, déjà saisie, deviendra la finale.
+            {t("games.roundWillBecomeFinal", { round: roundEffect.round })}
           </p>
         )}
         {roundEffect.kind === "refuse" && showRefusal && (
@@ -553,14 +554,14 @@ function TournamentVenueSheet({
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="tournament-form-sheet">
       <ChoicePanel
         kicker={title}
-        title="Lieu"
+        title={t("games.venue")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}
         testId="tournament-venue-picker"
-        search={{ term: venueTerm, onChange: setVenueTerm, placeholder: "Rechercher ou créer un lieu" }}
+        search={{ term: venueTerm, onChange: setVenueTerm, placeholder: t("games.searchOrCreateVenue") }}
         options={[
-          ...(term === "" ? [{ value: "", label: "Aucun lieu" }] : []),
+          ...(term === "" ? [{ value: "", label: t("games.noVenue") }] : []),
           ...venues
             .filter((candidate) => foldText(candidate.name).includes(foldText(term)))
             .map((candidate) => ({ value: candidate.key, label: candidate.name, meta: candidate.city ?? undefined })),
@@ -569,7 +570,7 @@ function TournamentVenueSheet({
         onSelect={onSelect}
         create={
           term !== "" && !venues.some((candidate) => foldText(candidate.name) === foldText(term))
-            ? { label: `Créer le lieu « ${term} »`, onCreate, disabled: setup.pending }
+            ? { label: t("games.createVenue", { name: term }), onCreate, disabled: setup.pending }
             : null
         }
         error={setup.error}
@@ -601,7 +602,7 @@ function TournamentFormFooter({
     <Pill type="submit" disabled={disabled} data-testid="tournament-form-submit">
       {label}
     </Pill>
-    <p className="floating-hint">Enregistré sur cet appareil, envoyé au prochain réseau</p>
+    <p className="floating-hint">{t("games.tournamentSavedOnDevice")}</p>
   </div>
 );
 }

@@ -1,6 +1,6 @@
 import type { DeckKey, InventoryKey, LocalInventory, LocalStockLine, StockWrite } from "../../offline/vtes";
-import { plural } from "../../labels";
 import { findInventory, inventoryArg, type ZoneContext } from "./stockLinesModel";
+import { t, formatList } from "../../i18n";
 
 /**
  * Suppression groupée de la Collection (v2.1.0, hors lot) : retirer d'un coup
@@ -168,10 +168,10 @@ export type DeckNames = ZoneContext["deckNames"];
 function decksLabel(plan: BulkLine, deckNames: DeckNames): string {
   const names = plan.decks.flatMap((key) => {
     const name = deckNames.get(key);
-    return name ? [`« ${name} »`] : [];
+    return name ? [t("stock.quoted", { name })] : [];
   });
-  if (names.length === 0) return plan.decks.length > 1 ? "des decks" : "un deck";
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`;
+  if (names.length === 0) return t(plan.decks.length > 1 ? "stock.deckList" : "stock.oneDeck");
+  return formatList(names);
 }
 
 /**
@@ -182,13 +182,9 @@ function decksLabel(plan: BulkLine, deckNames: DeckNames): string {
 export function keptHint(plan: BulkLine, deckNames: DeckNames): string | null {
   if (plan.played === 0) return null;
   const decks = decksLabel(plan, deckNames);
-  const many = plan.played > 1;
-  if (!isRemovable(plan)) {
-    return `Gardée : ${plural(plan.played, "exemplaire")}, ${many ? "tous joués" : "joué"} dans ${decks}.`;
-  }
-  return `${plural(plan.played, "exemplaire")} joué${many ? "s" : ""} dans ${decks} ${many ? "restent" : "reste"} en collection.`;
+  return t(isRemovable(plan) ? "stock.keptSome" : "stock.keptAll", { count: plan.played, decks });
 }
 
 /** Ce que la ligne perd : « 2 exemplaires à supprimer », ou « 1/3 à supprimer » pour une partie. */
 export const removedLabel = (count: number, max: number) =>
-  count < max ? `${count}/${max} à supprimer` : `${plural(max, "exemplaire")} à supprimer`;
+  count < max ? t("stock.removedPartial", { removed: count, max }) : t("stock.removedAll", { count: max });

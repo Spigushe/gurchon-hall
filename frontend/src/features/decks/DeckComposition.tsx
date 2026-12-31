@@ -4,7 +4,7 @@ import { PlusIcon, StackIcon, TrashIcon, WarningIcon } from "@phosphor-icons/rea
 import { LoadingState } from "../../components/Loading";
 import { RefusalMessage } from "../../components/RefusalMessage";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { cardSetLabelById, plural } from "../../labels";
+import { cardSetLabelById } from "../../labels";
 import {
   readDeckCards,
   useVtesOffline,
@@ -46,6 +46,7 @@ import { borrowedLeaving, borrowedLeavingNotice } from "../loans/loansModel";
 import { useDeckCardFacts } from "./useDeckCardFacts";
 import { useDeckStockAvailability } from "./useDeckStockAvailability";
 import { useLastDefined } from "./useLastDefined";
+import { t } from "../../i18n/translate";
 
 const lineKey = (line: Pick<LocalDeckCard, "cardId" | "languageCode" | "cardSetId">) =>
   `${line.cardId}|${line.languageCode}|${line.cardSetId}`;
@@ -238,8 +239,8 @@ function lowering(line: LocalDeckCard, next: Write, proxyAllowed: boolean): { wr
 
 /** Le nom du « − » : il échange une carte empruntée contre un proxy, retire la ligne à 1 ou un exemplaire. */
 function minusLabel(label: string, line: LocalDeckCard, next: Write, lastOne: boolean): string {
-  if ((keepBorrowedPlaces(line, next)?.leaving ?? 0) > 0) return `Remplacer par un proxy une carte empruntée de ${label}`;
-  return lastOne ? `Retirer ${label} du deck` : `Retirer un exemplaire de ${label}`;
+  if ((keepBorrowedPlaces(line, next)?.leaving ?? 0) > 0) return t("decks.swapBorrowedForProxy", { card: label });
+  return lastOne ? t("decks.removeCardFromDeck", { card: label }) : t("decks.removeOneCopy", { card: label });
 }
 
 /**
@@ -294,11 +295,11 @@ function LineStepper({ row, line, context }: { row: DeckTableRow; line: LocalDec
       : decision.kind === "choose"
         ? chooseTitle(decision.options)
         : decision.kind === "proxy"
-          ? "Ajoute un proxy : plus d'exemplaire disponible au stock."
+          ? t("decks.plusAddsProxy")
           : undefined;
 
   return (
-    <span className="qty-stepper" role="group" aria-label={`Quantité de ${label}`}>
+    <span className="qty-stepper" role="group" aria-label={t("decks.quantityOf", { card: label })}>
       <button
         type="button"
         className="qty-stepper__btn"
@@ -315,7 +316,7 @@ function LineStepper({ row, line, context }: { row: DeckTableRow; line: LocalDec
       <button
         type="button"
         className="qty-stepper__btn"
-        aria-label={`Ajouter un exemplaire de ${label}`}
+        aria-label={t("decks.addOneCopy", { card: label })}
         title={plusTitle}
         disabled={locked || busy || decision.kind === "disabled"}
         data-plus={decision.kind}
@@ -329,20 +330,18 @@ function LineStepper({ row, line, context }: { row: DeckTableRow; line: LocalDec
 
 /** Pourquoi le `+` fait choisir : d'autres impressions libres, ou seulement des cartes empruntées (D31). */
 const chooseTitle = (options: readonly StockAvailability[]) =>
-  options.length > 0
-    ? "Plus d'exemplaire dans cette langue et cette extension : choisissez dans le détail."
-    : "Une carte empruntée est proposée : choisissez dans le détail.";
+  options.length > 0 ? t("decks.chooseOtherPrinting") : t("decks.chooseBorrowed");
 
 /** Cellule de quantité d'une carte : stepper si une seule ligne, sinon l'icône de P2. */
 function RowQuantity({ row, context }: { row: DeckTableRow; context: EditContext }) {
   if (row.lines.length === 1) return <LineStepper row={row} line={row.lines[0]} context={context} />;
-  const hint = `${row.lines.length} impressions : modifiez les quantités dans le détail`;
+  const hint = t("decks.mergedHint", { total: row.lines.length });
   return (
     <span className="qty-stepper qty-stepper--merged">
       <button
         type="button"
         className="qty-stepper__btn qty-stepper__btn--icon"
-        aria-label={`${row.name} : ${hint}`}
+        aria-label={t("decks.nameWithHint", { name: row.name, hint })}
         title={hint}
         aria-expanded={context.openDetailId(row.cardId) !== undefined}
         aria-controls={context.openDetailId(row.cardId)}
@@ -386,16 +385,20 @@ function useLineWriter(row: DeckTableRow, line: LocalDeckCard, context: EditCont
   };
 }
 
-const PART_WORDS: Readonly<Record<LinePart, [string, string]>> = {
-  owned: ["exemplaire possédé", "exemplaires possédés"],
-  proxy: ["proxy", "proxies"],
-};
-
 /** « Possédé » devient « réel » quand la part tient une carte empruntée : ce n'est plus tout à fait un exemplaire à soi. */
-const BORROWED_OWNED_WORDS: readonly [string, string] = ["exemplaire réel", "exemplaires réels"];
+type PartKind = "owned" | "real" | "proxy";
 
-const partWord = (part: LinePart, count: number, borrowed = 0) =>
-  (part === "owned" && borrowed > 0 ? BORROWED_OWNED_WORDS : PART_WORDS[part])[count > 1 ? 1 : 0];
+const partKind = (part: LinePart, borrowed: number): PartKind => (part === "owned" && borrowed > 0 ? "real" : part);
+
+const PART_KEYS = { owned: "decks.partOwned", real: "decks.partReal", proxy: "decks.partProxy" } as const;
+
+const REMOVE_PART_KEYS = {
+  owned: "decks.removeOwnedParts",
+  real: "decks.removeRealParts",
+  proxy: "decks.removeProxyParts",
+} as const;
+
+const partWord = (part: LinePart, count: number, borrowed = 0) => t(PART_KEYS[partKind(part, borrowed)], { count });
 
 /**
  * Stepper d'une part de ligne, quand la carte a plusieurs lignes (là où la
@@ -413,12 +416,12 @@ function PartStepper({ row, line, part, context }: { row: DeckTableRow; line: Lo
   const lowered = partWrite(line, part, -1);
   const minusName = minusLabel(label, line, lowered, false);
   return (
-    <span className="qty-stepper" role="group" aria-label={`Quantité de ${label}`} data-testid="deck-card-part-stepper">
+    <span className="qty-stepper" role="group" aria-label={t("decks.quantityOf", { card: label })} data-testid="deck-card-part-stepper">
       <button
         type="button"
         className="qty-stepper__btn"
         aria-label={minusName}
-        title={minusName.startsWith("Remplacer") ? minusName : undefined}
+        title={(keepBorrowedPlaces(line, lowered)?.leaving ?? 0) > 0 ? minusName : undefined}
         disabled={locked || busy}
         onClick={() => void write(lowered, true)}
       >
@@ -428,7 +431,7 @@ function PartStepper({ row, line, part, context }: { row: DeckTableRow; line: Lo
       <button
         type="button"
         className="qty-stepper__btn"
-        aria-label={`Ajouter un exemplaire de ${label}`}
+        aria-label={t("decks.addOneCopy", { card: label })}
         disabled={locked || busy || !canAdd}
         onClick={() => void write(partWrite(line, part, 1))}
       >
@@ -446,7 +449,7 @@ function PartStepper({ row, line, part, context }: { row: DeckTableRow; line: Lo
  */
 function LineTrash({ row, line, context }: { row: DeckTableRow; line: LocalDeckCard; context: EditContext }) {
   const write = useLineWriter(row, line, context);
-  const label = `Retirer toute la ligne ${who(row, line)} du deck`;
+  const label = t("decks.removeWholeLine", { card: who(row, line) });
   return (
     <button
       type="button"
@@ -483,11 +486,11 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
       type="button"
       className="btn-text"
       aria-expanded={returning}
-      aria-label={`Rendre une carte empruntée : ${who(row, line)}`}
+      aria-label={t("decks.returnBorrowed", { card: who(row, line) })}
       data-testid="deck-card-return-toggle"
       onClick={() => context.toggleReturning(line)}
     >
-      Rendre
+      {t("decks.returnShort")}
     </button>
   );
   const reprintButton = !locked && (
@@ -498,7 +501,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
       {line.languageCode} · <span data-testid="deck-card-set">{setLabel(line.cardSetId)}</span>
     </>
   );
-  const pending = line.pending && " · en attente de synchronisation";
+  const pending = line.pending && ` · ${t("decks.pendingSyncInline")}`;
   // Le retrait d'une part laisse les proxies et fait sortir les empruntés par un proxy (D23).
   const removePart = (aria: string, next: ReturnType<typeof partWrite>, part: LinePart) =>
     !locked && (
@@ -511,7 +514,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
         data-part={part}
         onClick={() => void write(next, true)}
       >
-        Retirer du deck
+        {t("decks.removeFromDeck")}
       </button>
     );
   // La poubelle d'une carte à plusieurs lignes est ici, à côté du stepper de sa ligne ; celle d'une carte à une
@@ -534,7 +537,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
           <span className="deck-card-detail__label">
             {!many && `${line.quantity} × `}
             {where}
-            {line.proxyQuantity > 0 && ` · ${plural(line.proxyQuantity, "proxy", "proxies")}`}
+            {line.proxyQuantity > 0 && ` · ${t("decks.proxyCount", { count: line.proxyQuantity })}`}
             <LentMark count={line.lentQuantity ?? 0} />
             <BorrowedMark count={borrowed} />
             {pending}
@@ -556,7 +559,11 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
               {pending}
             </span>
             {many && <PartStepper row={row} line={line} part={part} context={context} />}
-            {removePart(`Retirer du deck les ${partWord(part, 2, borrowed)} de ${who(row, line)}`, partWrite(line, part, "remove"), part)}
+            {removePart(
+              t(REMOVE_PART_KEYS[partKind(part, borrowed)], { card: who(row, line) }),
+              partWrite(line, part, "remove"),
+              part,
+            )}
             {/* Ces boutons valent pour toute la ligne : au bout de sa première rangée, sans rangée à eux (maquettes du 2026-12-13). */}
             {index === 0 && reprintButton}
             {index === 0 && returnButton}
@@ -566,7 +573,10 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
       )}
       {borrowed > 0 && !locked && (
         <p className="hint" data-testid="deck-card-borrowed-hint">
-          {`La ligne compte ${plural(line.quantity - line.proxyQuantity, "exemplaire réel", "exemplaires réels")}, dont ${borrowed} emprunté${borrowed > 1 ? "s" : ""} : en dessous, chaque carte empruntée qui sort est remplacée par un proxy.`}
+          {t("decks.lineBorrowedHint", {
+            real: t("decks.realCopyCount", { count: line.quantity - line.proxyQuantity }),
+            count: borrowed,
+          })}
         </p>
       )}
       {returning && <ReturnFromDeck deck={context.deck} line={line} who={who(row, line)} onDone={() => context.toggleReturning(line, false)} />}
@@ -651,7 +661,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
     actions.run(row.cardId, async () => {
       const snapshot = await readStockSnapshot(db, [row.cardId]);
       const plan = planReplaceOne(await readDeckCards(db, deck.key), row.cardId, entry, deck.inventoryKey, snapshot);
-      if (!plan) throw new Error("Cet exemplaire n'est plus libre, ou la carte ne joue plus de proxy.");
+      if (!plan) throw new Error(t("decks.copyNotFree"));
       const { saved, dropped, transfers, takes } = plan;
       await offline.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes });
     });
@@ -691,7 +701,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
           onClick={() => void (replacing ? replaceFrom(entry) : addFrom(entry))}
         >
           <PlusIcon size={14} />
-          {entry.languageCode} · {setLabel(entry.cardSetId)} · {plural(entry.available, "disponible")}
+          {entry.languageCode} · {setLabel(entry.cardSetId)} · {t("decks.availableCount", { count: entry.available })}
         </button>
       ))}
       {extra}
@@ -700,7 +710,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
   const proxyChip = !locked && deck.proxyAllowed && (
     <button type="button" className="chip-action" disabled={busy} data-testid="deck-card-add-proxy" onClick={() => void addProxy()}>
       <PlusIcon size={14} />
-      Un proxy
+      {t("decks.oneProxy")}
     </button>
   );
   const proxyLines = locked ? [] : row.lines.filter((line) => line.proxyQuantity > 0);
@@ -796,14 +806,14 @@ export function DeckComposition({
     return <CatalogLoadingComposition variant="list" />;
   }
   if (lines === undefined || tables === null || stock === undefined || borrowed === undefined) {
-    return <LoadingState groups={2} caption="Lecture de la composition…" />;
+    return <LoadingState groups={2} caption={t("decks.readingComposition")} />;
   }
   if (lines.length === 0) {
     return (
       <>
         {actions.removed && <RemovedBorrowedNotice removed={actions.removed} onClose={actions.dismissRemoved} />}
         <p className="empty-state__body" data-testid="deck-cards-empty">
-          Ce deck est vide. Ajoutez des cartes de votre collection.
+          {t("decks.deckEmptyAdd")}
         </p>
       </>
     );
@@ -833,7 +843,7 @@ export function DeckComposition({
     stock,
     borrowed,
     setLabel: (cardSetId) => cardSetLabelById(cardSetId, cardSets.byId),
-    setAbbrev: (cardSetId) => cardSets.byId.get(cardSetId)?.abbrev ?? `n° ${cardSetId}`,
+    setAbbrev: (cardSetId) => cardSets.byId.get(cardSetId)?.abbrev ?? t("decks.setShortNumber", { id: cardSetId }),
     replacingOpen: (cardId) => replacingCards.has(cardId),
     toggleReplacing: (cardId) => setReplacingCards((current) => flip(current, cardId)),
     openDetail: openChoice,
@@ -877,7 +887,7 @@ export function DeckComposition({
             >
               {row.name}
             </button>
-            {delta > 0 && <span className="deck-table__recent">+{delta} à l'instant</span>}
+            {delta > 0 && <span className="deck-table__recent">{t("decks.justAdded", { total: delta })}</span>}
           </>
         );
       }}

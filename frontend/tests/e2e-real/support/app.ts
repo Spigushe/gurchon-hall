@@ -53,7 +53,8 @@ export async function waitForServiceWorkerControl(page: Page): Promise<void> {
  * D2b/D2c) est téléchargé ; le panneau se trouve sur l'accueil.
  */
 export async function expectCatalogDownloaded(page: Page, count = 10): Promise<void> {
-  await expect(page.getByTestId("catalog-state")).toHaveAttribute("data-count", String(count));
+  // The mirrors are read twice before the catalogue: 5 s is short on a loaded machine.
+  await expect(page.getByTestId("catalog-state")).toHaveAttribute("data-count", String(count), { timeout: 15_000 });
 }
 
 /** Tout est tranché : en ligne, rien en file, aucun envoi en cours. */

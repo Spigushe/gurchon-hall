@@ -74,7 +74,7 @@ describe("probeOnce", () => {
     const options = makeOptions({ appVersion: "1.2.2" });
     expect(await probeOnce(options)).toBe(true);
     expect(options.checkForUpdate).toHaveBeenCalledTimes(1);
-    expect(console.info).toHaveBeenCalledWith("[pwa] version du serveur 2.0.0, coquille 1.2.2 : revérification");
+    expect(console.info).toHaveBeenCalledWith("[pwa] server version 2.0.0, shell 1.2.2: checking again");
   });
 
   it("une mise à jour déjà proposée : ne lit même pas la version", async () => {
@@ -94,7 +94,7 @@ describe("probeOnce", () => {
       }),
     });
     expect(await probeOnce(options)).toBe(true);
-    expect(warn).toHaveBeenCalledWith("[pwa] revérification du service worker impossible", failure);
+    expect(warn).toHaveBeenCalledWith("[pwa] cannot check the service worker again", failure);
   });
 });
 

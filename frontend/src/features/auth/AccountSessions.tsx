@@ -5,14 +5,15 @@ import { listSessions, revokeOtherSessions, revokeSession, type ApiOutcome, type
 import { closeOthersCopy } from "./accountModel";
 import { deviceLabel } from "./deviceLabel";
 import { dayMonth, usedCell, usedLine } from "./sessionDates";
+import { t } from "../../i18n";
 
 type ListState =
   | { kind: "loading" }
   | { kind: "ready"; sessions: SessionRead[] }
   | { kind: "error"; message: string };
 
-const NETWORK_MESSAGE = "Le serveur est injoignable. Vérifiez la connexion puis réessayez.";
-const EXPIRED_MESSAGE = "Votre session a expiré : reconnectez-vous pour voir vos sessions.";
+const NETWORK_MESSAGE = t("auth.serverUnreachable");
+const EXPIRED_MESSAGE = t("auth.sessionsExpired");
 
 /** Message d'un échec, pour un appel qui n'a pas abouti. */
 function failureMessage(outcome: Exclude<ApiOutcome<unknown>, { kind: "ok" }>): string {
@@ -21,8 +22,7 @@ function failureMessage(outcome: Exclude<ApiOutcome<unknown>, { kind: "ok" }>): 
   return outcome.message;
 }
 
-const NOTE =
-  "Un appareil dont la session est fermée est déconnecté à sa prochaine requête. Ses saisies en attente ne sont pas perdues : elles partiront après reconnexion.";
+const NOTE = t("auth.sessionsNote");
 
 /**
  * « Sessions ouvertes » de l'écran Compte (Lot 12, P1 et P2 ; handoff 1b-59 à
@@ -79,8 +79,8 @@ export function AccountSessions({
     return (
       <SessionsFrame isDesktop={isDesktop} count={null}>
         <div className="account-offline-block" data-testid="account-sessions-offline">
-          <p className="account-offline-block__title">Liste indisponible hors ligne</p>
-          <p className="hint">Les sessions se lisent sur le serveur. Elles s'afficheront au retour du réseau.</p>
+          <p className="account-offline-block__title">{t("auth.sessionsOfflineTitle")}</p>
+          <p className="hint">{t("auth.sessionsOfflineHint")}</p>
         </div>
       </SessionsFrame>
     );
@@ -89,7 +89,7 @@ export function AccountSessions({
   if (list.kind === "loading") {
     return (
       <SessionsFrame isDesktop={isDesktop} count={null}>
-        <div className="loading-state" aria-busy="true" aria-label="Chargement des sessions" data-testid="account-sessions-loading">
+        <div className="loading-state" aria-busy="true" aria-label={t("auth.sessionsLoading")} data-testid="account-sessions-loading">
           {[0, 1].map((index) => (
             <div key={index} className="skeleton-row">
               <span className="skeleton skeleton--col-wide" />
@@ -109,7 +109,7 @@ export function AccountSessions({
           {list.message}
         </p>
         <button type="button" className="btn-text" onClick={() => void load()} data-testid="account-sessions-retry">
-          Réessayer
+          {t("auth.retry")}
         </button>
       </SessionsFrame>
     );
@@ -128,10 +128,8 @@ export function AccountSessions({
         const label = deviceLabel(session.user_agent);
         setFeedback(
           outcome.kind === "ok"
-            ? isDesktop
-              ? `Session fermée : ${label}. L'appareil sera déconnecté à sa prochaine requête.`
-              : `Session fermée : ${label}.`
-            : `Session déjà fermée : ${label}.`,
+            ? t(isDesktop ? "auth.sessionClosedDetail" : "auth.sessionClosed", { device: label })
+            : t("auth.sessionAlreadyClosed", { device: label }),
         );
         setList({ kind: "ready", sessions: sessions.filter((item) => item.id !== session.id) });
         return;
@@ -147,9 +145,7 @@ export function AccountSessions({
       const outcome = await revokeOtherSessions(client);
       if (outcome.kind === "ok") {
         setConfirming(false);
-        setFeedback(
-          others.length === 1 ? "Session fermée : 1 appareil." : `Sessions fermées : ${others.length} appareils.`,
-        );
+        setFeedback(t("auth.sessionsClosedCount", { count: others.length }));
         setList({ kind: "ready", sessions: sessions.filter((item) => item.current) });
         return;
       }
@@ -181,10 +177,10 @@ export function AccountSessions({
       <div className="account-sessions__foot">
         {others.length === 0 ? (
           <p className="hint" data-testid="account-sessions-alone">
-            Aucune autre session ouverte.
+            {t("auth.noOtherSession")}
           </p>
         ) : confirming ? (
-          <div className="confirm-row" role="group" aria-label="Confirmer la fermeture des autres sessions">
+          <div className="confirm-row" role="group" aria-label={t("auth.confirmCloseOthers")}>
             <span className="hint" data-testid="account-sessions-close-others-warning">
               {isDesktop ? copy.short : copy.warning}
             </span>
@@ -204,7 +200,7 @@ export function AccountSessions({
               data-testid="account-sessions-close-others-cancel"
               onClick={() => setConfirming(false)}
             >
-              Annuler
+              {t("auth.cancel")}
             </button>
           </div>
         ) : (
@@ -215,7 +211,7 @@ export function AccountSessions({
             data-testid="account-sessions-close-others"
             onClick={() => setConfirming(true)}
           >
-            {isDesktop ? `Fermer toutes les autres sessions (${others.length})` : "Fermer toutes les autres sessions"}
+            {isDesktop ? t("auth.closeOthersCount", { count: others.length }) : t("auth.closeOthers")}
           </button>
         )}
         <p className="account-note">{NOTE}</p>
@@ -243,11 +239,11 @@ function SessionsFrame({
       <div className="section-head">
         {isDesktop ? (
           <h3 id="account-sessions-title" className="account-sessions__title">
-            Sessions ouvertes
+            {t("auth.openSessions")}
           </h3>
         ) : (
           <h3 id="account-sessions-title" className="kicker">
-            Sessions ouvertes
+            {t("auth.openSessions")}
           </h3>
         )}
         {count !== null && (
@@ -272,7 +268,7 @@ function SessionAction({ session, disabled, onClose }: { session: SessionRead; d
   if (session.current) {
     return (
       <span className="legality-tag legality-tag--unknown" data-testid="account-session-current">
-        Cet appareil
+        {t("auth.thisDevice")}
       </span>
     );
   }
@@ -281,11 +277,11 @@ function SessionAction({ session, disabled, onClose }: { session: SessionRead; d
       type="button"
       className="chip-action chip-action--neutral"
       disabled={disabled}
-      aria-label={`Fermer la session ${deviceLabel(session.user_agent)}`}
+      aria-label={t("auth.closeSessionLabel", { device: deviceLabel(session.user_agent) })}
       data-testid="account-session-close"
       onClick={() => onClose(session)}
     >
-      Fermer
+      {t("auth.closeSession")}
     </button>
   );
 }
@@ -305,9 +301,9 @@ function SessionsList({ sessions, now, disabled, onClose }: RowsProps) {
             <p className="row__name" data-testid="account-session-device">
               {deviceLabel(session.user_agent)}
             </p>
-            <span className="row__meta">Connecté le {dayMonth(session.created_at)}</span>
+            <span className="row__meta">{t("auth.signedInOn", { date: dayMonth(session.created_at) })}</span>
             <span className="row__meta">{usedLine(session, now)}</span>
-            <span className="row__meta">Expire le {dayMonth(session.expires_at)}</span>
+            <span className="row__meta">{t("auth.expiresOn", { date: dayMonth(session.expires_at) })}</span>
           </div>
           <SessionAction session={session} disabled={disabled} onClose={onClose} />
         </li>
@@ -322,12 +318,12 @@ function SessionsTable({ sessions, now, disabled, onClose }: RowsProps) {
     <table className="account-sessions-table">
       <thead>
         <tr>
-          <th scope="col">Appareil</th>
-          <th scope="col">Connecté le</th>
-          <th scope="col">Utilisé</th>
-          <th scope="col">Expire le</th>
+          <th scope="col">{t("auth.columnDevice")}</th>
+          <th scope="col">{t("auth.columnSignedIn")}</th>
+          <th scope="col">{t("auth.columnUsed")}</th>
+          <th scope="col">{t("auth.columnExpires")}</th>
           <th scope="col">
-            <span className="sr-only">Action</span>
+            <span className="sr-only">{t("auth.columnAction")}</span>
           </th>
         </tr>
       </thead>

@@ -4,6 +4,7 @@ import { LoadingState } from "../../components/Loading";
 import { BackRow } from "../../components/Sheet";
 import { useLocalTournament, type ResourceKey } from "../../offline/vtes";
 import { TournamentDetail } from "./TournamentDetail";
+import { t } from "../../i18n/translate";
 
 /** Détail d'un tournoi, adressé par sa clé stable (`ref:<uuid>` ou `id:<n>`). */
 export function TournamentDetailPage({ tournamentKey }: { tournamentKey: ResourceKey }) {
@@ -13,18 +14,18 @@ export function TournamentDetailPage({ tournamentKey }: { tournamentKey: Resourc
   if (tournament === undefined) {
     return (
       <div className="page" data-testid="tournament-loading">
-        <LoadingState caption="Lecture du tournoi…" />
+        <LoadingState caption={t("games.readingTournament")} />
       </div>
     );
   }
   if (tournament === null) {
     return (
       <div className="page" data-testid="tournament-not-found">
-        <h2 className="not-found__title">Tournoi introuvable</h2>
-        <p className="not-found__body">Il a peut-être été supprimé depuis un autre appareil.</p>
+        <h2 className="not-found__title">{t("games.tournamentNotFound")}</h2>
+        <p className="not-found__body">{t("games.maybeDeletedTournament")}</p>
         <p>
           <Link to={{ name: "tournaments" }} className="btn-ghost">
-            Retour aux tournois →
+            {t("games.backToTournaments")}
           </Link>
         </p>
       </div>
@@ -32,7 +33,7 @@ export function TournamentDetailPage({ tournamentKey }: { tournamentKey: Resourc
   }
   return (
     <div className="page" data-testid="tournament-page">
-      <BackRow label="Tournois" onClick={() => navigate({ name: "tournaments" })} data-testid="tournament-back" />
+      <BackRow label={t("games.tournamentsTitle")} onClick={() => navigate({ name: "tournaments" })} data-testid="tournament-back" />
       <TournamentDetail tournament={tournament} onDeleted={() => navigate({ name: "tournaments" })} />
     </div>
   );

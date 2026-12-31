@@ -1,4 +1,5 @@
 import type { DeckVersionCardRow, LocalDeckCard } from "../../offline/vtes";
+import { compareText } from "../../i18n/format";
 
 /**
  * Liste d'une version jouée (Lot 8, écran 3, 1b-52, d30), en fonctions pures.
@@ -40,7 +41,7 @@ export interface VersionChanges {
 
 const quantities = (cards: readonly DeckVersionCardRow[]) => new Map(cards.map((card) => [card.cardId, card.quantity]));
 
-const byName = (a: VersionChange, b: VersionChange) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" });
+const byName = (a: VersionChange, b: VersionChange) => compareText(a.name, b.name, { sensitivity: "base" });
 
 /**
  * Ce qui change d'une version à la suivante (« Changements depuis v1 ») :

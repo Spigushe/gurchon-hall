@@ -25,6 +25,7 @@ import type { DeckChoice } from "./LoanLinesField";
 import { blankDraft, draftOf, type LoanDraft, type LoanPrefill } from "./loanFormModel";
 import { ownOutstandingOf } from "./lendableModel";
 import { useLoanSubmit } from "./useLoanSubmit";
+import { t } from "../../i18n";
 
 /**
  * Saisie et modification d'un prêt (Lot 14b, D1, D3 à D6) : le sens (fixé à la
@@ -36,7 +37,7 @@ export function LoanForm({
   direction,
   loan,
   prefill,
-  backLabel = "Mes prêts",
+  backLabel = t("loans.myLoans"),
   onClose,
 }: {
   /** Le sens d'un prêt neuf ; ignoré en modification (celui du prêt). */
@@ -55,9 +56,9 @@ export function LoanForm({
     return (
       <Sheet titleId={loadingId} titleRef={loadingRef} onClose={onClose} variant="pushed" data-testid="loan-form-sheet">
         <h2 id={loadingId} ref={loadingRef} tabIndex={-1} className="sheet__title">
-          Prêt
+          {t("loans.loan")}
         </h2>
-        <LoadingState caption="Lecture du carnet…" />
+        <LoadingState caption={t("loans.notebookReading")} />
       </Sheet>
     );
   }
@@ -108,14 +109,14 @@ function LoanFormBody({
         : {
             offersFor: (line) =>
               deckOffers(decks, deckCards, line, line.quantity, (deck) => heldInDeck(loan, deck, line)),
-            deckName: (key) => deckNames.get(key) ?? "Deck",
+            deckName: (key) => deckNames.get(key) ?? t("loans.unnamedDeck"),
             setLabel: (id) => cardSetLabelById(id, cardSets.byId),
             onDeck: (uid, deck) => setDraft((current) => ({ ...current, lines: setLineDeck(current.lines, uid, deck) })),
           },
     [outgoing, decks, deckCards, loan, deckNames, cardSets.byId],
   );
-  const title = loan ? "Modifier le prêt" : outgoing ? "Prêter des cartes" : "Emprunter des cartes";
-  const submitLabel = outgoing ? "Enregistrer le prêt" : "Enregistrer l'emprunt";
+  const title = loan ? t("loans.editLoan") : outgoing ? t("loans.lendCards") : t("loans.borrowCards");
+  const submitLabel = outgoing ? t("loans.saveLoan") : t("loans.saveBorrowing");
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     void submission.submit(draft);
@@ -145,7 +146,7 @@ function LoanFormBody({
         <DatesFields lentOn={draft.lentOn} dueOn={draft.dueOn} onChange={change} />
 
         <div className="loan-form__lines">
-          <h3 className="loan-form__heading">{outgoing ? "Cartes prêtées" : "Cartes empruntées"}</h3>
+          <h3 className="loan-form__heading">{outgoing ? t("loans.lentCards") : t("loans.borrowedCards")}</h3>
           <LoanLinesField
             lines={draft.lines}
             inventories={inventories ?? []}
@@ -184,7 +185,7 @@ function LoanFormBody({
             <Pill type="submit" disabled={submission.pending} data-testid="loan-form-submit">
               {submitLabel}
             </Pill>
-            <p className="floating-hint">Enregistré sur cet appareil, envoyé au prochain réseau</p>
+            <p className="floating-hint">{t("loans.savedLocally")}</p>
           </div>
         )}
       </form>

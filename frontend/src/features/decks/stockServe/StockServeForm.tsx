@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { HandArrowDownIcon } from "@phosphor-icons/react";
-import { cardSetLabelById, plural } from "../../../labels";
+import { cardSetLabelById } from "../../../labels";
 import { useCardSetOptions } from "../../stock/useCardSetOptions";
 import { idleCardsLabel, STOCK_SERVE_HINT, STOCK_SERVE_TITLE, summaryLines } from "./stockServeLabels";
 import {
@@ -15,6 +15,7 @@ import {
 } from "./stockServeSources";
 import type { BorrowedStockSource, StockChoices, StockNeed, StockSnapshot, StockSource } from "./stockServeTypes";
 import type { StockServeState } from "./useStockServe";
+import { t } from "../../../i18n/translate";
 
 /** Le compteur d'une source : de 0 au libre, sans dépasser ce que la carte peut encore recevoir. */
 function Counter({
@@ -32,11 +33,11 @@ function Counter({
   onChange: (count: number) => void;
 }) {
   return (
-    <span className="stepper stock-serve__stepper" role="group" aria-label={`Exemplaires à prendre : ${who}`}>
+    <span className="stepper stock-serve__stepper" role="group" aria-label={t("decks.copiesToTake", { card: who })}>
       <button
         type="button"
         className="stepper__btn"
-        aria-label={`Prendre un exemplaire de moins : ${who}`}
+        aria-label={t("decks.takeOneLess", { card: who })}
         disabled={value <= 0}
         data-testid="stock-serve-minus"
         onClick={() => onChange(value - 1)}
@@ -49,7 +50,7 @@ function Counter({
       <button
         type="button"
         className="stepper__btn stepper__btn--accent"
-        aria-label={`Prendre un exemplaire de plus : ${who}`}
+        aria-label={t("decks.takeOneMore", { card: who })}
         disabled={value >= available || room <= 0}
         data-testid="stock-serve-plus"
         onClick={() => onChange(value + 1)}
@@ -76,7 +77,11 @@ function SourceCounter({
   label: string;
   onChange: (count: number) => void;
 }) {
-  const who = `${need.label}, ${source.languageCode} · ${label}, depuis ${source.inventoryName}`;
+  const who = t("decks.sourceFrom", {
+    card: need.label,
+    printing: `${source.languageCode} · ${label}`,
+    name: source.inventoryName,
+  });
   return (
     <li
       className="stock-serve__source"
@@ -87,7 +92,7 @@ function SourceCounter({
       data-inventory-key={source.inventoryKey}
     >
       <span className="stock-serve__where">
-        {source.inventoryName} · {plural(source.available, "libre")}
+        {source.inventoryName} · {t("decks.freeCount", { count: source.available })}
       </span>
       <Counter who={who} value={value} available={source.available} room={room} onChange={onChange} />
     </li>
@@ -127,7 +132,7 @@ function BorrowedGroup({
   if (row.borrowed.length === 0) return null;
   return (
     <div className="stock-serve__impression" data-testid="stock-serve-borrowed">
-      <p className="stock-serve__print">Cartes empruntées</p>
+      <p className="stock-serve__print">{t("decks.borrowedCards")}</p>
       <ul className="stock-serve__sources">
         {row.borrowed.map((source) => {
           const print = `${source.languageCode} · ${setLabel(source.cardSetId)}`;
@@ -143,10 +148,11 @@ function BorrowedGroup({
               data-loan-key={source.loan}
             >
               <span className="stock-serve__where">
-                <HandArrowDownIcon size={14} aria-hidden="true" /> Empruntée à {source.lender} · {print}
+                <HandArrowDownIcon size={14} aria-hidden="true" />{" "}
+                {t("decks.borrowedFromPrint", { lender: source.lender, printing: print })}
               </span>
               <Counter
-                who={`${row.need.label}, ${print}, empruntée à ${source.lender}`}
+                who={t("decks.sourceBorrowed", { card: row.need.label, printing: print, lender: source.lender })}
                 value={lentCountOf(choices, source)}
                 available={source.available}
                 room={room}
@@ -183,7 +189,7 @@ function CardServe({
       <p className="stock-serve__name">
         <span className="stock-serve__label">{need.label}</span>
         <span className="stock-serve__need" data-testid="stock-serve-need">
-          {plural(needCount(need), "exemplaire à servir", "exemplaires à servir")}
+          {t("decks.copiesToServe", { count: needCount(need) })}
         </span>
       </p>
       <ul className="stock-serve__impressions">
@@ -265,7 +271,7 @@ function Shortcuts({ state, needs, snapshot }: { state: StockServeState; needs: 
         data-testid="stock-serve-take-all"
         onClick={state.takeAll}
       >
-        Tout prendre dans {snapshot.unsorted.name}
+        {t("decks.takeAllFrom", { name: snapshot.unsorted.name })}
       </button>
       <button
         type="button"
@@ -274,7 +280,7 @@ function Shortcuts({ state, needs, snapshot }: { state: StockServeState; needs: 
         data-testid="stock-serve-clear"
         onClick={state.clear}
       >
-        Tout remettre à zéro
+        {t("decks.resetAll")}
       </button>
     </div>
   );
@@ -295,7 +301,7 @@ export function StockServeForm({ needs, state }: { needs: readonly StockNeed[]; 
   if (!snapshot) {
     return (
       <p className="hint" data-testid="stock-serve-loading">
-        Lecture de la collection…
+        {t("decks.readingCollection")}
       </p>
     );
   }

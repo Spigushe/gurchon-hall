@@ -24,6 +24,7 @@ import {
   type ReportSnapshot,
 } from "./reportModel";
 import "./reportView.css";
+import { t } from "../../i18n/translate";
 
 /**
  * La trame du compte-rendu (lot Compte-rendu, P2, P3) : elle met en page un
@@ -86,7 +87,7 @@ function ReportHeader({
   return (
     <header className="report__header">
       <div className="report__kicker-row">
-        <p className="kicker report__kicker">Compte-rendu de tournoi</p>
+        <p className="kicker report__kicker">{t("report.kicker")}</p>
         {showVersionBadge && (
           <span className="report__badge" data-testid="report-version-badge">
             {versionLabel}
@@ -102,7 +103,7 @@ function ReportHeader({
             {ranking.place}
             {ranking.of && <small> {ranking.of}</small>}
           </span>
-          {snapshot.summary.final_victory_points !== null && <span className="game-hero__win">Finaliste</span>}
+          {snapshot.summary.final_victory_points !== null && <span className="game-hero__win">{t("report.finalist")}</span>}
         </p>
       )}
       {snapshot.decks.length > 0 && (
@@ -119,7 +120,7 @@ function ReportHeader({
           </>
         )}
       </p>
-      {author && <p className="page-meta report__author">par @{author}</p>}
+      {author && <p className="page-meta report__author">{t("report.byAuthor", { author })}</p>}
     </header>
   );
 }
@@ -129,12 +130,12 @@ function ReportResult({ snapshot }: { snapshot: ReportSnapshot }) {
   const { summary } = snapshot;
   const hasFinal = summary.final_victory_points !== null || summary.final_game_win === true;
   return (
-    <section className="play-figures report__figures" aria-label="Résultat" data-testid="report-result">
+    <section className="play-figures report__figures" aria-label={t("report.resultRegion")} data-testid="report-result">
       <div className="play-figures__item">
         <span className="play-figures__value" data-testid="report-preliminaries">
           {preliminaryScore(summary)}
         </span>
-        <span className="play-figures__label">Préliminaires, {roundsPlayedLabel(summary)}</span>
+        <span className="play-figures__label">{t("report.preliminariesPlayed", { rounds: roundsPlayedLabel(summary) })}</span>
       </div>
       {hasFinal && (
         <div className="play-figures__item">
@@ -143,11 +144,12 @@ function ReportResult({ snapshot }: { snapshot: ReportSnapshot }) {
             {summary.final_game_win && (
               <>
                 <span className="sr-only"> · </span>
+                {/* i18n-ignore: game term, never translated */}
                 <span className="result-mark__win">Game Win</span>
               </>
             )}
           </span>
-          <span className="play-figures__label">Finale</span>
+          <span className="play-figures__label">{t("report.final")}</span>
         </div>
       )}
     </section>
@@ -166,7 +168,7 @@ function seatLabel(
   displayName: string | null,
 ): { name: string; badge: boolean } {
   const name = seatName(seat, author, displayName);
-  return { name, badge: seat.is_me && name !== "Moi" };
+  return { name, badge: seat.is_me && name !== t("report.me") };
 }
 
 function RoundSeat({
@@ -190,7 +192,7 @@ function RoundSeat({
       </span>
       {label.badge && (
         <span className="report__badge" data-testid="report-seat-me-badge">
-          Moi
+          {t("report.me")}
         </span>
       )}
     </li>
@@ -215,7 +217,9 @@ function RoundSection({
   const displayName = snapshot.my_display_name ?? null;
   const { prey, predator } = myPositions(round, author, displayName);
   const multi = snapshot.tournament.deck_policy === "multi";
-  const positionsText = [prey && `Proie : ${prey}`, predator && `Prédateur : ${predator}`].filter(Boolean).join(" · ");
+  const positionsText = [prey && t("report.prey", { name: prey }), predator && t("report.predator", { name: predator })]
+    .filter(Boolean)
+    .join(" · ");
   const scored = me !== undefined && (me.victory_points !== null || me.game_win === true);
   return (
     <section
@@ -230,12 +234,12 @@ function RoundSection({
               {positionsText}
             </p>
           )}
-          {multi && myDeck && <p className="report__positions">Deck joué : {deckTitle(myDeck)}</p>}
+          {multi && myDeck && <p className="report__positions">{t("report.deckPlayed", { deck: deckTitle(myDeck) })}</p>}
         </div>
         {scored && <ResultMark victoryPoints={me.victory_points} gameWin={me.game_win} />}
       </div>
       {round.seats.length > 1 && (
-        <ol className="seat-rows report__seats" aria-label={`Table, ${round.player_count} joueurs`}>
+        <ol className="seat-rows report__seats" aria-label={t("report.tableLabel", { count: round.player_count })}>
           {round.seats.map((seat, position) => (
             <RoundSeat key={position} seat={seat} author={author} displayName={displayName} />
           ))}
@@ -251,11 +255,12 @@ function PlayedLists({ decks, facts }: { decks: readonly ReportDeck[]; facts: Re
   if (decks.length === 0) return null;
   return (
     <section className="report__section report__lists" data-testid="report-lists">
-      <h2 className="report__heading">{decks.length === 1 ? "Liste jouée" : "Listes jouées"}</h2>
+      <h2 className="report__heading">{t("report.playedList", { count: decks.length })}</h2>
       {decks.map((deck, index) => (
         <div key={deck.deck_id} className="report__list" data-testid="report-list">
           <h3 className="report__list-title">
             {deckTitle(deck)}
+            {/* i18n-ignore: version prefix, same in every language */}
             {deck.version_number !== null && <span className="page-meta"> · v{deck.version_number}</span>}
           </h3>
           <DeckTables
@@ -290,7 +295,7 @@ export function ReportView({
       <ReportResult snapshot={snapshot} />
       {(renderTournamentNotes || (notes && notes.trim() !== "")) && (
         <section className="report__card" data-testid="report-tournament-notes">
-          <h2 className="report__heading">Notes</h2>
+          <h2 className="report__heading">{t("report.notes")}</h2>
           {renderTournamentNotes ? renderTournamentNotes(notes) : <NotesText notes={notes} />}
         </section>
       )}
@@ -310,7 +315,7 @@ export function ReportView({
       )}
       <PlayedLists decks={snapshot.decks} facts={facts} />
       <footer className="report__footer page-meta" data-testid="report-footer">
-        Compte-rendu de {snapshot.tournament.name} · {versionLabel} · Gurchon Hall
+        {t("report.footerLine", { name: snapshot.tournament.name, version: versionLabel, site: "Gurchon Hall" })}
       </footer>
     </article>
   );

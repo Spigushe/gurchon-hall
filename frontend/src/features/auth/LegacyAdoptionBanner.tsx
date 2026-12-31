@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { adoptLegacyDatabase } from "../../offline/vtes";
+import { t } from "../../i18n";
 
 /**
  * Proposition d'adoption de la base d'avant les comptes (Lot 6, § P3), montrée
@@ -26,14 +27,14 @@ export function LegacyAdoptionBanner({
   return (
     <div className="sync-alert floating-banner" role="alert" data-testid="legacy-adoption-banner">
       <p className="sync-alert__title">
-        Des saisies faites avant les comptes attendent sur cet appareil. Les rattacher à {accountLabel} ?
+        {t("auth.legacyQuestion", { account: accountLabel })}
       </p>
       {action.error && (
         <p className="error-text" role="alert">
           {action.error}
         </p>
       )}
-      <div className="confirm-row" role="group" aria-label="Adopter les saisies précédentes">
+      <div className="confirm-row" role="group" aria-label={t("auth.legacyGroup")}>
         <button
           type="button"
           className="chip-action chip-action--accent"
@@ -46,7 +47,7 @@ export function LegacyAdoptionBanner({
             })
           }
         >
-          Les rattacher
+          {t("auth.legacyConfirm")}
         </button>
         <button
           type="button"
@@ -55,7 +56,7 @@ export function LegacyAdoptionBanner({
           data-testid="legacy-adoption-dismiss"
           onClick={() => setDeclined(true)}
         >
-          Pas maintenant
+          {t("auth.legacyLater")}
         </button>
       </div>
     </div>

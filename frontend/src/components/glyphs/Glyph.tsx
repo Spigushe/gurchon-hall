@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { CardDisciplineDetail } from "../../offline/vtes";
 import { clanGlyph, costGlyph, costLabel, disciplineGlyph, disciplineLabel, textIcon, typeGlyph, type Glyph } from "./glyphs";
+import { t } from "../../i18n";
 
 /**
  * Une icône de krcg : une lettre d'une police d'icônes, avec un nom
@@ -81,7 +82,7 @@ export function ClanGlyph({ name, decorative = false }: { name: string | null; d
 export function CostGlyph({ costType, value, size = "cost" }: { costType: string | null; value: string | null; size?: "meta" | "cost" }) {
   if (!costType || !value) return null;
   const glyph = costGlyph(costType, value);
-  const label = `Coût : ${costLabel(costType, value)}`;
+  const label = t("common.costLabel", { cost: costLabel(costType, value) });
   return glyph ? <GlyphIcon glyph={glyph} label={label} size={size} /> : <span className="glyph-fallback">{costLabel(costType, value)}</span>;
 }
 

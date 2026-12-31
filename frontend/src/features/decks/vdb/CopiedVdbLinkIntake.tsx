@@ -11,6 +11,7 @@ import {
 } from "./copiedVdbLink";
 import { linkedDeckOf, type ImportStart } from "./importSheetModel";
 import "./copiedVdbLink.css";
+import { t } from "../../../i18n/translate";
 
 const DeckImportSheet = lazy(() => import("./DeckImportSheet").then((m) => ({ default: m.DeckImportSheet })));
 
@@ -29,19 +30,21 @@ function CopiedLinkBanner({
   const decks = useLocalDecks({ state: "all" });
   if (decks === undefined) return null;
   const linked = link.vdbDeckId === null ? null : linkedDeckOf(decks, link.vdbDeckId);
-  const detail = linked ? `Déjà lié à « ${linked.name} ».` : (link.name ?? "Le deck s'ouvrira dans un aperçu avant d'être créé.");
+  const detail = linked
+    ? t("decks.alreadyLinkedShort", { name: linked.name })
+    : (link.name ?? t("decks.previewBeforeCreate"));
   return (
     <div className="floating-banner copied-vdb-link" role="status" data-testid="copied-vdb-link">
-      <p className="copied-vdb-link__title">Lien VDB copié</p>
+      <p className="copied-vdb-link__title">{t("decks.copiedVdbLink")}</p>
       <p className="copied-vdb-link__detail">{detail}</p>
-      <div className="confirm-row" role="group" aria-label="Lien VDB copié">
+      <div className="confirm-row" role="group" aria-label={t("decks.copiedVdbLink")}>
         <button
           type="button"
           className="chip-action chip-action--accent"
           data-testid="copied-vdb-link-import"
           onClick={() => onImport({ text: link.text, refresh: linked?.archivedAt === null ? linked : null })}
         >
-          {linked ? "Mettre à jour" : "Importer"}
+          {linked ? t("decks.update") : t("decks.import")}
         </button>
         <button
           type="button"
@@ -49,7 +52,7 @@ function CopiedLinkBanner({
           data-testid="copied-vdb-link-dismiss"
           onClick={onDismiss}
         >
-          Ignorer
+          {t("decks.dismiss")}
         </button>
       </div>
     </div>

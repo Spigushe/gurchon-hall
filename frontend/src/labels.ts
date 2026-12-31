@@ -1,24 +1,25 @@
 import type { CardRow, CardSetRow, DeckStatus, LocalStockEntry } from "./offline/vtes";
 export type { DeckStatus };
 import type { RejectionCode } from "./offline/core";
+import { formatDate, intlTag, t } from "./i18n";
 
-/** Libellés d'interface (français) des valeurs du contrat. */
+/** Interface labels of the contract values, in the active language. */
 
-export const CATEGORY_LABELS = { crypt: "Crypte", library: "Bibliothèque" } as const;
+export const CATEGORY_LABELS = { crypt: t("common.categoryCrypt"), library: t("common.categoryLibrary") } as const;
 
 export const DECK_STATUS_LABELS: Record<DeckStatus, string> = {
-  draft: "En préparation",
-  active: "Complet",
+  draft: t("common.deckStatusDraft"),
+  active: t("common.deckStatusActive"),
 };
 
 /** Motif d'un refus, en clair ; le texte du service (`message`) le précise. */
 export const REJECTION_LABELS: Record<RejectionCode, string> = {
-  not_found: "Élément introuvable",
-  conflict: "Règle de gestion non respectée",
-  invalid: "Données invalides",
-  unresolved_client_ref: "Création d'origine introuvable ou refusée",
-  mismatched_replay: "Clé d'opération déjà utilisée avec un autre contenu",
-  invalid_request: "Opération mal formée",
+  not_found: t("common.rejectionNotFound"),
+  conflict: t("common.rejectionConflict"),
+  invalid: t("common.rejectionInvalid"),
+  unresolved_client_ref: t("common.rejectionUnresolvedRef"),
+  mismatched_replay: t("common.rejectionReplay"),
+  invalid_request: t("common.rejectionRequest"),
 };
 
 export function plural(count: number, one: string, many: string = `${one}s`): string {
@@ -32,7 +33,7 @@ export function cardLabel(card: Pick<CardRow, "name" | "groupCode" | "advanced" 
 }
 
 export function stockEntryLabel(entry: Pick<LocalStockEntry, "cardName" | "cardId">): string {
-  return entry.cardName ?? `Carte n° ${entry.cardId}`;
+  return entry.cardName ?? t("common.cardNumber", { id: entry.cardId });
 }
 
 /** Libellé d'une extension du catalogue (Lot 4) : abréviation, puis nom complet s'il est connu. */
@@ -43,24 +44,24 @@ export function cardSetLabel(set: Pick<CardSetRow, "abbrev" | "fullName">): stri
 /** Libellé d'une extension à partir de son seul identifiant, tant que le miroir local n'a pas de nom. */
 export function cardSetLabelById(id: number, sets: ReadonlyMap<number, CardSetRow>): string {
   const set = sets.get(id);
-  return set ? cardSetLabel(set) : `Extension n° ${id}`;
+  return set ? cardSetLabel(set) : t("common.setNumber", { id });
 }
 
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+  return date.toLocaleString(intlTag(), { dateStyle: "short", timeStyle: "short" });
 }
 
 export function formatTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleTimeString("fr-FR", { timeStyle: "medium" });
+  return date.toLocaleTimeString(intlTag(), { timeStyle: "medium" });
 }
 
 /** « 24/10 » : jour et mois, pour les libellés de parties (Lot 7). */
 export function formatDayMonth(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+  return formatDate(date, { day: "2-digit", month: "2-digit" });
 }

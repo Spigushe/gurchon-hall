@@ -7,12 +7,26 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from "./locales";
  */
 export const LOCALE_KEY = "gurchon:locale";
 
-export function readStoredLocale(): Locale {
+/** The language kept on this device, `null` if none was ever stored (or storage is refused). */
+export function readChosenLocale(): Locale | null {
   try {
     const value = window.localStorage.getItem(LOCALE_KEY);
-    return isLocale(value) ? value : DEFAULT_LOCALE;
+    return isLocale(value) ? value : null;
   } catch {
-    return DEFAULT_LOCALE;
+    return null;
+  }
+}
+
+export const readStoredLocale = (): Locale => readChosenLocale() ?? DEFAULT_LOCALE;
+
+/** Whether this device accepts a write, without changing the stored language. */
+export function canStoreLocale(): boolean {
+  try {
+    window.localStorage.setItem(`${LOCALE_KEY}:probe`, "1");
+    window.localStorage.removeItem(`${LOCALE_KEY}:probe`);
+    return true;
+  } catch {
+    return false;
   }
 }
 

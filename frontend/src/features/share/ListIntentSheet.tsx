@@ -5,7 +5,7 @@ import { LanguageChips } from "../../components/LanguageChips";
 import { LoadingState } from "../../components/Loading";
 import { Sheet, SheetHeader } from "../../components/Sheet";
 import { useGuardedAction } from "../../components/useGuardedAction";
-import { DECK_STATUS_LABELS, plural } from "../../labels";
+import { DECK_STATUS_LABELS } from "../../labels";
 import { useLocalDecks, useVtesOffline, type DeckArchetype, type DeckKey } from "../../offline/vtes";
 import { ArchetypeChips } from "../decks/ArchetypeChips";
 import { DeckTables } from "../decks/DeckTables";
@@ -20,6 +20,7 @@ import { duplicateName, duplicateNotes, planDuplicate } from "./duplicateModel";
 import { effectiveList, unreadableText } from "./effectiveList";
 import { releaseListIntent, type ListIntent } from "./listIntent";
 import { usePublicDecklist, type PublicDecklistState, type SharedDecklist } from "./usePublicDecklist";
+import { t } from "../../i18n/translate";
 
 /**
  * Feuille de « Dupliquer » et de « Comparer » une liste partagée (Lot 13, D5,
@@ -30,17 +31,16 @@ import { usePublicDecklist, type PublicDecklistState, type SharedDecklist } from
  */
 
 const READ_MESSAGES: Readonly<Record<Exclude<PublicDecklistState["kind"], "loading" | "ready">, string>> = {
-  offline: "Cette liste demande une connexion au réseau : elle se lit en ligne, puis le deck s'écrit sur cet appareil.",
-  "not-found": "Liste introuvable : le lien a peut-être été révoqué.",
-  "rate-limited": "Trop de lectures d'affilée : réessayez dans un instant.",
-  error: "La liste n'a pas pu être lue. Réessayez plus tard.",
+  offline: t("share.readOffline"),
+  "not-found": t("share.readNotFound"),
+  "rate-limited": t("share.readRateLimited"),
+  error: t("share.readError"),
 };
 
 function CatalogMissing({ count }: { count: number }) {
   return (
     <p className="error-text" role="alert" data-testid="list-intent-missing">
-      Le catalogue de cet appareil ne connaît pas {plural(count, "carte")} de cette liste. Ouvrez l'application en ligne
-      pour le mettre à jour, puis recommencez.
+      {t("share.catalogMissing", { count })}
     </p>
   );
 }
@@ -81,7 +81,7 @@ function DuplicateBody({
   );
   const lines = useMemo(() => (plan ? previewLines(plan) : []), [plan]);
   const tables = useMemo(() => (facts && plan ? buildDeckTables(lines, facts) : null), [facts, plan, lines]);
-  if (!plan || !tables) return <LoadingState groups={2} caption="Lecture de la composition…" />;
+  if (!plan || !tables) return <LoadingState groups={2} caption={t("share.readingComposition")} />;
 
   const create = async () => {
     const created: { key: DeckKey | null } = { key: null };
@@ -97,13 +97,13 @@ function DuplicateBody({
   return (
     <div className="sheet-form deck-import" data-testid="list-duplicate-preview">
       <p className="hint" data-testid="list-duplicate-source">
-        Liste partagée de @{list.author}
-        {revision !== null && " · révision"}
-        {" · aucun lien gardé avec elle"}
+        {t("share.sharedBy", { author: list.author })}
+        {revision !== null && t("share.revisionSuffix")}
+        {t("share.noLinkKept")}
       </p>
       <UnreadableNote count={effective.unreadable} />
       <div className="field">
-        <label htmlFor={`${id}-name`}>Nom du deck</label>
+        <label htmlFor={`${id}-name`}>{t("share.deckName")}</label>
         <input
           id={`${id}-name`}
           className="underline-field"
@@ -114,14 +114,14 @@ function DuplicateBody({
         />
       </div>
       <ArchetypeChips
-        legend="Archétype (facultatif)"
+        legend={t("share.archetypeOptional")}
         value={archetype}
         onChange={setArchetype}
         testIdPrefix="list-duplicate-archetype"
       />
-      <LanguageChips legend="Langue des proxies" value={languageCode} onChange={setLanguageCode} options={languages} />
+      <LanguageChips legend={t("share.proxyLanguage")} value={languageCode} onChange={setLanguageCode} options={languages} />
       <div className="field">
-        <label htmlFor={`${id}-notes`}>Notes</label>
+        <label htmlFor={`${id}-notes`}>{t("share.notes")}</label>
         <textarea
           id={`${id}-notes`}
           className="underline-field"
@@ -142,11 +142,11 @@ function DuplicateBody({
         </p>
       )}
       <ImportFooter
-        label="Créer le deck"
+        label={t("share.createDeck")}
         disabled={action.pending || plan.lines.length === 0 || plan.missing.length > 0}
         onClick={() => void create()}
         onCancel={onClose}
-        hint="Créé sur cet appareil, envoyé au prochain réseau"
+        hint={t("share.createDeckHint")}
         testId="list-duplicate-create"
       />
     </div>
@@ -155,11 +155,11 @@ function DuplicateBody({
 
 function CompareChoiceBody({ intent, onClose }: { intent: ListIntent; onClose: () => void }) {
   const decks = useLocalDecks({ state: "all" });
-  if (decks === undefined) return <LoadingState groups={1} caption="Lecture de vos decks…" />;
+  if (decks === undefined) return <LoadingState groups={1} caption={t("share.readingDecks")} />;
   if (decks.length === 0) {
     return (
       <p className="empty-state__body" data-testid="list-compare-empty">
-        Vous n'avez encore aucun deck à comparer. Créez-en un, ou dupliquez cette liste.
+        {t("share.noDeckToCompare")}
       </p>
     );
   }
@@ -177,7 +177,7 @@ function CompareChoiceBody({ intent, onClose }: { intent: ListIntent; onClose: (
               <span className="row__meta">
                 {deck.discriminator ? `#${deck.discriminator} · ` : ""}
                 {DECK_STATUS_LABELS[deck.status].toLowerCase()}
-                {deck.archivedAt && " · archivé"}
+                {deck.archivedAt && t("share.archivedTag")}
               </span>
             </span>
             <ArrowUpRightIcon size={18} className="row__arrow" />
@@ -199,15 +199,17 @@ export function ListReadError({ kind }: { kind: Exclude<PublicDecklistState["kin
 
 function ReadBody({ intent, onClose }: { intent: ListIntent; onClose: () => void }) {
   const state = usePublicDecklist(intent.token);
-  if (state.kind === "loading") return <LoadingState groups={1} caption="Lecture de la liste…" />;
+  if (state.kind === "loading") return <LoadingState groups={1} caption={t("share.readingList")} />;
   if (state.kind !== "ready") return <ListReadError kind={state.kind} />;
   return intent.kind === "duplicate" ? (
     <DuplicateBody list={state.list} revision={intent.revision} onClose={onClose} />
   ) : (
     <div data-testid="list-compare-choice">
       <p className="hint">
-        « {state.list.name} » de @{state.list.author}
-        {intent.revision !== null && " (révision)"} : choisissez le deck à mettre en regard.
+        {t(intent.revision === null ? "share.pickDeckToCompare" : "share.pickDeckToCompareRevision", {
+          name: state.list.name,
+          author: state.list.author,
+        })}
       </p>
       <CompareChoiceBody intent={intent} onClose={onClose} />
     </div>
@@ -215,8 +217,8 @@ function ReadBody({ intent, onClose }: { intent: ListIntent; onClose: () => void
 }
 
 const TITLES: Readonly<Record<ListIntent["kind"], { title: string; kicker: ReactNode }>> = {
-  duplicate: { title: "Dupliquer la liste partagée", kicker: "Liste partagée" },
-  compare: { title: "Comparer à un de mes decks", kicker: "Liste partagée" },
+  duplicate: { title: t("share.duplicateTitle"), kicker: t("share.sharedList") },
+  compare: { title: t("share.compareWithMine"), kicker: t("share.sharedList") },
 };
 
 export function ListIntentSheet({ intent, onClose }: { intent: ListIntent; onClose: () => void }) {

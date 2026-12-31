@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { EventTier } from "./types";
 
 /**
@@ -83,18 +84,12 @@ export function proxyDeckIssues(
   start: string,
   end: string | null,
   lines: Iterable<DeckProxyLine>,
-  label = "Ce deck",
+  label = t("offline.thisDeck"),
 ): string[] {
   if (!PROXY_FORBIDDEN_TIERS.has(eventTier)) return [];
   const count = tournamentProxyCount(lines, start, end);
   if (count === 0) return [];
-  const cards = count === 1 ? "carte proxy" : "cartes proxy";
-  return [
-    `${label} joue ${count} ${cards} pendant le tournoi : les proxies ne sont ` +
-      "pas admis en championnat national, en Grand Prix ni en championnat " +
-      "continental (VEKN 4.5). Une carte empruntée ne compte comme réelle que " +
-      "si elle est dans le deck du premier au dernier jour du tournoi.",
-  ];
+  return [t("offline.proxyDeck", { count, deck: label })];
 }
 
 /**

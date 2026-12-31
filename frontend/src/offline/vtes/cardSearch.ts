@@ -147,6 +147,7 @@ export interface ValueFilter<M extends string = SetMode> {
   mode: M;
 }
 
+// i18n-ignore: comparison operator
 export type Comparison = "le" | "eq" | "ge";
 
 export interface NumberLine {

@@ -3,10 +3,11 @@ import { CopyIcon } from "@phosphor-icons/react";
 import type { CopyOutcome } from "../decks/export/exportFile";
 import type { DeckShareRead } from "./shareApi";
 import { kindLabel, shareLink, shareMeta } from "./shareModel";
+import { t } from "../../i18n/translate";
 
 const COPY_MESSAGES: Record<CopyOutcome, string> = {
-  copied: "Lien copié dans le presse-papiers.",
-  fallback: "Copie automatique impossible : le lien est sélectionné, copiez-le à la main.",
+  copied: t("share.linkCopied"),
+  fallback: t("share.linkCopyFallback"),
 };
 
 export function CopiedLink({
@@ -34,7 +35,7 @@ export function CopiedLink({
           className="underline-field share-copied__link"
           readOnly
           value={copied.link}
-          aria-label="Lien de partage"
+          aria-label={t("share.shareLinkLabel")}
           data-testid={`${prefix}-copied-link`}
         />
       )}
@@ -69,7 +70,7 @@ export function ShareRow({
           className="share-row__check"
           checked={selected}
           onChange={onToggle}
-          aria-label={`Sélectionner le lien ${kind.toLowerCase()}, ${meta}`}
+          aria-label={t(share.kind === "live" ? "share.selectLiveLink" : "share.selectFrozenLink", { meta })}
           data-testid={`${prefix}-select`}
         />
       </label>
@@ -85,12 +86,12 @@ export function ShareRow({
       <button
         type="button"
         className="chip-action chip-action--neutral"
-        aria-label={`Copier le lien ${kind.toLowerCase()}, ${meta}`}
+        aria-label={t(share.kind === "live" ? "share.copyLiveLink" : "share.copyFrozenLink", { meta })}
         data-testid={`${prefix}-copy`}
         onClick={onCopy}
       >
         <CopyIcon size={14} aria-hidden="true" />
-        Copier le lien
+        {t("share.copyLink")}
       </button>
     </li>
   );

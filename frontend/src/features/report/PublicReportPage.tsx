@@ -9,6 +9,7 @@ import { usePublicReport, type PublicTournamentReport } from "./reportApi";
 import { versionDate } from "./reportModel";
 import { ReportPrint } from "./ReportPrint";
 import { ReportView } from "./ReportView";
+import { t } from "../../i18n/translate";
 
 /**
  * Page publique d'un compte-rendu (lot Compte-rendu, P8, P9), montée par `Root`
@@ -46,7 +47,7 @@ function Frame({ title, children, print }: { title: string | null; children: Rea
       kind="report"
       footer={
         <>
-          Compte-rendu partagé depuis Gurchon Hall. <a href="/">Ouvrir l'application</a>
+          {t("report.publicFooter")} <a href="/">{t("report.openApp")}</a>
         </>
       }
     >
@@ -100,17 +101,17 @@ function ReadyReport({
   const facts = useMemo(() => factsOf(report), [report]);
   const label =
     report.number === report.latest_number
-      ? `version ${report.number} du ${versionDate(report.created_at)}`
-      : `version ${report.number} sur ${report.latest_number}, du ${versionDate(report.created_at)}`;
+      ? t("report.publicVersion", { version: report.number, date: versionDate(report.created_at) })
+      : t("report.publicOlderVersion", { version: report.number, latest: report.latest_number, date: versionDate(report.created_at) });
   return (
     <>
       <div className="public-report__actions report-panel__actions">
         <button type="button" className="btn btn-secondary" onClick={() => window.print()} data-testid="public-report-print">
-          <PrinterIcon size={16} /> Imprimer ou enregistrer en PDF
+          <PrinterIcon size={16} /> {t("report.print")}
         </button>
       </div>
       {report.versions.length > 1 && (
-        <div className="chip-row report__versions" role="group" aria-label="Version affichée" data-testid="public-report-versions">
+        <div className="chip-row report__versions" role="group" aria-label={t("report.versionShownLabel")} data-testid="public-report-versions">
           {report.versions.map((version) => (
             <button
               key={version.number}
@@ -120,6 +121,7 @@ function ReadyReport({
               onClick={() => onSelect(version.number === report.latest_number ? null : version.number)}
               data-testid="public-report-version"
             >
+              {/* i18n-ignore: version prefix, same in every language */}
               v{version.number} · {versionDate(version.created_at)}
             </button>
           ))}
@@ -127,7 +129,7 @@ function ReadyReport({
       )}
       {report.number !== report.latest_number && (
         <p className="report-panel__pending" role="status" data-testid="public-report-older">
-          Version antérieure : la dernière est la version {report.latest_number}.
+          {t("report.olderNotice", { version: report.latest_number })}
         </p>
       )}
       <ReportView snapshot={report.snapshot} facts={facts} author={report.author} versionLabel={label} />
@@ -142,13 +144,13 @@ function LoadedReport({ token }: { token: string }) {
     case "loading":
       return (
         <Frame title={null}>
-          <LoadingState groups={2} caption="Chargement du compte-rendu…" />
+          <LoadingState groups={2} caption={t("report.loading")} />
         </Frame>
       );
     case "ready":
       return (
         <Frame
-          title={`Compte-rendu · ${state.report.snapshot.tournament.name}`}
+          title={t("report.documentTitle", { name: state.report.snapshot.tournament.name })}
           print={<PrintedReport report={state.report} />}
         >
           <ReadyReport report={state.report} onSelect={setNumber} />
@@ -156,22 +158,22 @@ function LoadedReport({ token }: { token: string }) {
       );
     case "not-found":
       return (
-        <Frame title="Compte-rendu introuvable">
-          <Message title="Compte-rendu introuvable." text="Le lien a peut-être été retiré par son auteur." testId="public-report-not-found" />
+        <Frame title={t("report.notFoundTitle")}>
+          <Message title={t("report.notFound")} text={t("report.notFoundBody")} testId="public-report-not-found" />
         </Frame>
       );
     case "offline":
       return (
         <Frame title={null}>
-          <Message title="Ce compte-rendu demande une connexion au réseau." text="Réessayez une fois connecté." testId="public-report-offline" />
+          <Message title={t("report.publicOffline")} text={t("report.publicOfflineBody")} testId="public-report-offline" />
         </Frame>
       );
     case "rate-limited":
       return (
         <Frame title={null}>
           <Message
-            title={state.retryAfter === null ? "Trop de demandes, réessayez dans un moment." : `Trop de demandes, réessayez dans ${state.retryAfter} s`}
-            text="La page limite les lectures répétées."
+            title={state.retryAfter === null ? t("report.tooMany") : t("report.tooManySeconds", { seconds: state.retryAfter })}
+            text={t("report.rateLimitBody")}
             testId="public-report-rate-limited"
           />
         </Frame>
@@ -179,7 +181,7 @@ function LoadedReport({ token }: { token: string }) {
     case "error":
       return (
         <Frame title={null}>
-          <Message title="Le compte-rendu n'a pas pu être lu." text="Réessayez dans un moment." testId="public-report-error" />
+          <Message title={t("report.publicError")} text={t("report.publicErrorBody")} testId="public-report-error" />
         </Frame>
       );
   }
@@ -190,7 +192,7 @@ export function PublicReportPage({ hash }: { hash: string }) {
   if (route.kind !== "report") {
     return (
       <Frame title={null}>
-        <Message title="Lien invalide." text="Vérifiez l'adresse du compte-rendu." testId="public-report-invalid" />
+        <Message title={t("report.invalidLink")} text={t("report.invalidLinkBody")} testId="public-report-invalid" />
       </Frame>
     );
   }

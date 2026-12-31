@@ -3,6 +3,7 @@ import { ArrowsLeftRightIcon, HandArrowUpIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { useLocalLoans } from "../../offline/vtes";
 import { LoanForm } from "./LoanForm";
+import { t } from "../../i18n";
 
 /**
  * Le bouton des prêts de l'accueil (Lot 14b, D18, précisé par l'utilisateur le 2026-12-23) :
@@ -20,7 +21,7 @@ export function HomeLoansButton({ className, short = false }: { className: strin
     return (
       <Link to={{ name: "stock", inventory: "loans" }} className={className} data-testid="home-loans-follow" data-mode="follow">
         <ArrowsLeftRightIcon size={18} aria-hidden="true" />
-        {short ? "Prêts" : "Suivre mes prêts"}
+        {short ? t("loans.homeLoansShort") : t("loans.followLoans")}
       </Link>
     );
   }
@@ -28,9 +29,9 @@ export function HomeLoansButton({ className, short = false }: { className: strin
     <>
       <button type="button" className={className} data-testid="home-loans-follow" data-mode="lend" onClick={() => setLending(true)}>
         <HandArrowUpIcon size={18} aria-hidden="true" />
-        {short ? "Prêter" : "Prêter une carte"}
+        {short ? t("loans.lendShort") : t("loans.lendACard")}
       </button>
-      {lending && <LoanForm direction="out" backLabel="Accueil" onClose={() => setLending(false)} />}
+      {lending && <LoanForm direction="out" backLabel={t("loans.home")} onClose={() => setLending(false)} />}
     </>
   );
 }

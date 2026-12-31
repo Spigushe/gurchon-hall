@@ -207,7 +207,9 @@ function headerLines(name: string, description: string | null | undefined): stri
 
 /** Les lignes fusionnées du deck, séparées en crypte et bibliothèque (commun aux quatre formats). */
 export function splitDeck(input: VdbExportInput): { crypt: DeckTableRow[]; library: DeckTableRow[] } {
-  const rows = mergeDeckLines(input.lines, input.facts);
+  // A card missing from the local catalog keeps this name whatever the interface language:
+  // an exported file is byte-identical in every language.
+  const rows = mergeDeckLines(input.lines, input.facts, (id) => `Carte n° ${id}`); // i18n-ignore: exported file
   return {
     crypt: rows.filter((row) => row.facts?.card.category === "crypt"),
     library: rows.filter((row) => row.facts?.card.category !== "crypt"),

@@ -41,6 +41,7 @@
   /* Le squelette des pages publiques (PublicPageFrame) : marque, pied et mention, hors de `.cr-screen` depuis le 2026-12-13. */
   .public-list__brand,
   .public-list__footer,
+  .locale-field,
   .dark-pack {
     display: none !important;
   }

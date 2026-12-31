@@ -27,12 +27,13 @@ import { useStockServe } from "../stockServe/useStockServe";
 import { ImportFooter } from "./ImportFooter";
 import { ImportReportDetails } from "./ImportReportDetails";
 import { importEffectText, previewLines, type ImportSelection } from "./importSheetModel";
+import { t } from "../../../i18n/translate";
 
 function PreviewTables({ lines: planned }: { lines: readonly DeckImportPlan["lines"][number][] }) {
   const lines = useMemo(() => previewLines({ lines: planned }), [planned]);
   const ids = useMemo(() => lines.map((line) => line.cardId), [lines]);
   const facts = useDeckCardFacts(ids);
-  if (!facts) return <LoadingState groups={2} caption="Lecture de la composition…" />;
+  if (!facts) return <LoadingState groups={2} caption={t("decks.readingComposition")} />;
   return <DeckTables tables={buildDeckTables(lines, facts)} showProxies={false} />;
 }
 
@@ -102,15 +103,15 @@ export function ImportPreviewStep({
     <div className="sheet-form deck-import" data-testid="deck-import-preview">
       <p className="hint" data-testid="deck-import-source">
         {FORMAT_LABELS[decklist.format]}
-        {vdbDeckId && ` · le deck restera lié à VDB (${vdbDeckId}) pour se mettre à jour`}
-        {snapshot && " · copie figée chez VDB, sans mise à jour ensuite"}
+        {vdbDeckId && ` · ${t("decks.keptLinked", { id: vdbDeckId })}`}
+        {snapshot && ` · ${t("decks.frozenSnapshot")}`}
         {" · "}
         <button type="button" className="btn-text" data-testid="deck-import-back" onClick={onBack}>
-          changer la liste
+          {t("decks.changeList")}
         </button>
       </p>
       <div className="field">
-        <label htmlFor={`${id}-name`}>Nom du deck</label>
+        <label htmlFor={`${id}-name`}>{t("decks.deckName")}</label>
         <input
           id={`${id}-name`}
           className="underline-field"
@@ -120,10 +121,10 @@ export function ImportPreviewStep({
           data-testid="deck-import-name"
         />
       </div>
-      <ArchetypeChips legend="Archétype (facultatif)" value={archetype} onChange={setArchetype} testIdPrefix="deck-import-archetype" />
-      <LanguageChips legend="Langue des proxies" value={languageCode} onChange={setLanguageCode} options={languages} />
+      <ArchetypeChips legend={t("decks.archetypeOptional")} value={archetype} onChange={setArchetype} testIdPrefix="deck-import-archetype" />
+      <LanguageChips legend={t("decks.proxyLanguage")} value={languageCode} onChange={setLanguageCode} options={languages} />
       <div className="field">
-        <label htmlFor={`${id}-notes`}>Notes</label>
+        <label htmlFor={`${id}-notes`}>{t("decks.notes")}</label>
         <textarea
           id={`${id}-notes`}
           className="underline-field"
@@ -145,11 +146,11 @@ export function ImportPreviewStep({
         </p>
       )}
       <ImportFooter
-        label="Créer le deck"
+        label={t("decks.createDeck")}
         disabled={action.pending || plan.lines.length === 0}
         onClick={() => void create()}
         onCancel={onCancel}
-        hint="Créé sur cet appareil, envoyé au prochain réseau"
+        hint={t("decks.createdLocally")}
         testId="deck-import-create"
       />
     </div>

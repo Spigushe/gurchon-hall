@@ -4,7 +4,6 @@ import { Link } from "../../../app/Link";
 import { navigate } from "../../../app/routes";
 import { LoadingState } from "../../../components/Loading";
 import { BackRow } from "../../../components/Sheet";
-import { plural } from "../../../labels";
 import { useLocalDeck, useLocalDeckCards, type DeckKey, type LocalDeck } from "../../../offline/vtes";
 import { buildDeckTables, type DeckCardFacts } from "../deckTablesModel";
 import { useDeckCardFacts } from "../useDeckCardFacts";
@@ -13,6 +12,7 @@ import { buildChecklist, describeShares, type Checklist, type ChecklistCard, typ
 import { clampNotes, notesPrintable } from "./checklistNotes";
 import { freeCover, freeCoverByInventory, podSetIds, useChecklistSource, type ChecklistSource } from "./checklistSource";
 import "./checklistPrint.css";
+import { t } from "../../../i18n/translate";
 
 /**
  * Checklist d'assemblage d'un deck (Lot 17, P6), `#/decks/<clé>/checklist` :
@@ -29,9 +29,9 @@ import "./checklistPrint.css";
 type BoxState = "in-deck" | "in-collection" | "to-get";
 
 const STATE_LABEL: Record<BoxState, string> = {
-  "in-deck": "déjà dans le deck",
-  "in-collection": "un exemplaire libre de la collection peut le remplacer",
-  "to-get": "à se procurer",
+  "in-deck": t("decks.boxInDeck"),
+  "in-collection": t("decks.boxInCollection"),
+  "to-get": t("decks.boxToGet"),
 };
 
 const STATE_OF_KIND: Record<ChecklistPart["kind"], BoxState> = { real: "in-deck", free: "in-collection", proxy: "to-get" };
@@ -53,7 +53,7 @@ function Boxes({ count, label, state, focusable = true }: { count: number; label
   return (
     <span className="ck-boxes">
       {Array.from({ length: count }, (_, index) => (
-        <Box key={index} state={state} label={`${label}, exemplaire ${index + 1}`} focusable={focusable} />
+        <Box key={index} state={state} label={t("decks.copyNumber", { card: label, number: index + 1 })} focusable={focusable} />
       ))}
     </span>
   );
@@ -119,7 +119,7 @@ function FreeBoxes({ part, label }: { part: ChecklistPart; label: string }) {
       className="ck-free"
       role="group"
       tabIndex={0}
-      aria-label={`${label}, ${part.count} exemplaire${part.count > 1 ? "s" : ""} libre${part.count > 1 ? "s" : ""} de la collection : ${where}`}
+      aria-label={t("decks.freeGroup", { card: label, count: part.count, where })}
       aria-describedby={open ? bubbleId : undefined}
       data-testid="checklist-free"
       onMouseEnter={() => setHover(true)}
@@ -147,12 +147,12 @@ function CardRow({ card }: { card: ChecklistCard }) {
   return (
     <li className="ck-card" data-testid="checklist-card" data-card-id={card.cardId}>
       <span className="ck-name">
-        {card.quantity}x {card.label}
+        {`${card.quantity}x ${card.label}`}
       </span>
       <span className="ck-right">
         {card.pod && (
           <span className="ck-pod" data-testid="checklist-pod">
-            POD
+            {"POD"}
           </span>
         )}
         {card.parts.map((part, index) => (
@@ -199,7 +199,7 @@ function Notes({ notes, printable }: { notes: string | null; printable: boolean 
       <p className="ck-notes__text">{clamped.text}</p>
       {clamped.truncated && (
         <p className="ck-notes__hint" data-testid="checklist-notes-truncated">
-          Notes tronquées : le texte complet est sur la page du deck.
+          {t("decks.notesTruncated")}
         </p>
       )}
     </div>
@@ -208,9 +208,9 @@ function Notes({ notes, printable }: { notes: string | null; printable: boolean 
 
 function Legend() {
   const items: Array<[BoxState, string]> = [
-    ["in-deck", "déjà dans le deck"],
-    ["in-collection", "proxy qu'un exemplaire libre de la collection peut remplacer"],
-    ["to-get", "proxy à se procurer"],
+    ["in-deck", t("decks.boxInDeck")],
+    ["in-collection", t("decks.legendFree")],
+    ["to-get", t("decks.legendToGet")],
   ];
   return (
     <footer className="ck-legend" data-testid="checklist-legend">
@@ -221,8 +221,8 @@ function Legend() {
         </span>
       ))}
       <span className="ck-legend__item" data-testid="checklist-legend-item" data-legend="pod">
-        <span className="ck-pod">POD</span>
-        carte disponible en impression à la demande
+        <span className="ck-pod">{"POD"}</span>
+        {t("decks.legendPod")}
       </span>
     </footer>
   );
@@ -236,7 +236,10 @@ function Sheet({ deck, checklist }: { deck: LocalDeck; checklist: Checklist }) {
           {deck.name}
         </h2>
         <p className="ck-meta" data-testid="checklist-counts">
-          Crypte : {plural(checklist.crypt.total, "carte")} · Bibliothèque : {plural(checklist.libraryTotal, "carte")}
+          {t("decks.checklistCounts", {
+            crypt: t("decks.cardCount", { count: checklist.crypt.total }),
+            library: t("decks.cardCount", { count: checklist.libraryTotal }),
+          })}
         </p>
       </header>
       <Notes notes={deck.notes} printable={notesPrintable(rowCount(checklist))} />
@@ -284,11 +287,11 @@ function ChecklistView({
   return (
     <div className="page ck-page" data-testid="deck-checklist-page" data-deck-key={deck.key}>
       <div className="ck-screen">
-        <BackRow label="Deck" onClick={() => navigate({ name: "deck", key: deck.key })} data-testid="checklist-back" />
+        <BackRow label={t("decks.deckWord")} onClick={() => navigate({ name: "deck", key: deck.key })} data-testid="checklist-back" />
         <div>
           <p className="kicker">{deck.name}</p>
-          <h2 className="page-title">Checklist d'assemblage</h2>
-          <p className="page-meta">Une case par exemplaire, la légende est en bas de la feuille.</p>
+          <h2 className="page-title">{t("decks.assemblyChecklist")}</h2>
+          <p className="page-meta">{t("decks.oneBoxPerCopy")}</p>
         </div>
         <div className="confirm-row">
           <button
@@ -299,13 +302,13 @@ function ChecklistView({
             onClick={() => window.print()}
           >
             <PrinterIcon size={16} />
-            Imprimer
+            {t("decks.print")}
           </button>
         </div>
       </div>
       {empty ? (
         <p className="empty-state__body" data-testid="checklist-empty">
-          Ce deck n'a aucune carte : rien à assembler.
+          {t("decks.checklistEmpty")}
         </p>
       ) : (
         <Sheet deck={deck} checklist={checklist} />
@@ -323,18 +326,18 @@ export function DeckChecklistPage({ deckKey }: { deckKey: DeckKey }) {
   if (deck === undefined || lines === undefined || facts === undefined || input === undefined) {
     return (
       <div className="page" data-testid="deck-checklist-loading">
-        <LoadingState caption="Lecture du deck…" />
+        <LoadingState caption={t("decks.readingDeck")} />
       </div>
     );
   }
   if (deck === null) {
     return (
       <div className="page" data-testid="deck-not-found">
-        <h2 className="not-found__title">Deck introuvable</h2>
-        <p className="not-found__body">Ce deck n'existe pas (ou plus) sur cet appareil.</p>
+        <h2 className="not-found__title">{t("decks.deckNotFound")}</h2>
+        <p className="not-found__body">{t("decks.deckMissing")}</p>
         <p>
           <Link to={{ name: "decks" }} className="btn-ghost">
-            Retour aux decks →
+            {t("decks.backToDecks")}
           </Link>
         </p>
       </div>

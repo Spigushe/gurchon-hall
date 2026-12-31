@@ -15,6 +15,8 @@ import { compareLists, deckQuantities, type SideCounts } from "./compareModel";
 import { effectiveList, unreadableText } from "./effectiveList";
 import { ListReadError } from "./ListIntentSheet";
 import { usePublicDecklist, type SharedDecklist } from "./usePublicDecklist";
+import { rich } from "../../i18n/rich";
+import { t } from "../../i18n/translate";
 
 /**
  * Écran de comparaison (Lot 13, D5, A9) : `#/decks/<clé>/comparer/<jeton>`. Une
@@ -28,8 +30,10 @@ function Counts({ label, counts, testId }: { label: string; counts: SideCounts; 
     <div className="compare-counts__side" data-testid={testId}>
       <p className="kicker">{label}</p>
       <p className="compare-counts__value">
-        <span data-testid={`${testId}-crypt`}>{counts.crypt}</span> de crypte ·{" "}
-        <span data-testid={`${testId}-library`}>{counts.library}</span> de bibliothèque
+        {rich("share.compareCounts", {
+          crypt: <span data-testid={`${testId}-crypt`}>{counts.crypt}</span>,
+          library: <span data-testid={`${testId}-library`}>{counts.library}</span>,
+        })}
       </p>
     </div>
   );
@@ -51,11 +55,11 @@ function CompareBody({
   const ids = useMemo(() => [...mine, ...effective.cards].map((card) => card.cardId), [mine, effective]);
   const facts = useDeckCardFacts(ids);
   const listNames = useMemo(() => new Map(list.cards.map(({ card }) => [card.id, card.name] as const)), [list]);
-  if (!facts) return <LoadingState groups={2} caption="Lecture des cartes…" />;
+  if (!facts) return <LoadingState groups={2} caption={t("share.readingCards")} />;
 
   const nameOf = (cardId: number) => {
     const card = facts.get(cardId)?.card;
-    return card ? cardLabel(card) : (listNames.get(cardId) ?? `Carte n° ${cardId}`);
+    return card ? cardLabel(card) : (listNames.get(cardId) ?? t("share.cardNumber", { id: cardId }));
   };
   const categoryOf = (cardId: number) => facts.get(cardId)?.card.category ?? null;
   const { changes, mine: mineCounts, shared } = compareLists(mine, effective.cards, nameOf, categoryOf);
@@ -66,8 +70,8 @@ function CompareBody({
   return (
     <>
       <div className="compare-counts" data-testid="compare-counts">
-        <Counts label={`${list.name} · @${list.author}${revision === null ? "" : " · révision"}`} counts={shared} testId="compare-counts-shared" />
-        <Counts label={`${deck.name} · mon deck`} counts={mineCounts} testId="compare-counts-mine" />
+        <Counts label={t(revision === null ? "share.compareSharedLabel" : "share.compareSharedRevisionLabel", { name: list.name, author: list.author })} counts={shared} testId="compare-counts-shared" />
+        <Counts label={t("share.compareMineLabel", { name: deck.name })} counts={mineCounts} testId="compare-counts-mine" />
       </div>
       {unreadable && (
         <p className="hint" data-testid="list-intent-unreadable">
@@ -75,27 +79,27 @@ function CompareBody({
         </p>
       )}
       <div className="version-changes" data-testid="compare-changes">
-        <h3 className="version-changes__heading">Ce qui sépare les deux listes</h3>
+        <h3 className="version-changes__heading">{t("share.compareHeading")}</h3>
         {noChanges(changes) ? (
           <p className="bilan-note" data-testid="compare-identical">
-            Les deux listes sont identiques : mêmes cartes, mêmes quantités.
+            {t("share.compareIdentical")}
           </p>
         ) : (
           <div className="version-changes__groups">
             <ChangeGroup
-              title="Seulement dans mon deck"
+              title={t("share.onlyMine")}
               changes={changes.entries}
               render={(change) => `+${change.to}`}
               testId="compare-only-out"
             />
             <ChangeGroup
-              title="Quantités différentes (liste partagée → mon deck)"
+              title={t("share.differentQuantities")}
               changes={changes.changed}
               render={(change) => `${change.from} → ${change.to}`}
               testId="compare-different-qty"
             />
             <ChangeGroup
-              title="Seulement dans la liste partagée"
+              title={t("share.onlyShared")}
               changes={changes.exits}
               render={(change) => `−${change.from}`}
               testId="compare-only-in"
@@ -165,11 +169,11 @@ export function ComparePage({ deckKey, token, revision }: { deckKey: DeckKey; to
 
   let body;
   if (deck === undefined || lines === undefined || state.kind === "loading") {
-    body = <LoadingState caption="Lecture des listes…" />;
+    body = <LoadingState caption={t("share.readingLists")} />;
   } else if (deck === null) {
     body = (
       <p className="error-text" role="alert" data-testid="compare-deck-missing">
-        Ce deck n'existe pas sur cet appareil.
+        {t("share.deckMissing")}
       </p>
     );
   } else if (state.kind !== "ready") {
@@ -180,11 +184,11 @@ export function ComparePage({ deckKey, token, revision }: { deckKey: DeckKey; to
 
   return (
     <div className="page compare-page" data-testid="compare-page">
-      <BackRow label="Retour au deck" onClick={back} data-testid="compare-back" />
+      <BackRow label={t("share.backToDeck")} onClick={back} data-testid="compare-back" />
       <div className="compare-page__head">
-        <p className="kicker">Comparaison · lecture seule</p>
+        <p className="kicker">{t("share.compareKicker")}</p>
         <h2 className="page-title" data-testid="compare-title">
-          {deck ? `${deck.name} · liste partagée` : "Comparer à une liste partagée"}
+          {deck ? t("share.compareTitleDeck", { name: deck.name }) : t("share.compareTitle")}
         </h2>
       </div>
       {body}

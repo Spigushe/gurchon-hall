@@ -1,4 +1,36 @@
-import type { Translation } from "../../types";
 import type en from "../en/help";
+import type { Translation } from "../../types";
 
-export default {} satisfies Translation<typeof en>;
+export default {
+  categoryStart: "Empezar",
+  categoryCollection: "Colección",
+  categoryDecks: "Mazos",
+  categoryPlay: "Partidas y torneos",
+  categoryAccount: "Cuenta y dispositivo",
+  topicStart: "Primeros pasos",
+  topicCollection: "Mi colección",
+  topicLoans: "Préstamos",
+  topicDecks: "Mis mazos",
+  topicSync: "Sincronización y uso sin conexión",
+  linkLabel: "Ayuda: {title}",
+  title: "Ayuda",
+  statusCompleted: "Terminada",
+  statusDismissed: "Abandonada antes del final",
+  tourStart: "Iniciar la visita guiada",
+  tourRestart: "Repetir la visita guiada",
+  toursTitle: "Visitas guiadas",
+  toursHint: "Pasos cortos que muestran la pantalla. No guardan nada y puedes salir cuando quieras.",
+  readArticle: "Leer el artículo",
+  searchLabel: "Buscar en la ayuda",
+  results: "Resultados de la búsqueda",
+  noResult: "Ningún artículo coincide con «{query}».",
+  resultCount: { one: "{count} artículo encontrado", other: "{count} artículos encontrados" },
+  back: "← Ayuda",
+  related: "En la misma categoría",
+  notFoundTitle: "Artículo no encontrado",
+  notFoundBody: "Ningún artículo de la ayuda corresponde a la dirección «{slug}».",
+  backToHelp: "Volver a la ayuda →",
+  tocLabel: "Índice de la ayuda",
+  allTopics: "Todos los temas",
+  articleCount: { one: "{count} artículo · legible sin conexión", other: "{count} artículos · legibles sin conexión" },
+} satisfies Translation<typeof en>;

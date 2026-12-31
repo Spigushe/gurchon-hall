@@ -26,7 +26,7 @@ import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
 import { TourProvider } from "./features/tour/TourProvider";
 import { useTour } from "./features/tour/TourContext";
-import { plural } from "./labels";
+import { t } from "./i18n";
 import { useConnectivity, useSyncStatus } from "./offline/react";
 
 // Composants de page chargés à la demande (un chunk par route), plutôt qu'en
@@ -170,8 +170,8 @@ function navActive(route: Route): Record<NavKey, boolean> {
  */
 function RouteLoading() {
   return (
-    <div className="loading-state" aria-busy="true" aria-label="Chargement de la page" data-testid="route-loading">
-      <p className="loading-caption">Chargement…</p>
+    <div className="loading-state" aria-busy="true" aria-label={t("common.loadingPage")} data-testid="route-loading">
+      <p className="loading-caption">{t("common.loading")}</p>
     </div>
   );
 }
@@ -202,10 +202,10 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
       return (
         <div className="page" data-testid="route-load-error">
           <p className="error-text" role="alert">
-            Cette page n'a pas pu être chargée. Vérifiez la connexion puis réessayez.
+            {t("common.pageLoadError")}
           </p>
           <button type="button" className="btn-secondary" onClick={() => window.location.reload()}>
-            Recharger
+            {t("common.reload")}
           </button>
         </div>
       );
@@ -262,11 +262,11 @@ function Page({ route }: { route: Route }) {
     case "not-found":
       return (
         <div className="page" data-testid="not-found">
-          <h2 className="not-found__title">Page introuvable</h2>
-          <p className="not-found__body">Cette adresse ne correspond à aucun écran connu.</p>
+          <h2 className="not-found__title">{t("common.notFoundTitle")}</h2>
+          <p className="not-found__body">{t("common.notFoundBody")}</p>
           <p>
             <Link to={{ name: "home" }} className="btn-ghost">
-              Retour à l'accueil →
+              {t("common.backHome")}
             </Link>
           </p>
         </div>
@@ -278,10 +278,10 @@ function Page({ route }: { route: Route }) {
 function TabBar({ route }: { route: Route }) {
   const status = useSyncStatus();
   const active = navActive(route);
-  const rejectedLabel = plural(status.rejected, "opération refusée", "opérations refusées");
+  const rejectedLabel = t("common.rejectedOperations", { count: status.rejected });
 
   return (
-    <nav aria-label="Navigation principale" className="tabbar">
+    <nav aria-label={t("common.mainNavigation")} className="tabbar">
       <Link
         to={{ name: "home" }}
         current={active.home}
@@ -289,24 +289,24 @@ function TabBar({ route }: { route: Route }) {
         data-testid="nav-home"
       >
         <HouseIcon size={22} weight={active.home ? "fill" : "regular"} />
-        <span>Accueil</span>
+        <span>{t("common.navHome")}</span>
         {status.rejected > 0 && <span className="tabbar__badge" aria-label={rejectedLabel} />}
       </Link>
       <Link to={{ name: "stock" }} current={active.stock} className="tabbar__item" data-testid="nav-stock" data-tour="nav-stock">
         <StackIcon size={22} weight={active.stock ? "fill" : "regular"} />
-        <span>Collection</span>
+        <span>{t("common.navCollection")}</span>
       </Link>
       <Link to={{ name: "decks" }} current={active.decks} className="tabbar__item" data-testid="nav-decks" data-tour="nav-decks">
         <CardsIcon size={22} weight={active.decks ? "fill" : "regular"} />
-        <span>Decks</span>
+        <span>{t("common.navDecks")}</span>
       </Link>
       <Link to={{ name: "games" }} current={active.games} className="tabbar__item" data-testid="nav-games" data-tour="nav-games">
         <TrophyIcon size={22} weight={active.games ? "fill" : "regular"} />
-        <span>Parties</span>
+        <span>{t("common.navGames")}</span>
       </Link>
       <Link to={{ name: "search" }} current={active.search} className="tabbar__item" data-testid="nav-search" data-tour="nav-search">
         <MagnifyingGlassIcon size={22} weight={active.search ? "fill" : "regular"} />
-        <span>Chercher</span>
+        <span>{t("common.navSearch")}</span>
       </Link>
     </nav>
   );
@@ -320,10 +320,10 @@ const TOP_NAV_ITEMS: Array<{
   chordKey: string;
   testId: string;
 }> = [
-  { key: "home", route: { name: "home" }, label: "Accueil", chordKey: "a", testId: "topnav-home" },
-  { key: "stock", route: { name: "stock" }, label: "Collection", chordKey: "c", testId: "topnav-stock" },
-  { key: "decks", route: { name: "decks" }, label: "Decks", chordKey: "d", testId: "topnav-decks" },
-  { key: "games", route: { name: "games" }, label: "Parties", chordKey: "p", testId: "topnav-games" },
+  { key: "home", route: { name: "home" }, label: t("common.navHome"), chordKey: "a", testId: "topnav-home" },
+  { key: "stock", route: { name: "stock" }, label: t("common.navCollection"), chordKey: "c", testId: "topnav-stock" },
+  { key: "decks", route: { name: "decks" }, label: t("common.navDecks"), chordKey: "d", testId: "topnav-decks" },
+  { key: "games", route: { name: "games" }, label: t("common.navGames"), chordKey: "p", testId: "topnav-games" },
 ];
 
 /**
@@ -344,7 +344,7 @@ const NAV_SHORTCUT_BINDINGS: ShortcutBinding[] = [
     onTrigger: () => navigate(item.route),
     legend: item.label,
   })),
-  { keys: ["g", "s"], onTrigger: () => navigate({ name: "sync" }), legend: "Synchronisation" },
+  { keys: ["g", "s"], onTrigger: () => navigate({ name: "sync" }), legend: t("common.navSync") },
 ];
 
 /**
@@ -359,8 +359,8 @@ function HelpEntry({ current, testId }: { current: boolean; testId: string }) {
       to={{ name: "help" }}
       current={current}
       className="help-entry"
-      aria-label="Aide"
-      title="Aide"
+      aria-label={t("common.help")}
+      title={t("common.help")}
       data-testid={testId}
       data-tour="help-link"
     >
@@ -378,7 +378,7 @@ function NetworkStatus({ online }: { online: boolean }) {
   return (
     <p className="shell-bar__status" role="status" data-online={online}>
       {!online && <WifiSlashIcon size={14} weight="fill" />}
-      {online ? "En ligne" : "Hors ligne"}
+      {online ? t("common.online") : t("common.offline")}
     </p>
   );
 }
@@ -414,16 +414,18 @@ function TopBar({
   const active = navActive(route);
 
   const problems: string[] = [];
-  if (status.rejected > 0) problems.push(plural(status.rejected, "refusée"));
-  if (!status.online && status.pending > 0) problems.push("hors ligne");
-  else if (status.lastError) problems.push("serveur injoignable");
+  if (status.rejected > 0) problems.push(t("common.rejectedCount", { count: status.rejected }));
+  if (!status.online && status.pending > 0) problems.push(t("common.offlineLower"));
+  else if (status.lastError) problems.push(t("common.serverUnreachableLower"));
   const hasProblem = problems.length > 0;
 
   return (
     <header className="topbar">
       <div className="topbar__inner">
         <Link to={{ name: "home" }} className="topbar__brand">
+          {/* i18n-ignore: product name */}
           <span className="topbar__brand-name">Gurchon Hall</span>
+          {/* i18n-ignore: game name */}
           <span className="topbar__brand-kicker">VTES</span>
         </Link>
 
@@ -432,7 +434,7 @@ function TopBar({
             repères de navigation au même nom pour les lecteurs d'écran et les
             tests, même si `display: none` retire déjà l'une des deux de
             l'arbre d'accessibilité dans un vrai navigateur. */}
-        <nav aria-label="Navigation principale (barre haute)" className="topbar__nav">
+        <nav aria-label={t("common.topNavigation")} className="topbar__nav">
           {TOP_NAV_ITEMS.map((item) => (
             <Link
               key={item.key}
@@ -480,7 +482,7 @@ const SLASH_BINDING = (onSearchPage: boolean): ShortcutBinding => ({
   keys: ["/"],
   onTrigger: () => focusSearch(onSearchPage),
   ignoreTarget: openDialog,
-  legend: "Rechercher (champ de la barre haute, ou de l'écran)",
+  legend: t("common.shortcutSearch"),
 });
 
 /**
@@ -524,7 +526,7 @@ function AppShell() {
   // Échap. Passer sous 1024 px la referme.
   const [legendOpen, setLegendOpen] = useState(false);
   useKeyboardShortcuts(
-    [{ keys: ["?"], onTrigger: () => setLegendOpen(true), ignoreTarget: openDialog, legend: "Cette légende" }],
+    [{ keys: ["?"], onTrigger: () => setLegendOpen(true), ignoreTarget: openDialog, legend: t("common.shortcutLegend") }],
     { enabled: isDesktop, scope: "global" },
   );
 
@@ -558,7 +560,7 @@ function AppShell() {
             mainRef.current?.focus();
           }}
         >
-          Aller au contenu
+          {t("common.skipToContent")}
         </a>
 
         <TopBar route={route} online={online} isDesktop={isDesktop} onShowShortcuts={() => setLegendOpen(true)} />
@@ -572,7 +574,7 @@ function AppShell() {
           {/* Le titre reste un `<h1>` (les e2e le cherchent par son rôle) ; le lien
               à l'intérieur ramène à l'Atelier, comme `.topbar__brand` au bureau. */}
           <h1 className="shell-bar__brand">
-            <Link to={{ name: "home" }} className="shell-bar__brand-link" data-testid="shell-brand-home">
+            <Link to={{ name: "home" }} className="shell-bar__brand-link" data-testid="shell-brand-home" /* i18n-ignore: product name */>
               Gurchon Hall
             </Link>
           </h1>

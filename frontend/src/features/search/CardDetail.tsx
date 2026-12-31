@@ -6,6 +6,7 @@ import { useCardUsage, type CardDetailRow, type CardSetRow, type SearchableCard 
 import { CardText, ClanGlyph, CostGlyph, DisciplineGlyphs, TypeGlyph } from "../../components/glyphs/Glyph";
 import { costLabel, legalityText } from "./searchFormat";
 import { useCardOnline } from "../catalog/useCardOnline";
+import { t } from "../../i18n/translate";
 
 /**
  * Fiche d'une carte de Chercher (D1c), lue dans le miroir local : faits,
@@ -52,18 +53,18 @@ function CryptFacts({ item, on }: { item: SearchableCard; on: string }) {
   const { card, details } = item;
   return (
     <dl className="card-facts">
-      <Fact label="Capacité">{card.capacity ?? "—"}</Fact>
-      <Fact label="Groupe">{card.groupCode ?? "—"}</Fact>
-      <Fact label="Clan · secte">
+      <Fact label={t("search.factCapacity")}>{card.capacity ?? "—"}</Fact>
+      <Fact label={t("search.factGroup")}>{card.groupCode ?? "—"}</Fact>
+      <Fact label={t("search.factClanSect")}>
         <ClanGlyph name={card.clanName} decorative /> {[card.clanName, details?.sect, details?.path].filter(Boolean).join(" · ") || "—"}
       </Fact>
-      {details?.title && <Fact label="Titre">{details.title}</Fact>}
+      {details?.title && <Fact label={t("search.factTitle")}>{details.title}</Fact>}
       {details && details.disciplines.length > 0 && (
-        <Fact label="Disciplines">
+        <Fact label={t("search.factDisciplines")}>
           <DisciplineGlyphs disciplines={details.disciplines} size="grid" />
         </Fact>
       )}
-      <Fact label="Légalité">{legalityText(item, on).label}</Fact>
+      <Fact label={t("search.factLegality")}>{legalityText(item, on).label}</Fact>
     </dl>
   );
 }
@@ -72,7 +73,7 @@ function DisciplineFact({ details }: { details: CardDetailRow }) {
   if (details.disciplines.length === 0) return null;
   const separator = details.disciplineRequirement === "combo" ? " + " : " / ";
   return (
-    <Fact label="Discipline">
+    <Fact label={t("search.factDiscipline")}>
       <DisciplineGlyphs disciplines={details.disciplines} size="meta" /> {details.disciplines.map((link) => link.name).join(separator)}
     </Fact>
   );
@@ -86,7 +87,7 @@ function LibraryFacts({ item, on }: { item: SearchableCard; on: string }) {
     <dl className="card-facts">
       {details && (
         <>
-          <Fact label="Type">
+          <Fact label={t("search.factType")}>
             {details.types.map((type) => (
               <span key={type} className="card-fact__type">
                 <TypeGlyph type={type} decorative /> {type}
@@ -94,13 +95,13 @@ function LibraryFacts({ item, on }: { item: SearchableCard; on: string }) {
             ))}
           </Fact>
           <DisciplineFact details={details} />
-          {requirement && <Fact label="Requiert">{requirement}</Fact>}
-          <Fact label="Coût">
+          {requirement && <Fact label={t("search.factRequires")}>{requirement}</Fact>}
+          <Fact label={t("search.factCost")}>
             <CostGlyph costType={details.costType} value={details.costValue} size="meta" /> {costLabel(details.costType, details.costValue)}
           </Fact>
         </>
       )}
-      <Fact label="Légalité">{legalityText(item, on).label}</Fact>
+      <Fact label={t("search.factLegality")}>{legalityText(item, on).label}</Fact>
     </dl>
   );
 }
@@ -123,9 +124,9 @@ function Usage({ cardId, sets }: { cardId: number; sets: ReadonlyMap<number, Car
   return (
     <>
       <section className="card-section" data-testid="search-detail-owned">
-        <h3 className="kicker">Mes exemplaires</h3>
+        <h3 className="kicker">{t("search.myCopies")}</h3>
         {usage.copies.length === 0 ? (
-          <p className="hint">Aucun exemplaire en collection.</p>
+          <p className="hint">{t("search.noCopies")}</p>
         ) : (
           <ul className="card-usage">
             {usage.copies.map((entry) => (
@@ -140,9 +141,9 @@ function Usage({ cardId, sets }: { cardId: number; sets: ReadonlyMap<number, Car
         )}
       </section>
       <section className="card-section" data-testid="search-detail-decks">
-        <h3 className="kicker">Joué dans</h3>
+        <h3 className="kicker">{t("search.playedIn")}</h3>
         {usage.decks.length === 0 ? (
-          <p className="hint">Aucun deck.</p>
+          <p className="hint">{t("search.noDeck")}</p>
         ) : (
           <ul className="card-usage">
             {usage.decks.map(({ deck, quantity }) => (
@@ -209,14 +210,14 @@ export function CardDetail({
       {details?.cardText ? (
         <CardText text={details.cardText} disciplineName={disciplineName} />
       ) : (
-        !details && <p className="hint">Texte indisponible : le catalogue attend sa mise à jour.</p>
+        !details && <p className="hint">{t("search.textUnavailable")}</p>
       )}
       {expanded && <Flavor cardId={card.id} />}
       <Usage cardId={card.id} sets={sets} />
       {expanded && (
         <section className="card-section" data-testid="search-detail-printings">
-          <h3 className="kicker">Impressions</h3>
-          <p>{card.cardSetIds.map((id) => sets.get(id)?.fullName ?? sets.get(id)?.abbrev ?? `Extension n° ${id}`).join(" · ")}</p>
+          <h3 className="kicker">{t("search.printings")}</h3>
+          <p>{card.cardSetIds.map((id) => sets.get(id)?.fullName ?? sets.get(id)?.abbrev ?? t("search.setNumber", { id })).join(" · ")}</p>
         </section>
       )}
     </article>

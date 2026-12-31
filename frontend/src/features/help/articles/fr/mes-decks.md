@@ -1,7 +1,7 @@
 ---
 title: Mes decks
 summary: Créer un deck, y ajouter des cartes, comprendre les proxies, la légalité et le statut.
-category: Decks
+category: decks
 order: 4
 ---
 

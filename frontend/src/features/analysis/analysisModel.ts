@@ -11,16 +11,19 @@
  * seulement : à trois, *n* + 2 est mon prédateur.
  */
 
+import { formatList } from "../../i18n/format";
+import { t } from "../../i18n/translate";
+
 export type SeatPosition = "prey" | "predator" | "grandPrey" | "grandPredator";
 
 /** Ordre d'affichage : proie et prédateur d'abord, les positions éloignées ensuite (P8). */
 export const SEAT_POSITIONS: readonly SeatPosition[] = ["prey", "predator", "grandPrey", "grandPredator"];
 
 export const SEAT_POSITION_LABELS: Readonly<Record<SeatPosition, string>> = {
-  prey: "proie",
-  predator: "prédateur",
-  grandPrey: "grande proie",
-  grandPredator: "grand prédateur",
+  prey: t("analysis.prey"),
+  predator: t("analysis.predator"),
+  grandPrey: t("analysis.grandPrey"),
+  grandPredator: t("analysis.grandPredator"),
 };
 
 /** Le siège à chaque position, `null` quand la position n'existe pas à cette table. */
@@ -61,7 +64,7 @@ export function positionsOfSeat(mySeat: number | null, playerCount: number, othe
 /** « proie », « grande proie et grand prédateur » ; `null` sans position. */
 export function positionLabel(positions: readonly SeatPosition[]): string | null {
   if (positions.length === 0) return null;
-  return positions.map((position) => SEAT_POSITION_LABELS[position]).join(" et ");
+  return formatList(positions.map((position) => SEAT_POSITION_LABELS[position]));
 }
 
 /** Une position proche (proie, prédateur) se montre plus fort qu'une position éloignée (P8). */
@@ -76,6 +79,6 @@ export function isNearPosition(positions: readonly SeatPosition[]): boolean {
 export function preyPredatorHint(seat: number | null, playerCount: number): string | null {
   const { prey, predator } = seatPositions(seat, playerCount);
   if (prey === null || predator === null) return null;
-  if (prey === predator) return `Votre proie et votre prédateur : siège ${prey}`;
-  return `Votre proie : siège ${prey} · Votre prédateur : siège ${predator}`;
+  if (prey === predator) return t("analysis.preyAndPredatorSame", { seat: prey });
+  return t("analysis.preyAndPredator", { prey, predator });
 }

@@ -1,4 +1,5 @@
-import { plural } from "../../labels";
+import { formatDate } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 import type { OutboxEntry } from "../../offline/core";
 import type { DeckArchetype, LocalDeck, VtesOperation } from "../../offline/vtes";
 import { DECK_ARCHETYPE_LABELS } from "../../offline/vtes";
@@ -16,16 +17,16 @@ export function shareLink(origin: string, token: string): string {
 
 /** « Vivant » ou « Figé ». */
 export function kindLabel(share: Pick<DeckShareRead, "kind">): string {
-  return share.kind === "live" ? "Vivant" : "Figé";
+  return t(share.kind === "live" ? "share.live" : "share.frozen");
 }
-
-const DAY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 /** « Vivant · créé le 20 novembre 2026 », « Figé · v3 · 20 novembre 2026 », « Figé · liste du 20 novembre 2026 ». */
 export function shareMeta(share: DeckShareRead): string {
-  const day = DAY.format(new Date(share.created_at));
-  if (share.kind === "live") return `créé le ${day}`;
-  return share.deck_version_number !== null ? `version v${share.deck_version_number} · ${day}` : `liste du ${day}`;
+  const day = formatDate(new Date(share.created_at), { day: "numeric", month: "long", year: "numeric" });
+  if (share.kind === "live") return t("share.createdOn", { date: day });
+  return share.deck_version_number !== null
+    ? t("share.versionDay", { version: share.deck_version_number, date: day })
+    : t("share.listOfDay", { date: day });
 }
 
 /** Nom d'un deck pour l'écran : « Banu Princes#1234 ». */
@@ -68,7 +69,7 @@ export function pendingOperationsOnDeck(entries: readonly Entry[], deck: Pick<Lo
 /** Ce qui retient la création d'un figé tant que la file a des opérations sur le deck (P4). */
 export function freezeBlockedMessage(pending: number): string | null {
   if (pending <= 0) return null;
-  return `${plural(pending, "modification")} à synchroniser avant de figer la liste`;
+  return t("share.freezeBlocked", { count: pending });
 }
 
 export interface SharePreview {
@@ -124,24 +125,19 @@ export type PurgeKind = "selected" | "deleted_decks" | "all";
 
 /** Texte de la confirmation d'une purge, avec le nombre de liens visés. */
 export function purgeConfirmation(kind: PurgeKind, count: number): { question: string; confirm: string } {
-  const links = plural(count, "lien");
-  const effect = "Les adresses cessent de fonctionner ; une page déjà consultée peut rester lisible une minute.";
   switch (kind) {
     case "selected":
-      return { question: `Purger ${links} ? ${effect}`, confirm: `Purger ${links}` };
+      return { question: t("share.purgeSelectedQuestion", { count }), confirm: t("share.purgeConfirm", { count }) };
     case "deleted_decks":
-      return {
-        question: `Purger ${plural(count, "lien")} de decks supprimés ? ${effect}`,
-        confirm: `Purger ${links}`,
-      };
+      return { question: t("share.purgeDeletedQuestion", { count }), confirm: t("share.purgeConfirm", { count }) };
     case "all":
-      return { question: `Purger les ${links} du compte, vivants et figés ? ${effect}`, confirm: `Tout purger (${count})` };
+      return { question: t("share.purgeAllQuestion", { count }), confirm: t("share.purgeAllConfirm", { total: count }) };
   }
 }
 
 /** Retour d'une purge réussie. */
 export function purgedMessage(revoked: number): string {
-  return revoked === 0 ? "Aucun lien à purger." : revoked === 1 ? "1 lien purgé." : `${revoked} liens purgés.`;
+  return revoked === 0 ? t("share.purgedNone") : t("share.purged", { count: revoked });
 }
 
 /**
@@ -152,25 +148,19 @@ export function purgedMessage(revoked: number): string {
  */
 export function deleteSharesNote(shares: readonly DeckShareRead[] | null): string {
   if (shares === null) {
-    return "Si ce deck a des liens de partage figés, ils resteront publics après sa suppression ; ses liens vivants seront révoqués.";
+    return t("share.deleteNoteUnknown");
   }
   const frozen = shares.filter((share) => share.kind === "frozen").length;
   const live = shares.length - frozen;
   const parts: string[] = [];
-  if (frozen > 0) {
-    parts.push(
-      frozen === 1
-        ? "1 lien figé restera public après la suppression."
-        : `${frozen} liens figés resteront publics après la suppression.`,
-    );
-  }
-  if (live > 0) parts.push(live === 1 ? "1 lien vivant sera révoqué." : `${live} liens vivants seront révoqués.`);
+  if (frozen > 0) parts.push(t("share.deleteNoteFrozen", { count: frozen }));
+  if (live > 0) parts.push(t("share.deleteNoteLive", { count: live }));
   return parts.join(" ");
 }
 
 /** Ce qui grise « Partager », ou `null` : en ligne seulement (P4), et un deck déjà connu du serveur. */
 export function shareBlockedReason(deck: Pick<LocalDeck, "id">, online: boolean): string | null {
-  if (!online) return "Partager demande le réseau : les liens se créent en ligne.";
-  if (deck.id === null) return "Ce deck n'est pas encore synchronisé.";
+  if (!online) return t("share.shareNeedsNetwork");
+  if (deck.id === null) return t("share.deckNotSynced");
   return null;
 }

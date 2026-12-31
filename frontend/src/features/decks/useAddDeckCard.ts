@@ -13,6 +13,7 @@ import {
   printingOptions,
   useBorrowedChoice,
 } from "../loans/borrowedPick";
+import { t } from "../../i18n/translate";
 
 export const MAX_INT = 2_147_483_647;
 
@@ -148,10 +149,10 @@ export function useAddDeckCard(deck: LocalDeck, card: AddCardTarget | null) {
   /** Motif de refus local, ou `null` si l'écriture peut partir. */
   const validationError = (): string | null => {
     if (!Number.isInteger(copies) || copies < 1 || copies > MAX_INT) {
-      return "Le nombre de copies est un entier, 1 ou plus.";
+      return t("decks.copiesNotInteger");
     }
-    if (effectiveCardSetId === null) return "Choisissez une extension.";
-    if (line.quantity > MAX_INT) return "Le deck ne peut pas contenir autant d'exemplaires de cette carte.";
+    if (effectiveCardSetId === null) return t("decks.chooseASet");
+    if (line.quantity > MAX_INT) return t("decks.tooManyCopies");
     return null;
   };
 

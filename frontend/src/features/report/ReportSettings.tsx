@@ -19,6 +19,7 @@ import {
 } from "../../offline/vtes";
 import { ShareGroup } from "./ReportShare";
 import { versionDate } from "./reportModel";
+import { t } from "../../i18n/translate";
 
 /**
  * Les réglages du compte-rendu du propriétaire (handoff
@@ -69,7 +70,7 @@ function SelectionBar({
   onSelect: (selection: Selection) => void;
 }) {
   return (
-    <div className="chip-row report__versions" role="group" aria-label="Version affichée" data-testid="report-versions">
+    <div className="chip-row report__versions" role="group" aria-label={t("report.versionShownLabel")} data-testid="report-versions">
       {versions.map((version) => (
         <button
           key={version.number}
@@ -79,6 +80,7 @@ function SelectionBar({
           onClick={() => onSelect(version.number)}
           data-testid="report-version"
         >
+          {/* i18n-ignore: version prefix, same in every language */}
           v{version.number} · {versionDate(version.createdAt)}
         </button>
       ))}
@@ -89,7 +91,7 @@ function SelectionBar({
         onClick={() => onSelect("preview")}
         data-testid="report-version-preview"
       >
-        Aperçu
+        {t("report.preview")}
       </button>
     </div>
   );
@@ -100,7 +102,7 @@ function StatusPhrase({ selected, diffText }: { selected: Selection; diffText: s
   if (selected !== "preview") {
     return (
       <p className="report-panel__status" data-testid="report-status">
-        Version figée, en lecture seule. Passez sur l'aperçu pour modifier les notes.
+        {t("report.statusFrozen")}
       </p>
     );
   }
@@ -111,7 +113,7 @@ function StatusPhrase({ selected, diffText }: { selected: Selection; diffText: s
           <span data-testid="report-preview-diff">{diffText}</span>{" "}
         </>
       )}
-      Les notes se modifient sur place.
+      {t("report.statusEditable")}
     </p>
   );
 }
@@ -120,8 +122,7 @@ function PendingNotice({ tournament }: { tournament: LocalTournament }) {
   if (tournament.reportRequest !== "update") return null;
   return (
     <p className="report-panel__pending" role="status" data-testid="report-pending">
-      <ClockCountdownIcon size={14} aria-hidden="true" /> Mise à jour en attente : la version sera figée à la
-      synchronisation.
+      <ClockCountdownIcon size={14} aria-hidden="true" /> {t("report.updatePending")}
     </p>
   );
 }
@@ -165,7 +166,7 @@ function PrintButton({ onBeforePrint }: { onBeforePrint?: () => void }) {
       }}
       data-testid="report-print"
     >
-      <PrinterIcon size={16} /> Imprimer ou enregistrer en PDF
+      <PrinterIcon size={16} /> {t("report.print")}
     </button>
   );
 }
@@ -182,16 +183,16 @@ function NotesOptions({
     <div className="report-panel__group report-panel__options" data-testid="report-notes-options">
       <Switch
         id={opponentsId}
-        label="Inclure les notes sur les adversaires"
-        hint="Prises en compte à la prochaine mise à jour. Elles se saisissent dans le formulaire de partie."
+        label={t("report.includeOpponentNotes")}
+        hint={t("report.includeOpponentNotesHint")}
         checked={includeNotes}
         onChange={onIncludeNotes}
         data-testid="report-include-notes"
       />
       <Switch
         id={mineId}
-        label="Inclure mes notes de table"
-        hint="Prises en compte à la prochaine mise à jour."
+        label={t("report.includeMyNotes")}
+        hint={t("report.includeMyNotesHint")}
         checked={includeMine}
         onChange={onIncludeMine}
         data-testid="report-include-my-notes"
@@ -205,15 +206,15 @@ function DeleteGroup({ tournament, onDeleted }: { tournament: LocalTournament; o
   const { actions } = useVtesOffline();
   const remove = useGuardedAction();
   const askDelete = async () => {
-    if (!window.confirm("Supprimer le compte-rendu, ses versions et son lien ? Les notes du tournoi et des parties restent.")) return;
+    if (!window.confirm(t("report.confirmDelete"))) return;
     if (await remove.run(() => actions.updateTournament(tournament.key, { report: { action: "delete" } }))) onDeleted?.();
   };
   return (
     <div className="report-panel__group report-panel__delete">
       <button type="button" className="btn-danger-text" onClick={() => void askDelete()} disabled={remove.pending} data-testid="report-delete">
-        <TrashIcon size={14} /> Supprimer le compte-rendu…
+        <TrashIcon size={14} /> {t("report.deleteReport")}
       </button>
-      <p className="report-panel__hint">Les notes du tournoi et des parties restent.</p>
+      <p className="report-panel__hint">{t("report.notesStay")}</p>
       {remove.error && <p className="error-text">{remove.error}</p>}
     </div>
   );
@@ -235,14 +236,14 @@ export function ReportPanel(props: ReportSettingsProps) {
   const request = useUpdateRequest(props);
   return (
     <aside className="report-panel" data-testid="report-panel">
-      <Group kicker="Version affichée" testId="report-version-group">
+      <Group kicker={t("report.versionShownLabel")} testId="report-version-group">
         {report && report.versions.length > 0 && (
           <SelectionBar versions={report.versions} selected={selected} onSelect={onSelect} />
         )}
         <StatusPhrase selected={selected} diffText={diffText} />
       </Group>
       <div className="report-panel__group report-panel__actions-group">
-        <UpdateButton request={request} label="Mettre à jour le compte-rendu" />
+        <UpdateButton request={request} label={t("report.updateReport")} />
         <PrintButton />
         <PendingNotice tournament={tournament} />
         {request.error && <p className="error-text">{request.error}</p>}
@@ -261,7 +262,7 @@ function ReportSheet({ onClose, ...props }: ReportSettingsProps & { onClose: () 
   const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} className="report-sheet" data-testid="report-settings-sheet">
-      <SheetHeader title="Réglages" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      <SheetHeader title={t("report.settings")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <NotesOptions {...props} />
       <PrintButton onBeforePrint={() => flushSync(onClose)} />
       <ShareGroup tournamentId={tournament.id} report={report} onChange={onReportRead} />
@@ -284,9 +285,9 @@ export function ReportVersionBar(props: ReportSettingsProps) {
       )}
       <StatusPhrase selected={selected} diffText={diffText} />
       <div className="report-bar__actions">
-        <UpdateButton request={request} label="Mettre à jour" />
+        <UpdateButton request={request} label={t("report.update")} />
         <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)} data-testid="report-settings-open">
-          <SlidersHorizontalIcon size={16} aria-hidden="true" /> Réglages
+          <SlidersHorizontalIcon size={16} aria-hidden="true" /> {t("report.settings")}
         </button>
       </div>
       <PendingNotice tournament={tournament} />

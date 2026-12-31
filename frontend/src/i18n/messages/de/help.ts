@@ -1,4 +1,36 @@
-import type { Translation } from "../../types";
 import type en from "../en/help";
+import type { Translation } from "../../types";
 
-export default {} satisfies Translation<typeof en>;
+export default {
+  categoryStart: "Einstieg",
+  categoryCollection: "Sammlung",
+  categoryDecks: "Decks",
+  categoryPlay: "Partien und Turniere",
+  categoryAccount: "Konto und Gerät",
+  topicStart: "Erste Schritte",
+  topicCollection: "Meine Sammlung",
+  topicLoans: "Verleihen und Ausleihen",
+  topicDecks: "Meine Decks",
+  topicSync: "Synchronisierung und Offline-Nutzung",
+  linkLabel: "Hilfe: {title}",
+  title: "Hilfe",
+  statusCompleted: "Abgeschlossen",
+  statusDismissed: "Vorzeitig beendet",
+  tourStart: "Rundgang starten",
+  tourRestart: "Rundgang erneut starten",
+  toursTitle: "Rundgänge",
+  toursHint: "Kurze Schritte, die die Ansicht zeigen. Sie speichern nichts und lassen sich jederzeit beenden.",
+  readArticle: "Artikel lesen",
+  searchLabel: "In der Hilfe suchen",
+  results: "Suchergebnisse",
+  noResult: "Kein Artikel passt zu „{query}“.",
+  resultCount: { one: "{count} Artikel gefunden", other: "{count} Artikel gefunden" },
+  back: "← Hilfe",
+  related: "In derselben Kategorie",
+  notFoundTitle: "Artikel nicht gefunden",
+  notFoundBody: "Kein Hilfeartikel passt zur Adresse „{slug}“.",
+  backToHelp: "Zurück zur Hilfe →",
+  tocLabel: "Inhalt der Hilfe",
+  allTopics: "Alle Themen",
+  articleCount: { one: "{count} Artikel · offline lesbar", other: "{count} Artikel · offline lesbar" },
+} satisfies Translation<typeof en>;

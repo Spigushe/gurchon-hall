@@ -4,6 +4,7 @@ import { LoadingState } from "../../components/Loading";
 import { BackRow } from "../../components/Sheet";
 import { useLocalGame, type GameKey } from "../../offline/vtes";
 import { GameDetail } from "./GameDetail";
+import { t } from "../../i18n/translate";
 
 /** Détail d'une partie, adressé par sa clé stable (`ref:<uuid>` ou `id:<n>`). */
 export function GameDetailPage({ gameKey }: { gameKey: GameKey }) {
@@ -13,18 +14,18 @@ export function GameDetailPage({ gameKey }: { gameKey: GameKey }) {
   if (game === undefined) {
     return (
       <div className="page" data-testid="game-loading">
-        <LoadingState caption="Lecture de la partie…" />
+        <LoadingState caption={t("games.readingGame")} />
       </div>
     );
   }
   if (game === null) {
     return (
       <div className="page" data-testid="game-not-found">
-        <h2 className="not-found__title">Partie introuvable</h2>
-        <p className="not-found__body">Elle a peut-être été supprimée depuis un autre appareil.</p>
+        <h2 className="not-found__title">{t("games.gameNotFound")}</h2>
+        <p className="not-found__body">{t("games.maybeDeletedGame")}</p>
         <p>
           <Link to={{ name: "games" }} className="btn-ghost">
-            Retour aux parties →
+            {t("games.backToGames")}
           </Link>
         </p>
       </div>
@@ -32,7 +33,7 @@ export function GameDetailPage({ gameKey }: { gameKey: GameKey }) {
   }
   return (
     <div className="page" data-testid="game-page">
-      <BackRow label="Parties" onClick={() => navigate({ name: "games" })} data-testid="game-back" />
+      <BackRow label={t("games.gamesTitle")} onClick={() => navigate({ name: "games" })} data-testid="game-back" />
       <GameDetail game={game} onDeleted={() => navigate({ name: "games" })} />
     </div>
   );

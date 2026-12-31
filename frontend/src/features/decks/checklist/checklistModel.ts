@@ -1,6 +1,7 @@
 import { cardLabel } from "../../../labels";
 import type { DeckTableRow, DeckTables } from "../deckTablesModel";
 import type { FreeShare } from "./checklistSource";
+import { t } from "../../../i18n/translate";
 
 /**
  * Checklist d'assemblage d'un deck (Lot 17, P6), en fonctions pures : les
@@ -63,7 +64,7 @@ function takeShares(shares: readonly FreeShare[], limit: number): FreeShare[] {
 
 /** « Classeur bleu : 2 · Non rangé : 1 » */
 export const describeShares = (shares: readonly FreeShare[]) =>
-  shares.map((share) => `${share.name} : ${share.count}`).join(" · ");
+  shares.map((share) => t("decks.share", { name: share.name, total: share.count })).join(" · ");
 
 /** Les parts d'une carte : réels d'abord, puis libres ailleurs, puis proxies restants. */
 export function partsOf(
@@ -106,7 +107,7 @@ export function buildChecklist(
   const build = (rows: readonly DeckTableRow[]) => rows.map((row) => cardOf(row, free, podIds, where));
   const crypt: ChecklistSection = {
     key: "crypt",
-    title: "Crypte",
+    title: t("decks.crypt"),
     total: tables.crypt.total,
     cards: build(tables.crypt.rows),
   };

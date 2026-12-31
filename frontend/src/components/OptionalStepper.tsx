@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { t } from "../i18n";
 
 /**
  * `Stepper` dont la valeur peut rester vide (Lot 7, D2) : rondes prévues et nombre de
@@ -42,7 +43,7 @@ export function OptionalStepper({
         <button
           type="button"
           className="stepper__btn"
-          aria-label={`Retirer : ${label}`}
+          aria-label={t("stock.stepperRemove", { label })}
           disabled={value === null}
           onClick={() => onChange(value === null || value <= min ? null : value - 1)}
         >
@@ -63,7 +64,7 @@ export function OptionalStepper({
         <button
           type="button"
           className="stepper__btn stepper__btn--accent"
-          aria-label={`Ajouter : ${label}`}
+          aria-label={t("stock.stepperAdd", { label })}
           onClick={() => onChange(value === null ? min : value + 1)}
         >
           +

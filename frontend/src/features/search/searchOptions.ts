@@ -1,5 +1,6 @@
 import { NON_TITLED, NOT_REQUIRED, REFLEX_TYPE, REQUIRES_NON_TITLED, REQUIRES_TITLED, REQUIRES_TITLED_SPECIFIC, type SearchCatalog } from "../../offline/vtes";
 import { VIRTUE_CODES } from "../../components/glyphs/glyphs";
+import { compareText } from "../../i18n/format";
 
 /**
  * Valeurs proposées par les filtres de Chercher (D1c), lues dans le catalogue
@@ -50,7 +51,7 @@ const CRYPT_TITLE_ORDER = [
   "Magaji",
 ];
 
-const byText = (a: string, b: string) => a.localeCompare(b, "fr");
+const byText = (a: string, b: string) => compareText(a, b);
 const sorted = (values: Iterable<string>) => [...values].sort(byText);
 
 /** Garde l'ordre fixe pour les valeurs connues, puis les autres par ordre alphabétique. */

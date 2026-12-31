@@ -4,6 +4,7 @@ import { LoadingState } from "../../components/Loading";
 import { PublicListBody } from "./PublicListBody";
 import { parsePublicListHash } from "./publicListRoute";
 import { usePublicDecklist } from "./usePublicDecklist";
+import { t } from "../../i18n/translate";
 
 /**
  * Page publique d'une liste partagée (Lot 13, P2, P6, P7, A7), montée par `Root`
@@ -41,9 +42,9 @@ function PageFrame({ title, children }: { title: string | null; children: ReactN
       kind="list"
       footer={
         <>
-          Liste partagée depuis Gurchon Hall.{" "}
+          {t("share.footer")}{" "}
           <a href="/" data-testid="public-list-app-link">
-            Ouvrir l'application
+            {t("share.openApp")}
           </a>
         </>
       }
@@ -65,7 +66,7 @@ function Message({ title, text, testId, extra }: { title: string; text: string; 
 }
 
 const rateLimitTitle = (retryAfter: number | null) =>
-  retryAfter === null ? "Trop de demandes, réessayez dans un moment." : `Trop de demandes, réessayez dans ${retryAfter} s`;
+  retryAfter === null ? t("share.tooMany") : t("share.tooManySeconds", { seconds: retryAfter });
 
 function LoadedList({ token, revision }: { token: string; revision: string | null }) {
   const state = usePublicDecklist(token);
@@ -73,7 +74,7 @@ function LoadedList({ token, revision }: { token: string; revision: string | nul
     case "loading":
       return (
         <PageFrame title={null}>
-          <LoadingState groups={2} caption="Chargement de la liste…" />
+          <LoadingState groups={2} caption={t("share.loadingList")} />
         </PageFrame>
       );
     case "ready":
@@ -84,14 +85,14 @@ function LoadedList({ token, revision }: { token: string; revision: string | nul
       );
     case "not-found":
       return (
-        <PageFrame title="Liste introuvable.">
-          <Message title="Liste introuvable." text="Le lien est faux, ou son propriétaire l'a retiré." testId="public-list-not-found" />
+        <PageFrame title={t("share.notFound")}>
+          <Message title={t("share.notFound")} text={t("share.notFoundBody")} testId="public-list-not-found" />
         </PageFrame>
       );
     case "offline":
       return (
         <PageFrame title={null}>
-          <Message title="Cette liste demande une connexion au réseau." text="Réessayez une fois en ligne." testId="public-list-offline" />
+          <Message title={t("share.pageOffline")} text={t("share.pageOfflineBody")} testId="public-list-offline" />
         </PageFrame>
       );
     case "rate-limited":
@@ -99,7 +100,7 @@ function LoadedList({ token, revision }: { token: string; revision: string | nul
         <PageFrame title={null}>
           <Message
             title={rateLimitTitle(state.retryAfter)}
-            text="Cette liste a été lue trop souvent depuis votre connexion."
+            text={t("share.rateLimitedBody")}
             testId="public-list-error"
             extra={{ "data-reason": "rate-limited" }}
           />
@@ -108,7 +109,7 @@ function LoadedList({ token, revision }: { token: string; revision: string | nul
     case "error":
       return (
         <PageFrame title={null}>
-          <Message title="La liste n'a pas pu être lue." text="Réessayez dans un moment." testId="public-list-error" />
+          <Message title={t("share.pageError")} text={t("share.pageErrorBody")} testId="public-list-error" />
         </PageFrame>
       );
   }
@@ -119,7 +120,7 @@ export function PublicDecklistPage({ hash }: { hash: string }) {
   if (route.kind !== "list") {
     return (
       <PageFrame title={null}>
-        <Message title="Lien invalide." text="Ce lien ne désigne aucune liste partagée." testId="public-list-invalid" />
+        <Message title={t("share.invalidLink")} text={t("share.invalidLinkBody")} testId="public-list-invalid" />
       </PageFrame>
     );
   }

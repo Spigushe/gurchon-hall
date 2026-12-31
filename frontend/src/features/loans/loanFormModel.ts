@@ -9,6 +9,7 @@ import type {
   ResourceKey,
 } from "../../offline/vtes";
 import { isMyName, lineCardName } from "./loansModel";
+import { t } from "../../i18n";
 
 /**
  * Le brouillon d'un prêt (Lot 14b, D1) : ce que la feuille de saisie tient avant
@@ -145,39 +146,39 @@ function lineProblems(lines: readonly DraftLine[], lentOn: string): string[] {
   const problems: string[] = [];
   for (const line of lines) {
     if (!Number.isInteger(line.quantity) || line.quantity < 1) {
-      problems.push(`${line.cardName} : le nombre d'exemplaires est un entier, 1 ou plus.`);
+      problems.push(t("loans.problemQuantity", { card: line.cardName }));
     } else if (returnedSum(line) > line.quantity) {
-      problems.push(`${line.cardName} : plus d'exemplaires rendus que prêtés.`);
+      problems.push(t("loans.problemOverReturned", { card: line.cardName }));
     }
     const days = line.returns.map((item) => item.returnedOn);
     if (new Set(days).size < days.length) {
-      problems.push(`${line.cardName} : deux retours le même jour, regroupez-les.`);
+      problems.push(t("loans.problemSameDay", { card: line.cardName }));
     }
     if (days.some((day) => day === "" || day < lentOn)) {
-      problems.push(`${line.cardName} : un retour est daté avant le jour du prêt.`);
+      problems.push(t("loans.problemEarlyReturn", { card: line.cardName }));
     }
   }
   return problems;
 }
 
 /**
- * Ce qui empêche d'enregistrer, en phrases françaises (vide : le brouillon est
+ * Ce qui empêche d'enregistrer, en phrases dans la langue affichée (vide : le brouillon est
  * prêt). La personne, les dates, les lignes : les refus de stock viennent de la
  * couche hors ligne.
  */
 export function draftProblems(draft: LoanDraft, players: readonly LocalPlayer[]): string[] {
   const problems: string[] = [];
   if (draft.personKey === null && draft.personName.trim() === "") {
-    problems.push("Choisissez la personne, ou saisissez son nom.");
+    problems.push(t("loans.problemNoPerson"));
   }
   if (draft.personKey === null && isMyName(players, draft.personName)) {
-    problems.push("Un prêt se fait avec une autre personne que vous.");
+    problems.push(t("loans.problemSelf"));
   }
-  if (draft.lentOn === "") problems.push("Indiquez le jour du prêt.");
+  if (draft.lentOn === "") problems.push(t("loans.problemNoDay"));
   if (draft.dueOn !== "" && draft.lentOn !== "" && draft.dueOn < draft.lentOn) {
-    problems.push("Le retour prévu précède le jour du prêt.");
+    problems.push(t("loans.problemDueEarly"));
   }
-  if (draft.lines.length === 0) problems.push("Ajoutez au moins une carte.");
+  if (draft.lines.length === 0) problems.push(t("loans.problemNoCard"));
   return [...problems, ...lineProblems(draft.lines, draft.lentOn)];
 }
 

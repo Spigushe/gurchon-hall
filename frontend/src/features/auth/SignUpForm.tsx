@@ -6,6 +6,8 @@ import { PasswordInput } from "./PasswordInput";
 import { PasswordRulesList } from "./PasswordRulesList";
 import { passwordAcceptable } from "./passwordRules";
 import { useBrowserOnline } from "./useBrowserOnline";
+import { t } from "../../i18n";
+import { readChosenLocale } from "../../i18n/storage";
 
 /**
  * Formulaire d'inscription (`POST /inscription`) : adresse, nom d'utilisateur,
@@ -30,21 +32,30 @@ export function SignUpForm({ onSuccess }: { onSuccess: (user: UserRead) => void 
   const submit = async () => {
     setError(null);
     if (!online) {
-      setError("Inscription impossible hors ligne : réessayez une fois le réseau revenu.");
+      setError(t("auth.signUpOffline"));
       return;
     }
     await action.run(async () => {
-      const result = await signUp(client, { email: email.trim(), username: username.trim(), password });
+      // The device language goes along only if one was stored; else the account has none.
+      const locale = readChosenLocale();
+      const result = await signUp(client, {
+        email: email.trim(),
+        username: username.trim(),
+        password,
+        ...(locale ? { locale } : {}),
+      });
       if (result.kind === "ok") {
         await onSuccess(result.user);
         return;
       }
       if (result.kind === "network") {
-        setError("Le serveur est injoignable. Vérifiez la connexion puis réessayez.");
+        setError(t("auth.serverUnreachable"));
         return;
       }
       const retry =
-        result.retryAfterMs !== undefined ? ` Réessayez dans ${Math.ceil(result.retryAfterMs / 1000)} s.` : "";
+        result.retryAfterMs !== undefined
+          ? ` ${t("auth.retryAfter", { seconds: Math.ceil(result.retryAfterMs / 1000) })}`
+          : "";
       setError(`${result.message}${retry}`);
     });
   };
@@ -60,10 +71,10 @@ export function SignUpForm({ onSuccess }: { onSuccess: (user: UserRead) => void 
       noValidate
       className="sheet-form"
       data-testid="signup-form"
-      aria-label="Inscription"
+      aria-label={t("auth.signUpForm")}
     >
       <div className="field">
-        <label htmlFor={`${formId}-email`}>Adresse e-mail</label>
+        <label htmlFor={`${formId}-email`}>{t("auth.email")}</label>
         <input
           id={`${formId}-email`}
           className="underline-field"
@@ -75,7 +86,7 @@ export function SignUpForm({ onSuccess }: { onSuccess: (user: UserRead) => void 
         />
       </div>
       <div className="field">
-        <label htmlFor={`${formId}-username`}>Nom d'utilisateur</label>
+        <label htmlFor={`${formId}-username`}>{t("auth.username")}</label>
         <input
           id={`${formId}-username`}
           className="underline-field"
@@ -85,10 +96,10 @@ export function SignUpForm({ onSuccess }: { onSuccess: (user: UserRead) => void 
           onChange={(event) => setUsername(event.target.value)}
           data-testid="signup-username"
         />
-        <p className="hint">De 3 à 32 caractères : lettres non accentuées, chiffres, tiret ou tiret bas.</p>
+        <p className="hint">{t("auth.usernameRules")}</p>
       </div>
       <div className="field">
-        <label htmlFor={`${formId}-password`}>Mot de passe</label>
+        <label htmlFor={`${formId}-password`}>{t("auth.password")}</label>
         <PasswordInput
           id={`${formId}-password`}
           autoComplete="new-password"
@@ -102,7 +113,7 @@ export function SignUpForm({ onSuccess }: { onSuccess: (user: UserRead) => void 
 
       {!online && (
         <p className="hint" data-testid="signup-offline-hint">
-          Hors ligne : l'inscription demande le réseau.
+          {t("auth.signUpOfflineHint")}
         </p>
       )}
       {error && (
@@ -119,7 +130,7 @@ export function SignUpForm({ onSuccess }: { onSuccess: (user: UserRead) => void 
         }
         data-testid="signup-submit"
       >
-        {action.pending ? "Création du compte…" : "Créer un compte"}
+        {action.pending ? t("auth.creatingAccount") : t("auth.createAccount")}
       </button>
     </form>
   );

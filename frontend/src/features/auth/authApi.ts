@@ -1,6 +1,7 @@
 import type { components } from "../../api-client/schema.d.ts";
 import type { ApiClient } from "../../offline/vtes";
 import { describeErrorBody, parseRetryAfter } from "../../offline/vtes/transport";
+import { t } from "../../i18n";
 
 export type UserRead = components["schemas"]["UserRead"];
 type UserSignUp = components["schemas"]["UserSignUp"];
@@ -36,11 +37,11 @@ export type AuthResult = AuthOk | AuthError | AuthNetworkError;
  * repli générique s'applique.
  */
 const FALLBACK_MESSAGES: Record<number, string> = {
-  401: "Adresse ou mot de passe incorrect.",
-  403: "Requête refusée par le serveur.",
-  409: "Cette adresse ou ce nom d'utilisateur est déjà pris.",
-  422: "Le formulaire n'est pas valide.",
-  429: "Trop de tentatives depuis cet appareil. Réessayez plus tard.",
+  401: t("auth.error401"),
+  403: t("auth.error403"),
+  409: t("auth.error409"),
+  422: t("auth.error422"),
+  429: t("auth.error429"),
 };
 
 function errorFrom(status: number, error: unknown, headers: Headers): AuthError {
@@ -48,7 +49,7 @@ function errorFrom(status: number, error: unknown, headers: Headers): AuthError 
   return {
     kind: "error",
     status,
-    message: describeErrorBody(error) || FALLBACK_MESSAGES[status] || `Erreur inattendue (${status}).`,
+    message: describeErrorBody(error) || FALLBACK_MESSAGES[status] || t("auth.unexpectedError", { status }),
     ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
   };
 }
@@ -56,7 +57,7 @@ function errorFrom(status: number, error: unknown, headers: Headers): AuthError 
 function networkError(failure: unknown): AuthNetworkError {
   return {
     kind: "network",
-    message: failure instanceof Error ? failure.message : "Réseau indisponible.",
+    message: failure instanceof Error ? failure.message : t("auth.networkUnavailable"),
   };
 }
 

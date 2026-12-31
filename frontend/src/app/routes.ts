@@ -78,7 +78,7 @@ const DECK_KEY = /^(?:id:\d+|ref:[A-Za-z0-9-]+)$/;
 const RESOURCE_KEY = DECK_KEY;
 
 const STOCK_ACTIONS: Record<string, StockIntent> = { ajouter: "add", verser: "bundle" };
-const STOCK_ACTION_PARAMS: Record<StockIntent, string> = { add: "ajouter", bundle: "verser" };
+const STOCK_ACTION_PARAMS: Record<StockIntent, string> = { add: "ajouter", bundle: "verser" }; // i18n-ignore: URL parameter values
 const DECKS_ACTIONS: Record<string, DecksIntent> = {
   nouveau: "new",
   importer: "import",
@@ -272,7 +272,7 @@ export function parseHash(hash: string): Route {
   if (path === "" || path === "/") return { name: "home" };
   if (path === "/collection") return stockRoute(hash);
   if (path === "/decks") return decksRoute(hash);
-  if (path === "/parties") {
+  if (path === "/parties") { // i18n-ignore: URL paths, identical in every language
     const intent = actionOf(hash, GAMES_ACTIONS);
     return intent ? { name: "games", intent } : { name: "games" };
   }
@@ -281,7 +281,7 @@ export function parseHash(hash: string): Route {
   if (path === "/synchronisation") return { name: "sync" };
   if (path === "/compte") return { name: "account" };
   if (path === "/compte/versions") return { name: "releases" };
-  if (path === "/chercher") return searchRoute(hash);
+  if (path === "/chercher") return searchRoute(hash); // i18n-ignore: URL path
   if (path === "/bilan") return bilanRoute(hash);
   const help = helpRoute(path);
   if (help) return help;
@@ -331,9 +331,9 @@ export function hrefFor(route: Route): string {
     case "compare":
       return `#/decks/${keySegment(route.key)}/comparer/${route.token}${route.revision === null ? "" : `?revision=${route.revision}`}`;
     case "games":
-      return route.intent ? "#/parties?action=nouvelle" : "#/parties";
+      return route.intent ? "#/parties?action=nouvelle" : "#/parties"; // i18n-ignore: URL paths
     case "game":
-      return `#/parties/${keySegment(route.key)}`;
+      return `#/parties/${keySegment(route.key)}`; // i18n-ignore: URL path
     case "tournaments":
       return "#/tournois";
     case "tournament":
@@ -358,7 +358,7 @@ export function hrefFor(route: Route): string {
       if (route.deck) params.set("deck", route.deck);
       // Mêmes deux-points lisibles dans `deck=id:4` (et dans le texte cherché).
       const query = params.toString().replace(/%3A/gi, ":");
-      return query ? `#/chercher?${query}` : "#/chercher";
+      return query ? `#/chercher?${query}` : "#/chercher"; // i18n-ignore: URL paths
     }
     case "not-found":
       return "#/";

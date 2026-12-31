@@ -13,10 +13,11 @@ import {
   disciplineLabel,
   typeGlyph,
 } from "../../components/glyphs/glyphs";
-import { plural } from "../../labels";
 import { ALIGNED_DISCIPLINE_COLUMNS, disciplineSlots, packedDisciplineSlots, sectInitial } from "./deckTablesModel";
 import type { CardDisciplineDetail } from "../../offline/vtes";
 import type { CostTotal, CryptSection, DeckTableRow, DeckTables as Tables, LibraryGroup, LibrarySection } from "./deckTablesModel";
+import { formatNumber } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 /**
  * Tableaux crypte / bibliothèque d'un deck (lot Affichage des decks, handoff
@@ -47,7 +48,7 @@ export interface DeckTablesRenderers {
   rowClassName?: (row: DeckTableRow) => string | undefined;
 }
 
-const formatDecimal = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const formatDecimal = (value: number) => formatNumber(value, { maximumFractionDigits: 1 });
 
 function Disciplines({ disciplines }: { disciplines: readonly CardDisciplineDetail[] }) {
   return (
@@ -118,7 +119,7 @@ function AlignedDisciplines({
         <span
           className="deck-table__disc-more"
           role="img"
-          aria-label={`Autres disciplines : ${hidden.join(", ")}`}
+          aria-label={t("decks.otherDisciplines", { names: hidden.join(", ") })}
           title={hidden.join(", ")}
           data-testid="deck-table-disc-more"
         >
@@ -142,7 +143,7 @@ function Clans({ names }: { names: readonly string[] }) {
 
 function Cost({ costType, value }: { costType: string | null; value: string | null }) {
   const glyph = costType && value ? costGlyph(costType, value) : null;
-  return glyph ? <GlyphIcon glyph={glyph} label={`Coût : ${costLabel(costType, value)}`} /> : null;
+  return glyph ? <GlyphIcon glyph={glyph} label={t("decks.costLabelled", { cost: costLabel(costType, value) })} /> : null;
 }
 
 function NameCell({ row, renderName }: { row: DeckTableRow; renderName?: DeckTablesRenderers["renderName"] }) {
@@ -161,7 +162,7 @@ function NameCell({ row, renderName }: { row: DeckTableRow; renderName?: DeckTab
           size={14}
           className="deck-table__pending"
           role="img"
-          aria-label="En attente de synchronisation"
+          aria-label={t("decks.pendingSync")}
           data-testid="pending-badge"
         />
       )}
@@ -217,7 +218,7 @@ function CryptTable({ section, renderers, editable }: { section: CryptSection; r
   const titleId = useId();
   const stats = [
     section.groupsLabel,
-    section.averageCapacity !== null ? `cap. moy. ${formatDecimal(section.averageCapacity)}` : null,
+    section.averageCapacity !== null ? t("decks.averageCapacity", { value: formatDecimal(section.averageCapacity) }) : null,
   ].filter(Boolean);
   const packedSlots = packedDisciplineSlots(section.disciplineColumns, section.rows);
   const slotCount = Math.min(section.disciplineColumns.length, ALIGNED_DISCIPLINE_COLUMNS) + packedSlots;
@@ -225,7 +226,7 @@ function CryptTable({ section, renderers, editable }: { section: CryptSection; r
     <section className="deck-table" aria-labelledby={titleId} data-testid="deck-tables-crypt">
       <header className="deck-table__head">
         <h3 className="deck-table__title" id={titleId}>
-          Crypte{" "}
+          {t("decks.crypt")}{" "}
           <span className="deck-table__total" data-testid="deck-tables-crypt-total">
             {section.total}
           </span>
@@ -233,7 +234,7 @@ function CryptTable({ section, renderers, editable }: { section: CryptSection; r
         {stats.length > 0 && <p className="deck-table__stats">{stats.join(" · ")}</p>}
       </header>
       {section.rows.length === 0 ? (
-        <p className="deck-table__empty">Aucun vampire.</p>
+        <p className="deck-table__empty">{t("decks.noVampire")}</p>
       ) : (
         <div
           role="table"
@@ -247,17 +248,17 @@ function CryptTable({ section, renderers, editable }: { section: CryptSection; r
             .join(" ")}
         >
           <div role="row" className="deck-table__row deck-table__row--crypt deck-table__labels">
-            <span role="columnheader">Qté</span>
-            <span role="columnheader">Cap</span>
-            <span role="columnheader">Nom</span>
+            <span role="columnheader">{t("decks.columnQuantityShort")}</span>
+            <span role="columnheader">{t("decks.columnCapacityShort")}</span>
+            <span role="columnheader">{t("decks.columnName")}</span>
             <span role="columnheader" className="deck-table__end deck-table__disc">
-              Disc.
+              {t("decks.columnDisciplinesShort")}
             </span>
             <span role="columnheader" className="deck-table__center">
-              Clan
+              {t("decks.columnClan")}
             </span>
             <span role="columnheader" className="deck-table__end">
-              G
+              {t("decks.columnGroupShort")}
             </span>
           </div>
           {section.rows.map((row, index) => (
@@ -266,7 +267,7 @@ function CryptTable({ section, renderers, editable }: { section: CryptSection; r
                 <QuantityCell row={row} renderQuantity={renderers.renderQuantity} />
                 <span className="deck-table__cell" role="cell">
                   {row.facts?.card.capacity != null && (
-                    <span className="deck-table__capacity" aria-label={`Capacité ${row.facts.card.capacity}`}>
+                    <span className="deck-table__capacity" aria-label={t("decks.capacityLabel", { value: row.facts.card.capacity })}>
                       {row.facts.card.capacity}
                     </span>
                   )}
@@ -301,8 +302,8 @@ function CryptTable({ section, renderers, editable }: { section: CryptSection; r
   );
 }
 
-const costTotalText = (total: CostTotal, unit: string) =>
-  total.amount === 0 && !total.hasX ? null : `${total.hasX ? `${total.amount} + X` : total.amount} ${unit}`;
+const costTotalText = (total: CostTotal, unit: "decks.bloodTotal" | "decks.poolTotal") =>
+  total.amount === 0 && !total.hasX ? null : t(unit, { amount: total.hasX ? `${total.amount} + X` : total.amount });
 
 function LibraryGroupBlock({
   group,
@@ -324,7 +325,7 @@ function LibraryGroupBlock({
           })}
           <span className="deck-table__group-label">{group.label}</span>
           <span className="deck-table__group-total">{group.total}</span>
-          {group.trifles > 0 && <span className="deck-table__group-note">· {group.trifles} trifle</span>}
+          {group.trifles > 0 && <span className="deck-table__group-note">{t("decks.trifleCount", { total: group.trifles })}</span>}
         </span>
       </div>
       {group.rows.map((row, index) => {
@@ -350,7 +351,9 @@ function LibraryGroupBlock({
               </span>
               {showProxies && (
                 <span className="deck-table__cell deck-table__end deck-table__proxies" role="cell">
-                  {row.proxyQuantity > 0 && <span aria-label={plural(row.proxyQuantity, "proxy", "proxies")}>P{row.proxyQuantity}</span>}
+                  {row.proxyQuantity > 0 && <span aria-label={t("decks.proxyCount", { count: row.proxyQuantity })}>
+                    {`P${row.proxyQuantity}`}
+                  </span>}
                 </span>
               )}
               <RowEnd row={row} renderRowEnd={renderers.renderRowEnd} />
@@ -376,15 +379,15 @@ function LibraryTable({
 }) {
   const titleId = useId();
   const stats = [
-    costTotalText(section.blood, "sang"),
-    costTotalText(section.pool, "pool"),
-    showProxies ? plural(section.proxies, "proxy", "proxies") : null,
+    costTotalText(section.blood, "decks.bloodTotal"),
+    costTotalText(section.pool, "decks.poolTotal"),
+    showProxies ? t("decks.proxyCount", { count: section.proxies }) : null,
   ].filter(Boolean);
   return (
     <section className="deck-table" aria-labelledby={titleId} data-testid="deck-tables-library">
       <header className="deck-table__head">
         <h3 className="deck-table__title" id={titleId}>
-          Bibliothèque{" "}
+          {t("decks.library")}{" "}
           <span className="deck-table__total" data-testid="deck-tables-library-total">
             {section.total}
           </span>
@@ -392,16 +395,16 @@ function LibraryTable({
         {stats.length > 0 && <p className="deck-table__stats">{stats.join(" · ")}</p>}
       </header>
       {section.groups.length === 0 ? (
-        <p className="deck-table__empty">Aucune carte de bibliothèque.</p>
+        <p className="deck-table__empty">{t("decks.noLibraryCard")}</p>
       ) : (
         <div role="table" aria-labelledby={titleId} className={editable ? "deck-table__body deck-table__body--editable" : "deck-table__body"}>
           <div role="row" className="sr-only">
-            <span role="columnheader">Quantité</span>
-            <span role="columnheader">Nom</span>
-            <span role="columnheader">Disciplines</span>
-            <span role="columnheader">Clan requis</span>
-            <span role="columnheader">Coût</span>
-            {showProxies && <span role="columnheader">Proxies</span>}
+            <span role="columnheader">{t("decks.columnQuantity")}</span>
+            <span role="columnheader">{t("decks.columnName")}</span>
+            <span role="columnheader">{t("decks.columnDisciplines")}</span>
+            <span role="columnheader">{t("decks.columnRequiredClan")}</span>
+            <span role="columnheader">{t("decks.columnCost")}</span>
+            {showProxies && <span role="columnheader">{t("decks.columnProxies")}</span>}
           </div>
           {section.groups.map((group) => (
             <LibraryGroupBlock key={group.key} group={group} renderers={renderers} showProxies={showProxies} />

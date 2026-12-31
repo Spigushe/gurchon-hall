@@ -7,7 +7,7 @@ import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { hrefFor } from "../../app/routes";
-import { cardSetLabel, plural, stockEntryLabel } from "../../labels";
+import { cardSetLabel, stockEntryLabel } from "../../labels";
 import {
   useLocalStockLines,
   useVtesOffline,
@@ -44,6 +44,7 @@ import { findInventory, inventoryArg, type ZoneContext } from "./stockLinesModel
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useCardsById } from "./useCardsById";
 import { useLanguageOptions } from "./useLanguageOptions";
+import { t } from "../../i18n";
 
 /** Ce que l'utilisateur a changé dans un bloc : seuls les champs touchés sont gardés. */
 interface Draft {
@@ -114,11 +115,15 @@ function BlockEditor({
   const icon = block.inventory?.icon;
   const color = block.inventory?.color;
   const total = bounds?.total;
+  const freeStatus =
+    block.free === 0
+      ? t("stock.noneFreeOf", { owned: block.owned })
+      : t("stock.freeOf", { count: block.free, owned: block.owned });
   return (
     <section
       className="stock-line-block"
       role="group"
-      aria-label={total ? total.heading : `Rangement ${block.name}`}
+      aria-label={total ? total.heading : t("stock.blockLabel", { name: block.name })}
       data-testid="stock-line-inventory"
       data-inventory={block.key}
       data-unsorted={block.inventory?.kind === "unsorted" ? "true" : undefined}
@@ -133,13 +138,13 @@ function BlockEditor({
           {total
             ? total.status
             : block.allocated > 0
-              ? `${block.free === 0 ? "aucun libre" : plural(block.free, "libre")} sur ${block.owned}`
-              : plural(block.owned, "possédé")}
+              ? freeStatus
+              : t("stock.owned", { count: block.owned })}
         </span>
       </div>
 
       <Stepper
-        label={total ? total.label : "Exemplaires possédés"}
+        label={total ? total.label : t("stock.ownedCopies")}
         value={quantity}
         onChange={bounds?.onQuantity ?? ((next) => onChange({ quantity: next }))}
         min={bounds?.min ?? Math.max(0, block.allocated)}
@@ -161,11 +166,11 @@ function BlockEditor({
           className="btn-text"
           disabled={pending || moveDisabled !== null}
           title={moveDisabled ?? undefined}
-          aria-label={`Ranger depuis ${block.name}`}
+          aria-label={t("stock.moveFrom", { name: block.name })}
           data-testid="stock-line-move"
           onClick={onMove}
         >
-          Ranger…
+          {t("stock.moveAction")}
         </button>
         {/* Le total se baisse par son pas : retirer l'entrée de « Non rangé » sous son titre serait trompeur. */}
         {!confirming && !total && (
@@ -173,13 +178,13 @@ function BlockEditor({
             type="button"
             className="btn-danger-text"
             disabled={pending || block.allocated > 0}
-            title={block.allocated > 0 ? "Des decks jouent des exemplaires de ce rangement" : undefined}
-            aria-label={`Supprimer l'entrée de ${block.name}`}
+            title={block.allocated > 0 ? t("stock.decksUseStorage") : undefined}
+            aria-label={t("stock.deleteEntryOf", { name: block.name })}
             data-testid="stock-entry-delete"
             onClick={() => setConfirming(true)}
           >
             <TrashIcon size={16} />
-            Retirer
+            {t("stock.remove")}
           </button>
         )}
       </div>}
@@ -192,7 +197,7 @@ function BlockEditor({
             data-testid="stock-entry-delete-confirm"
             onClick={onRemove}
           >
-            Confirmer la suppression
+            {t("stock.confirmRemoval")}
           </button>
           <button
             type="button"
@@ -200,7 +205,7 @@ function BlockEditor({
             disabled={pending}
             onClick={() => setConfirming(false)}
           >
-            Garder
+            {t("stock.keep")}
           </button>
         </div>
       )}
@@ -212,8 +217,8 @@ function BlockEditor({
 function DecksSection({ decks }: { decks: readonly LineDeck[] }) {
   if (decks.length === 0) return null;
   return (
-    <section className="stock-line-decks" aria-label="Decks qui jouent cette carte" data-testid="stock-line-decks">
-      <h3 className="stock-line-block__name">Jouée dans</h3>
+    <section className="stock-line-decks" aria-label={t("stock.decksUsingCard")} data-testid="stock-line-decks">
+      <h3 className="stock-line-block__name">{t("stock.playedIn")}</h3>
       <ul className="stock-line-decks__list">
         {decks.map((deck) => (
           <li key={deck.deckKey} className="stock-line-decks__item" data-testid="stock-line-deck">
@@ -222,7 +227,7 @@ function DecksSection({ decks }: { decks: readonly LineDeck[] }) {
               {deck.name}
             </a>
             <span className="hint">
-              {plural(deck.count, "joué")} (pris dans {deck.from})
+              {t("stock.deckPlayed", { count: deck.count, from: deck.from })}
             </span>
           </li>
         ))}
@@ -250,9 +255,9 @@ function ExtraBlock({
 }) {
   const id = useId();
   return (
-    <section className="stock-line-block" role="group" aria-label="Autre rangement" data-testid="stock-line-extra">
+    <section className="stock-line-block" role="group" aria-label={t("stock.otherStorage")} data-testid="stock-line-extra">
       <div className="field">
-        <label htmlFor={`${id}-inventory`}>Rangement</label>
+        <label htmlFor={`${id}-inventory`}>{t("stock.storage")}</label>
         <select
           id={`${id}-inventory`}
           className="underline-field"
@@ -260,7 +265,7 @@ function ExtraBlock({
           onChange={(event) => onChange({ key: event.target.value as InventoryKey })}
           data-testid="stock-line-extra-inventory"
         >
-          <option value="">Choisir un rangement…</option>
+          <option value="">{t("stock.chooseStorage")}</option>
           {options.map((option) => (
             <option key={option.key} value={option.key}>
               {option.name}
@@ -269,7 +274,7 @@ function ExtraBlock({
         </select>
       </div>
       <Stepper
-        label="Exemplaires à ranger"
+        label={t("stock.copiesToStore")}
         value={extra.quantity}
         onChange={(next) => onChange({ quantity: next })}
         min={1}
@@ -283,7 +288,7 @@ function ExtraBlock({
       <NotesField value={extra.notes} onChange={(next) => onChange({ notes: next })} />
       <div className="stock-line-block__actions">
         <button type="button" className="btn-text" data-testid="stock-line-extra-cancel" onClick={onCancel}>
-          Annuler cet ajout
+          {t("stock.cancelAddition")}
         </button>
       </div>
     </section>
@@ -319,13 +324,14 @@ function poolView(
   return { blocks: shown, pool, others: shown.filter((block) => block !== pool), draft: { added, quantities, notes, extras: pooledExtras } };
 }
 
-const TOTAL_HEADING = "Exemplaires possédés";
+const TOTAL_HEADING = t("stock.ownedCopies");
 
 /** État du bloc du total : ce qui reste dans « Non rangé », et ce que les decks y jouent. */
 function totalStatus(view: PoolView): string {
   const left = poolQuantity(view.pool, view.others, view.draft);
-  const unsorted = left <= 0 ? `aucun dans « ${view.pool.name} »` : `dont ${left} dans « ${view.pool.name} »`;
-  return view.pool.allocated > 0 ? `${unsorted}, ${plural(view.pool.allocated, "joué")} par des decks` : unsorted;
+  const { name, allocated } = view.pool;
+  if (allocated > 0) return t(left <= 0 ? "stock.totalNonePlayed" : "stock.totalSomePlayed", { name, left, count: allocated });
+  return t(left <= 0 ? "stock.totalNone" : "stock.totalSome", { name, left });
 }
 
 /** Quantité affichée, plancher, plafond et aide d'un bloc en vue « Tout » ; le bloc de « Non rangé » porte le total. */
@@ -347,11 +353,11 @@ function boundsFor(
     if (view.others.length === 0 && view.draft.extras.length === 0) return quantity;
     return {
       ...quantity,
-      hint: `Monter ce total ajoute des exemplaires, qu'un rangement peut prendre aussitôt. Ce qu'aucun rangement ne prend reste dans « ${view.pool.name} ».`,
+      hint: t("stock.totalHint", { name: view.pool.name }),
       total: {
         heading: TOTAL_HEADING,
         status: totalStatus(view),
-        label: "Total, tous rangements réunis",
+        label: t("stock.totalLabel"),
         // Une note déjà saisie reste visible même si « Non rangé » se vide : le refus dit pourquoi.
         notesShown: poolQuantity(view.pool, view.others, view.draft) > 0 || view.draft.notes.has(view.pool.key),
       },
@@ -364,7 +370,7 @@ function boundsFor(
 /** « Ajouter dans un autre rangement » en vue « Tout » : borné par ce que « Non rangé » peut donner. */
 function extraBounds(view: PoolView, extra: ExtraDraft): { max: number; hint: string } {
   const max = Math.max(0, extra.quantity + poolRoom(view.pool, view.others, view.draft));
-  return { max, hint: `Pris dans « ${view.pool.name} » : ${max} au plus.` };
+  return { max, hint: t("stock.extraHint", { name: view.pool.name, max }) };
 }
 
 /**
@@ -482,9 +488,9 @@ export function StockLineSheet({
   };
 
   const moveDisabledFor = (block: LineBlock): string | null => {
-    if (isProvisionalUnsorted(block.inventory)) return "Les rangements sont en cours de lecture";
-    if (!hasDestination) return "Aucun autre rangement : créez-en un depuis « Rangements »";
-    if (block.free <= 0) return "Aucun exemplaire libre : les decks jouent tout ce rangement";
+    if (isProvisionalUnsorted(block.inventory)) return t("stock.storagesBeingRead");
+    if (!hasDestination) return t("stock.noOtherStorage");
+    if (block.free <= 0) return t("stock.noFreeCopyStorage");
     return null;
   };
 
@@ -508,9 +514,9 @@ export function StockLineSheet({
     }
     for (const extra of extras) {
       const target = unplaced.find((inventory) => inventory.key === extra.key);
-      if (!target) return { problem: "Choisissez le rangement où ajouter la carte." };
+      if (!target) return { problem: t("stock.chooseTargetStorage") };
       const problem = quantityProblem(extra.quantity, undefined);
-      if (problem || extra.quantity < 1) return { problem: problem ?? "Rangez au moins un exemplaire." };
+      if (problem || extra.quantity < 1) return { problem: problem ?? t("stock.storeAtLeastOne") };
       writes.push({
         cardId: line.cardId,
         languageCode: line.languageCode,
@@ -587,8 +593,8 @@ export function StockLineSheet({
   };
 
   const cardSetOptionLabel = (id: number) =>
-    cardSets.byId.has(id) ? cardSetLabel(cardSets.byId.get(id)!) : `Extension n° ${id}`;
-  const kicker = "Dans ma collection";
+    cardSets.byId.has(id) ? cardSetLabel(cardSets.byId.get(id)!) : t("stock.setNumber", { id });
+  const kicker = t("stock.inMyCollection");
   return (
     <Sheet
       titleId={titleId}
@@ -603,7 +609,7 @@ export function StockLineSheet({
         kicker={kicker}
         title={name}
         titleTestId="stock-form-card"
-        backLabel="Collection"
+        backLabel={t("stock.collection")}
         category={line.category}
         titleId={titleId}
         titleRef={titleRef}
@@ -614,7 +620,7 @@ export function StockLineSheet({
         noValidate
         className="sheet-form"
         data-testid="stock-form"
-        aria-label="Modifier une ligne de la collection"
+        aria-label={t("stock.editLineLabel")}
       >
         {!isDesktop && (
           <MobileTitle
@@ -637,17 +643,17 @@ export function StockLineSheet({
 
         <div className="field">
           <LanguageChips
-            legend="Langue"
+            legend={t("stock.language")}
             value={line.languageCode}
             onChange={() => undefined}
             options={languageOptions}
             disabled
           />
-          <p className="hint">Pour une autre langue ou une autre extension, ajoutez une nouvelle ligne.</p>
+          <p className="hint">{t("stock.otherLineHint")}</p>
         </div>
 
         <div className="field">
-          <label htmlFor={`${formId}-set`}>Extension</label>
+          <label htmlFor={`${formId}-set`}>{t("stock.set")}</label>
           <select
             id={`${formId}-set`}
             className="underline-field"
@@ -700,14 +706,14 @@ export function StockLineSheet({
               setExtras((current) => [...current, { id, key: "", quantity: 1, notes: "" }]);
             }}
           >
-            Ajouter dans un autre rangement
+            {t("stock.addOtherStorage")}
           </button>
         )}
 
         <DecksSection decks={decks} />
 
-        <section className="stock-line-loans" aria-label="Prêts et emprunts" data-testid="stock-line-loans">
-          <h3 className="stock-line-block__name">Prêts</h3>
+        <section className="stock-line-loans" aria-label={t("stock.loansAndBorrowings")} data-testid="stock-line-loans">
+          <h3 className="stock-line-block__name">{t("stock.loans")}</h3>
           <div className="stock-line-loans__actions">
             {blocks.some((block) => block.free > 0) && (
               <button
@@ -718,7 +724,7 @@ export function StockLineSheet({
                 onClick={() => setLoaning("out")}
               >
                 <HandArrowUpIcon size={18} aria-hidden="true" />
-                Prêter
+                {t("stock.lend")}
               </button>
             )}
             <button
@@ -729,10 +735,10 @@ export function StockLineSheet({
               onClick={() => setLoaning("in")}
             >
               <HandArrowDownIcon size={18} aria-hidden="true" />
-              Emprunter
+              {t("stock.borrow")}
             </button>
           </div>
-          <p className="hint">Emprunter ou prêter cette carte, dans cette langue et cette extension.</p>
+          <p className="hint">{t("stock.loanHint")}</p>
         </section>
 
         {invalid && (
@@ -748,7 +754,7 @@ export function StockLineSheet({
 
         <SheetActions
           isDesktop={isDesktop}
-          label="Enregistrer"
+          label={t("stock.save")}
           pending={action.pending}
           kind="form"
           onCancel={onDone}

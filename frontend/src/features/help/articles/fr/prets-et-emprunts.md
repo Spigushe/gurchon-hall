@@ -1,7 +1,7 @@
 ---
 title: Prêts et emprunts
 summary: Noter les cartes prêtées ou empruntées, les rendre, et savoir ce que cela change pour vos decks.
-category: Collection
+category: collection
 order: 4
 ---
 

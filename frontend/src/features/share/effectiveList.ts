@@ -1,5 +1,6 @@
 import { applyRevision, parseRevision } from "./revisionModel";
 import type { SharedDecklist } from "./usePublicDecklist";
+import { t } from "../../i18n/translate";
 
 /**
  * La liste que « Dupliquer » et « Comparer » traitent (Lot 13, D5, A10) : celle
@@ -34,5 +35,5 @@ export function effectiveList(list: Pick<SharedDecklist, "cards">, revision: str
 /** « 2 modifications illisibles ignorées », comme la page publique ; `null` si rien à dire. */
 export function unreadableText(count: number): string | null {
   if (count <= 0) return null;
-  return count === 1 ? "1 modification illisible ignorée" : `${count} modifications illisibles ignorées`;
+  return t("share.unreadableChanges", { count });
 }

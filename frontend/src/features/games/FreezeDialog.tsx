@@ -28,11 +28,13 @@ import {
   untouchedSentence,
   type PlayedDeckVersion,
 } from "./freezeModel";
+import { formatDate } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 /** « 5 novembre » : la date d'une amicale dans le surtitre (d29). */
 function dayMonth(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  return Number.isNaN(date.getTime()) ? iso : formatDate(date, { day: "numeric", month: "long" });
 }
 
 /**
@@ -73,9 +75,9 @@ export function FreezeDialog({ game, onClose }: { game: LocalGame; onClose: () =
       ) : (
         <>
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="sheet__title">
-            Figer sur la liste actuelle ?
+            {t("games.freezeQuestion")}
           </h2>
-          <LoadingState groups={1} caption="Chargement…" />
+          <LoadingState groups={1} caption={t("games.loading")} />
         </>
       )}
     </Sheet>
@@ -113,7 +115,7 @@ function FreezeDialogBody({
   const played = playedVersionsOf(game);
   const deckOf = (key: DeckKey | null): LocalDeck | undefined =>
     key === null ? undefined : decks.find((deck) => deck.key === key);
-  const nameOf = (key: DeckKey | null) => (key === null ? null : (deckOf(key)?.name ?? "un deck inconnu"));
+  const nameOf = (key: DeckKey | null) => (key === null ? null : (deckOf(key)?.name ?? t("games.unknownDeck")));
   const names = deckKeys.map((key) => nameOf(key) as string);
   const plural = scope.affected.length > 1;
   const first = deckKeys[0] ?? null;
@@ -122,10 +124,11 @@ function FreezeDialogBody({
 
   const kicker =
     game.tournamentName === null
-      ? [`Amicale du ${dayMonth(game.playedAt)}`, [nameOf(first), versionMark].filter(Boolean).join(" ")].join(" · ")
+      ? [t("games.casualOn", { date: dayMonth(game.playedAt) }), [nameOf(first), versionMark].filter(Boolean).join(" ")].join(" · ")
       : [nameOf(first), versionMark].filter(Boolean).join(" · ");
-  const primaryLabel = plural ? `Figer les ${scope.affected.length} parties` : "Figer la partie";
-  const keepLabel = versionMark && deckKeys.length === 1 ? `Garder la ${versionMark}` : "Annuler";
+  const primaryLabel = plural ? t("games.freezeGames", { count: scope.affected.length }) : t("games.freezeOneGame");
+  const keepLabel =
+    versionMark && deckKeys.length === 1 ? t("games.keepVersion", { version: versionMark }) : t("games.cancel");
   const untouched = untouchedSentence(scope, nameOf);
 
   const confirm = () => {
@@ -145,7 +148,7 @@ function FreezeDialogBody({
           {kicker}
         </p>
         <h2 id={titleId} ref={titleRef} tabIndex={-1} className="sheet__title">
-          Figer sur la liste actuelle ?
+          {t("games.freezeQuestion")}
         </h2>
       </div>
       <p className="freeze-dialog__body" data-testid="game-freeze-body">
@@ -169,7 +172,7 @@ function FreezeDialogBody({
           {action.error}
         </p>
       )}
-      <div className="freeze-dialog__actions" role="group" aria-label="Confirmer le regel">
+      <div className="freeze-dialog__actions" role="group" aria-label={t("games.confirmFreeze")}>
         <button
           type="button"
           className="btn btn-secondary"
@@ -178,7 +181,7 @@ function FreezeDialogBody({
           data-testid="game-freeze-keep"
         >
           {keepLabel}
-          {isDesktop && <Kbd>Échap</Kbd>}
+          {isDesktop && <Kbd>{t("games.keyEscape")}</Kbd>}
         </button>
         <button
           type="button"
@@ -214,9 +217,7 @@ function FreezeDeckNote({
   const versions = useLocalDeckVersions(deckKey);
   if (version.number === null) {
     return (
-      <p>
-        {deckName ? `${deckName} : ` : ""}la liste n'est pas encore figée ; elle le sera à la synchronisation.
-      </p>
+      <p>{deckName ? t("games.notFrozenYetDeck", { deck: deckName }) : t("games.notFrozenYet")}</p>
     );
   }
   const played = versions?.find((candidate) => candidate.id === version.id) ?? null;

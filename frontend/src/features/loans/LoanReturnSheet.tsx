@@ -4,11 +4,11 @@ import { Sheet, SheetFooter } from "../../components/Sheet";
 import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { plural } from "../../labels";
 import { todayLocal, useLocalDecks, useVtesOffline, type LocalLoan } from "../../offline/vtes";
 import { MobileTitle, SheetHeading } from "../stock/StockFormParts";
 import { lineCardName } from "./loansModel";
 import { keyOf, proxiesReturned, returnLinesOf, returnProblems } from "./loanReturnModel";
+import { t } from "../../i18n";
 
 /**
  * Rendre tout ou partie d'un prêt (Lot 14b, D6) : une quantité par ligne qui court,
@@ -35,7 +35,8 @@ export function LoanReturnSheet({ loan, personName, onClose }: { loan: LocalLoan
   const decks = useLocalDecks({ state: "all" });
   // D19 : rendre une carte qui sert un deck y remet un proxy (C21).
   const refilled = useMemo(() => proxiesReturned(loan, counts), [loan, counts]);
-  const title = outgoing ? "Cartes rendues" : "Rendre les cartes";
+  const title = outgoing ? t("loans.cardsReturned") : t("loans.returnCardsTitle");
+  const kicker = t(outgoing ? "loans.loanTo" : "loans.borrowingFrom", { person: personName });
 
   const submit = async () => {
     const found = returnProblems(loan, day, total);
@@ -48,25 +49,25 @@ export function LoanReturnSheet({ loan, personName, onClose }: { loan: LocalLoan
     event.preventDefault();
     void submit();
   };
-  const label = `Enregistrer le retour de ${plural(total, "carte")}`;
+  const label = t("loans.saveReturn", { count: total });
 
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} variant="pushed" onPrimaryAction={() => void submit()} data-testid="loan-return-sheet">
       <SheetHeading
         isDesktop={isDesktop}
-        kicker={outgoing ? `Prêt à ${personName}` : `Emprunt à ${personName}`}
+        kicker={kicker}
         title={title}
-        backLabel="Mes prêts"
+        backLabel={t("loans.myLoans")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}
       />
       <form onSubmit={onSubmit} noValidate className="sheet-form" aria-label={title} data-testid="loan-return-form">
         {!isDesktop && (
-          <MobileTitle kicker={outgoing ? `Prêt à ${personName}` : `Emprunt à ${personName}`} title={title} titleId={titleId} titleRef={titleRef} />
+          <MobileTitle kicker={kicker} title={title} titleId={titleId} titleRef={titleRef} />
         )}
         <div className="field">
-          <label htmlFor={`${formId}-day`}>Jour du retour</label>
+          <label htmlFor={`${formId}-day`}>{t("loans.returnDay")}</label>
           <input
             id={`${formId}-day`}
             type="date"
@@ -83,11 +84,11 @@ export function LoanReturnSheet({ loan, personName, onClose }: { loan: LocalLoan
               <span>
                 <span className="loan-line-edit__name">{lineCardName(line)}</span>
                 <small className="loan-line-edit__meta">
-                  {line.languageCode} · {plural(line.outstanding, "exemplaire")} à rendre sur {line.quantity}
+                  {line.languageCode} · {t("loans.leftTitle", { count: line.outstanding, total: line.quantity })}
                 </small>
               </span>
               <Stepper
-                label={`Rendus : ${lineCardName(line)} (${line.languageCode})`}
+                label={t("loans.returnedLine", { card: lineCardName(line), language: line.languageCode })}
                 value={counts.get(keyOf(line)) ?? 0}
                 min={0}
                 max={line.outstanding}
@@ -101,7 +102,7 @@ export function LoanReturnSheet({ loan, personName, onClose }: { loan: LocalLoan
           <ul className="hint loan-return-refill" data-testid="loan-return-refill">
             {refilled.map(({ deck, count }) => (
               <li key={deck}>
-                Le deck « {decks?.find((item) => item.key === deck)?.name ?? "Deck"} » retrouve {plural(count, "proxy", "proxies")}.
+                {t("loans.refill", { name: decks?.find((item) => item.key === deck)?.name ?? t("loans.unnamedDeck"), count })}
               </li>
             ))}
           </ul>
@@ -125,7 +126,7 @@ export function LoanReturnSheet({ loan, personName, onClose }: { loan: LocalLoan
             <Pill type="submit" disabled={action.pending} data-testid="loan-return-submit">
               {label}
             </Pill>
-            <p className="floating-hint">Enregistré sur cet appareil, envoyé au prochain réseau</p>
+            <p className="floating-hint">{t("loans.savedLocally")}</p>
           </div>
         )}
       </form>

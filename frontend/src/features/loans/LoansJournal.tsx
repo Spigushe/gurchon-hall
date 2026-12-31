@@ -6,6 +6,7 @@ import { formatDay, lineCardName, journalLoans, JOURNAL_SORT_OPTIONS, resolveSor
 import { LoanDelete, type LoanCardContext } from "./LoanCard";
 import { loansHref, useLoansHash } from "./loansHash";
 import { LoansSortSelect } from "./LoansSortSelect";
+import { t } from "../../i18n";
 
 /**
  * Le journal des prêts (Lot 14b, décision de l'utilisateur du 2026-12-23) : les prêts clos,
@@ -34,7 +35,7 @@ function Entry({ loan, who, context }: { loan: LocalLoan; who: string; context: 
                   {" "}
                   {line.languageCode} · {context.setAbbrev(line.cardSetId)}
                   {from !== null && (
-                    <span data-testid="journal-deck">{` · ${loan.direction === "in" && line.deckKey !== null ? "pour" : "depuis"} ${from}`}</span>
+                    <span data-testid="journal-deck">{` · ${t(loan.direction === "in" && line.deckKey !== null ? "loans.metaFor" : "loans.metaFrom", { source: from })}`}</span>
                   )}
                 </small>
               </span>
@@ -58,8 +59,8 @@ function Entry({ loan, who, context }: { loan: LocalLoan; who: string; context: 
                   <button
                     type="button"
                     className="btn-text ledger__btn"
-                    aria-label={`Supprimer le prêt de ${who} du journal`}
-                    title="Supprimer ce prêt du journal"
+                    aria-label={t("loans.deleteFromJournalOf", { person: who })}
+                    title={t("loans.deleteFromJournal")}
                     data-testid="journal-delete"
                     onClick={() => setConfirming(true)}
                   >
@@ -96,27 +97,27 @@ export function LoansJournal({
       <div className="loans-view__actions">
         <a className="btn btn-secondary" href={loansHref(false)} data-testid="loans-journal-back">
           <ArrowLeftIcon size={16} aria-hidden="true" />
-          Mes prêts
+          {t("loans.myLoans")}
         </a>
       </div>
       <div className="loans-titlebar">
-        <h3 className="loans-section__title">Journal des prêts</h3>
+        <h3 className="loans-section__title">{t("loans.journalTitle")}</h3>
         <LoansSortSelect options={JOURNAL_SORT_OPTIONS} value={sort} onChange={(key) => setTri(key, key === "closed")} />
       </div>
       <div className="ledger-row ledger-head" aria-hidden="true" data-testid="journal-head">
-        <span className="ledger__what">Carte</span>
-        <span className="ledger__qty">Qté</span>
-        <span className="ledger__who">Qui</span>
-        <span className="ledger__from">Du</span>
-        <span className="ledger__to">Au</span>
-        <span className="ledger__notes">Notes</span>
+        <span className="ledger__what">{t("loans.headCard")}</span>
+        <span className="ledger__qty">{t("loans.headQty")}</span>
+        <span className="ledger__who">{t("loans.headWho")}</span>
+        <span className="ledger__from">{t("loans.headFrom")}</span>
+        <span className="ledger__to">{t("loans.headTo")}</span>
+        <span className="ledger__notes">{t("loans.headNotes")}</span>
         <span className="ledger__act" />
       </div>
       {closed === undefined || players === undefined ? (
-        <LoadingState caption="Lecture du journal…" />
+        <LoadingState caption={t("loans.journalReading")} />
       ) : closed.length === 0 ? (
         <p className="hint" data-testid="loans-journal-empty">
-          Aucun prêt clos : un prêt entièrement rendu apparaît ici.
+          {t("loans.journalEmpty")}
         </p>
       ) : (
         <ul className="journal-list">

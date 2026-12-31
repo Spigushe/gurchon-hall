@@ -2,6 +2,7 @@ import { useDeferredValue, useId, useMemo, useState, type RefObject } from "reac
 import { CATEGORY_LABELS, cardLabel } from "../../labels";
 import { useLocalCardSearch, useLocalStock, type CardRow } from "../../offline/vtes";
 import { useCatalog } from "./catalogContext";
+import { t } from "../../i18n";
 
 const MIN_TERM = 2;
 
@@ -12,9 +13,9 @@ function details(card: CardRow, owned: number | undefined): string {
       : [
           CATEGORY_LABELS.crypt,
           ...(card.clanName ? [card.clanName] : []),
-          ...(card.capacity !== null ? [`capacité ${card.capacity}`] : []),
+          ...(card.capacity !== null ? [t("catalog.capacity", { capacity: card.capacity })] : []),
         ];
-  parts.push(owned ? `en collection : ${owned}` : "absente");
+  parts.push(owned ? t("catalog.inCollection", { count: owned }) : t("catalog.notInCollection"));
   return parts.join(" · ");
 }
 
@@ -75,7 +76,7 @@ export function CardPicker({
 
   return (
     <div className="picker" data-testid="card-picker">
-      <label htmlFor={inputId}>Rechercher une carte</label>
+      <label htmlFor={inputId}>{t("catalog.searchCard")}</label>
       <input
         id={inputId}
         ref={searchInputRef}
@@ -83,21 +84,20 @@ export function CardPicker({
         value={term}
         onChange={(event) => setTerm(event.target.value)}
         autoComplete="off"
-        placeholder="Nom de la carte (2 lettres au moins)"
+        placeholder={t("catalog.searchPlaceholder")}
         disabled={catalog.count === 0}
       />
       {catalog.count === 0 && (
         <p className="hint" data-testid="card-picker-empty-catalog">
-          Catalogue absent : téléchargez-le (bouton « Mettre à jour le catalogue ») pour chercher
-          une carte.
+          {t("catalog.noCatalogSearch")}
         </p>
       )}
       {catalog.count !== 0 && !searching && (
-        <p className="hint">Tapez au moins {MIN_TERM} lettres.</p>
+        <p className="hint">{t("catalog.typeAtLeast", { count: MIN_TERM })}</p>
       )}
       {searching && results !== undefined && results.length === 0 && (
         <p className="hint" data-testid="card-picker-no-result">
-          Aucune carte ne correspond à « {deferred} ».
+          {t("catalog.noResult", { term: deferred })}
         </p>
       )}
       {searching && results !== undefined && results.length > 0 && (

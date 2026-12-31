@@ -1,7 +1,7 @@
 ---
 title: Enregistrer une partie
 summary: Noter une partie : deck, joueurs, siège, VP et Game Win.
-category: Parties et tournois
+category: play
 order: 6
 ---
 

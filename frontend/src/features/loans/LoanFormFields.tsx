@@ -3,6 +3,7 @@ import { foldText } from "../../offline/core";
 import type { LocalPlayer } from "../../offline/vtes";
 import { knownPlayer, type LoanDraft } from "./loanFormModel";
 import { isMyName } from "./loansModel";
+import { t } from "../../i18n";
 
 /** Les champs de tête d'un prêt : la personne du carnet (création à la volée, D3), les dates, les notes. */
 
@@ -31,14 +32,14 @@ export function PersonField({
   const isNew = draft.personKey === null && typed !== "" && exact === undefined && !isMyName(players, typed);
   return (
     <div className="field" data-testid="loan-form-person">
-      <label htmlFor={id}>{draft.direction === "out" ? "Prêté à" : "Emprunté à"}</label>
+      <label htmlFor={id}>{draft.direction === "out" ? t("loans.personOut") : t("loans.personIn")}</label>
       <input
         id={id}
         type="text"
         className="underline-field"
         value={draft.personName}
         autoComplete="off"
-        placeholder="Nom d'une personne du carnet"
+        placeholder={t("loans.personPlaceholder")}
         data-testid="loan-form-person-input"
         onChange={(event) => onChange({ personName: event.target.value, personKey: null })}
       />
@@ -60,7 +61,7 @@ export function PersonField({
       )}
       {isNew && (
         <p className="hint" data-testid="loan-form-person-new">
-          « {typed} » n'est pas dans le carnet : la personne y sera ajoutée.
+          {t("loans.personNew", { name: typed })}
         </p>
       )}
     </div>
@@ -81,7 +82,7 @@ export function DatesFields({
   return (
     <div className="field-row">
       <div className="field">
-        <label htmlFor={`${id}-lent`}>Jour du prêt</label>
+        <label htmlFor={`${id}-lent`}>{t("loans.lentOn")}</label>
         <input
           id={`${id}-lent`}
           type="date"
@@ -92,7 +93,7 @@ export function DatesFields({
         />
       </div>
       <div className="field">
-        <label htmlFor={`${id}-due`}>Retour prévu (facultatif)</label>
+        <label htmlFor={`${id}-due`}>{t("loans.dueOn")}</label>
         <input
           id={`${id}-due`}
           type="date"
@@ -110,7 +111,7 @@ export function LoanNotesField({ value, onChange }: { value: string; onChange: (
   const id = useId();
   return (
     <div className="field">
-      <label htmlFor={id}>Notes (facultatif)</label>
+      <label htmlFor={id}>{t("loans.notesOptional")}</label>
       <textarea
         id={id}
         className="underline-field"

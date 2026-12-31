@@ -1,5 +1,6 @@
 import { useSyncStatus } from "../../offline/react";
-import { formatTime, plural } from "../../labels";
+import { formatTime } from "../../labels";
+import { t } from "../../i18n";
 
 export type SyncState = "offline" | "syncing" | "pending" | "synced";
 
@@ -23,20 +24,22 @@ export function SyncStatusBar() {
         ? "pending"
         : "synced";
 
-  const waiting = plural(status.pending, "opération") + " en attente";
+  const count = status.pending;
   const label = {
-    offline: status.pending > 0 ? `Hors ligne : ${waiting}` : "Hors ligne : rien en attente",
-    syncing: `Synchronisation en cours… (${waiting})`,
-    pending: status.lastError
-      ? `${waiting} : serveur injoignable${status.nextRetryAt ? `, nouvel essai à ${formatTime(status.nextRetryAt)}` : ""}`
-      : waiting,
-    synced: "Tout est à jour",
+    offline: count > 0 ? t("sync.barOfflinePending", { count }) : t("sync.barOfflineEmpty"),
+    syncing: t("sync.barSyncing", { count }),
+    pending: !status.lastError
+      ? t("sync.pendingOperations", { count })
+      : status.nextRetryAt
+        ? t("sync.barServerRetry", { count, time: formatTime(status.nextRetryAt) })
+        : t("sync.barServerDown", { count }),
+    synced: t("sync.upToDate"),
   }[state];
 
   return (
     <section
       className="sync-bar"
-      aria-label="Synchronisation"
+      aria-label={t("sync.barLabel")}
       aria-live="polite"
       data-testid="sync-status"
       data-state={state}
@@ -45,7 +48,7 @@ export function SyncStatusBar() {
     >
       <span data-testid="sync-label">{label}</span>
       {status.rejected > 0 && (
-        <strong data-testid="sync-rejected-count">{plural(status.rejected, "refusée")}</strong>
+        <strong data-testid="sync-rejected-count">{t("common.rejectedCount", { count: status.rejected })}</strong>
       )}
     </section>
   );

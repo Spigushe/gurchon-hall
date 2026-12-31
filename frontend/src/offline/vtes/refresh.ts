@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { foldText } from "../core/foldText";
 import { lastSettledSeq, pruneSettled } from "../core/settled";
 import type { components } from "../../api-client/schema.d.ts";
@@ -30,6 +31,7 @@ import {
   isPlayerOperation,
   isStockOperation,
   isTournamentOperation,
+  isAccountOperation,
   isTutorialOperation,
   isVenueOperation,
 } from "./families";
@@ -86,9 +88,9 @@ const acquires = (entry: { type: string; operation: unknown }) =>
 function unwrap<T>(result: { data?: T; error?: unknown; response: Response }, what: string): T {
   if (result.data === undefined) {
     if (result.response.status === 401) {
-      throw new RefreshAuthError(`${what} : authentification requise`);
+      throw new RefreshAuthError(t("offline.readAuthRequired", { request: what }));
     }
-    throw new RefreshError(`${what} : HTTP ${result.response.status}`);
+    throw new RefreshError(t("offline.readHttpError", { request: what, status: result.response.status }));
   }
   return result.data;
 }
@@ -166,7 +168,7 @@ function inventoryRowOf(inventory: Schemas["InventoryRead"]): InventoryRow {
 function requireInventoryIds(entries: readonly Schemas["CardCopyRead"][]): void {
   const loose = entries as ReadonlyArray<Partial<Schemas["CardCopyRead"]>>;
   if (loose.some((entry) => typeof entry.inventory_id !== "number")) {
-    throw new RefreshError("GET /stock : le serveur ne range pas la collection (rangements absents)");
+    throw new RefreshError(t("offline.stockNotFiled"));
   }
 }
 
@@ -422,7 +424,9 @@ export function cardDetailRowOf(card: CardSearchItem): CardDetailRow {
 export async function refreshCatalog(client: ApiClient, db: VtesOfflineDb): Promise<number> {
   const cards = await pages(async (offset) =>
     unwrap(
+      // i18n-ignore: API path
       await client.GET("/cartes", { params: { query: { limit: PAGE_SIZE, offset } } }),
+      // i18n-ignore: request name
       "GET /cartes",
     ),
   );
@@ -653,6 +657,7 @@ function tableLine(line: Schemas["ParticipationRead"]): GameTableLineRow {
  */
 export async function refreshGames(client: ApiClient, db: VtesOfflineDb): Promise<number> {
   const settledUpTo = await lastSettledSeq(db);
+  // i18n-ignore: API path and request name
   const listed = unwrap(await client.GET("/parties"), "GET /parties");
   const known = new Map((await db.games.toArray()).map((row) => [row.id, row]));
   const rows: GameRow[] = [];
@@ -662,10 +667,12 @@ export async function refreshGames(client: ApiClient, db: VtesOfflineDb): Promis
       rows.push(gameRow(game, previous.table));
       continue;
     }
+    // i18n-ignore: API path
     const result = await client.GET("/parties/{game_id}", {
       params: { path: { game_id: game.id } },
     });
     if (result.data === undefined && result.response.status === 404) continue;
+    // i18n-ignore: request name
     const detail = unwrap(result, `GET /parties/${game.id}`);
     rows.push(gameRow(detail, detail.participations.map(tableLine)));
   }
@@ -824,7 +831,8 @@ export async function refreshTutorialProgress(client: ApiClient, db: VtesOffline
   await db.transaction("rw", db.tutorialProgress, db.settled, async () => {
     await db.tutorialProgress.clear();
     await db.tutorialProgress.bulkPut(rows);
-    await pruneSettled(db, settledUpTo, isTutorialOperation);
+    // No mirror holds the account language: its settled operations leave with these.
+    await pruneSettled(db, settledUpTo, (type) => isTutorialOperation(type) || isAccountOperation(type));
   });
   return rows.length;
 }

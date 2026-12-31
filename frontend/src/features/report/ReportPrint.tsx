@@ -23,6 +23,8 @@ import {
 } from "./printModel";
 import { myName, type ReportDeck, type ReportRound, type ReportSnapshot } from "./reportModel";
 import "./reportPrint.css";
+import { t } from "../../i18n/translate";
+import { CATEGORY_LABELS } from "../../labels";
 
 /**
  * La page imprimée du compte-rendu (handoff `docs/lots/13b-compte-rendu/handoff/COMPTE-RENDU.md`,
@@ -85,10 +87,10 @@ function Round({ round, snapshot, author }: { round: ReportRound; snapshot: Repo
             </colgroup>
             <thead>
               <tr>
-                <th>Siège</th>
-                <th>Joueur</th>
-                <th>Deck</th>
-                <th>Position</th>
+                <th>{t("report.columnSeat")}</th>
+                <th>{t("report.columnPlayer")}</th>
+                <th>{t("report.columnDeck")}</th>
+                <th>{t("report.columnPosition")}</th>
               </tr>
             </thead>
             <tbody>
@@ -148,15 +150,15 @@ function PlayedList({ deck, tables }: { deck: ReportDeck; tables: DeckTables }) 
   return (
     <section className="cr-list" data-testid="cr-list">
       <div className="cr-list__head">
-        <span className="cr-label">Liste jouée</span>
+        <span className="cr-label">{t("report.onePlayedList")}</span>
         <div className="cr-list__name">
           <h2>{deck.name}</h2>
-          {deck.version_number !== null && <span className="cr-tag">liste v{deck.version_number}</span>}
+          {deck.version_number !== null && <span className="cr-tag">{t("report.listVersion", { version: deck.version_number })}</span>}
         </div>
         <span className="cr-list__sub">{listSub(deck, tables.crypt.total, tables.library.total)}</span>
       </div>
       <div className="cr-section-title">
-        <h3>Crypte</h3>
+        <h3>{CATEGORY_LABELS.crypt}</h3>
         <span>{[cardsLabel(tables.crypt.total), groups].filter(Boolean).join(" · ")}</span>
       </div>
       <table className="cr-crypt">
@@ -170,12 +172,12 @@ function PlayedList({ deck, tables }: { deck: ReportDeck; tables: DeckTables }) 
         </colgroup>
         <thead>
           <tr>
-            <th>Qté</th>
-            <th>Cap.</th>
-            <th>Nom</th>
-            <th>Disciplines</th>
-            <th>Clan</th>
-            <th>Gr.</th>
+            <th>{t("report.columnQty")}</th>
+            <th>{t("report.columnCapacity")}</th>
+            <th>{t("report.columnName")}</th>
+            <th>{t("report.columnDisciplines")}</th>
+            <th>{t("report.columnClan")}</th>
+            <th>{t("report.columnGroup")}</th>
           </tr>
         </thead>
         <tbody>
@@ -185,6 +187,7 @@ function PlayedList({ deck, tables }: { deck: ReportDeck; tables: DeckTables }) 
               <td className="cr-crypt__cap">{row.facts?.card.capacity ?? ""}</td>
               <td>
                 {row.name}
+                {/* i18n-ignore: VTES marker for an advanced vampire */}
                 {row.facts?.card.advanced && <span className="cr-adv">ADV</span>}
               </td>
               <td>
@@ -207,7 +210,7 @@ function PlayedList({ deck, tables }: { deck: ReportDeck; tables: DeckTables }) 
         </tbody>
       </table>
       <div className="cr-section-title cr-section-title--library">
-        <h3>Bibliothèque</h3>
+        <h3>{CATEGORY_LABELS.library}</h3>
         <span>{cardsLabel(tables.library.total)}</span>
       </div>
       <div className="cr-library">
@@ -273,7 +276,7 @@ export function ReportPrint({ snapshot, facts, author, state, site = window.loca
       )}
       {noteParagraphs(snapshot.tournament.notes).length > 0 && (
         <section className="cr-notes">
-          <span className="cr-label">Notes du tournoi</span>
+          <span className="cr-label">{t("report.tournamentNotes")}</span>
           <Notes notes={snapshot.tournament.notes} />
         </section>
       )}

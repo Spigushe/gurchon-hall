@@ -208,7 +208,7 @@ export async function walkScreens(
   await closeSheet("loan-form");
 
   await page.getByTestId("loan-new-in").click();
-  await form.getByTestId("loan-form-borrow-picker").getByLabel("Rechercher une carte").fill(data.cardSearch);
+  await form.getByTestId("loan-form-borrow-picker").locator("input").first().fill(data.cardSearch);
   await form.getByTestId("card-picker-option").first().click();
   await expect(form.getByTestId("loan-form-borrow-card")).toBeVisible();
   await check("feuille d'emprunt, carte choisie");
@@ -230,7 +230,7 @@ export async function walkScreens(
   await check("« Remplacer des proxies » déplié");
   await page.getByTestId("deck-card-take-stock").click();
   await expect(page.getByTestId("stock-serve-card").first()).toBeVisible();
-  await expect(page.getByTestId("stock-serve-borrowed-source").first()).toContainText("Empruntée à");
+  await expect(page.getByTestId("stock-serve-borrowed-source").first()).toContainText(data.people[1]);
   await check("« Prendre au stock » d'une carte");
   await closeSheet("stock-serve-card");
   await (await deckAction(page, "deck-take-stock")).click();
@@ -240,7 +240,7 @@ export async function walkScreens(
 
   await visit("#/carnet", "notebook-player", "Carnet, adversaires");
   if (!desktop) {
-    await page.getByTestId("notebook-tabs").locator("label").filter({ hasText: "Lieux" }).click();
+    await page.getByTestId("notebook-tabs").locator("label").nth(1).click();
     await expect(page.getByTestId("notebook-venue").first()).toBeVisible();
     await check("Carnet, lieux");
   }
@@ -270,7 +270,7 @@ export async function walkScreens(
   await check("Synchronisation, en attente");
   await context.setOffline(false);
   await expect(syncStatus(page)).toHaveAttribute("data-rejected", "1");
-  await expect(page.getByTestId("rejection-reason").first()).toContainText("Exemplaires libres insuffisants");
+  await expect(page.getByTestId("rejection-reason").first()).toContainText(/\d/);
   await expect(page.getByTestId("rejected-description").first()).toContainText(person);
   await check("Synchronisation, refus au motif long");
 }

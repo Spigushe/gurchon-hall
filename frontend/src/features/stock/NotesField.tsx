@@ -1,4 +1,12 @@
 import { useId, useState } from "react";
+import { t } from "../../i18n";
+
+/** The button's sentence, for an open, a written or an empty note. */
+function toggleLabel(open: boolean, written: boolean, owner: string | undefined): string {
+  if (open) return t("stock.hideNote");
+  if (written) return owner ? t("stock.showNoteOf", { name: owner }) : t("stock.showNote");
+  return owner ? t("stock.addNoteTo", { name: owner }) : t("stock.addNote");
+}
 
 /**
  * Notes d'une entrée de la Collection, repliées derrière un bouton (recette du
@@ -18,8 +26,7 @@ export function NotesField({
 }) {
   const id = useId();
   const [open, setOpen] = useState(value.trim() !== "");
-  const of = owner ? ` de « ${owner} »` : "";
-  const label = open ? "Masquer la note" : value.trim() !== "" ? `Afficher la note${of}` : owner ? `Ajouter une note à « ${owner} »` : "Ajouter une note";
+  const label = toggleLabel(open, value.trim() !== "", owner);
   return (
     <div className="notes-field">
       <button
@@ -34,7 +41,7 @@ export function NotesField({
       </button>
       {open && (
         <div className="field" id={id}>
-          <label htmlFor={`${id}-notes`}>{`Notes${of}`}</label>
+          <label htmlFor={`${id}-notes`}>{owner ? t("stock.notesOf", { name: owner }) : t("stock.notes")}</label>
           <textarea
             id={`${id}-notes`}
             className="underline-field"

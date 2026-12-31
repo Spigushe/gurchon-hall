@@ -11,6 +11,7 @@ import { LoansJournal } from "./LoansJournal";
 import { loansHref, useLoansHash } from "./loansHash";
 import { LoansSortSelect } from "./LoansSortSelect";
 import { DIRECTION_TITLES, groupLoans, journalLoans, loanTotals, personName, resolveSort, RUNNING_SORT_OPTIONS, totalsLabel, type LoanGroup } from "./loansModel";
+import { t } from "../../i18n";
 import "./loans.css";
 
 type OpenSheet = { name: "create"; direction: LoanDirection } | { name: "edit"; loan: LocalLoan } | { name: "return"; loan: LocalLoan };
@@ -38,7 +39,7 @@ export function LoansView() {
       today,
       inventories: inventories ?? [],
       deckNames: new Map((decks ?? []).map((deck) => [deck.key, deck.name] as const)),
-      setAbbrev: (id) => cardSets.byId.get(id)?.abbrev ?? `ext. ${id}`,
+      setAbbrev: (id) => cardSets.byId.get(id)?.abbrev ?? t("loans.setShort", { id }),
     }),
     [today, inventories, decks, cardSets.byId],
   );
@@ -62,9 +63,9 @@ export function LoansView() {
     <div data-testid="loans-view" className="loans-view">
       <div className="stock-header">
         <div>
-          <h2 className="page-title">Collection</h2>
+          <h2 className="page-title">{t("loans.collection")}</h2>
           <p className="page-meta" data-testid="loans-summary">
-            <ArrowsLeftRightIcon size={16} aria-hidden="true" className="loans-view__icon" /> Mes prêts
+            <ArrowsLeftRightIcon size={16} aria-hidden="true" className="loans-view__icon" /> {t("loans.myLoans")}
             {totals !== null && ` · ${totalsLabel(totals)}`}
           </p>
           <HelpLink topic="loans" testId="help-link-loans" />
@@ -75,24 +76,26 @@ export function LoansView() {
       <div className="loans-view__actions">
         <button type="button" className="btn btn-primary" data-testid="loan-new-out" onClick={() => setSheet({ name: "create", direction: "out" })}>
           <HandArrowUpIcon size={18} aria-hidden="true" />
-          Prêter des cartes
+          {t("loans.lendCards")}
         </button>
         <button type="button" className="btn btn-secondary" data-testid="loan-new-in" onClick={() => setSheet({ name: "create", direction: "in" })}>
           <HandArrowDownIcon size={18} aria-hidden="true" />
-          Emprunter des cartes
+          {t("loans.borrowCards")}
         </button>
         <a className="btn btn-secondary" href={loansHref(true)} data-testid="loans-journal-open">
           <BooksIcon size={16} aria-hidden="true" />
-          Journal des prêts{closed !== undefined && closed.length > 0 ? ` (${closed.length})` : ""}
+          {closed !== undefined && closed.length > 0
+            ? t("loans.journalTitleCount", { count: closed.length })
+            : t("loans.journalTitle")}
         </a>
       </div>
 
       {loans === undefined || players === undefined ? (
-        <LoadingState caption="Lecture des prêts…" />
+        <LoadingState caption={t("loans.loansReading")} />
       ) : groups.length === 0 ? (
         <div className="notice-block" data-testid="loans-empty">
-          <p className="notice-block__title">Aucun prêt en cours</p>
-          <p>Prêtez des cartes à quelqu'un du carnet, ou notez celles qu'on vous prête : elles restent ici jusqu'à leur retour.</p>
+          <p className="notice-block__title">{t("loans.noRunningTitle")}</p>
+          <p>{t("loans.noRunningBody")}</p>
         </div>
       ) : (
         groups.map((group) => (

@@ -10,8 +10,9 @@ import { secondsLeft } from "./accountModel";
 import { PasswordInput } from "./PasswordInput";
 import { PasswordRulesList } from "./PasswordRulesList";
 import { passwordAcceptable } from "./passwordRules";
+import { t } from "../../i18n";
 
-const CURRENT_INCORRECT = "Mot de passe actuel incorrect.";
+const CURRENT_INCORRECT = t("auth.currentIncorrect");
 
 /**
  * Changer son mot de passe (Lot 12, handoff 1b-65 à 1b-69, d38 à d41) : feuille
@@ -69,11 +70,11 @@ export function ChangePasswordSheet({ onClose, onChanged }: { onClose: () => voi
         return;
       }
       if (outcome.kind === "network") {
-        setServerError("Le serveur est injoignable. Vérifiez la connexion puis réessayez.");
+        setServerError(t("auth.serverUnreachable"));
         return;
       }
       if (outcome.kind === "unauthenticated") {
-        setServerError("Votre session a expiré : reconnectez-vous, puis recommencez.");
+        setServerError(t("auth.sessionExpiredRetry"));
         return;
       }
       if (outcome.status === 429) {
@@ -104,15 +105,15 @@ export function ChangePasswordSheet({ onClose, onChanged }: { onClose: () => voi
       data-testid="change-password-sheet"
     >
       <SheetHeader
-        kicker="Compte"
-        title="Changer le mot de passe"
+        kicker={t("auth.account")}
+        title={t("auth.changePassword")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}
       />
-      <form ref={formRef} onSubmit={onFormSubmit} noValidate className="sheet-form" aria-label="Changer le mot de passe">
+      <form ref={formRef} onSubmit={onFormSubmit} noValidate className="sheet-form" aria-label={t("auth.changePassword")}>
         <div className="field">
-          <label htmlFor={`${formId}-current`}>Mot de passe actuel</label>
+          <label htmlFor={`${formId}-current`}>{t("auth.currentPassword")}</label>
           <PasswordInput
             id={`${formId}-current`}
             autoComplete="current-password"
@@ -133,7 +134,7 @@ export function ChangePasswordSheet({ onClose, onChanged }: { onClose: () => voi
         </div>
 
         <div className="field">
-          <label htmlFor={`${formId}-new`}>Nouveau mot de passe</label>
+          <label htmlFor={`${formId}-new`}>{t("auth.newPassword")}</label>
           <PasswordInput
             id={`${formId}-new`}
             autoComplete="new-password"
@@ -149,7 +150,7 @@ export function ChangePasswordSheet({ onClose, onChanged }: { onClose: () => voi
         </div>
 
         <div className="field">
-          <label htmlFor={`${formId}-confirm`}>Confirmation</label>
+          <label htmlFor={`${formId}-confirm`}>{t("auth.confirmation")}</label>
           <PasswordInput
             id={`${formId}-confirm`}
             autoComplete="new-password"
@@ -160,15 +161,15 @@ export function ChangePasswordSheet({ onClose, onChanged }: { onClose: () => voi
           />
           {mismatch && (
             <p className="error-text" data-testid="change-password-mismatch">
-              Les deux saisies ne correspondent pas.
+              {t("auth.passwordMismatch")}
             </p>
           )}
         </div>
 
         {limited && retryUntil !== null && (
           <div className="sync-alert" role="alert" data-testid="change-password-rate-limit">
-            <p className="sync-alert__title">Trop d'essais.</p>
-            <p className="hint">Réessayez dans {secondsLeft(retryUntil, now)} secondes.</p>
+            <p className="sync-alert__title">{t("auth.tooManyTries")}</p>
+            <p className="hint">{t("auth.retryInSeconds", { count: secondsLeft(retryUntil, now) })}</p>
           </div>
         )}
         {serverError && (
@@ -178,16 +179,16 @@ export function ChangePasswordSheet({ onClose, onChanged }: { onClose: () => voi
         )}
         {!online && (
           <p className="hint" data-testid="change-password-offline">
-            Indisponible hors ligne.
+            {t("auth.offlineUnavailable")}
           </p>
         )}
 
         {isDesktop ? (
           <div className="password-sheet__footer">
-            <p className="hint">Vos autres appareils devront se reconnecter.</p>
+            <p className="hint">{t("auth.otherDevicesReconnect")}</p>
             <SheetFooter
               onCancel={onClose}
-              primaryLabel={action.pending ? "Enregistrement…" : "Enregistrer"}
+              primaryLabel={action.pending ? t("auth.saving") : t("auth.save")}
               primaryDisabled={!ready}
               primaryTestId="change-password-submit"
             />
@@ -195,9 +196,9 @@ export function ChangePasswordSheet({ onClose, onChanged }: { onClose: () => voi
         ) : (
           <div className="sheet-form__footer password-sheet__footer">
             <Pill type="submit" disabled={!ready} data-testid="change-password-submit">
-              {action.pending ? "Enregistrement…" : "Enregistrer"}
+              {action.pending ? t("auth.saving") : t("auth.save")}
             </Pill>
-            <p className="hint password-sheet__note">Vos autres appareils devront se reconnecter.</p>
+            <p className="hint password-sheet__note">{t("auth.otherDevicesReconnect")}</p>
           </div>
         )}
       </form>

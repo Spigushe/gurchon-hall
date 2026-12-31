@@ -1,7 +1,7 @@
 ---
 title: Importer depuis VDB
 summary: Les méthodes d'import d'un deck, la mise à jour d'un deck lié et la prise de cartes dans la collection.
-category: Decks
+category: decks
 order: 5
 ---
 

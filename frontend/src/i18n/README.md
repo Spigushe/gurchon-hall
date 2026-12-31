@@ -13,6 +13,25 @@ English (default, reference), French, Spanish, German, Brazilian Portuguese.
 - The language is loaded before the application modules; changing it reloads the page. A label
   computed at module level is therefore safe.
 
+## The user's choice
+
+- `components/LocaleSelect` (`data-testid="locale-select"`): Account page (queued as
+  `account.set_locale`), sign-in screen and public pages (device only).
+- `features/language/accountLocale.ts`: the account's language wins over the device's, at sign-in
+  and at start-up, unless a choice is still queued; it never reloads under an entry.
+- `switchLocale` (`load.ts`) returns `false` when the device refuses storage.
+
+## Server refusals
+
+`refusal.ts`: `translateRefusal({ reason | code, params, causes, message })` uses
+`errors.<camelCase of the code>` when it exists, else the server's English message. Codes and params
+are in `contracts/error-codes.json`; a message may only use the declared params
+(`tests/unit/i18n/errorCodes.test.ts`, which lists the codes still without a message). Plural forms
+are picked by `count`, else by the only `…_count` param. Enumerated params (`tier`, `format`,
+`kind`, `scope`) and `…_on` / `…_at` dates are formatted there.
+
+Decisions: [`docs/lots/21-langues/decisions.md`](../../../docs/lots/21-langues/decisions.md).
+
 ## Never translated
 
 Card, clan, discipline, sect, title and set names; official card text; the names Gurchon Hall,

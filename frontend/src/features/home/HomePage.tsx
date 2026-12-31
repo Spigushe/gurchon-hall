@@ -16,7 +16,7 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { Kbd } from "../../components/Kbd";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { isInteractiveTarget, useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
-import { plural } from "../../labels";
+import { formatDate, t } from "../../i18n";
 import { useFlush, useLiveQuery, useSyncStatus } from "../../offline/react";
 import {
   DISCOVER_TUTORIAL_KEY,
@@ -47,7 +47,7 @@ import {
   collectionTotal,
   dayLabel,
   gameResult,
-  greetingFor,
+  greetingLine,
   lastPlayedByDeck,
   legalityVerdict,
   onboardingSteps,
@@ -66,7 +66,7 @@ import {
   type SyncTodo,
 } from "./homeModel";
 
-const TODAY = new Date().toLocaleDateString("fr-FR", {
+const TODAY = formatDate(new Date(), {
   weekday: "long",
   day: "numeric",
   month: "long",
@@ -80,7 +80,7 @@ const TODAY = new Date().toLocaleDateString("fr-FR", {
 function legalityBadge(verdict: DeckLegalityVerdict) {
   return {
     className: `legality-tag legality-tag--${verdict.isLegal ? "legal" : "illegal"}`,
-    label: verdict.isLegal ? "Légal" : "Illégal",
+    label: verdict.isLegal ? t("home.legal") : t("home.illegal"),
   };
 }
 
@@ -124,7 +124,7 @@ function RecentDeckRow({ deck, when, verdict }: RecentRowProps) {
 interface RecentListProps {
   title: string;
   testId: string;
-  verb: "Joué" | "Modifié";
+  verb: "played" | "modified";
   items: RecentDeck[];
   legalities: LegalityMap | undefined;
   now: Date;
@@ -166,13 +166,13 @@ function RecentDecks({
   );
   if (modified.length === 0 && played.length === 0) return null;
   return (
-    <section className="home-recent" aria-label="Decks récents" data-testid="home-recent">
+    <section className="home-recent" aria-label={t("home.recentDecks")} data-testid="home-recent">
       <div className="home-recent__grid">
         {modified.length > 0 && (
-          <RecentList title="Derniers modifiés" testId="home-recent-modified" verb="Modifié" items={modified} legalities={legalities} now={now} />
+          <RecentList title={t("home.recentlyModified")} testId="home-recent-modified" verb="modified" items={modified} legalities={legalities} now={now} />
         )}
         {played.length > 0 && (
-          <RecentList title="Derniers joués" testId="home-recent-played" verb="Joué" items={played} legalities={legalities} now={now} />
+          <RecentList title={t("home.recentlyPlayed")} testId="home-recent-played" verb="played" items={played} legalities={legalities} now={now} />
         )}
       </div>
     </section>
@@ -197,7 +197,8 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
   const last = lastRoundLine(rounds, (game) =>
     game.me.deckKey === null ? null : (decks?.find((deck) => deck.key === game.me.deckKey)?.name ?? null),
   );
-  const label = next === null ? null : next.kind === "final" ? "Saisir la finale" : `Saisir la ronde ${next.number}`;
+  const label =
+    next === null ? null : next.kind === "final" ? t("home.enterFinal") : t("home.enterRound", { number: next.number });
   const track = roundTrack({
     played: rounds.preliminaries.flatMap((game) => (game.roundNumber === null ? [] : [game.roundNumber])),
     roundCount: tournament.roundCount,
@@ -205,13 +206,13 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
   });
 
   useKeyboardShortcuts(
-    [{ keys: ["enter"], ignoreTarget: isInteractiveTarget, onTrigger: () => setEntering(true), legend: "Nouvelle partie" }],
+    [{ keys: ["enter"], ignoreTarget: isInteractiveTarget, onTrigger: () => setEntering(true), legend: t("home.newGame") }],
     { enabled: isDesktop && next !== null && games !== undefined && !entering },
   );
 
   return (
     <section className="current-tournament" data-testid="home-tournament">
-      <p className="kicker current-tournament__kicker">Maintenant · tournoi en cours</p>
+      <p className="kicker current-tournament__kicker">{t("home.currentTournament")}</p>
       <h3 className="current-tournament__name" data-testid="home-tournament-name">
         <Link to={{ name: "tournament", key: tournament.key }} className="current-tournament__link">
           {tournament.name}
@@ -223,7 +224,7 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
         </p>
       )}
       {games !== undefined && (
-        <ol className="round-track" aria-label="Avancement du tournoi" data-testid="home-tournament-track">
+        <ol className="round-track" aria-label={t("home.tournamentProgress")} data-testid="home-tournament-track">
           {track.map((step) => (
             <li key={step.label} className="round-track__step" data-state={step.state}>
               {step.state === "done" && <CheckIcon size={14} aria-hidden="true" />}
@@ -249,7 +250,7 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
           className="btn btn-primary btn--pill current-tournament__cta"
           data-testid="home-tournament-ranking"
         >
-          Saisir le classement
+          {t("home.enterRanking")}
         </Link>
       )}
       {entering && next !== null && (
@@ -268,27 +269,27 @@ const ONBOARDING_COPY: Record<
   { title: string; text: string; action: string; route: Parameters<typeof Link>[0]["to"] }
 > = {
   stock: {
-    title: "Remplir ta collection",
-    text: "Ajoute tes cartes une à une, ou verse un produit entier.",
-    action: "Ajouter une carte",
+    title: t("home.stepStockTitle"),
+    text: t("home.stepStockText"),
+    action: t("home.stepStockAction"),
     route: { name: "stock", intent: "add" },
   },
   deck: {
-    title: "Créer ton premier deck",
-    text: "Importe une liste VDB ou pars de zéro : la légalité est vérifiée pour toi.",
-    action: "Nouveau deck",
+    title: t("home.stepDeckTitle"),
+    text: t("home.stepDeckText"),
+    action: t("home.stepDeckAction"),
     route: { name: "decks", intent: "new" },
   },
   game: {
-    title: "Noter une partie",
-    text: "Deck, table, VP et GW : le bilan se construit à partir de là.",
-    action: "Nouvelle partie",
+    title: t("home.stepGameTitle"),
+    text: t("home.stepGameText"),
+    action: t("home.stepGameAction"),
     route: { name: "games", intent: "new" },
   },
   loan: {
-    title: "Prêter ou emprunter une carte",
-    text: "Note qui a tes cartes et celles qu'on te prête, jusqu'à leur retour.",
-    action: "Mes prêts",
+    title: t("home.stepLoanTitle"),
+    text: t("home.stepLoanText"),
+    action: t("home.stepLoanAction"),
     route: { name: "stock", inventory: "loans" },
   },
 };
@@ -309,22 +310,22 @@ function Onboarding({ steps, isDesktop }: { steps: OnboardingStep[]; isDesktop: 
   return (
     <section className="onboarding" aria-labelledby="home-onboarding-title" data-testid="home-onboarding">
       <div className="onboarding__head">
-        <p className="kicker">Bienvenue</p>
+        <p className="kicker">{t("home.welcome")}</p>
         <button
           type="button"
           className="btn-text"
           data-testid="home-onboarding-hide"
-          aria-label="Masquer la mise en route"
+          aria-label={t("home.hideOnboarding")}
           onClick={() => void actions.recordTutorial(ONBOARDING_HIDDEN_KEY, "dismissed").catch(() => null)}
         >
-          Masquer
+          {t("home.hide")}
         </button>
       </div>
       <h3 id="home-onboarding-title" className="onboarding__title">
-        Quatre étapes pour démarrer
+        {t("home.fourSteps")}
       </h3>
       <p className="hint" data-testid="home-onboarding-progress">
-        {plural(done, "étape faite", "étapes faites")} sur {steps.length}
+        {t("home.stepsDone", { count: done, total: steps.length })}
       </p>
       {isDesktop ? <OnboardingTable steps={steps} /> : <OnboardingList steps={steps} />}
     </section>
@@ -336,9 +337,9 @@ function OnboardingTable({ steps }: { steps: OnboardingStep[] }) {
     <table className="onboarding-table" data-testid="home-onboarding-table">
       <thead className="sr-only">
         <tr>
-          <th scope="col">État</th>
-          <th scope="col">Étape</th>
-          <th scope="col">Action</th>
+          <th scope="col">{t("home.columnState")}</th>
+          <th scope="col">{t("home.columnStep")}</th>
+          <th scope="col">{t("home.columnAction")}</th>
         </tr>
       </thead>
       <tbody>
@@ -386,7 +387,7 @@ function OnboardingList({ steps }: { steps: OnboardingStep[] }) {
             <span className="onboarding__body">
               <span className="row__name">
                 {copy.title}
-                {step.done && <span className="sr-only"> (faite)</span>}
+                {step.done && <span className="sr-only">{t("home.stepDoneSr")}</span>}
               </span>
               <span className="row__meta">{copy.text}</span>
               {state === "todo" && (
@@ -418,9 +419,9 @@ function TourProposal() {
   return (
     <section className="tour-proposal" aria-labelledby="home-tour-title" data-testid="home-tour-proposal">
       <h3 id="home-tour-title" className="tour-proposal__title">
-        Faire le tour de l'application
+        {t("home.tourTitle")}
       </h3>
-      <p className="row__meta">Quelques étapes pour repérer les rubriques et savoir où trouver l'aide. Rien n'est modifié.</p>
+      <p className="row__meta">{t("home.tourText")}</p>
       <div className="tour-proposal__actions">
         <button
           type="button"
@@ -428,7 +429,7 @@ function TourProposal() {
           data-testid="home-tour-start"
           onClick={() => start(DISCOVER_TUTORIAL_KEY)}
         >
-          Faire le tour
+          {t("home.tourStart")}
         </button>
         <button
           type="button"
@@ -436,7 +437,7 @@ function TourProposal() {
           data-testid="home-tour-later"
           onClick={() => void actions.recordTutorial(DISCOVER_TUTORIAL_KEY, "dismissed").catch(() => null)}
         >
-          Plus tard
+          {t("home.tourLater")}
         </button>
       </div>
     </section>
@@ -474,7 +475,7 @@ function SyncTodoRow({ todo, running }: { todo: SyncTodo; running: boolean }) {
               disabled={action.pending || running}
               onClick={() => void action.run(flush)}
             >
-              Synchroniser maintenant
+              {t("home.syncNow")}
             </button>
           )}
         </span>
@@ -499,8 +500,6 @@ function SyncAlert() {
   );
 }
 
-const PLAYED_ON = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
-
 /**
  * Les trois dernières parties : deck, date et résultat, lus dans le miroir
  * local, avec le lien « Bilan → » (Lot 15, D5), aux deux largeurs.
@@ -512,27 +511,30 @@ function RecentGames({ games, decks }: { games: LocalGame[]; decks: LocalDeck[] 
     <section aria-labelledby="home-recent-title" data-testid="home-recent-games">
       <div className="home-section-head">
         <h3 id="home-recent-title" className="kicker">
-          Dernières parties
+          {t("home.lastGames")}
         </h3>
         <Link to={{ name: "bilan" }} className="home-section-head__link" data-testid="home-recent-bilan">
-          Bilan →
+          {t("home.bilanLink")}
         </Link>
       </div>
       <ul className="list">
         {recent.map((game) => {
           const deck = game.me.deckKey === null ? null : decks.find((candidate) => candidate.key === game.me.deckKey);
+          const tournament = game.tournamentName;
           const context =
-            game.tournamentName === null
-              ? "partie libre"
+            tournament === null
+              ? t("home.casualGame")
               : game.roundType === "final"
-                ? `${game.tournamentName} · finale`
-                : `${game.tournamentName}${game.roundNumber === null ? "" : ` · ronde ${game.roundNumber}`}`;
+                ? t("home.contextFinal", { tournament })
+                : game.roundNumber === null
+                  ? tournament
+                  : t("home.contextRound", { tournament, number: game.roundNumber });
           return (
             <li key={game.key} className="row recent-game" data-testid="home-recent-game">
               <span>
-                <span className="recent-game__deck">{deck?.name ?? "Deck non renseigné"}</span>
+                <span className="recent-game__deck">{deck?.name ?? t("home.deckUnknown")}</span>
                 <span className="row__meta">
-                  Le {PLAYED_ON.format(new Date(game.playedAt))} · {context}
+                  {t("home.playedOn", { date: formatDate(new Date(game.playedAt), { day: "numeric", month: "long" }), context })}
                 </span>
               </span>
               <span className="recent-game__result">{gameResult(game)}</span>
@@ -570,7 +572,8 @@ function HomeHeader({
   const username = useAccountName();
   const next = current && games && tournaments ? nextRoundOf(current, roundsOf(games, tournaments, current)) : null;
   const summary = summaryLine({
-    nextRound: next === null ? null : next.kind === "final" ? "la finale" : `la ronde ${next.number}`,
+    nextRound:
+      next === null ? null : next.kind === "final" ? t("home.theFinal") : t("home.theRound", { number: next.number }),
     draftCount,
   });
   return (
@@ -579,8 +582,7 @@ function HomeHeader({
         {TODAY}
       </p>
       <h2 className="page-title" data-testid="home-greeting">
-        {greetingFor(new Date())}
-        {username ? ` ${username}` : ""}
+        {greetingLine(new Date(), username)}
       </h2>
       {summary && (
         <p className="page-meta" data-testid="home-summary">
@@ -612,25 +614,25 @@ function HomeStats({
       {cardTotal > 0 && (
         <Link to={{ name: "stock" }} className="stat" data-testid="home-stock">
           <span className="stat__value">{cardTotal}</span>
-          <span className="stat__label">cartes en collection</span>
+          <span className="stat__label">{t("home.cardsInCollection", { count: cardTotal })}</span>
         </Link>
       )}
       {activeCount > 0 && (
         <Link to={{ name: "decks", filter: "active" }} className="stat" data-testid="home-decks">
           <span className="stat__value">{activeCount}</span>
-          <span className="stat__label">decks complets</span>
+          <span className="stat__label">{t("home.completeDecks", { count: activeCount })}</span>
         </Link>
       )}
       {draftCount > 0 && (
         <Link to={{ name: "decks", filter: "draft" }} className="stat" data-testid="home-drafts">
           <span className="stat__value">{draftCount}</span>
-          <span className="stat__label">en préparation</span>
+          <span className="stat__label">{t("home.decksInPreparation")}</span>
         </Link>
       )}
       {record.total > 0 && (
         <Link to={{ name: "games" }} className="stat" data-testid="home-games">
-          <span className="stat__value">{record.wins} GW</span>
-          <span className="stat__label">sur {plural(record.total, "partie")}</span>
+          <span className="stat__value">{t("home.gameWins", { count: record.wins })}</span>
+          <span className="stat__label">{t("home.outOfGames", { count: record.total })}</span>
         </Link>
       )}
     </div>
@@ -684,7 +686,7 @@ export function HomePage() {
             <div className="home-actions">
               <Link to={{ name: "games", intent: "new" }} className="btn btn-primary btn--pill home-actions__main" data-testid="home-shortcut-game">
                 <TrophyIcon size={18} aria-hidden="true" />
-                Nouvelle partie
+                {t("home.newGame")}
               </Link>
               <HomeLoansButton short className="btn btn-secondary btn--pill home-actions__side" />
             </div>
@@ -726,7 +728,7 @@ export function HomePage() {
                 data-testid="home-shortcut-game"
               >
                 <TrophyIcon size={18} />
-                Nouvelle partie
+                {t("home.newGame")}
               </Link>
             )}
             <Link
@@ -735,7 +737,7 @@ export function HomePage() {
               data-testid="home-shortcut-deck"
             >
               <CardsIcon size={18} />
-              Nouveau deck
+              {t("home.shortcutDeck")}
             </Link>
             <Link
               to={{ name: "stock", intent: "add" }}
@@ -743,7 +745,7 @@ export function HomePage() {
               data-testid="home-shortcut-stock"
             >
               <PlusIcon size={18} />
-              Ajouter une carte
+              {t("home.shortcutStock")}
             </Link>
             {isDesktop && <HomeLoansButton className="btn btn-secondary home-shortcuts__item" />}
             <Link
@@ -752,7 +754,7 @@ export function HomePage() {
               data-testid="home-shortcut-bundle"
             >
               <DatabaseIcon size={18} />
-              Verser un produit
+              {t("home.shortcutBundle")}
             </Link>
           </div>
 

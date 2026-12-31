@@ -1,3 +1,5 @@
+import { t } from "../../i18n";
+import { isTranslatable, translateRefusal, type Refusal } from "../../i18n/refusal";
 import type { components } from "../../api-client/schema.d.ts";
 import type { SyncTransport, SyncVerdict, TransportResult } from "../core/types";
 import { CREATION_BINDINGS } from "./references";
@@ -17,8 +19,18 @@ export function toVerdict(result: SyncOperationResult): SyncVerdict {
   return {
     operationId: result.operation_id,
     outcome: result.outcome,
-    error: result.error ? { code: result.error.code, message: result.error.message } : null,
+    error: result.error ? errorOf(result.error) : null,
     refs: bindingsOf(result),
+  };
+}
+
+function errorOf({ code, message, reason, params, causes }: NonNullable<SyncOperationResult["error"]>) {
+  return {
+    code,
+    message,
+    ...(reason ? { reason } : {}),
+    ...(params ? { params } : {}),
+    ...(causes ? { causes } : {}),
   };
 }
 
@@ -39,22 +51,24 @@ function bindingsOf(result: SyncOperationResult): SyncVerdict["refs"] {
   ];
 }
 
-/** Texte lisible d'un corps d'erreur FastAPI (422 standard ou `{"detail": "…"}`). */
+/** One entry of a 422: its translation when it carries a known code, else « field: message ». */
+function describeFieldError(item: unknown): string {
+  if (!item || typeof item !== "object" || !("msg" in item)) return String(item);
+  const { loc, msg, ctx } = item as { loc?: unknown[]; msg: string; ctx?: Omit<Refusal, "message"> };
+  const refusal = { code: ctx?.code, params: ctx?.params, causes: ctx?.causes, message: msg };
+  if (isTranslatable(refusal)) return translateRefusal(refusal);
+  return loc?.length ? t("offline.fieldError", { field: loc.join("."), error: msg }) : msg;
+}
+
+/**
+ * Readable text of a FastAPI error body, translated when it carries a code:
+ * a standard 422 (details in `ctx`) or `{"detail", "code", "params", "causes"}`.
+ */
 export function describeErrorBody(body: unknown): string {
   if (body && typeof body === "object" && "detail" in body) {
-    const detail = (body as { detail: unknown }).detail;
-    if (typeof detail === "string") return detail;
-    if (Array.isArray(detail)) {
-      return detail
-        .map((item) => {
-          if (item && typeof item === "object" && "msg" in item) {
-            const { loc, msg } = item as { loc?: unknown[]; msg: string };
-            return loc?.length ? `${loc.join(".")} : ${msg}` : msg;
-          }
-          return String(item);
-        })
-        .join(" ; ");
-    }
+    const { detail, code, params, causes } = body as { detail: unknown } & Omit<Refusal, "message">;
+    if (typeof detail === "string") return translateRefusal({ code, params, causes, message: detail });
+    if (Array.isArray(detail)) return detail.map(describeFieldError).join(t("offline.listSeparator"));
   }
   return "";
 }
@@ -88,26 +102,26 @@ export function createVtesSyncTransport(client: ApiClient): SyncTransport<VtesOp
         if (response.status === 422) {
           return {
             status: "invalid",
-            message: describeErrorBody(error) || "Lot refusé (422).",
+            message: describeErrorBody(error) || t("offline.batchRefused"),
           };
         }
         if (response.status === 401) {
           return {
             status: "unauthenticated",
-            message: describeErrorBody(error) || "Authentification requise.",
+            message: describeErrorBody(error) || t("offline.authRequired"),
           };
         }
         const retryAfterMs = parseRetryAfter(response.headers.get("Retry-After"));
         return {
           status: "unavailable",
           httpStatus: response.status,
-          message: describeErrorBody(error) || response.statusText || "Réponse inattendue du serveur.",
+          message: describeErrorBody(error) || response.statusText || t("offline.unexpectedResponse"),
           ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
         };
       } catch (error) {
         return {
           status: "unavailable",
-          message: error instanceof Error ? error.message : "Réseau indisponible.",
+          message: error instanceof Error ? error.message : t("offline.networkUnavailable"),
         };
       }
     },

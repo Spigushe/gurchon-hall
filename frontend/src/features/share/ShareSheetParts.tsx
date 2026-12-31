@@ -3,6 +3,7 @@ import type { DeckShareRead } from "./shareApi";
 import { purgeConfirmation, type SharePreview } from "./shareModel";
 import { ShareRow } from "./ShareRow";
 import type { SharesState } from "./useShares";
+import { t } from "../../i18n/translate";
 
 /** Morceaux de la feuille de partage (Lot 13, D2), sans état propre : `ShareSheet` les assemble. */
 
@@ -25,7 +26,7 @@ export function LinksBody({
   onRetry: () => void;
 }) {
   if (!online) return null;
-  if (state.kind === "loading") return <LoadingState caption="Lecture des liens…" />;
+  if (state.kind === "loading") return <LoadingState caption={t("share.readingLinks")} />;
   if (state.kind === "error") {
     return (
       <>
@@ -33,7 +34,7 @@ export function LinksBody({
           {state.message}
         </p>
         <button type="button" className="btn-text" data-testid="share-list-retry" onClick={onRetry}>
-          Réessayer
+          {t("share.retry")}
         </button>
       </>
     );
@@ -41,7 +42,7 @@ export function LinksBody({
   if (state.shares.length === 0) {
     return (
       <p className="hint" data-testid="share-empty">
-        Aucun lien pour ce deck. Créez-en un ci-dessous.
+        {t("share.deckNoLink")}
       </p>
     );
   }
@@ -81,7 +82,7 @@ export function PurgeBar({
   return (
     <div className="share-purge">
       {confirming ? (
-        <div className="confirm-row" role="group" aria-label="Confirmer la purge">
+        <div className="confirm-row" role="group" aria-label={t("share.confirmPurge")}>
           <span className="hint" data-testid="share-purge-warning">
             {confirmation.question}
           </span>
@@ -101,7 +102,7 @@ export function PurgeBar({
             data-testid="share-purge-cancel"
             onClick={onCancel}
           >
-            Annuler
+            {t("share.cancel")}
           </button>
         </div>
       ) : (
@@ -112,10 +113,10 @@ export function PurgeBar({
           data-testid="share-purge"
           onClick={onAsk}
         >
-          {selectedCount === 0 ? "Purger la sélection" : `Purger la sélection (${selectedCount})`}
+          {selectedCount === 0 ? t("share.purgeSelected") : `${t("share.purgeSelected")} (${selectedCount})`}
         </button>
       )}
-      <p className="hint">La purge est le seul moyen de retirer un lien.</p>
+      <p className="hint">{t("share.purgeOnlyWay")}</p>
     </div>
   );
 }
@@ -135,13 +136,13 @@ export function KindChoice({
   if (fromVersion) {
     return (
       <p className="hint" data-testid="share-from-version">
-        Un lien figé de la liste jouée v{versionNumber}, telle qu'elle était alors.
+        {t("share.fromVersionHint", { version: versionNumber ?? "" })}
       </p>
     );
   }
   return (
     <>
-      <div className="segmented segmented--wide" role="radiogroup" aria-label="Genre du lien">
+      <div className="segmented segmented--wide" role="radiogroup" aria-label={t("share.linkKind")}>
         {(["live", "frozen"] as const).map((option) => (
           <button
             key={option}
@@ -152,50 +153,48 @@ export function KindChoice({
             data-testid={`share-kind-${option}`}
             onClick={() => onChange(option)}
           >
-            {option === "live" ? "Vivant" : "Figé"}
+            {t(option === "live" ? "share.live" : "share.frozen")}
           </button>
         ))}
       </div>
       <p className="hint" data-testid="share-kind-hint">
-        {kind === "live"
-          ? "La page suit le deck : elle montre sa composition à chaque lecture."
-          : "La page montre la liste telle qu'elle est maintenant ; elle ne bougera plus."}
+        {t(kind === "live" ? "share.liveHint" : "share.frozenHint")}
       </p>
     </>
   );
 }
 
 function notesText(notes: string | null): string {
-  if (notes === null) return "Masquées";
-  return notes === "" ? "Visibles (ce deck n'en a pas)" : notes;
+  if (notes === null) return t("share.notesHidden");
+  return notes === "" ? t("share.notesVisibleEmpty") : notes;
 }
 
 /** L'aperçu de ce que la page publique montrera (P2). */
 export function PreviewBlock({ preview }: { preview: SharePreview }) {
   return (
     <div className="share-preview" data-testid="share-preview">
-      <p className="kicker">Ce qui sera public</p>
+      <p className="kicker">{t("share.previewTitle")}</p>
       <dl className="share-preview__list">
         <div>
-          <dt>Nom</dt>
+          <dt>{t("share.previewName")}</dt>
           <dd data-testid="share-preview-name">{preview.name}</dd>
         </div>
         <div>
-          <dt>Archétype</dt>
-          <dd data-testid="share-preview-archetype">{preview.archetype ?? "Aucun"}</dd>
+          <dt>{t("share.previewArchetype")}</dt>
+          <dd data-testid="share-preview-archetype">{preview.archetype ?? t("share.previewNone")}</dd>
         </div>
         <div>
-          <dt>Auteur</dt>
+          <dt>{t("share.previewAuthor")}</dt>
           <dd data-testid="share-preview-author">
-            {preview.author ? `@${preview.author}` : "Votre nom d'utilisateur"}
+            {preview.author ? `@${preview.author}` : t("share.previewYourUsername")}
           </dd>
         </div>
         <div>
-          <dt>Notes</dt>
+          <dt>{t("share.previewNotes")}</dt>
           <dd data-testid="share-preview-notes">{notesText(preview.notes)}</dd>
         </div>
       </dl>
-      <p className="hint">Jamais : langues, extensions, proxies, collection ni parties.</p>
+      <p className="hint">{t("share.previewNever")}</p>
     </div>
   );
 }

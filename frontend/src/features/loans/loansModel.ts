@@ -12,6 +12,7 @@ import {
   type LocalLoanLine,
   type LocalPlayer,
 } from "../../offline/vtes";
+import { t, formatDate, compareText } from "../../i18n";
 
 /**
  * « Mes prêts » (Lot 14b, D8, C17) : l'ordre de la vue, les libellés et les
@@ -19,11 +20,11 @@ import {
  * à la date locale de l'appareil, que l'appelant passe en `today`.
  */
 
-export const DIRECTION_TITLES: Record<LoanDirection, string> = { out: "Prêtés", in: "Empruntés" };
+export const DIRECTION_TITLES: Record<LoanDirection, string> = { out: t("loans.directionOut"), in: t("loans.directionIn") };
 
 /** « Prêté à Léa », « Emprunté à Léa » : le sens et la personne, sur la première ligne d'un prêt. */
 export function loanTitle(direction: LoanDirection, person: string): string {
-  return direction === "out" ? `Prêté à ${person}` : `Emprunté à ${person}`;
+  return t(direction === "out" ? "loans.lentTo" : "loans.borrowedFrom", { person });
 }
 
 /** « 12 déc. 2026 » pour un jour `AAAA-MM-JJ` ; le texte brut si la date n'en est pas une. */
@@ -33,7 +34,7 @@ export function formatDay(day: string): string {
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   return Number.isNaN(date.getTime())
     ? day
-    : date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+    : formatDate(date, { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** Les prêts d'un sens, en cours puis rendus. */
@@ -113,9 +114,9 @@ export function loanTotals(loans: readonly LocalLoan[], today: string): LoanTota
 
 /** « 2 en cours · 1 en retard », « aucun prêt en cours ». */
 export function totalsLabel(totals: LoanTotals): string {
-  if (totals.running === 0) return "aucun prêt en cours";
-  const running = `${totals.running} en cours`;
-  return totals.overdue > 0 ? `${running} · ${totals.overdue} en retard` : running;
+  if (totals.running === 0) return t("loans.noRunning");
+  const running = t("loans.runningCount", { count: totals.running });
+  return totals.overdue > 0 ? `${running} · ${t("loans.overdueCount", { count: totals.overdue })}` : running;
 }
 
 /** Ce qu'on lit à la place d'un nom tant que le carnet n'est pas lu : « Personne inconnue » serait faux. */
@@ -127,12 +128,12 @@ export const PERSON_LOADING = "…";
  */
 export function personName(players: readonly LocalPlayer[] | undefined, loan: Pick<LocalLoan, "playerKey">): string {
   if (players === undefined) return PERSON_LOADING;
-  return findByKey(players, loan.playerKey)?.name || "Personne inconnue";
+  return findByKey(players, loan.playerKey)?.name || t("loans.unknownPerson");
 }
 
 /** Retard d'un prêt : la phrase du badge, « En retard depuis le 12 déc. 2026 », sinon `null`. */
 export function overdueLabel(loan: Pick<LocalLoan, "dueOn" | "outstanding">, today: string): string | null {
-  return isLoanOverdue(loan, today) && loan.dueOn !== null ? `En retard depuis le ${formatDay(loan.dueOn)}` : null;
+  return isLoanOverdue(loan, today) && loan.dueOn !== null ? t("loans.overdueSince", { day: formatDay(loan.dueOn) }) : null;
 }
 
 /** D'où vient une ligne prêtée : « Non rangé », un rangement, ou « Deck Banu Princes » ; `null` pour un emprunt. */
@@ -141,15 +142,15 @@ export function sourceLabel(
   inventories: readonly LocalInventory[],
   deckNames: ReadonlyMap<DeckKey, string>,
 ): string | null {
-  if (line.deckKey !== null) return `Deck ${deckNames.get(line.deckKey) ?? ""}`.trim();
+  if (line.deckKey !== null) return t("loans.deckSource", { name: deckNames.get(line.deckKey) ?? "" }).trim();
   if (line.inventoryKey === null) return null;
   const inventory = inventories.find((item) => item.key === line.inventoryKey || item.aliases.includes(line.inventoryKey as InventoryKey));
-  return inventory?.name ?? "Rangement";
+  return inventory?.name ?? t("loans.unnamedStorage");
 }
 
 /** Libellé d'une carte de ligne de prêt. */
 export const lineCardName = (line: Pick<LocalLoanLine, "cardName" | "cardId">): string =>
-  line.cardName ?? `Carte n° ${line.cardId}`;
+  line.cardName ?? t("loans.cardNumber", { id: line.cardId });
 
 /** Prêts qui désignent une personne : le plus grand du compteur serveur et de ce que la file montre (comme les parties du carnet). */
 export function playerLoanCount(player: LocalPlayer, loans: readonly LocalLoan[]): number {
@@ -167,8 +168,8 @@ export function isMyName(players: readonly LocalPlayer[], typed: string): boolea
 export const lentQuantityOf = (lines: readonly Pick<LocalDeckCard, "lentQuantity">[]): number =>
   lines.reduce((total, line) => total + (line.lentQuantity ?? 0), 0);
 
-export const LENT_DECK_LABEL = "avec au moins une carte prêtée";
-export const BORROWED_DECK_LABEL = "avec au moins une carte empruntée";
+export const LENT_DECK_LABEL = t("loans.lentDeckNote");
+export const BORROWED_DECK_LABEL = t("loans.borrowedDeckNote");
 
 /** Exemplaires empruntés qui servent une ou plusieurs lignes d'un deck, non rendus (D19). */
 export const borrowedQuantityOf = (lines: readonly Pick<LocalDeckCard, "borrowedQuantity">[]): number =>
@@ -204,11 +205,7 @@ export function borrowedLeaving(
  * C35) ; `restored` ajoute que le deck autorise de nouveau les proxies (l'appareil le savait sans).
  */
 export const borrowedLeavingNotice = (count: number, restored = false): string =>
-  `${
-    count > 1
-      ? `${count} cartes empruntées quittent le deck, remplacées par ${count} proxies : elles restent dans « Mes prêts » jusqu'à leur retour.`
-      : "1 carte empruntée quitte le deck, remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour."
-  }${restored ? " Le deck autorise de nouveau les proxies." : ""}`;
+  `${t("loans.leavingNotice", { count })}${restored ? ` ${t("loans.proxiesAllowedAgain")}` : ""}`;
 
 /** Des cartes empruntées qui quittent le deck avec la ligne retirée : le nom de la carte et leur nombre. */
 export interface RemovedBorrowed {
@@ -218,9 +215,7 @@ export interface RemovedBorrowed {
 
 /** L'avis de tête de composition quand une ligne retirée tenait des empruntés (décision du 2026-12-23). */
 export const removedBorrowedNotice = ({ name, count }: RemovedBorrowed): string =>
-  count > 1
-    ? `${count} cartes empruntées (${name}) quittent le deck : elles restent dans « Mes prêts ».`
-    : `La carte empruntée ${name} quitte le deck : elle reste dans « Mes prêts ».`;
+  t("loans.removedNotice", { count, name });
 
 /** Un prêt clos : tous les exemplaires de toutes ses lignes sont rendus (il quitte « Mes prêts » pour le journal). */
 export const isLoanClosed = (loan: Pick<LocalLoan, "running" | "lines">): boolean => !loan.running && loan.lines.length > 0;
@@ -259,30 +254,30 @@ export function shortNotes(notes: string | null, max = 80): string {
 export type LoanSortKey = "due" | "closed" | "lent" | "card" | "qty" | "person" | "direction" | "notes";
 
 export const RUNNING_SORT_OPTIONS: ReadonlyArray<{ key: LoanSortKey; label: string }> = [
-  { key: "due", label: "Échéance (retards d'abord)" },
-  { key: "lent", label: "Date du prêt (récent d'abord)" },
-  { key: "card", label: "Carte (A à Z)" },
-  { key: "qty", label: "Quantité restante (la plus grande d'abord)" },
-  { key: "person", label: "Personne (A à Z)" },
-  { key: "direction", label: "Sens (prêtés, puis empruntés)" },
-  { key: "notes", label: "Notes (A à Z)" },
+  { key: "due", label: t("loans.sortDue") },
+  { key: "lent", label: t("loans.sortLent") },
+  { key: "card", label: t("loans.sortCard") },
+  { key: "qty", label: t("loans.sortQtyRemaining") },
+  { key: "person", label: t("loans.sortPerson") },
+  { key: "direction", label: t("loans.sortDirection") },
+  { key: "notes", label: t("loans.sortNotes") },
 ];
 
 export const JOURNAL_SORT_OPTIONS: ReadonlyArray<{ key: LoanSortKey; label: string }> = [
-  { key: "closed", label: "Date de clôture (récent d'abord)" },
-  { key: "lent", label: "Date du prêt (récent d'abord)" },
-  { key: "card", label: "Carte (A à Z)" },
-  { key: "qty", label: "Quantité (la plus grande d'abord)" },
-  { key: "person", label: "Personne (A à Z)" },
-  { key: "direction", label: "Sens (prêtés, puis empruntés)" },
-  { key: "notes", label: "Notes (A à Z)" },
+  { key: "closed", label: t("loans.sortClosed") },
+  { key: "lent", label: t("loans.sortLent") },
+  { key: "card", label: t("loans.sortCard") },
+  { key: "qty", label: t("loans.sortQty") },
+  { key: "person", label: t("loans.sortPerson") },
+  { key: "direction", label: t("loans.sortDirection") },
+  { key: "notes", label: t("loans.sortNotes") },
 ];
 
-const text = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" });
+const text = (a: string, b: string) => compareText(a, b, { sensitivity: "base" });
 const firstCard = (loan: LocalLoan) => (loan.lines[0] ? lineCardName(loan.lines[0]) : "");
 
 /**
- * Trie des prêts selon une colonne, chacune dans son sens naturel (textes en `fr`, casse et accents
+ * Trie des prêts selon une colonne, chacune dans son sens naturel (textes dans la langue affichée, casse et accents
  * ignorés ; dates et quantités du plus grand au plus petit ; notes vides en dernier). À égalité :
  * pour « Mes prêts », l'ordre d'échéance (retards d'abord, sans échéance en dernier) puis la date du
  * prêt ; pour le journal, la date de clôture puis la date du prêt, la plus récente d'abord.

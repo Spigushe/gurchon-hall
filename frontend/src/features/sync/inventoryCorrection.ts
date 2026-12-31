@@ -1,5 +1,6 @@
 import { PROVISIONAL_UNSORTED_KEY, type InventoryKey, type LocalInventory, type VtesOperation } from "../../offline/vtes";
 import type { CollectionFields } from "./collectionCorrection";
+import { t } from "../../i18n";
 
 /**
  * Choix du rangement dans la correction d'une opération de collection refusée
@@ -59,7 +60,7 @@ export function inventoryOptions(
   inventories: readonly LocalInventory[],
 ): InventoryOption[] {
   const transfer = operation.type === "stock.transfer";
-  const options: InventoryOption[] = [{ value: KEEP, label: "Garder celui de la saisie", disabled: false }];
+  const options: InventoryOption[] = [{ value: KEEP, label: t("sync.keepInventory"), disabled: false }];
   for (const inventory of inventories) {
     const unsorted = inventory.kind === "unsorted";
     // Provisoire : sa clé n'est pas une désignation sûre, tant que le miroir n'a pas rendu « Non rangé ».
@@ -69,7 +70,7 @@ export function inventoryOptions(
     } else {
       options.push({
         value: inventory.key,
-        label: provisional ? `${inventory.name} (en cours de lecture)` : inventory.name,
+        label: provisional ? t("sync.inventoryProvisional", { name: inventory.name }) : inventory.name,
         disabled: transfer && provisional,
       });
     }

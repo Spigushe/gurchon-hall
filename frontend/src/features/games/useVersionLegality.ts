@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { components } from "../../api-client/schema";
 import { useApiClient } from "../../app/apiClientContext";
+import { t } from "../../i18n/translate";
 
 export type DeckVersionLegality = components["schemas"]["DeckVersionLegality"];
 
@@ -47,10 +48,10 @@ export function useVersionLegality(
         if (result.data) {
           settle({ kind: "ready", legality: result.data });
         } else {
-          settle({ kind: "error", message: `réponse ${result.response.status}` });
+          settle({ kind: "error", message: t("games.responseStatus", { status: result.response.status }) });
         }
       })
-      .catch(() => settle({ kind: "error", message: "le serveur est injoignable" }));
+      .catch(() => settle({ kind: "error", message: t("games.serverUnreachable") }));
     return () => {
       cancelled = true;
     };

@@ -1,5 +1,6 @@
 import type { DecklistFormat, ImportReport } from "../import";
 import { lineWord, reportEntries, reportSummary } from "../import/importLabels";
+import { t } from "../../../i18n/translate";
 
 /**
  * Rapport replié de l'aperçu (Lot 9, écran 3) : lignes non reconnues, groupes
@@ -11,14 +12,14 @@ export function ImportReportDetails({ report, format }: { report: ImportReport; 
   if (summary === null) {
     return (
       <p className="hint" data-testid="deck-import-report-empty">
-        Toutes les lignes ont été reconnues.
+        {t("decks.allRecognized")}
       </p>
     );
   }
   const word = lineWord(format);
   return (
     <details className="deck-import__report" data-testid="deck-import-report">
-      <summary data-testid="deck-import-report-summary">Rapport : {summary}</summary>
+      <summary data-testid="deck-import-report-summary">{t("decks.report", { summary })}</summary>
       <ul className="deck-import__report-list">
         {reportEntries(report).map((entry) => (
           <li

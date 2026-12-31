@@ -1,6 +1,7 @@
 import { foldText } from "../../offline/core";
 import type { InventoryKey, LocalDeckCard, LocalLoan, LocalStockLine } from "../../offline/vtes";
 import { lineIdentity, type DraftLine, type LineSource } from "./loanFormModel";
+import { t } from "../../i18n";
 
 /**
  * Ce qu'une source peut prêter (Lot 14b, D4) : les exemplaires libres d'un
@@ -26,7 +27,7 @@ export function lendableFromInventory(lines: readonly LocalStockLine[], key: Inv
     return [
       {
         cardId: line.cardId,
-        cardName: line.cardName ?? `Carte n° ${line.cardId}`,
+        cardName: line.cardName ?? t("loans.cardNumber", { id: line.cardId }),
         languageCode: line.languageCode,
         cardSetId: line.cardSetId,
         available: zone.count,
@@ -43,7 +44,7 @@ export function lendableFromDeck(cards: readonly LocalDeckCard[]): Lendable[] {
     return [
       {
         cardId: card.cardId,
-        cardName: card.cardName ?? `Carte n° ${card.cardId}`,
+        cardName: card.cardName ?? t("loans.cardNumber", { id: card.cardId }),
         languageCode: card.languageCode,
         cardSetId: card.cardSetId,
         available,

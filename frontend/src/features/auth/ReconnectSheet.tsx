@@ -3,6 +3,7 @@ import { BackRow, Sheet, SheetHeader } from "../../components/Sheet";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useAuthActions } from "./context";
 import { LoginForm } from "./LoginForm";
+import { t } from "../../i18n";
 
 /**
  * Reconnexion depuis le bandeau (file non vide, § « D — écrans ») : un panneau
@@ -19,16 +20,15 @@ export function ReconnectSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} variant="pushed" data-testid="reconnect-sheet">
       {isDesktop ? (
-        <SheetHeader title="Reconnexion" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+        <SheetHeader title={t("auth.reconnectTitle")} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       ) : (
-        <BackRow label="Fermer" onClick={onClose} />
+        <BackRow label={t("auth.close")} onClick={onClose} />
       )}
       <p className="page-meta">
-        La session a expiré. Les saisies en attente restent sur cet appareil ; reconnectez-vous pour reprendre leur
-        envoi.
+        {t("auth.reconnectExplain")}
       </p>
       <LoginForm
-        submitLabel="Se reconnecter"
+        submitLabel={t("auth.signInAgain")}
         onSuccess={async (user) => {
           await reconnect(user);
           onClose();

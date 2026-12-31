@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { Outbox, OutboxCounts } from "./outbox";
 import type { OperationEnvelope, OutboxEntry, SyncTransport, TransportResult } from "./types";
 
@@ -225,7 +226,7 @@ export class SyncEngine<TOp extends OperationEnvelope> {
   /** Rafraîchissement déclenché par un événement : une lecture ratée (base fermée) n'a pas à remonter. */
   private refreshCountsQuietly(): void {
     this.refreshCounts().catch((error) => {
-      console.debug("[offline] lecture des compteurs impossible", error);
+      console.debug("[offline] cannot read the counters", error);
     });
   }
 
@@ -417,7 +418,7 @@ export class SyncEngine<TOp extends OperationEnvelope> {
     try {
       await this.refreshCounts();
     } catch (error) {
-      console.debug("[offline] lecture des compteurs impossible", error);
+      console.debug("[offline] cannot read the counters", error);
       return total;
     }
     if (total.result === "locked") {
@@ -426,7 +427,7 @@ export class SyncEngine<TOp extends OperationEnvelope> {
       try {
         await this.onFlushed(total);
       } catch (error) {
-        console.warn("[offline] onFlushed a échoué", error);
+        console.warn("[offline] onFlushed failed", error);
       }
     }
     return total;
@@ -529,7 +530,7 @@ export class SyncEngine<TOp extends OperationEnvelope> {
       // Réponse incomplète : ce qui n'a pas de verdict reste en attente.
       return {
         status: "unavailable",
-        message: `Réponse incomplète : ${entries.length - known.length} opération(s) sans verdict.`,
+        message: t("offline.incompleteResponse", { count: entries.length - known.length }),
       };
     }
     return null;

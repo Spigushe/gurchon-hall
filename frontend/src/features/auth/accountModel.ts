@@ -1,4 +1,4 @@
-import { plural } from "../../labels";
+import { t } from "../../i18n";
 
 /**
  * Petites règles de l'écran Compte (Lot 12, D1 et D5), en fonctions pures pour
@@ -13,18 +13,17 @@ export function secondsLeft(until: number, now: number): number {
 /** Ce que la confirmation de « Fermer toutes les autres sessions » annonce, pour `count` sessions. */
 export function closeOthersCopy(count: number): { short: string; warning: string; confirm: string } {
   return {
-    short: count === 1 ? "1 appareil sera déconnecté." : `${count} appareils seront déconnectés.`,
-    warning:
-      count === 1
-        ? "1 appareil sera déconnecté. Ses saisies en attente partiront après reconnexion."
-        : `${count} appareils seront déconnectés. Leurs saisies en attente partiront après reconnexion.`,
-    confirm: count === 1 ? "Fermer la session" : `Fermer les ${count} sessions`,
+    short: t("auth.closeOthersShort", { count }),
+    warning: t("auth.closeOthersWarning", { count }),
+    confirm: t("auth.closeOthersConfirm", { count }),
   };
 }
 
 /** Pied de l'écran : « Application 1.1.0 · Serveur 1.1.0 », le serveur omis s'il n'a pas répondu. */
 export function versionsLine(appVersion: string, serverVersion: string | null): string {
-  return serverVersion ? `Application ${appVersion} · Serveur ${serverVersion}` : `Application ${appVersion}`;
+  return serverVersion
+    ? t("auth.versions", { app: appVersion, server: serverVersion })
+    : t("auth.versionsApp", { app: appVersion });
 }
 
 export interface QueueState {
@@ -40,16 +39,14 @@ export interface QueueState {
  */
 export function syncRowMeta({ online, pending, rejected }: QueueState): string {
   const parts: string[] = [];
-  if (rejected > 0) parts.push(plural(rejected, "refusée"));
-  if (pending > 0) parts.push(`${pending} en attente`);
-  if (!online) parts.push("hors ligne");
-  return parts.length > 0 ? parts.join(" · ") : "À jour";
+  if (rejected > 0) parts.push(t("common.rejectedCount", { count: rejected }));
+  if (pending > 0) parts.push(t("auth.queuePending", { count: pending }));
+  if (!online) parts.push(t("common.offlineLower"));
+  return parts.length > 0 ? parts.join(" · ") : t("auth.queueUpToDate");
 }
 
 /** Avertissement de l'export quand des saisies n'ont pas encore atteint le serveur (P3). */
 export function unsyncedExportWarning(pending: number): string | null {
   if (pending <= 0) return null;
-  return pending === 1
-    ? "1 saisie pas encore synchronisée n'y sera pas."
-    : `${pending} saisies pas encore synchronisées n'y seront pas.`;
+  return t("auth.exportUnsynced", { count: pending });
 }

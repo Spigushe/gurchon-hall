@@ -15,6 +15,7 @@
  */
 
 import masterIcon from "../../assets/icons/master.svg";
+import { t } from "../../i18n";
 
 /**
  * `image` : une icône qu'aucune des deux polices n'a, servie en SVG
@@ -60,7 +61,7 @@ const DISCIPLINE_CHARS: Readonly<Record<string, readonly [string, string]>> = {
   san: ["g", "G"],
   ser: ["s", "S"],
   spi: ["z", "Z"],
-  str: ["à", "á"],
+  str: ["à", "á"], // i18n-ignore: glyph characters of the icon font
   tem: ["?", "!"],
   tha: ["t", "T"],
   thn: ["h", "H"],
@@ -89,7 +90,7 @@ export function disciplineGlyph(code: string, superior = false): Glyph | null {
 /** Type de bibliothèque → glyphe de police ; Master passe par `MASTER_GLYPH`. */
 const TYPE_CHARS: Readonly<Record<string, string>> = {
   action: "0",
-  "action modifier": "1",
+  "action modifier": "1", // i18n-ignore: card type key
   "political action": "2",
   ally: "3",
   combat: "4",
@@ -127,11 +128,14 @@ export function costGlyph(costType: string | null, value: string | null): Glyph 
   return char === undefined ? null : ankha(char);
 }
 
-const COST_LABELS: Record<string, string> = { blood: "sang", pool: "pool", conviction: "conviction" };
+const COST_MESSAGES = { blood: "common.costBlood", pool: "common.costPool", conviction: "common.costConviction" } as const;
 
 /** « 2 pool », « X sang » : le coût en clair, nom accessible d'un glyphe de coût. */
-export const costLabel = (costType: string | null, value: string | null) =>
-  costType && value ? `${value} ${COST_LABELS[costType] ?? costType}` : "aucun";
+export const costLabel = (costType: string | null, value: string | null) => {
+  if (!costType || !value) return t("common.costNone");
+  const message = COST_MESSAGES[costType as keyof typeof COST_MESSAGES];
+  return message ? t(message, { value }) : `${value} ${costType}`;
+};
 
 export const MERGED_GLYPH = ankha("µ");
 export const ADVANCED_GLYPH = ankha("|");
@@ -207,10 +211,10 @@ const CONVICTION_TOKEN = /^(\d) CONVICTION$/;
  * laissé tel quel dans le texte.
  */
 export function textIcon(token: string, disciplineName: (code: string) => string): TextIcon | null {
-  if (token === "MERGED") return { glyph: MERGED_GLYPH, label: "Fusionné" };
+  if (token === "MERGED") return { glyph: MERGED_GLYPH, label: t("common.glyphMerged") };
   if (token === "FLIGHT") return { glyph: ankha("^"), label: "Flight" };
   const conviction = CONVICTION_TOKEN.exec(token);
-  if (conviction) return { glyph: CONVICTION_GLYPH, label: `${conviction[1]} conviction` };
+  if (conviction) return { glyph: CONVICTION_GLYPH, label: t("common.costConviction", { value: conviction[1] }) };
   const type = typeGlyph(token);
   if (type) return { glyph: type, label: titleCase(token) };
   const superior = token === token.toUpperCase();
@@ -234,4 +238,6 @@ export const isSingleLevel = (code: string) => VIRTUE_CODES.has(code) || code ==
  * vertu ou Flight n'a pas de niveau ; passer son code évite d'en inventer un.
  */
 export const disciplineLabel = (name: string, superior: boolean, code?: string) =>
-  code !== undefined && isSingleLevel(code) ? name : `${name} ${superior ? "supérieure" : "inférieure"}`;
+  code !== undefined && isSingleLevel(code)
+    ? name
+    : t(superior ? "common.disciplineSuperior" : "common.disciplineInferior", { name });

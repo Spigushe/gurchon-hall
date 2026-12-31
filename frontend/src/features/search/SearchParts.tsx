@@ -3,6 +3,8 @@ import { MagnifyingGlassIcon, SortAscendingIcon, XCircleIcon, XIcon } from "@pho
 import { Kbd } from "../../components/Kbd";
 import { useConnectivity } from "../../offline/react";
 import { CATEGORY_LABELS } from "../../labels";
+import { formatNumber } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 import { CatalogPanel } from "../catalog/CatalogPanel";
 import { VIRTUE_CODES } from "../../components/glyphs/glyphs";
 import { PAGE_SEARCH_ATTR } from "./globalSearch";
@@ -11,19 +13,17 @@ import type { SearchPageModel } from "./useSearchPage";
 
 /** Pièces communes aux deux dispositions de Chercher (D1c). */
 
-const formatCount = (count: number) => count.toLocaleString("fr-FR");
-
 export function PageHead({ page, desktop = false }: { page: SearchPageModel; desktop?: boolean }) {
   const online = useConnectivity();
   const count = page.catalogCount;
-  const unit = page.complete ? "cartes" : "noms";
+  const metaKey = page.complete ? "search.metaCards" : "search.metaNames";
   return (
     <div className="search-head">
       <div>
-        <h2 className="page-title">Chercher</h2>
+        <h2 className="page-title">{t("search.title")}</h2>
         <p className="page-meta" data-testid="search-meta">
-          Catalogue{count ? ` · ${formatCount(count)} ${unit}` : ""}
-          {desktop && !online && <span data-testid="search-offline"> · hors ligne, images indisponibles</span>}
+          {count ? t(metaKey, { total: formatNumber(count) }) : t("search.metaCatalog")}
+          {desktop && !online && <span data-testid="search-offline">{t("search.metaOffline")}</span>}
         </p>
       </div>
       {page.deck && <DeckBanner name={page.deck.name} onClear={page.clearDeck} />}
@@ -35,10 +35,10 @@ export function DeckBanner({ name, onClear }: { name: string; onClear: () => voi
   return (
     <div className="deck-banner" data-testid="search-deck-banner">
       <div>
-        <p className="deck-banner__kicker">Pour le deck</p>
+        <p className="deck-banner__kicker">{t("search.bannerKicker")}</p>
         <p className="deck-banner__name">{name}</p>
       </div>
-      <button type="button" className="icon-btn icon-btn--44" onClick={onClear} aria-label={`Ne plus chercher pour le deck ${name}`} data-testid="search-deck-clear">
+      <button type="button" className="icon-btn icon-btn--44" onClick={onClear} aria-label={t("search.bannerClear", { name })} data-testid="search-deck-clear">
         <XIcon size={20} />
       </button>
     </div>
@@ -56,12 +56,12 @@ export function SearchField({
 }) {
   const inputId = useId();
   const disabled = page.catalogCount === 0;
-  const placeholder = boxed ? "Nom ou texte de carte — accents et casse ignorés" : "Nom ou texte de carte";
+  const placeholder = t(boxed ? "search.fieldPlaceholderWide" : "search.fieldPlaceholder");
   return (
     <div className={boxed ? "search-field search-field--boxed" : "search-field"}>
       <MagnifyingGlassIcon size={18} className="search-field__icon" aria-hidden="true" />
       <label htmlFor={inputId} className="sr-only">
-        Chercher une carte : nom ou texte
+        {t("search.fieldLabel")}
       </label>
       <input
         id={inputId}
@@ -76,7 +76,7 @@ export function SearchField({
         {...{ [PAGE_SEARCH_ATTR]: "" }}
       />
       {page.state.query !== "" && (
-        <button type="button" className="icon-btn" onClick={() => page.setQuery("")} aria-label="Vider le champ" data-testid="search-clear">
+        <button type="button" className="icon-btn" onClick={() => page.setQuery("")} aria-label={t("search.fieldClear")} data-testid="search-clear">
           <XCircleIcon size={18} />
         </button>
       )}
@@ -86,14 +86,14 @@ export function SearchField({
 }
 
 const TABS: Array<{ id: CategoryTab; label: string }> = [
-  { id: "all", label: "Toutes" },
+  { id: "all", label: t("search.tabAll") },
   { id: "crypt", label: CATEGORY_LABELS.crypt },
   { id: "library", label: CATEGORY_LABELS.library },
 ];
 
 export function CategoryTabs({ page, withCount = false }: { page: SearchPageModel; withCount?: boolean }) {
   return (
-    <div className="search-tabs" role="tablist" aria-label="Catégorie">
+    <div className="search-tabs" role="tablist" aria-label={t("search.tabsLabel")}>
       {TABS.map((tab) => {
         const selected = page.state.category === tab.id;
         return (
@@ -129,7 +129,7 @@ export function SortSelect({ page }: { page: SearchPageModel }) {
   return (
     <label className="search-sort" htmlFor={id}>
       <SortAscendingIcon size={18} aria-hidden="true" />
-      <span className="sr-only">Tri</span>
+      <span className="sr-only">{t("search.sortLabel")}</span>
       <select
         id={id}
         value={sortId(page.state.sort)}
@@ -153,16 +153,13 @@ export function OutdatedNotice({ page }: { page: SearchPageModel }) {
   if (page.complete || !page.catalogCount) return null;
   return (
     <div className="notice-block" data-testid="search-outdated">
-      <p className="notice-block__title">Recherche dans le nom seulement</p>
-      <p>
-        Le catalogue attend sa mise à jour : les textes et les détails ne sont pas encore là, les filtres non plus. Elle
-        partira d'elle-même au retour du réseau.
-      </p>
+      <p className="notice-block__title">{t("search.outdatedTitle")}</p>
+      <p>{t("search.outdatedBody")}</p>
       {status === "loading" ? (
-        <p className="hint">Mise à jour en cours…</p>
+        <p className="hint">{t("search.updating")}</p>
       ) : (
         <button type="button" className="btn btn-secondary" onClick={() => void update()} disabled={!online} data-testid="search-outdated-update">
-          Mettre à jour maintenant
+          {t("search.updateNow")}
         </button>
       )}
     </div>
@@ -175,7 +172,7 @@ export function EmptyCatalog({ page }: { page: SearchPageModel }) {
     <>
       <CatalogPanel compact />
       <p className="hint" data-testid="search-empty-catalog">
-        Catalogue absent : téléchargez-le (bouton « Mettre à jour le catalogue ») pour chercher une carte.
+        {t("search.emptyCatalog")}
       </p>
     </>
   );
@@ -185,7 +182,7 @@ export function Loading({ page }: { page: SearchPageModel }) {
   if (page.results !== undefined || page.catalogCount === 0) return null;
   return (
     <p className="hint" data-testid="search-loading" aria-busy="true">
-      Chargement…
+      {t("search.loading")}
     </p>
   );
 }
@@ -195,30 +192,30 @@ export function NoResult({ page, desktop = false }: { page: SearchPageModel; des
   const { activeFilters, state } = page;
   const query = page.deferredQuery.trim();
   const recap = [
-    query ? `« ${query} »` : "",
-    activeFilters > 0 ? `avec ${activeFilters} filtre${activeFilters > 1 ? "s" : ""}` : "",
-    state.category !== "all" ? `en ${CATEGORY_LABELS[state.category]}` : "",
+    query ? t("search.summaryQuoted", { value: query }) : "",
+    activeFilters > 0 ? t("search.recapFilters", { count: activeFilters }) : "",
+    state.category !== "all" ? t("search.recapCategory", { category: CATEGORY_LABELS[state.category] }) : "",
   ]
     .filter(Boolean)
     .join(", ");
   return (
     <div className="search-empty" data-testid="search-no-result">
-      <h3 className="search-empty__title">Aucune carte ne correspond</h3>
+      <h3 className="search-empty__title">{t("search.noResultTitle")}</h3>
       {recap && <p className="page-meta">{recap}.</p>}
       <div className="search-empty__actions">
         {desktop && query && (
           <button type="button" className="btn btn-secondary" onClick={() => page.setQuery("")} data-testid="search-no-result-clear">
-            Effacer le champ
+            {t("search.noResultClear")}
           </button>
         )}
         {activeFilters > 0 && (
           <button type="button" className="pill pill--compact" onClick={() => page.panel.onChange(resetAll(page))} data-testid="search-no-result-reset">
-            Retirer les {activeFilters} filtre{activeFilters > 1 ? "s" : ""}
+            {t("search.noResultReset", { count: activeFilters })}
           </button>
         )}
         {state.category !== "all" && (
           <button type="button" className="btn btn-secondary" onClick={() => page.setCategory("all")} data-testid="search-no-result-all">
-            Toutes catégories
+            {t("search.allCategories")}
           </button>
         )}
       </div>

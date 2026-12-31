@@ -1,7 +1,7 @@
 ---
 title: Mes rangements
 summary: Classeurs, boîtes, tiroirs et cartes non rangées.
-category: Collection
+category: collection
 order: 3
 ---
 

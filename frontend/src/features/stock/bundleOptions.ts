@@ -1,22 +1,23 @@
 import type { components } from "../../api-client/schema";
 import { compareFolded } from "../../offline/core";
 import type { CardSetRow } from "../../offline/vtes";
+import { t } from "../../i18n";
 
 export type Bundle = components["schemas"]["BundleRead"];
 
 export interface BundleGroup {
   cardSetId: number;
-  /** Nom complet de l'extension, à défaut son abréviation, à défaut « Extension N ». */
+  /** Nom complet de l'extension, à défaut son abréviation, à défaut « Extension N », dans la langue affichée. */
   label: string;
   bundles: Bundle[];
 }
 
 export const bundleLabel = (bundle: Bundle) =>
-  [bundle.name ?? "Produit sans nom", bundle.code && `(${bundle.code})`].filter(Boolean).join(" ");
+  [bundle.name ?? t("stock.productNoName"), bundle.code && `(${bundle.code})`].filter(Boolean).join(" ");
 
 /** Libellé d'une option : le produit, puis son nombre de cartes s'il est connu. */
 export const bundleOptionLabel = (bundle: Bundle) =>
-  bundle.size === null ? bundleLabel(bundle) : `${bundleLabel(bundle)} · ${bundle.size} cartes`;
+  bundle.size === null ? bundleLabel(bundle) : t("stock.productOption", { product: bundleLabel(bundle), count: bundle.size });
 
 const compareDatesDesc = (a: string | null, b: string | null) => {
   if (a === b) return 0;
@@ -27,7 +28,7 @@ const compareDatesDesc = (a: string | null, b: string | null) => {
 
 const compareBundles = (a: Bundle, b: Bundle) =>
   compareDatesDesc(a.release_date, b.release_date) ||
-  compareFolded(a.name ?? "Produit sans nom", b.name ?? "Produit sans nom") ||
+  compareFolded(a.name ?? t("stock.productNoName"), b.name ?? t("stock.productNoName")) ||
   a.id - b.id;
 
 /**
@@ -57,7 +58,7 @@ export function groupBundles(bundles: readonly Bundle[], cardSets: readonly Card
       const set = setsById.get(cardSetId);
       return {
         cardSetId,
-        label: set?.fullName || set?.abbrev || `Extension ${cardSetId}`,
+        label: set?.fullName || set?.abbrev || t("stock.productSet", { id: cardSetId }),
         bundles: [...list].sort(compareBundles),
       };
     });

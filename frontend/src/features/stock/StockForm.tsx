@@ -4,7 +4,7 @@ import { Sheet } from "../../components/Sheet";
 import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { cardLabel, cardSetLabel, plural } from "../../labels";
+import { cardLabel, cardSetLabel } from "../../labels";
 import { useConnectivity } from "../../offline/react";
 import { useVtesOffline, type CardRow, type InventoryKey } from "../../offline/vtes";
 import { CardPicker } from "../catalog/CardPicker";
@@ -15,6 +15,7 @@ import { MobileTitle, SheetActions, SheetHeading } from "./StockFormParts";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useInventoryChoice } from "./useInventoryChoice";
 import { useLanguageOptions } from "./useLanguageOptions";
+import { t } from "../../i18n";
 
 const MAX_INT = 2_147_483_647;
 
@@ -27,6 +28,16 @@ interface Chosen {
   latestCardSetId: number;
   /** Image générique de la carte (miroir), repli de l'art de l'extension ; `null` quand le miroir ne la connaît pas. */
   imageUrl: string | null;
+}
+
+/** The confirmation sentence: in a chosen storage or not, synced or kept on the device. */
+function savedMessage(
+  params: { card: string; language: string; count: number },
+  storage: string | undefined,
+  online: boolean,
+): string {
+  if (storage === undefined) return t(online ? "stock.savedOnline" : "stock.savedOffline", params);
+  return t(online ? "stock.savedOnlineIn" : "stock.savedOfflineIn", { ...params, storage });
 }
 
 /**
@@ -92,11 +103,11 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
 
   const runSubmit = async () => {
     setSaved(null);
-    if (!chosen) return setInvalid("Choisissez une carte dans la recherche.");
+    if (!chosen) return setInvalid(t("stock.chooseCardError"));
     if (owned === null || owned > MAX_INT) {
-      return setInvalid("Le nombre d'exemplaires est un entier, 0 ou plus.");
+      return setInvalid(t("stock.copiesError"));
     }
-    if (effectiveCardSetId === null) return setInvalid("Choisissez une extension.");
+    if (effectiveCardSetId === null) return setInvalid(t("stock.chooseSetError"));
     setInvalid(null);
     const done = await action.run(() =>
       actions.saveStock({
@@ -109,11 +120,8 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
       }),
     );
     if (!done) return;
-    const where = choice.arg !== undefined && choice.chosen ? ` dans « ${choice.chosen.name} »` : "";
-    setSaved(
-      `${chosen.label} (${languageCode}) : ${plural(owned, "exemplaire")} enregistré${owned > 1 ? "s" : ""}${where}` +
-        (online ? "." : " sur cet appareil, à synchroniser au retour du réseau."),
-    );
+    const storage = choice.arg !== undefined ? choice.chosen?.name : undefined;
+    setSaved(savedMessage({ card: chosen.label, language: languageCode, count: owned }, storage, online));
     setChosen(null);
     setCardSetId(null);
     setQuantity(1);
@@ -125,7 +133,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
     void runSubmit();
   };
 
-  const title = "Ajouter à la collection";
+  const title = t("stock.addToCollection");
   return (
     <Sheet
       titleId={titleId}
@@ -138,7 +146,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
       <SheetHeading
         isDesktop={isDesktop}
         title={title}
-        backLabel="Collection"
+        backLabel={t("stock.collection")}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onDone}
@@ -156,7 +164,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
         {chosen ? (
           <div className="chosen-row" data-testid="stock-form-card">
             <span>
-              Carte : <strong>{chosen.label}</strong>
+              {t("stock.cardLabel")} <strong>{chosen.label}</strong>
             </span>
             <button
               type="button"
@@ -166,7 +174,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
                 setCardSetId(null);
               }}
             >
-              Changer
+              {t("stock.change")}
             </button>
           </div>
         ) : (
@@ -187,12 +195,12 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
         )}
 
         <div className="field" data-tour="stock-form-language">
-          <LanguageChips legend="Langue" value={languageCode} onChange={setLanguageCode} options={languages} />
+          <LanguageChips legend={t("stock.language")} value={languageCode} onChange={setLanguageCode} options={languages} />
         </div>
 
         {askExtension && (
           <div className="field">
-            <label htmlFor={`${formId}-set`}>Extension</label>
+            <label htmlFor={`${formId}-set`}>{t("stock.set")}</label>
             <select
               id={`${formId}-set`}
               className="underline-field"
@@ -202,7 +210,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
             >
               {chosen.cardSetIds.map((id) => (
                 <option key={id} value={id}>
-                  {cardSets.byId.has(id) ? cardSetLabel(cardSets.byId.get(id)!) : `Extension n° ${id}`}
+                  {cardSets.byId.has(id) ? cardSetLabel(cardSets.byId.get(id)!) : t("stock.setNumber", { id })}
                 </option>
               ))}
             </select>
@@ -210,13 +218,12 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
         )}
 
         <div data-tour="stock-form-quantity">
-          <Stepper label="Exemplaires possédés" value={quantity} onChange={setQuantity} min={0} />
+          <Stepper label={t("stock.ownedCopies")} value={quantity} onChange={setQuantity} min={0} />
         </div>
 
         {chosen && owned === 0 && (
           <p className="hint" data-testid="stock-form-proxy-hint">
-            Non possédée : enregistrée sous sa dernière édition, pour être jouée en proxy si le deck
-            l'autorise.
+            {t("stock.proxyHint")}
           </p>
         )}
 
@@ -238,7 +245,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
 
         <SheetActions
           isDesktop={isDesktop}
-          label="Ajouter à la collection"
+          label={t("stock.addToCollection")}
           pending={action.pending}
           kind="form"
           onCancel={onDone}

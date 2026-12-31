@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 import type { components } from "../../api-client/schema";
 import { useApiClient } from "../../app/apiClientContext";
+import { translateRefusal } from "../../i18n/refusal";
+import { t } from "../../i18n/translate";
+import { describeErrorBody } from "../../offline/vtes/transport";
 
 export type DeckLegality = components["schemas"]["DeckLegality"];
+
+/** The reasons of a verdict, in the language of the interface; a server without details gives the English ones. */
+export const legalityReasons = ({ issues, issue_details }: Pick<DeckLegality, "issues" | "issue_details">): string[] =>
+  issue_details?.length ? issue_details.map(translateRefusal) : issues;
 
 export type LegalityOutcome =
   | { kind: "ready"; legality: DeckLegality }
@@ -47,13 +54,11 @@ export function useDeckLegality(
           settle({ kind: "ready", legality: result.data });
         } else {
           const detail =
-            result.error && "detail" in result.error && typeof result.error.detail === "string"
-              ? result.error.detail
-              : `réponse ${result.response.status}`;
+            describeErrorBody(result.error) || t("decks.serverStatus", { status: result.response.status });
           settle({ kind: "error", message: detail });
         }
       })
-      .catch(() => settle({ kind: "error", message: "le serveur est injoignable" }));
+      .catch(() => settle({ kind: "error", message: t("decks.serverUnreachable") }));
     return () => {
       cancelled = true;
     };

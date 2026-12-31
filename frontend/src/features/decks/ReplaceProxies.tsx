@@ -15,6 +15,7 @@ import { BorrowForDeck } from "../loans/BorrowForDeck";
 import { takeCardHint } from "./stockServe/stockServeLabels";
 import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
 import { useFreeCopies } from "./stockServe/useStockServe";
+import { t } from "../../i18n/translate";
 
 /**
  * « Remplacer des proxies » d'une carte (D15 du Lot 18, 2026-12-13) : une pilule
@@ -82,7 +83,7 @@ function TakeCardControl({
         data-testid="deck-card-take-stock"
         onClick={() => setTaking(true)}
       >
-        Prendre au stock
+        {t("decks.takeFromStock")}
       </button>
       <p className="hint" data-testid="deck-card-take-hint">
         {takeCardHint(free, borrowed)}
@@ -187,9 +188,9 @@ function AcquiredBlock({
               value={count}
               max={line.proxyQuantity}
               onChange={(next) => step(line, next > count ? 1 : -1)}
-              label={`Proxies à acquérir pour ${who}`}
-              decrementLabel={`Retirer un proxy à acquérir pour ${who}`}
-              incrementLabel={`Ajouter un proxy à acquérir pour ${who}`}
+              label={t("decks.proxiesToAcquireFor", { card: who })}
+              decrementLabel={t("decks.removeProxyToAcquire", { card: who })}
+              incrementLabel={t("decks.addProxyToAcquire", { card: who })}
               disabled={action.pending}
               testIds={{ minus: "deck-card-proxies-minus", plus: "deck-card-proxies-plus", count: "deck-card-convert-count" }}
             />
@@ -259,7 +260,7 @@ export function ReplaceProxiesPanel({
   onClose: () => void;
 }) {
   return (
-    <section className="deck-card-detail__proxies" id={id} aria-label="Remplacer les proxies" data-testid="deck-card-proxies">
+    <section className="deck-card-detail__proxies" id={id} aria-label={t("decks.replaceProxies")} data-testid="deck-card-proxies">
       <CollectionBlock deck={deck} cardId={cardId} busy={busy} chips={chips} />
       <BorrowForDeck deck={deck} cardId={cardId} name={name} proxyLines={proxyLines} setLabel={setLabel} onBorrow={onBorrow} />
       <AcquiredBlock deckKey={deck.key} name={name} lines={proxyLines} free={free} setLabel={setLabel} onDone={onClose} />

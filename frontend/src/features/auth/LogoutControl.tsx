@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useSyncStatus } from "../../offline/react";
-import { plural } from "../../labels";
+import { t } from "../../i18n";
 import { useAuthActions } from "./context";
 
 /**
@@ -73,9 +73,9 @@ export function LogoutControl({
 
   if (confirming && status.online) {
     return (
-      <div className="confirm-row" role="group" aria-label="Confirmer la déconnexion">
+      <div className="confirm-row" role="group" aria-label={t("auth.confirmLogout")}>
         <span className="hint" {...ids.warning}>
-          {plural(queued, "opération en attente ou refusée sera perdue", "opérations en attente ou refusées seront perdues")}.
+          {t("auth.logoutLoses", { count: queued })}
         </span>
         <button
           type="button"
@@ -84,7 +84,7 @@ export function LogoutControl({
           {...ids.confirm}
           onClick={runLogout}
         >
-          Se déconnecter quand même
+          {t("auth.logoutAnyway")}
         </button>
         <button
           type="button"
@@ -96,7 +96,7 @@ export function LogoutControl({
             onDone?.();
           }}
         >
-          Rester connecté
+          {t("auth.staySignedIn")}
         </button>
       </div>
     );
@@ -112,11 +112,11 @@ export function LogoutControl({
         {...ids.logout}
         onClick={onLogoutClick}
       >
-        Se déconnecter
+        {t("auth.signOut")}
       </button>
     ) : (
       <span className="hint account-dropdown__hint" {...ids.offline}>
-        Déconnexion indisponible hors ligne
+        {t("auth.logoutOfflineMenu")}
       </span>
     );
   }
@@ -130,11 +130,11 @@ export function LogoutControl({
         {...ids.logout}
         onClick={onLogoutClick}
       >
-        Se déconnecter
+        {t("auth.signOut")}
       </button>
       {!status.online && (
         <p className="hint" {...ids.offline}>
-          Indisponible hors ligne.
+          {t("auth.offlineUnavailable")}
         </p>
       )}
     </div>

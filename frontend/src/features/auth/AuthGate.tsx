@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import App from "../../App";
+import { applyAccountLocale, applyAccountLocaleAtStartup } from "../language/accountLocale";
 import { useApiClient } from "../../app/apiClientContext";
 import { useLiveQuery } from "../../offline/react";
 import {
@@ -28,6 +29,8 @@ interface LegacyPrompt {
   dbName: string;
   accountLabel: string;
 }
+
+const reloadPage = () => window.location.reload();
 
 /**
  * Phase initiale, calculée une seule fois à froid (initialiseur paresseux de
@@ -71,7 +74,7 @@ function initialPhase(): Phase {
  *    compte courant après la réponse de `POST /deconnexion`, puis oublie le
  *    compte actif.
  */
-export function AuthGate() {
+export function AuthGate({ reload = reloadPage }: { reload?: () => void }) {
   const client = useApiClient();
   const [phase, setPhase] = useState<Phase>(initialPhase);
   const phaseRef = useRef(phase);
@@ -79,6 +82,14 @@ export function AuthGate() {
     phaseRef.current = phase;
   }, [phase]);
   const [legacyPrompt, setLegacyPrompt] = useState<LegacyPrompt | null>(null);
+
+  // Start-up: the account's language wins over the device's. Never delays the
+  // first render, and never reloads once the user has started (`accountLocale.ts`).
+  const [startRuntime] = useState(() => (phase.kind === "active" ? phase.runtime : null));
+  useEffect(() => {
+    if (!startRuntime) return;
+    return applyAccountLocaleAtStartup(client, startRuntime.outbox, reload);
+  }, [client, startRuntime, reload]);
 
   // Nom du compte dont la session a expiré, pour le mur de connexion verrouillé
   // (`AuthScreen`, mode `"locked"`) : lu dans la base de ce compte, pas dans
@@ -102,6 +113,9 @@ export function AuthGate() {
       // la pause (`resumeAfterAuthentication`, § « C — couche offline »).
       await saveLocalAccount(current.runtime.db, user);
       rememberActiveAccountId(user.id);
+      // From the reconnect banner, the application and its forms stay mounted: no
+      // reload, the language is kept for the next start. The locked screen has none.
+      if (await applyAccountLocale(current.runtime.outbox, user.locale, { canReload: current.locked, reload })) return;
       setPhase({ ...current, locked: false });
       void current.runtime.engine.resumeAfterAuthentication();
       return;
@@ -115,6 +129,10 @@ export function AuthGate() {
     await saveLocalAccount(runtime.db, user);
     rememberActiveAccountId(user.id);
     const legacy = await hasPendingLegacyOperations();
+    // Reload only from a sign-in screen, and not while legacy entries await the
+    // adoption banner, which a reload would not show again.
+    const canReload = !legacy && (current.kind === "anonymous" || current.locked);
+    if (await applyAccountLocale(runtime.outbox, user.locale, { canReload, reload })) return;
 
     if (current.kind === "active") {
       // Bascule de compte : fermer l'ancien runtime, jamais le purger — sa
@@ -126,7 +144,7 @@ export function AuthGate() {
 
     setPhase({ kind: "active", accountId: user.id, runtime, locked: false });
     if (legacy) setLegacyPrompt({ dbName, accountLabel: user.username });
-  }, []);
+  }, [reload]);
 
   const handleSessionLost = useCallback(() => {
     setPhase((prev) => (prev.kind === "active" ? { ...prev, locked: true } : prev));

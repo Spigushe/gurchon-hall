@@ -4,6 +4,7 @@ import { DisciplineGlyph } from "../../components/glyphs/Glyph";
 import { MODE_LABELS, nextMode, numberLineLabel, type AnyMode } from "./searchModel";
 import type { Comparison, DisciplineChoice, NumberLine } from "../../offline/vtes";
 import type { DisciplineOption } from "./searchOptions";
+import { t } from "../../i18n/translate";
 
 /**
  * Contrôles élémentaires des filtres de Chercher (D1c) : pastille de mode,
@@ -32,7 +33,7 @@ export function ModePill<M extends AnyMode>({
         type="button"
         className="mode-pill"
         onClick={() => onChange(next)}
-        aria-label={`Mode : ${MODE_LABELS[mode]}. ${help ?? ""} Toucher pour passer à ${MODE_LABELS[next]}.`}
+        aria-label={t("search.modeAria", { mode: MODE_LABELS[mode], help: help ?? "", next: MODE_LABELS[next] })}
         data-testid={testId}
         data-mode={mode}
       >
@@ -118,9 +119,9 @@ export function ChoiceList<V extends string | number>({
 export type CellLevel = DisciplineChoice["level"] | "on" | null;
 
 const LEVEL_TEXT: Record<Exclude<CellLevel, null>, string> = {
-  inferior: "inférieure",
-  superior: "supérieure",
-  on: "cochée",
+  inferior: t("search.levelInferior"),
+  superior: t("search.levelSuperior"),
+  on: t("search.levelChecked"),
 };
 
 /** Grille de disciplines : un clic par case, l'appelant décide du cycle. */
@@ -149,7 +150,7 @@ export function DisciplineGrid({
             className={`discipline-cell${level ? ` discipline-cell--${level}` : ""}`}
             onClick={() => onCycle(option.code)}
             aria-pressed={level !== null}
-            aria-label={`${option.name} : ${level ? LEVEL_TEXT[level] : "non cochée"}`}
+            aria-label={t("search.cellAria", { name: option.name, level: level ? LEVEL_TEXT[level] : t("search.levelNone") })}
             data-code={option.code}
             data-level={level ?? "none"}
             title={option.name}
@@ -166,9 +167,10 @@ export function DisciplineGrid({
 }
 
 const COMPARISONS: ReadonlyArray<{ op: Comparison; sign: string; label: string }> = [
-  { op: "le", sign: "≤", label: "au plus" },
-  { op: "eq", sign: "=", label: "exactement" },
-  { op: "ge", sign: "≥", label: "au moins" },
+  // i18n-ignore: comparison operator identifier
+  { op: "le", sign: "≤", label: t("search.atMost") },
+  { op: "eq", sign: "=", label: t("search.exactly") },
+  { op: "ge", sign: "≥", label: t("search.atLeast") },
 ];
 
 /** Une ligne `≤ = ≥` suivie d'une valeur, au stepper (capacité, coûts). */
@@ -211,7 +213,7 @@ export function NumberLineEditor({
         <button
           type="button"
           className="stepper__btn"
-          aria-label={`Diminuer : ${label}`}
+          aria-label={t("search.decrease", { label })}
           disabled={line.value <= min}
           onClick={() => onChange({ ...line, value: clamp(line.value - 1) })}
         >
@@ -223,7 +225,7 @@ export function NumberLineEditor({
         <button
           type="button"
           className="stepper__btn stepper__btn--accent"
-          aria-label={`Augmenter : ${label}`}
+          aria-label={t("search.increase", { label })}
           disabled={line.value >= max}
           onClick={() => onChange({ ...line, value: clamp(line.value + 1) })}
         >
@@ -231,7 +233,7 @@ export function NumberLineEditor({
         </button>
       </div>
       {onRemove && (
-        <button type="button" className="icon-btn" onClick={onRemove} aria-label={`Retirer la ligne ${numberLineLabel(line)}`}>
+        <button type="button" className="icon-btn" onClick={onRemove} aria-label={t("search.removeCondition", { value: numberLineLabel(line) })}>
           <XIcon size={18} />
         </button>
       )}

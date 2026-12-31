@@ -1,6 +1,8 @@
 import type { components } from "../../api-client/schema.d.ts";
 import type { ApiClient } from "../../offline/vtes";
 import { describeErrorBody, parseRetryAfter } from "../../offline/vtes/transport";
+import { t } from "../../i18n";
+import { translateRefusal, type Refusal } from "../../i18n/refusal";
 
 /**
  * Routes du compte sous `/moi` (Lot 12, A1) et version du serveur (`/health`).
@@ -44,11 +46,13 @@ function messageOf(body: unknown, status: number): string {
   if (body && typeof body === "object" && "detail" in body) {
     const detail = (body as { detail: unknown }).detail;
     if (Array.isArray(detail) && detail.length > 0) {
-      const msg = (detail[0] as { msg?: unknown }).msg;
-      if (typeof msg === "string") return msg;
+      const { msg, ctx } = detail[0] as { msg?: unknown; ctx?: Omit<Refusal, "message"> };
+      if (typeof msg === "string") {
+        return translateRefusal({ code: ctx?.code, params: ctx?.params, causes: ctx?.causes, message: msg });
+      }
     }
   }
-  return describeErrorBody(body) || `Erreur inattendue (${status}).`;
+  return describeErrorBody(body) || t("auth.unexpectedError", { status });
 }
 
 export function failureOf(response: Response, body: unknown): ApiOutcome<never> {

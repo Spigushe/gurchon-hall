@@ -16,6 +16,8 @@ import {
   type ReportSeat,
   type ReportSnapshot,
 } from "./reportModel";
+import { formatList } from "../../i18n/format";
+import { t } from "../../i18n/translate";
 
 /**
  * La page imprimée du compte-rendu (handoff `docs/lots/13b-compte-rendu/handoff/COMPTE-RENDU.md`,
@@ -23,26 +25,22 @@ import {
  * page vit dans `ReportPrint.tsx` et `reportPrint.css`.
  */
 
-export const PRINT_KICKER = "V:TES · Compte-rendu de tournoi · Gurchon Hall";
+export const PRINT_KICKER = t("report.printKicker");
 
 const TIER: Record<EventTier, string> = {
-  standard: "Standard",
-  national_championship: "Championnat national",
-  grand_prix: "Grand Prix",
-  continental_championship: "Championnat continental",
+  standard: t("report.tierStandard"),
+  national_championship: t("report.tierNational"),
+  grand_prix: t("report.tierGrandPrix"),
+  continental_championship: t("report.tierContinental"),
 };
 
 /** « ronde 2 », « rondes 1 et 3 », « rondes 1, 2 et 3 », « rondes 2 et 3, finale », « finale ». */
 export function roundsList(numbers: readonly number[], final: boolean): string {
   const sorted = [...numbers].sort((a, b) => a - b);
+  if (sorted.length === 0) return final ? t("report.listFinal") : "";
   const listed =
-    sorted.length === 0
-      ? null
-      : sorted.length === 1
-        ? `ronde ${sorted[0]}`
-        : `rondes ${sorted.slice(0, -1).join(", ")} et ${sorted.at(-1)}`;
-  if (listed === null) return final ? "finale" : "";
-  return final ? `${listed}, finale` : listed;
+    sorted.length === 1 ? t("report.listRound", { n: sorted[0] }) : t("report.listRounds", { list: formatList(sorted.map(String)) });
+  return final ? t("report.listWithFinal", { rounds: listed }) : listed;
 }
 
 /** Les lignes de deck de l'en-tête : « Guns — Rush », et en multi-deck « · rondes 1 et 3 ». */
@@ -61,8 +59,10 @@ export function deckLines(snapshot: ReportSnapshot): string[] {
 /** « Construit · mono-deck · 3R+F » ; « +F » quand une finale figure au compte-rendu. */
 export function formatFact(snapshot: ReportSnapshot): string {
   const { tournament } = snapshot;
-  const format = tournament.format === "draft" ? "Draft" : tournament.format === "constructed" ? "Construit" : "Autre format";
-  const policy = tournament.deck_policy === "multi" ? "multi-deck" : "mono-deck";
+  const format = t(
+    tournament.format === "draft" ? "report.formatDraft" : tournament.format === "constructed" ? "report.formatConstructed" : "report.formatOther",
+  );
+  const policy = t(tournament.deck_policy === "multi" ? "report.multiDeck" : "report.monoDeck");
   const preliminaries = snapshot.rounds.filter((round) => round.round_type === "preliminary").length;
   const count = tournament.round_count ?? preliminaries;
   const final = snapshot.rounds.some((round) => round.round_type === "final");
@@ -81,15 +81,18 @@ export function headerFactsGrid(snapshot: ReportSnapshot, author: string | null)
   const multiDay = tournament.end_date !== null && tournament.end_date !== tournament.start_date;
   const venue = tournament.venue ? [tournament.venue.name, tournament.venue.city].filter(Boolean).join(", ") : "";
   const facts: Array<PrintFact | null> = [
-    { label: multiDay ? "Dates" : "Date", value: tournamentDates(tournament.start_date, tournament.end_date) },
-    venue ? { label: "Lieu", value: venue } : null,
-    { label: "Niveau", value: TIER[tournament.event_tier] },
-    { label: "Format", value: formatFact(snapshot) },
-    tournament.player_count === null ? null : { label: "Participation", value: `${tournament.player_count} joueuses et joueurs` },
+    { label: t(multiDay ? "report.factDates" : "report.factDate"), value: tournamentDates(tournament.start_date, tournament.end_date) },
+    venue ? { label: t("report.factVenue"), value: venue } : null,
+    { label: t("report.factTier"), value: TIER[tournament.event_tier] },
+    { label: t("report.factFormat"), value: formatFact(snapshot) },
+    tournament.player_count === null ? null : { label: t("report.factAttendance"), value: t("report.attendance", { count: tournament.player_count }) },
     tournament.deck_policy === "multi" && tournament.final_deck_rule
-      ? { label: "Finale", value: tournament.final_deck_rule === "best_performing" ? "Au meilleur deck" : "Au choix libre" }
+      ? {
+          label: t("report.factFinal"),
+          value: t(tournament.final_deck_rule === "best_performing" ? "report.finalBestDeck" : "report.finalFreeChoice"),
+        }
       : null,
-    author ? { label: "Auteur", value: `@${author}` } : null,
+    author ? { label: t("report.factAuthor"), value: `@${author}` } : null,
   ];
   return facts.filter((fact): fact is PrintFact => fact !== null);
 }
@@ -106,9 +109,9 @@ export function resultCells(snapshot: ReportSnapshot): ResultCell[] {
   const ranking = tournament.my_ranking === null ? null : rankingLabel(tournament.my_ranking, tournament.player_count);
   const final = finalLabel(summary);
   const cells: Array<ResultCell | null> = [
-    ranking ? { label: "Classement", big: ranking, small: "classement final" } : null,
-    summary.rounds_played > 0 ? { label: "Préliminaires", big: preliminaryScore(summary), small: roundsPlayedLabel(summary) } : null,
-    final ? { label: "Finale", big: final, small: null } : null,
+    ranking ? { label: t("report.standingsLabel"), big: ranking, small: t("report.finalStanding") } : null,
+    summary.rounds_played > 0 ? { label: t("report.preliminaries"), big: preliminaryScore(summary), small: roundsPlayedLabel(summary) } : null,
+    final ? { label: t("report.factFinal"), big: final, small: null } : null,
   ];
   return cells.filter((cell): cell is ResultCell => cell !== null);
 }
@@ -128,7 +131,7 @@ export function roundSub(round: ReportRound, snapshot: ReportSnapshot): string |
   const deck = snapshot.tournament.deck_policy === "multi" && me?.deck_id != null
     ? snapshot.decks.find((item) => item.deck_id === me.deck_id)?.name
     : null;
-  const table = round.seats.length > 1 ? `Table à ${round.player_count}` : null;
+  const table = round.seats.length > 1 ? t("report.tableSize", { total: round.player_count }) : null;
   const parts = [deck, table].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
 }
@@ -157,7 +160,7 @@ function opponentDeck(seat: ReportSeat): string | null {
   const parts = [
     seat.clan_name,
     seat.deck_archetype ? DECK_ARCHETYPE_LABELS[seat.deck_archetype] : null,
-    seat.deck_name ? `« ${seat.deck_name} »` : null,
+    seat.deck_name ? t("report.quotedDeck", { name: seat.deck_name }) : null,
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
 }
@@ -166,25 +169,26 @@ function opponentDeck(seat: ReportSeat): string | null {
  * Les lignes de la table : les sièges dans l'ordre ; ma ligne sans siège vient
  * en dernier, « – », avec « siège non saisi » et sans position.
  */
-export function printSeats(round: ReportRound, myLabel = "Moi"): PrintSeat[] {
+export function printSeats(round: ReportRound, myLabel = t("report.me")): PrintSeat[] {
   const me = round.seats.find((seat) => seat.is_me);
   const { prey, predator } = seatPositions(me?.seat ?? null, round.player_count);
   const position = (seat: ReportSeat) => {
     if (seat.is_me || seat.seat === null) return null;
-    if (seat.seat === prey && seat.seat === predator) return "ma proie et mon prédateur";
-    if (seat.seat === prey) return "ma proie";
-    if (seat.seat === predator) return "mon prédateur";
+    if (seat.seat === prey && seat.seat === predator) return t("report.seatPreyAndPredator");
+    if (seat.seat === prey) return t("report.seatPrey");
+    if (seat.seat === predator) return t("report.seatPredator");
     return null;
   };
   const rows = round.seats.map((seat): PrintSeat => {
     const named = seat.player_name ?? null;
-    const noteFor = seat.is_me ? "Ma note ·" : named ? `Note sur ${named} ·` : seat.seat !== null ? `Note sur le siège ${seat.seat} ·` : "Note ·";
+    const otherNote = seat.seat !== null ? t("report.noteOnSeat", { seat: seat.seat }) : t("report.note");
+    const noteFor = seat.is_me ? t("report.noteMine") : named ? t("report.noteOnPlayer", { name: named }) : otherNote;
     return {
       seat,
       number: seat.seat === null ? "–" : String(seat.seat),
-      player: seat.is_me ? myLabel : (named ?? "Joueur non nommé"),
+      player: seat.is_me ? myLabel : (named ?? t("report.unnamedPlayer")),
       deck: seat.is_me
-        ? [seat.deck_name, seat.seat === null ? "siège non saisi" : null].filter(Boolean).join(" · ") || null
+        ? [seat.deck_name, seat.seat === null ? t("report.seatNotEntered") : null].filter(Boolean).join(" · ") || null
         : opponentDeck(seat),
       position: position(seat),
       noteLabel: seat.notes ? noteFor : null,
@@ -200,15 +204,16 @@ export function groupsText(rows: readonly DeckTableRow[]): string | null {
     ...new Set(rows.flatMap((row) => (row.facts?.card.groupCode && /^\d+$/.test(row.facts.card.groupCode) ? [Number(row.facts.card.groupCode)] : []))),
   ].sort((a, b) => a - b);
   if (groups.length === 0) return null;
-  if (groups.length === 1) return `groupe ${groups[0]}`;
-  return `groupes ${groups.slice(0, -1).join(", ")} et ${groups.at(-1)}`;
+  if (groups.length === 1) return t("report.oneGroup", { n: groups[0] });
+  return t("report.groups", { list: formatList(groups.map(String)) });
 }
 
-const cards = (count: number) => `${count} ${count === 1 ? "carte" : "cartes"}`;
+// Zero takes the plural here, unlike the French plural rule.
+const cards = (total: number) => t("report.cards", { count: total === 1 ? 1 : 2, total });
 
 /** « Crypte 12 cartes · bibliothèque 80 cartes · Rush ». */
 export function listSub(deck: ReportDeck, crypt: number, library: number): string {
-  return [`Crypte ${cards(crypt)}`, `bibliothèque ${cards(library)}`, deck.archetype ? DECK_ARCHETYPE_LABELS[deck.archetype] : null]
+  return [t("report.listCrypt", { cards: cards(crypt) }), t("report.listLibrary", { cards: cards(library) }), deck.archetype ? DECK_ARCHETYPE_LABELS[deck.archetype] : null]
     .filter(Boolean)
     .join(" · ");
 }
@@ -224,18 +229,18 @@ export type PrintState =
 export function footerText(tournamentName: string, state: PrintState, site: string): string {
   const version =
     state.kind === "preview"
-      ? `aperçu non synchronisé du ${versionDate(state.date)}`
-      : `version ${state.number} du ${versionDate(state.createdAt)}`;
-  return `Compte-rendu de ${tournamentName} · ${version} · ${site}`;
+      ? t("report.footerPreview", { date: versionDate(state.date) })
+      : t("report.footerVersion", { version: state.number, date: versionDate(state.createdAt) });
+  return t("report.footerLine", { name: tournamentName, version, site });
 }
 
 /** Le bandeau de chaque page, pour un aperçu ou une version antérieure ; `null` sinon. */
 export function bandText(state: PrintState): string | null {
   if (state.kind === "preview") {
-    return "APERÇU, NON SYNCHRONISÉ · Cette version n'est pas encore enregistrée sur le serveur ; elle peut encore changer.";
+    return t("report.bandPreview");
   }
   if (state.kind === "older") {
-    return `VERSION ${state.number} SUR ${state.latestNumber} · Une version plus récente existe : la version ${state.latestNumber} du ${versionDate(state.latestCreatedAt)}.`;
+    return t("report.bandOlder", { version: state.number, latest: state.latestNumber, date: versionDate(state.latestCreatedAt) });
   }
   return null;
 }
@@ -247,6 +252,10 @@ export function cssString(text: string): string {
 
 /** La règle `@page` du pied et, s'il y a lieu, du bandeau (handoff, « Pied de page »). */
 export function pageRule(footer: string, band: string | null): string {
-  const bottom = `@page { @bottom-left { content: ${cssString(footer)}; } }`;
+  const left = `@page { @bottom-left { content: ${cssString(footer)}; } }`;
+  // `reportPrint.css` writes « Page n / N »; another word for "page" overrides it here.
+  const word = t("report.pageWord");
+  const bottom =
+    word === "Page" ? left : `${left}\n@page { @bottom-right { content: ${cssString(`${word} `)} counter(page) " / " counter(pages); } }`;
   return band === null ? bottom : `${bottom}\n@page { margin-top: 24mm; @top-left { content: ${cssString(band)}; } }`;
 }

@@ -1,5 +1,6 @@
 import type { LocalDeck } from "../../offline/vtes";
 import type { LegalityOutcome } from "./useDeckLegality";
+import { t } from "../../i18n/translate";
 
 export type LegalityTagKind = "legal" | "illegal" | "unknown";
 
@@ -13,11 +14,11 @@ export function legalityTag(
   online: boolean,
   outcome: LegalityOutcome | null,
 ): { kind: LegalityTagKind; label: string } {
-  if (deck.id === null) return { kind: "unknown", label: "Verdict en attente" };
-  if (!online) return { kind: "unknown", label: "Légalité hors ligne" };
-  if (outcome === null) return { kind: "unknown", label: "Légalité…" };
-  if (outcome.kind === "error") return { kind: "unknown", label: "Légalité indisponible" };
+  if (deck.id === null) return { kind: "unknown", label: t("decks.tagPending") };
+  if (!online) return { kind: "unknown", label: t("decks.tagOffline") };
+  if (outcome === null) return { kind: "unknown", label: t("decks.tagLoading") };
+  if (outcome.kind === "error") return { kind: "unknown", label: t("decks.tagUnavailable") };
   return outcome.legality.is_legal
-    ? { kind: "legal", label: "Légal" }
-    : { kind: "illegal", label: "Illégal" };
+    ? { kind: "legal", label: t("decks.tagLegal") }
+    : { kind: "illegal", label: t("decks.tagIllegal") };
 }
