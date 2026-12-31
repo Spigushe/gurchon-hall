@@ -239,6 +239,16 @@ Tranchée hors lot (2026-12-30) : **les actions d'un deck regroupées en trois m
   légalité, au lieu de suivre la composition. « Ajouter des cartes » ne bouge pas.
 - Une action indisponible reste visible, grisée, avec sa raison.
 
+Tranchée hors lot (2026-12-31) : **la barre haute du bureau tient sur une ligne quand la
+synchronisation échoue**.
+
+- Sur Chercher, « sur cette page » s'efface quand l'alerte (« serveur injoignable »,
+  « hors ligne ») rétrécit le champ, au lieu de passer sur trois lignes.
+- Sous 1200 px de large, les puces `G A`, `G C`, `G D` et `G P` ne s'affichent plus et les
+  espaces se resserrent : l'alerte poussait le menu du compte hors de l'écran. Les
+  raccourcis marchent toujours.
+- Le contrôle de débordement du bureau le vérifie à 1440, 1280 et 1024 px.
+
 Tranchée hors lot (2026-12-31) : **le symbole du clan Hecata**, que `vtes-clans.otf`
 n'a pas.
 
