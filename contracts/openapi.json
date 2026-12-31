@@ -348,6 +348,73 @@
         ]
       }
     },
+    "/moi/langue": {
+      "put": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Set the interface language",
+        "description": "Stores the interface language of the session's account (`en`, `fr`, `es`, `de` or `pt-BR`; anything else is a 422) and returns the account. The last write wins; sending the current value changes nothing. Offline equivalent: `account.set_locale`.",
+        "operationId": "setAccountLocale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocaleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/moi/mot-de-passe": {
       "post": {
         "tags": [
@@ -7229,6 +7296,40 @@
         "title": "AccountExport",
         "description": "Toutes les données d'un compte, lisibles sans la base (P3, A4)."
       },
+      "AccountSetLocaleOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id",
+            "description": "Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier."
+          },
+          "type": {
+            "type": "string",
+            "const": "account.set_locale",
+            "title": "Type"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LocaleWrite"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "recorded_at",
+          "type",
+          "data"
+        ],
+        "title": "AccountSetLocaleOperation",
+        "description": "Stores the interface language of the session's account.\n\nOffline equivalent of `PUT /moi/langue` (`setAccountLocale`), same body in\n`data`. A state, not a delta: the last operation received wins, and no clock\nis compared. Never rejected: an unknown language fails the whole batch (422)."
+      },
       "BundleCardRead": {
         "properties": {
           "card": {
@@ -10101,12 +10202,128 @@
         "title": "DisciplineRequirement",
         "description": "Manière dont une carte de library combine ses disciplines requises.\n\n`MONO` : une seule discipline (ou aucune). `CHOICE` : l'une au choix\nparmi plusieurs. `COMBO` : toutes exigées ensemble. Remplace le champ\ntextuel brut qu'imposaient les CSV, où « / » et « & » portaient cette\nnuance."
       },
+      "ErrorCause": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "Code of this reason; null if it has none yet."
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params",
+            "description": "Values of its sentence; null without a code."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "The reason, as an English sentence."
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ErrorCause",
+        "description": "One reason of a refusal that has several."
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
             "type": "string",
             "title": "Detail",
-            "description": "Explication lisible de l'échec. Un refus qui a plusieurs motifs (contrôles d'une partie ou d'un tournoi, D12 et D20 ensemble, D12 à rebours d'un prêt) les sépare par un saut de ligne (`\\n`), un motif par ligne ; un motif peut compter plusieurs phrases (v2.5.1, D25)."
+            "description": "Readable explanation, in English. A refusal with several reasons (checks of a game or a tournament) separates them with a line feed (`\\n`), one reason per line; a reason can be several sentences (v2.5.1, D25)."
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "Stable identifier of the refusal, in snake_case, to look up a translated sentence. Listed with its params in `contracts/error-codes.json`. `several_reasons` when `causes` is filled."
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params",
+            "description": "Values of the sentence, flat: strings, numbers, booleans or null. An enumerated value is its API value, a date is an ISO string."
+          },
+          "causes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ErrorCause"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Causes",
+            "description": "The reasons of a refusal that has several, in order; missing or null when there is only one."
           }
         },
         "type": "object",
@@ -10114,7 +10331,7 @@
           "detail"
         ],
         "title": "ErrorResponse",
-        "description": "Corps d'une réponse d'erreur métier."
+        "description": "Body of an error response.\n\n`code`, `params` and `causes` are missing from an error that has no code: the\nclient then displays `detail`."
       },
       "EventTier": {
         "type": "string",
@@ -10156,6 +10373,17 @@
             ],
             "title": "Display Name",
             "description": "Nom à afficher dans les comptes-rendus (v1.2.2, A10), nul s'il n'a pas été choisi ; champ ajouté sans changer `format_version`."
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Interface language, null if never chosen; added without changing `format_version`."
           }
         },
         "type": "object",
@@ -10164,7 +10392,8 @@
           "username",
           "role",
           "created_at",
-          "display_name"
+          "display_name",
+          "locale"
         ],
         "title": "ExportedAccount",
         "description": "Le compte, sans identifiant, hachage ni session."
@@ -13140,6 +13369,33 @@
         "title": "LoanUpdateOperation",
         "description": "Modifie un prêt (cf. `PATCH /prets/{id}`).\n\n`data` suit la sémantique de la route : seuls les champs fournis changent,\net `lines`, s'il est fourni, est l'état complet voulu des lignes, retours\ncompris, contrôlé comme à la création sans compter ce que le prêt prélevait\navant. Un état et non un delta : sans `base_lines`, la dernière écriture\nde la file gagne. Depuis la v2.5.1 (D37), `base_lines` donne l'état d'où\n`lines` a été calculé : seules les lignes que le client a changées sont\nréécrites, et l'opération est `conflict`, sans rien écrire, si l'une\nd'elles a changé ailleurs depuis (un retour saisi sur un autre appareil,\npar exemple). C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck\n(D19), ou en sort sans être rendu ; un rangement sur une ligne d'emprunt est\n`invalid`."
       },
+      "Locale": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "es",
+          "de",
+          "pt-BR"
+        ],
+        "title": "Locale",
+        "description": "Language of the interface, chosen by an account (R24).\n\nValues are BCP 47 tags, those the client uses to pick its catalogue.\nNothing to do with `language`, the printed language of a card. An account\nthat never chose has NULL; the client then decides what to display."
+      },
+      "LocaleWrite": {
+        "properties": {
+          "locale": {
+            "$ref": "#/components/schemas/Locale",
+            "description": "Interface language to store."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "locale"
+        ],
+        "title": "LocaleWrite",
+        "description": "Body of `PUT /moi/langue`, and `data` of the `account.set_locale` sync\noperation. Not nullable: a choice is replaced, never withdrawn."
+      },
       "MyTournamentReportRead": {
         "properties": {
           "tournament_id": {
@@ -14921,6 +15177,64 @@
             "type": "string",
             "title": "Message",
             "description": "Texte du refus, le même que le `detail` de la route en ligne : plusieurs motifs se séparent par un saut de ligne (`\\n`), un motif par ligne (v2.5.1, D25)."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Stable identifier of the refusal, in snake_case, to look up a translated sentence. Listed with its params in `contracts/error-codes.json`. `several_reasons` when `causes` is filled."
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params",
+            "description": "Values of the sentence, flat: strings, numbers, booleans or null. An enumerated value is its API value, a date is an ISO string."
+          },
+          "causes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ErrorCause"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Causes",
+            "description": "The reasons of a refusal that has several, in order; missing or null when there is only one."
           }
         },
         "type": "object",
@@ -14929,7 +15243,7 @@
           "message"
         ],
         "title": "SyncOperationError",
-        "description": "Motif de refus d'une opération.\n\n`code` est fait pour le code du client (router l'opération vers une file\n« à corriger », par exemple), `message` pour l'utilisateur : c'est le texte\ndu service qui a refusé, celui-là même que la route en ligne aurait mis\ndans son 404 ou son 409."
+        "description": "Motif de refus d'une opération.\n\n`code` est fait pour le code du client (router l'opération vers une file\n« à corriger », par exemple), `message` pour l'utilisateur : c'est le texte\ndu service qui a refusé, celui-là même que la route en ligne aurait mis\ndans son 404 ou son 409.\n\n`reason`, `params` and `causes` (R24) are the `code`, `params` and `causes`\nof the online route's `ErrorResponse`: `code` was already taken here. All\nthree are null for a refusal recorded before R24."
       },
       "SyncOperationResult": {
         "properties": {
@@ -15030,7 +15344,8 @@
           "loan.update",
           "loan.return",
           "loan.delete",
-          "tutorial.record"
+          "tutorial.record",
+          "account.set_locale"
         ],
         "title": "SyncOperationType",
         "description": "Écritures qu'une file hors ligne peut rejouer par `POST /sync` (Lot 3).\n\nUne valeur par intention de l'utilisateur : collection, decks, composition,\nversement d'un produit, et depuis le Lot 7 joueurs, lieux, tournois et\nparties. Le catalogue reste en lecture seule (il ne bouge que par l'import,\n`docs/lots/00-02-socle/decisions.md`). Les douze valeurs du Lot 7 sont entrées dans\nla contrainte\nde la base par la révision R10, avant que `/sync` sache les appliquer :\nélargir ce CHECK oblige à recréer le journal, et on ne le fait qu'une fois.\nUne participation n'a pas d'opération propre : la table d'une partie se\nremplace d'un bloc avec la partie (`game.create`, `game.update`).\n\nLes langues n'y sont pas non plus : `POST /langues` reste une écriture en\nligne. Une saisie hors ligne dans une langue inconnue du serveur doit se\nrabattre sur « XX » (autre), cf. le point ouvert du rapport de lot.\n\nDeux nuances de vocabulaire par rapport aux routes REST :\n\n* `stock.upsert` et `deck_card.upsert` créent **ou** remplacent l'entrée,\n  là où REST distingue `POST` et `PATCH`. Une file rejouée n'a pas de\n  garantie sur ce que le serveur possède déjà ; l'upsert rend l'ordre des\n  opérations indifférent et la charge utile porte l'état complet voulu.\n* il n'y a pas d'opération d'archivage : archiver, c'est `deck.update` avec\n  `archived`, exactement comme `PATCH /decks/{id}`."
@@ -15139,11 +15454,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/TutorialRecordOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountSetLocaleOperation"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
+                  "account.set_locale": "#/components/schemas/AccountSetLocaleOperation",
                   "bundle.deposit": "#/components/schemas/BundleDepositOperation",
                   "deck.create": "#/components/schemas/DeckCreateOperation",
                   "deck.delete": "#/components/schemas/DeckDeleteOperation",
@@ -15205,7 +15524,8 @@
           "game",
           "inventory",
           "loan",
-          "tutorial"
+          "tutorial",
+          "account"
         ],
         "title": "SyncResourceKind",
         "description": "Nature de la ressource touchée par une opération de synchronisation."
@@ -16569,6 +16889,17 @@
             ],
             "title": "Display Name",
             "description": "Nom à afficher dans les comptes-rendus de tournoi (v1.2.2), rogné, 1 à 64 caractères ; nul s'il n'a pas été choisi. Se règle par `PATCH /moi`."
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Interface language chosen by the account; null if it never chose one. Set by `PUT /moi/langue` or, offline, `account.set_locale`."
           }
         },
         "type": "object",
@@ -16578,7 +16909,8 @@
           "username",
           "role",
           "created_at",
-          "display_name"
+          "display_name",
+          "locale"
         ],
         "title": "UserRead",
         "description": "Le compte de la session : `GET /moi`, et la réponse d'une inscription ou\nd'une connexion réussie.\n\nJamais d'empreinte de mot de passe ni de jeton. `email` est une chaîne et\nnon un `EmailStr` en sortie : l'adresse provisoire du compte historique\n(domaine `.invalid`) doit pouvoir être relue telle quelle avant que\n`claim-legacy` ne la remplace."
@@ -16616,6 +16948,17 @@
             "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^\\w\\s]).{12,}$",
             "title": "Password",
             "description": "Au moins 12 caractères, dont une minuscule, une majuscule, un chiffre et un symbole ; 128 au plus."
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Interface language chosen before signing up; omitted or null, the account has none until `PUT /moi/langue`."
           }
         },
         "additionalProperties": false,

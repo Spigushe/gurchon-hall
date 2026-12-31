@@ -27,6 +27,9 @@ Au Lot 19 (v2.6.0, en production depuis le 2026-12-30) : **86 opérations
 sur 54 chemins**, 73 sous session, avec `listTutorialProgress` et
 `recordTutorialProgress` sur deux chemins neufs sous `/moi`.
 
+With the interface languages (R24, not released yet): **87 operations on 55
+paths**, 74 behind a session, with `setAccountLocale` on a new path under `/moi`.
+
 Colonnes :
 
 - **Accès** : « publique » se lit sans session ni cookie ; « session » rend 401
@@ -56,6 +59,7 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | POST | `/deconnexion` | `logOut` | session facultative | 204, 403 | Lot 6 |
 | GET | `/moi` | `readCurrentUser` | session | 200, 401 | Lot 6 |
 | PATCH | `/moi` | `updateCurrentUser` | session | 200, 401, 403, 422 | v1.2.2 |
+| PUT | `/moi/langue` | `setAccountLocale` | session | 200, 401, 403, 422 | R24 |
 | POST | `/moi/mot-de-passe` | `changePassword` | session | 204, 401, 403, 422, 429 | Lot 12 |
 | GET | `/moi/sessions` | `listSessions` | session | 200, 401 | Lot 12 |
 | DELETE | `/moi/sessions` | `revokeOtherSessions` | session | 204, 401, 403 | Lot 12 |
@@ -65,7 +69,7 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | PUT | `/moi/tutoriels/{tutorial_key}` | `recordTutorialProgress` | session | 200, 401, 403, 409, 422 | Lot 19 |
 
 
-Évolutions : `POST /connexion` accepte `identifier` (adresse ou nom d'utilisateur) depuis la v1.1.1, `email` restant accepté et marqué obsolète ; `GET /moi/export` est en `format_version` 3 depuis la v1.2.1 (comptes-rendus), et contient `display_name` depuis la v1.2.2 sans changement de `format_version`.
+Évolutions : `POST /connexion` accepte `identifier` (adresse ou nom d'utilisateur) depuis la v1.1.1, `email` restant accepté et marqué obsolète ; `GET /moi/export` est en `format_version` 3 depuis la v1.2.1 (comptes-rendus), et contient `display_name` depuis la v1.2.2 sans changement de `format_version`. R24: `POST /inscription` accepts an optional `locale`, and `locale` is in `UserRead` and in the export, again without changing `format_version`.
 
 ## Catalogue
 
@@ -187,6 +191,7 @@ Lot 14b (A1, v2.5.0) : `loan.create`, `loan.update`, `loan.return`,
 l'étape A2.
 
 Lot 19 : `tutorial.record`, 30 en tout ([sync.md](sync.md), « Lot 19 »).
+R24: `account.set_locale`, 31 in all ([sync.md](sync.md), "Account language").
 
 ## VDB
 

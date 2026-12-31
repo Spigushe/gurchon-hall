@@ -46,7 +46,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from app.db.locking import serialized_writes
-from app.models import CardCopy, DeckCard
+from app.models import CardCopy, DeckCard, UserAccount
 from app.models.base import utcnow
 from app.models.enums import (
     InventoryKind,
@@ -60,6 +60,7 @@ from app.observability import SYNC_LOGGER
 from app.schemas.collection import CardCopyCreate, CardCopyUpdate, DeckCardUpdate
 from app.schemas.refs import InventoryRef
 from app.schemas.sync import (
+    AccountSetLocaleOperation,
     AnySyncOperation,
     BundleDepositOperation,
     DeckCardDeleteOperation,
@@ -101,6 +102,7 @@ from app.schemas.sync import (
     fingerprint,
 )
 from app.services import (
+    auth,
     catalog,
     decks,
     games,
@@ -555,6 +557,10 @@ def _execute_account(db: Session, user_id: int, operation: AnySyncOperation) -> 
             tutorials.record_progress(db, user_id, tutorial_key, data)
             return Touched(SyncResourceKind.TUTORIAL)
 
+        case AccountSetLocaleOperation(data=data):
+            auth.set_locale(db, db.get_one(UserAccount, user_id), data.locale)
+            return Touched(SyncResourceKind.ACCOUNT)
+
     raise AssertionError(f"Type d'opération non géré : {operation.type!r}")
 
 
@@ -567,10 +573,6 @@ def _error_code(error: Exception) -> SyncErrorCode:
     if isinstance(error, InvalidRequestError):
         return SyncErrorCode.INVALID
     return SyncErrorCode.CONFLICT
-
-
-def _error_message(error: Exception) -> str:
-    return error.message if isinstance(error, DomainError) else str(error)
 
 
 # --------------------------------------------------------------------------
@@ -598,7 +600,13 @@ def _result(entry: SyncOperation, outcome: SyncOutcome) -> SyncOperationResult:
         )
     error = None
     if entry.error_code is not None:
-        error = SyncOperationError(code=entry.error_code, message=entry.error_message)
+        error = SyncOperationError(
+            code=entry.error_code,
+            message=entry.error_message,
+            reason=entry.error_reason,
+            params=entry.error_params,
+            causes=entry.error_causes,
+        )
     return SyncOperationResult(
         operation_id=UUID(entry.operation_id),
         type=entry.operation_type,
@@ -655,13 +663,17 @@ def _process(
     )
     try:
         touched = _execute(db, user_id, operation)
-    except (DomainError, UnresolvedClientRef) as error:
+    except DomainError as error:
         # Le service a pu écrire avant de refuser : on revient au point de
         # sauvegarde de cette opération, rien de partiel ne reste.
         db.rollback()
         entry.status = SyncOperationStatus.REJECTED
         entry.error_code = _error_code(error)
-        entry.error_message = _error_message(error)
+        entry.error_message = error.message
+        if error.code is not None:
+            entry.error_reason = error.code
+            entry.error_params = error.params
+            entry.error_causes = error.causes_payload()
         outcome = SyncOutcome.REJECTED
     else:
         entry.status = SyncOperationStatus.APPLIED

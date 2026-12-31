@@ -1,0 +1,37 @@
+{
+  "codes": {
+    "origin_not_allowed": {
+      "params": []
+    },
+    "rate_limited": {
+      "params": []
+    },
+    "several_reasons": {
+      "params": [
+        "count"
+      ]
+    },
+    "venue_in_use": {
+      "params": [
+        "name",
+        "game_count",
+        "tournament_count"
+      ]
+    },
+    "venue_name_taken": {
+      "params": [
+        "name"
+      ]
+    },
+    "venue_not_found": {
+      "params": [
+        "venue_id"
+      ]
+    },
+    "venue_still_referenced": {
+      "params": [
+        "name"
+      ]
+    }
+  }
+}

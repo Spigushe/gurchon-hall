@@ -245,7 +245,11 @@ def test_sign_up_is_rate_limited_after_the_configured_threshold(monkeypatch, api
     assert first.status_code == 201
     assert second.status_code == 429
     assert "Retry-After" in second.headers
-    assert second.json() == {"detail": "Trop de tentatives ; réessayer plus tard."}
+    assert second.json() == {
+        "detail": "Too many attempts; try again later.",
+        "code": "rate_limited",
+        "params": {},
+    }
 
 
 def test_account_historique_is_untouched_by_this_module(db):

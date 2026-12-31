@@ -144,5 +144,5 @@ def test_the_contract_has_seventy_eight_operations_on_forty_nine_paths():
     progression des tutoriels sur deux chemins neufs (Lot 19, A7 et A8)."""
     paths = app.openapi()["paths"]
     verbs = {"get", "post", "put", "patch", "delete"}
-    assert len(paths) == 54
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 86
+    assert len(paths) == 55
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 87

@@ -41,7 +41,7 @@ from app.models.account import (
     EMAIL_MAX_LENGTH,
     USERNAME_MAX_LENGTH,
 )
-from app.models.enums import UserRole
+from app.models.enums import Locale, UserRole
 from app.schemas.base import ReadModel, WriteModel
 
 # ---------------------------------------------------------------------------
@@ -211,6 +211,13 @@ class UserSignUp(WriteModel):
     email: EmailAddress
     username: Username
     password: NewPassword
+    locale: Locale | None = Field(
+        default=None,
+        description=(
+            "Interface language chosen before signing up; omitted or null, the "
+            "account has none until `PUT /moi/langue`."
+        ),
+    )
 
 
 LoginIdentifier = Annotated[
@@ -306,6 +313,13 @@ class UserRead(ReadModel):
             "`PATCH /moi`."
         ),
     )
+    locale: Locale | None = Field(
+        default=None,
+        description=(
+            "Interface language chosen by the account; null if it never chose "
+            "one. Set by `PUT /moi/langue` or, offline, `account.set_locale`."
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -368,6 +382,13 @@ class UserUpdate(WriteModel):
             "omis, il ne change pas."
         ),
     )
+
+
+class LocaleWrite(WriteModel):
+    """Body of `PUT /moi/langue`, and `data` of the `account.set_locale` sync
+    operation. Not nullable: a choice is replaced, never withdrawn."""
+
+    locale: Locale = Field(description="Interface language to store.")
 
 
 # ---------------------------------------------------------------------------

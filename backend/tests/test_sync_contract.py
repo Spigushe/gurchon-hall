@@ -426,8 +426,9 @@ def test_the_batch_is_a_discriminated_union_usable_from_typescript():
         "loan.delete",
         # Lot 19 (A7)
         "tutorial.record",
+        "account.set_locale",
     }
-    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 30
+    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 31
 
 
 def test_the_batch_reuses_the_payloads_of_the_online_routes():

@@ -46,7 +46,7 @@ from app.models.account import (
     AuthSession,
     UserAccount,
 )
-from app.models.enums import UserRole
+from app.models.enums import Locale, UserRole
 from app.schemas.account import SessionRead, UserUpdate, normalize_email
 from app.services import inventories, players
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
@@ -140,6 +140,7 @@ def create_account(
     username: str,
     password: str,
     role: UserRole = UserRole.USER,
+    locale: Locale | None = None,
 ) -> UserAccount:
     """Crée un compte ; 409 si l'adresse ou le nom est déjà pris.
 
@@ -165,6 +166,7 @@ def create_account(
         username=username,
         password_hash=hash_password(password),
         role=role,
+        locale=locale,
     )
     db.add(account)
     # Le « Moi » naît avec le compte, dans la même transaction (Lot 7, A1) :
@@ -312,6 +314,19 @@ def update_account(
     db.add(account)
     db.commit()
     db.refresh(account)
+    return account
+
+
+def set_locale(db: Session, account: UserAccount, locale: Locale) -> UserAccount:
+    """Stores the interface language of an account.
+
+    Shared by `PUT /moi/langue` and the `account.set_locale` sync operation. The
+    last write received wins; storing the current value again writes nothing.
+    """
+    if account.locale is not locale:
+        account.locale = locale
+        db.commit()
+        db.refresh(account)
     return account
 
 

@@ -105,6 +105,26 @@ export interface paths {
         patch: operations["updateCurrentUser"];
         trace?: never;
     };
+    "/moi/langue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the interface language
+         * @description Stores the interface language of the session's account (`en`, `fr`, `es`, `de` or `pt-BR`; anything else is a 422) and returns the account. The last write wins; sending the current value changes nothing. Offline equivalent: `account.set_locale`.
+         */
+        put: operations["setAccountLocale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/moi/mot-de-passe": {
         parameters: {
             query?: never;
@@ -1263,6 +1283,34 @@ export interface components {
              * @default []
              */
             loans: components["schemas"]["ExportedLoan"][];
+        };
+        /**
+         * AccountSetLocaleOperation
+         * @description Stores the interface language of the session's account.
+         *
+         *     Offline equivalent of `PUT /moi/langue` (`setAccountLocale`), same body in
+         *     `data`. A state, not a delta: the last operation received wins, and no clock
+         *     is compared. Never rejected: an unknown language fails the whole batch (422).
+         */
+        AccountSetLocaleOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "account.set_locale";
+            data: components["schemas"]["LocaleWrite"];
         };
         /**
          * BundleCardRead
@@ -2814,15 +2862,58 @@ export interface components {
          */
         DisciplineRequirement: "mono" | "choice" | "combo";
         /**
+         * ErrorCause
+         * @description One reason of a refusal that has several.
+         */
+        ErrorCause: {
+            /**
+             * Code
+             * @description Code of this reason; null if it has none yet.
+             */
+            code?: string | null;
+            /**
+             * Params
+             * @description Values of its sentence; null without a code.
+             */
+            params?: {
+                [key: string]: string | number | boolean | null;
+            } | null;
+            /**
+             * Message
+             * @description The reason, as an English sentence.
+             */
+            message: string;
+        };
+        /**
          * ErrorResponse
-         * @description Corps d'une réponse d'erreur métier.
+         * @description Body of an error response.
+         *
+         *     `code`, `params` and `causes` are missing from an error that has no code: the
+         *     client then displays `detail`.
          */
         ErrorResponse: {
             /**
              * Detail
-             * @description Explication lisible de l'échec. Un refus qui a plusieurs motifs (contrôles d'une partie ou d'un tournoi, D12 et D20 ensemble, D12 à rebours d'un prêt) les sépare par un saut de ligne (`\n`), un motif par ligne ; un motif peut compter plusieurs phrases (v2.5.1, D25).
+             * @description Readable explanation, in English. A refusal with several reasons (checks of a game or a tournament) separates them with a line feed (`\n`), one reason per line; a reason can be several sentences (v2.5.1, D25).
              */
             detail: string;
+            /**
+             * Code
+             * @description Stable identifier of the refusal, in snake_case, to look up a translated sentence. Listed with its params in `contracts/error-codes.json`. `several_reasons` when `causes` is filled.
+             */
+            code?: string | null;
+            /**
+             * Params
+             * @description Values of the sentence, flat: strings, numbers, booleans or null. An enumerated value is its API value, a date is an ISO string.
+             */
+            params?: {
+                [key: string]: string | number | boolean | null;
+            } | null;
+            /**
+             * Causes
+             * @description The reasons of a refusal that has several, in order; missing or null when there is only one.
+             */
+            causes?: components["schemas"]["ErrorCause"][] | null;
         };
         /**
          * EventTier
@@ -2854,6 +2945,8 @@ export interface components {
              * @description Nom à afficher dans les comptes-rendus (v1.2.2, A10), nul s'il n'a pas été choisi ; champ ajouté sans changer `format_version`.
              */
             display_name: string | null;
+            /** @description Interface language, null if never chosen; added without changing `format_version`. */
+            locale: components["schemas"]["Locale"] | null;
         };
         /**
          * ExportedCollectionEntry
@@ -4460,6 +4553,25 @@ export interface components {
             data: components["schemas"]["LoanUpdate"];
         };
         /**
+         * Locale
+         * @description Language of the interface, chosen by an account (R24).
+         *
+         *     Values are BCP 47 tags, those the client uses to pick its catalogue.
+         *     Nothing to do with `language`, the printed language of a card. An account
+         *     that never chose has NULL; the client then decides what to display.
+         * @enum {string}
+         */
+        Locale: "en" | "fr" | "es" | "de" | "pt-BR";
+        /**
+         * LocaleWrite
+         * @description Body of `PUT /moi/langue`, and `data` of the `account.set_locale` sync
+         *     operation. Not nullable: a choice is replaced, never withdrawn.
+         */
+        LocaleWrite: {
+            /** @description Interface language to store. */
+            locale: components["schemas"]["Locale"];
+        };
+        /**
          * MyTournamentReportRead
          * @description Un compte-rendu du compte, pour l'écran Compte (« Partages »).
          */
@@ -5366,6 +5478,10 @@ export interface components {
          *     « à corriger », par exemple), `message` pour l'utilisateur : c'est le texte
          *     du service qui a refusé, celui-là même que la route en ligne aurait mis
          *     dans son 404 ou son 409.
+         *
+         *     `reason`, `params` and `causes` (R24) are the `code`, `params` and `causes`
+         *     of the online route's `ErrorResponse`: `code` was already taken here. All
+         *     three are null for a refusal recorded before R24.
          */
         SyncOperationError: {
             code: components["schemas"]["SyncErrorCode"];
@@ -5374,6 +5490,23 @@ export interface components {
              * @description Texte du refus, le même que le `detail` de la route en ligne : plusieurs motifs se séparent par un saut de ligne (`\n`), un motif par ligne (v2.5.1, D25).
              */
             message: string;
+            /**
+             * Reason
+             * @description Stable identifier of the refusal, in snake_case, to look up a translated sentence. Listed with its params in `contracts/error-codes.json`. `several_reasons` when `causes` is filled.
+             */
+            reason?: string | null;
+            /**
+             * Params
+             * @description Values of the sentence, flat: strings, numbers, booleans or null. An enumerated value is its API value, a date is an ISO string.
+             */
+            params?: {
+                [key: string]: string | number | boolean | null;
+            } | null;
+            /**
+             * Causes
+             * @description The reasons of a refusal that has several, in order; missing or null when there is only one.
+             */
+            causes?: components["schemas"]["ErrorCause"][] | null;
         };
         /**
          * SyncOperationResult
@@ -5431,7 +5564,7 @@ export interface components {
          *       `archived`, exactement comme `PATCH /decks/{id}`.
          * @enum {string}
          */
-        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint" | "loan.create" | "loan.update" | "loan.return" | "loan.delete" | "tutorial.record";
+        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint" | "loan.create" | "loan.update" | "loan.return" | "loan.delete" | "tutorial.record" | "account.set_locale";
         /**
          * SyncOutcome
          * @description Issue d'une opération, du point de vue du client.
@@ -5452,14 +5585,14 @@ export interface components {
              * Operations
              * @description Opérations à appliquer dans l'ordre donné. L'ordre compte : une carte ne s'ajoute qu'à un deck déjà créé.
              */
-            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"] | components["schemas"]["LoanCreateOperation"] | components["schemas"]["LoanUpdateOperation"] | components["schemas"]["LoanReturnOperation"] | components["schemas"]["LoanDeleteOperation"] | components["schemas"]["TutorialRecordOperation"])[];
+            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"] | components["schemas"]["LoanCreateOperation"] | components["schemas"]["LoanUpdateOperation"] | components["schemas"]["LoanReturnOperation"] | components["schemas"]["LoanDeleteOperation"] | components["schemas"]["TutorialRecordOperation"] | components["schemas"]["AccountSetLocaleOperation"])[];
         };
         /**
          * SyncResourceKind
          * @description Nature de la ressource touchée par une opération de synchronisation.
          * @enum {string}
          */
-        SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game" | "inventory" | "loan" | "tutorial";
+        SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game" | "inventory" | "loan" | "tutorial" | "account";
         /**
          * SyncResourceRef
          * @description Identité de la ressource touchée par une opération.
@@ -6141,6 +6274,8 @@ export interface components {
              * @description Nom à afficher dans les comptes-rendus de tournoi (v1.2.2), rogné, 1 à 64 caractères ; nul s'il n'a pas été choisi. Se règle par `PATCH /moi`.
              */
             display_name: string | null;
+            /** @description Interface language chosen by the account; null if it never chose one. Set by `PUT /moi/langue` or, offline, `account.set_locale`. */
+            locale: components["schemas"]["Locale"] | null;
         };
         /**
          * UserRole
@@ -6186,6 +6321,8 @@ export interface components {
              * @description Au moins 12 caractères, dont une minuscule, une majuscule, un chiffre et un symbole ; 128 au plus.
              */
             password: string;
+            /** @description Interface language chosen before signing up; omitted or null, the account has none until `PUT /moi/langue`. */
+            locale?: components["schemas"]["Locale"] | null;
         };
         /**
          * UserUpdate
@@ -6651,6 +6788,57 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setAccountLocale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocaleWrite"];
             };
         };
         responses: {

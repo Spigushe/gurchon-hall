@@ -109,13 +109,14 @@ from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.enums import (
     SyncErrorCode,
     SyncOperationType,
     SyncResourceKind,
 )
+from app.schemas.account import LocaleWrite
 from app.schemas.base import (
     MAX_DB_INT,
     AwareDateTime,
@@ -133,6 +134,13 @@ from app.schemas.collection import (
     DeckCreate,
     DeckUpdate,
     StockTransfer,
+)
+from app.schemas.errors import (
+    CAUSES_DESCRIPTION,
+    CODE_DESCRIPTION,
+    PARAMS_DESCRIPTION,
+    ErrorCause,
+    ErrorParams,
 )
 from app.schemas.inventory import InventoryCreate, InventoryUpdate
 from app.schemas.loan import LoanCreate, LoanReturnCreate, LoanUpdate
@@ -701,6 +709,18 @@ class TutorialRecordOperation(SyncOperationBase):
     data: TutorialProgressWrite
 
 
+class AccountSetLocaleOperation(SyncOperationBase):
+    """Stores the interface language of the session's account.
+
+    Offline equivalent of `PUT /moi/langue` (`setAccountLocale`), same body in
+    `data`. A state, not a delta: the last operation received wins, and no clock
+    is compared. Never rejected: an unknown language fails the whole batch (422).
+    """
+
+    type: Literal["account.set_locale"]
+    data: LocaleWrite
+
+
 LOT14_SYNC_OPERATIONS = (
     InventoryCreateOperation,
     InventoryUpdateOperation,
@@ -757,7 +777,8 @@ AnySyncOperation = Annotated[
     | LoanUpdateOperation
     | LoanReturnOperation
     | LoanDeleteOperation
-    | TutorialRecordOperation,
+    | TutorialRecordOperation
+    | AccountSetLocaleOperation,
     Field(discriminator="type"),
 ]
 """Union discriminée par `type`.
@@ -818,7 +839,14 @@ class SyncOperationError(ReadModel):
     « à corriger », par exemple), `message` pour l'utilisateur : c'est le texte
     du service qui a refusé, celui-là même que la route en ligne aurait mis
     dans son 404 ou son 409.
+
+    `reason`, `params` and `causes` (R24) are the `code`, `params` and `causes`
+    of the online route's `ErrorResponse`: `code` was already taken here. All
+    three are null for a refusal recorded before R24.
     """
+
+    # Optional in the schema: a client may hold verdicts stored without them.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
 
     code: SyncErrorCode
     message: str = Field(
@@ -827,6 +855,11 @@ class SyncOperationError(ReadModel):
             "plusieurs motifs se séparent par un saut de ligne (`\\n`), un motif "
             "par ligne (v2.5.1, D25)."
         )
+    )
+    reason: str | None = Field(default=None, description=CODE_DESCRIPTION)
+    params: ErrorParams | None = Field(default=None, description=PARAMS_DESCRIPTION)
+    causes: list[ErrorCause] | None = Field(
+        default=None, description=CAUSES_DESCRIPTION
     )
 
 

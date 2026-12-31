@@ -192,6 +192,7 @@ EXPECTED_OPERATIONS = {
     # Lot 19 (A7, A8) : progression des tutoriels.
     ("get", "/moi/tutoriels"): "listTutorialProgress",
     ("put", "/moi/tutoriels/{tutorial_key}"): "recordTutorialProgress",
+    ("put", "/moi/langue"): "setAccountLocale",
     ("get", "/comptes-rendus/{token}"): "readPublicTournamentReport",
     ("get", "/comptes-rendus/{token}/versions/{number}"): (
         "readPublicTournamentReportVersion"

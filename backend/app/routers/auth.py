@@ -53,6 +53,7 @@ from app.routers.common import (
     set_session_cookie,
 )
 from app.schemas.account import (
+    LocaleWrite,
     PasswordChange,
     SessionRead,
     UserLogIn,
@@ -108,6 +109,7 @@ def sign_up(
         email=payload.email,
         username=payload.username,
         password=payload.password,
+        locale=payload.locale,
     )
     session, token = auth_service.create_session(
         db, account, user_agent=request.headers.get("user-agent")
@@ -230,6 +232,25 @@ def update_current_user(
     payload: UserUpdate, current_user: CurrentUser, db: DbSession
 ) -> UserRead:
     return auth_service.update_account(db, current_user, payload)
+
+
+@router.put(
+    "/moi/langue",
+    response_model=UserRead,
+    operation_id="setAccountLocale",
+    summary="Set the interface language",
+    description=(
+        "Stores the interface language of the session's account (`en`, `fr`, "
+        "`es`, `de` or `pt-BR`; anything else is a 422) and returns the account. "
+        "The last write wins; sending the current value changes nothing. Offline "
+        "equivalent: `account.set_locale`."
+    ),
+    responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN},
+)
+def set_account_locale(
+    payload: LocaleWrite, current_user: CurrentUser, db: DbSession
+) -> UserRead:
+    return auth_service.set_locale(db, current_user, payload.locale)
 
 
 # ---------------------------------------------------------------------------

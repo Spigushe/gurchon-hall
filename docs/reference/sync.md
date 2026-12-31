@@ -37,6 +37,10 @@ ne touche pas `/sync` n'ajoute rien.
   réglages en ligne du compte-rendu, `PATCH /moi` (v1.2.2) et toutes les
   lectures.
 
+**Since v2.7.0, not released yet (R24):** a thirty-first type, `account.set_locale`,
+a twelfth kind, `account`, and optional details on a refusal (`reason`, `params`,
+`causes`). See the last two sections.
+
 ## Journal des évolutions
 
 | Version | Lot | Changement de `/sync` | Section |
@@ -60,6 +64,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.5.1, en production depuis le 2026-12-29 | suites des prêts | aucun type changé ; un champ facultatif, `base_lines`, ajouté à `loan.update` : le serveur ne réécrit que les lignes que le geste a changées, et rend `conflict` sans rien écrire si l'une d'elles a changé ailleurs depuis (D37) ; une carte empruntée entre dans un deck par une ligne en proxy puis un `loan.update`, en dernier dans la transaction (D24) ; les motifs d'un refus se séparent par un saut de ligne, et D12 et D20 disent leur nombre de cartes (D25) | « v2.5.1 » |
 | v2.6.0, en production depuis le 2026-12-30 | Lot 19 | un type de plus, `tutorial.record` (issue d'un tutoriel, par compte), trente en tout, et un genre, `tutorial` ; aucune forme existante changée ; CHECK du journal élargis par R23 | « Lot 19 » |
 | v2.7.0, en préparation | Lot 20 | aucun type changé ; un champ facultatif, `played_decklist`, dans `game.create` : la liste jouée avec le deck de ma ligne | « Lot 20 » |
+| not released yet | Interface languages | one more type, `account.set_locale`, thirty-one in all, and one kind, `account`; a refusal gains `reason`, `params` and `causes`, all optional and stored in the journal (R24); no existing form changed | "Account language", "Details of a refusal" |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1586,3 +1591,52 @@ et ne touche à aucune version. Un serveur plus ancien refuse le champ en 422 : 
 back se déploie avant le front, ou avec lui.
 
 Tests : `backend/tests/test_lot20_played_decklist.py`.
+
+## Account language
+
+One type, the thirty-first, and one kind, `account`, added to the CHECKs of the
+journal by R24 (`a7d3c1e94b60`).
+
+| Type | Payload | Online equivalent |
+| --- | --- | --- |
+| `account.set_locale` | `data: LocaleWrite` (`locale`: `en`, `fr`, `es`, `de` or `pt-BR`) | `PUT /moi/langue` (`setAccountLocale`) |
+
+**A state, and the last write wins.** The operation stores the language whatever the
+server had, in the order received: with two devices, the last one to synchronise
+decides, even if its choice was made earlier. No clock is compared. Storing the
+current value writes nothing, and a replay returns the stored verdict without
+undoing a later choice.
+
+**The verdict.** `resource.kind = "account"`, all identifiers null: the account is
+that of the session. The operation is never rejected. An unknown language, or null,
+fails the whole batch (422) before any write.
+
+**Deployment.** A server that does not know the type answers 422 to the batch, as for
+`tutorial.record`: deploy the backend first, or both together.
+
+Tests: `backend/tests/test_account_locale.py`.
+
+## Details of a refusal
+
+`error.code` keeps its five values and `error.message` its sentence, in English for
+the services already converted. Three optional fields join them, so that the client
+can translate the refusal:
+
+| Field | Content |
+| --- | --- |
+| `reason` | stable code of the refusal (`venue_name_taken`), the `code` of the online route's `ErrorResponse`; the name `code` was taken |
+| `params` | values of the sentence, a flat object |
+| `causes` | the reasons of a refusal that has several (`reason` is then `several_reasons`), each with `code`, `params` and `message` |
+
+They are stored in `sync_operation` (`error_reason`, `error_params`, `error_causes`):
+a `replayed` operation returns them as they were. They are null for a refusal recorded
+before R24, for a service that gives no code yet, and for `mismatched_replay` until it
+has one. The client then displays `message`.
+
+The fingerprint of an operation does not change: a queue written by v2.7 is replayed as
+it is, and a v2.7 client ignores the three fields. Codes and params are listed in
+`contracts/error-codes.json`; the rules are in [contrat-api.md](contrat-api.md),
+"Codes and params".
+
+Tests: `backend/tests/test_error_details.py`, `backend/tests/test_error_codes.py`,
+`backend/tests/test_migrations.py` (R24).

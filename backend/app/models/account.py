@@ -32,7 +32,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, utcnow
-from app.models.enums import UserRole, enum_column
+from app.models.enums import Locale, UserRole, enum_column
 from app.models.types import UtcDateTime
 
 LEGACY_ACCOUNT_ID = 1
@@ -116,6 +116,9 @@ class UserAccount(Base, TimestampMixin):
     )
     # v1.2.2, R19 : ajoutée en fin de table par `ADD COLUMN`.
     display_name: Mapped[str | None] = mapped_column(String(DISPLAY_NAME_MAX_LENGTH))
+    # R24: interface language, NULL until the user chooses one. Never set by the
+    # server on its own: NULL and `en` are different answers.
+    locale: Mapped[Locale | None] = mapped_column(enum_column(Locale, "locale"))
 
     sessions: Mapped[list[AuthSession]] = relationship(
         back_populates="user",

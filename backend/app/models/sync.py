@@ -44,8 +44,17 @@ depuis le Lot 14b, `loan_id` sont donc des identifiants, pas des relations —
 """
 
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import CheckConstraint, Index, String, Text, UniqueConstraint, text
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, utcnow
@@ -64,6 +73,8 @@ UUID_LENGTH = 36
 HASH_LENGTH = 64
 # Référence libre tirée par le client ; un UUID est attendu, sans obligation.
 CLIENT_REF_LENGTH = 64
+# Stable code of a refusal (`app.services.error_codes.CODE_MAX_LENGTH`).
+ERROR_REASON_LENGTH = 64
 
 # Une référence client ne désigne qu'un objet d'un compte, mais seulement parmi
 # les opérations **appliquées** : une création refusée laisse sa trace au journal
@@ -100,6 +111,16 @@ class SyncOperation(Base):
             "status <> 'applied' OR resource_kind IS NOT NULL",
             name="resource_kind_when_applied",
         ),
+        # R24: the details of a refusal need a refusal, and a code to go with.
+        CheckConstraint(
+            "error_reason IS NULL OR status = 'rejected'",
+            name="error_reason_only_when_rejected",
+        ),
+        CheckConstraint(
+            "(error_params IS NULL AND error_causes IS NULL)"
+            " OR error_reason IS NOT NULL",
+            name="error_details_need_reason",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -132,6 +153,18 @@ class SyncOperation(Base):
     )
     error_message: Mapped[str | None] = mapped_column(Text())
     """Le message du service, tel que l'utilisateur doit le lire."""
+    # R24: what a client translates (`app.services.errors`), stored so that a
+    # replay returns it. NULL for a refusal recorded before R24, or without code.
+    error_reason: Mapped[str | None] = mapped_column(String(ERROR_REASON_LENGTH))
+    """Stable code of the refusal (`venue_name_taken`), finer than `error_code`."""
+    error_params: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON(none_as_null=True)
+    )
+    """Values of its sentence, a flat object."""
+    error_causes: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSON(none_as_null=True)
+    )
+    """The reasons of a refusal that has several: `code`, `params`, `message`."""
 
     # --- Ressource touchée --------------------------------------------------
     client_ref: Mapped[str | None] = mapped_column(String(CLIENT_REF_LENGTH))

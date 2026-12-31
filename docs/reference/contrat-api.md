@@ -15,6 +15,10 @@ Chemins en français, sans préfixe `/api`, `operationId` en anglais camelCase. 
 préfixe de chemin figure dans `API_ROUTE_PREFIXES` (`frontend/src/offline/apiRoutes.ts`),
 hors precache et hors fallback de navigation du service worker.
 
+**Interface languages, not released yet (R24).** The contract reaches 87 operations
+on 55 paths, with `PUT /moi/langue`. Errors gain a machine-readable part (see
+"Erreurs"). Every change is additive: a v2.7 client keeps working.
+
 ## Routes
 
 Accès, codes déclarés et lot d'origine de chaque opération : [routes.md](routes.md).
@@ -27,6 +31,7 @@ Rôle de chacune :
 | `POST /deconnexion` (`logOut`) | Lot 6. Supprime la session courante et efface le cookie ; 204 toujours, même sans session valide |
 | `GET /moi` (`readCurrentUser`) | Lot 6. Compte de la session (`UserRead` : `id`, `email`, `username`, `role`, `created_at`, et `display_name` depuis la v1.2.2) ; 401 sans session |
 | `PATCH /moi` (`updateCurrentUser`) | v1.2.2. Règle le nom à afficher dans les comptes-rendus (`UserUpdate` : `display_name`, rogné, 64 caractères au plus, une seule ligne, vide ou `null` l'efface, omis ne change rien) ; rend `UserRead` ; 422 pour un caractère de contrôle ou un champ inconnu ; en ligne seulement, hors `/sync` |
+| `PUT /moi/langue` (`setAccountLocale`) | R24. Stores the interface language of the account (`LocaleWrite`: `locale`, one of `en`, `fr`, `es`, `de`, `pt-BR`; anything else, null included, is a 422) and returns `UserRead`. The last write wins; the current value changes nothing. `locale` is also in the `UserRead` of `GET /moi`, sign-up and login (null until chosen), in the account of `GET /moi/export` (`format_version` unchanged), and optional in the body of `POST /inscription`. Offline equivalent: `account.set_locale` ([sync.md](sync.md), "Account language") |
 | `POST /moi/mot-de-passe` (`changePassword`) | Lot 12. `current_password`, `new_password` (règles de l'inscription) ; 204 ; rehache et ferme les autres sessions du compte, la courante gardée, en une transaction ; **422** « Mot de passe actuel incorrect. » sur `current_password`, jamais 401 ; 429 + `Retry-After` au-delà de `PASSWORD_CHANGE_RATE_LIMIT` (5 par minute). Ordre : 401, 422, 429 |
 | `GET /moi/sessions` (`listSessions`) | Lot 12. Sessions non expirées du compte (`SessionRead` : `id`, `created_at`, `last_used_at`, `expires_at`, `user_agent`, `current`), la courante en tête puis par dernière utilisation décroissante |
 | `DELETE /moi/sessions/{session_id}` (`revokeSession`) | Lot 12. 204 ; 404 « Session N introuvable. » pour une session inconnue, expirée ou d'un autre compte ; **409 pour la session courante**, qui se ferme par la déconnexion (seule à purger la base locale) |
@@ -67,7 +72,7 @@ Rôle de chacune :
 | `GET/POST /tournois`, `GET/PATCH/DELETE /tournois/{id}` | Lot 7. Liste (`q`, `from`, `to`) avec mon bilan (`my_summary` : GW et VP des préliminaires, rondes jouées, VP et GW de finale) ; détail avec mes parties et `admissible_final_decks` ; 422 multi-deck à un niveau de championnat ou classement contredit, 409 si le passage en mono ou un changement de règle de finale contredit les parties, et depuis le Lot 14b si un niveau ou des dates de championnat font jouer à ma ligne un deck à carte prêtée (D12), ou si le niveau passe à un championnat alors qu'un de mes decks joués porte un proxy (D20, étape B2), sauf si le tournoi est déjà terminé (D22) ; suppression refusée (409) tant qu'il contient des parties |
 | `GET/POST /parties`, `GET/PATCH/DELETE /parties/{id}` | Lot 7. Liste filtrée (`tournament_id`, `casual`, `deck_id`, `venue_id`, `from`, `to`), avec ma ligne en résumé (`me`) et `tournament_name` ; création avec la table complète, qui contient exactement une ligne du « Moi » ; suppression physique. Depuis le Lot 14b, 409 en championnat national, en Grand Prix ou en championnat continental pour un deck de ma ligne à carte prêtée (D12) ou qui joue un proxy (D20, VEKN 4.5, étape B2 ; jugé quand la partie entre dans le tournoi ou que le deck de ma ligne change, jamais pour un tournoi déjà terminé, D22). Depuis le Lot 8 : chaque ligne rend `deck_version_id` et `deck_version_number` (jamais écrits par le client), une ligne d'adversaire peut omettre `player` et porter `opponent_deck_name`, `opponent_deck_archetype`, `opponent_clan_id` ; `GameUpdate.refreeze_decklists` refige la liste courante (sur tout le tournoi pour ce deck) ; `TournamentDetailRead.deck_versions` donne, par deck joué, sa version et la partie qui l'a figée. Depuis le Lot 20, `GameCreate.played_decklist` (facultatif, liste de `{card_id, quantity}`, chaque carte une fois) donne la liste jouée avec le deck de ma ligne, et la partie prend la version correspondante ([regles-vtes.md](regles-vtes.md)) ; 422 sans deck sur ma ligne, 404 pour une carte inconnue |
 | `PUT /parties/{id}/participations` (`replaceGameParticipations`) | Lot 7. Remplace la table entière (`GameTableReplace`) : pas de verbe par participation |
-| `POST /sync` | lot d'opérations idempotentes de la file offline (trente types depuis la v2.6.0 : `stock.upsert/delete`, `deck.create/update/delete`, `deck_card.upsert/delete`, `bundle.deposit`, et depuis le Lot 7 `player.*`, `venue.*`, `tournament.*`, `game.*` en `create/update/delete` ; depuis le Lot 14 `inventory.create/update/delete` et `stock.transfer` ; depuis le Lot 18 `deck_card.reprint` ; vingt-neuf depuis la v2.5.0 (Lot 14b), avec `loan.create`, `loan.update`, `loan.return` et `loan.delete` ; trente depuis la v2.6.0 (Lot 19), avec `tutorial.record`), avec `card_set_id` obligatoire partout où figure `language_code` depuis le Lot 4 ; un verdict par opération, jamais une bascule en bloc du lot. Détail dans [sync.md](sync.md) |
+| `POST /sync` | lot d'opérations idempotentes de la file offline (trente types depuis la v2.6.0 : `stock.upsert/delete`, `deck.create/update/delete`, `deck_card.upsert/delete`, `bundle.deposit`, et depuis le Lot 7 `player.*`, `venue.*`, `tournament.*`, `game.*` en `create/update/delete` ; depuis le Lot 14 `inventory.create/update/delete` et `stock.transfer` ; depuis le Lot 18 `deck_card.reprint` ; vingt-neuf depuis la v2.5.0 (Lot 14b), avec `loan.create`, `loan.update`, `loan.return` et `loan.delete` ; trente depuis la v2.6.0 (Lot 19), avec `tutorial.record` ; thirty-one with `account.set_locale` (R24)), avec `card_set_id` obligatoire partout où figure `language_code` depuis le Lot 4 ; un verdict par opération, jamais une bascule en bloc du lot. Détail dans [sync.md](sync.md) |
 
 Les routes `/decks/{id}/archiver` et `/decks/{id}/restaurer` n'existent pas :
 l'archivage passe par le `PATCH`, seul point d'entrée de la modification d'un deck.
@@ -79,7 +84,7 @@ l'archivage passe par le `PATCH`, seul point d'entrée de la modification d'un d
   `GET /comptes-rendus/{token}` et `GET /comptes-rendus/{token}/versions/{number}`,
   `POST /inscription` et `POST /connexion`. `POST /deconnexion` accepte une session
   sans l'exiger (204 toujours).
-- Sous session : toutes les autres, soit 64 opérations depuis le Lot 14 (58 avant), 65 depuis le Lot 18 et 71 au Lot 14b (six sous `/prets`), 73 avec le Lot 19, toutes dans la matrice
+- Sous session : toutes les autres, soit 64 opérations depuis le Lot 14 (58 avant), 65 depuis le Lot 18 et 71 au Lot 14b (six sous `/prets`), 73 avec le Lot 19, 74 with `PUT /moi/langue`, toutes dans la matrice
   d'autorisation (`backend/tests/test_lot6_authorization_matrix.py`,
   `_PROTECTED_ROUTES`).
 - Cookie `HttpOnly`, `Secure`, `SameSite=Lax` (`__Host-gurchon_session` ;
@@ -101,7 +106,7 @@ Ordre des contrôles et codes :
   le propriétaire vient de la session, et un `user_id` envoyé rend 422.
 - 403 dans deux cas seulement, qui ne portent sur aucune ressource et ne révèlent
   donc rien : un compte `user` sur `POST /langues` (« Droits insuffisants. »), et une
-  écriture (`POST`, `PATCH`, `DELETE`) dont l'en-tête `Origin` n'est pas dans
+  écriture (`POST`, `PUT`, `PATCH`, `DELETE`) dont l'en-tête `Origin` n'est pas dans
   `BACKEND_CORS_ORIGINS`.
 
 Toute réponse authentifiée porte `Cache-Control: private, no-store`, pour que le cache
@@ -146,6 +151,39 @@ un 409 qui a plusieurs motifs, comme les contrôles d'une partie ou d'un tournoi
 ses motifs par un saut de ligne (`\n`) dans `detail`, un motif par ligne ; le `message`
 d'un refus de `/sync` suit la même règle. Un motif peut compter plusieurs phrases. Le
 client s'en sert pour afficher chaque motif sur sa ligne, sans champ structuré.
+
+### Codes and params (R24, not released yet)
+
+So that the client can translate a refusal, an error says it twice: an English
+sentence, and a stable code with the values the sentence needs. All the fields
+below are optional. An error raised without a code keeps its former body, and the
+client then displays the sentence.
+
+| Where | Sentence | Code | Values | Several reasons |
+| --- | --- | --- | --- | --- |
+| `ErrorResponse` (every status but 422) | `detail` | `code` | `params` | `causes` |
+| 422 raised by a service (`detail[]`, `type` stays `value_error`) | `msg` | `ctx.code` | `ctx.params` | `ctx.causes` |
+| rejected `/sync` operation (`error`) | `message` | `reason` (`code` keeps its five values) | `params` | `causes` |
+
+- `code` is in snake_case and never changes once released: the sync journal and
+  offline queues keep it.
+- `params` is a flat object (string, number, boolean, null), empty for a code
+  without values. An enumerated value is its API value, a date an ISO string.
+- A refusal with several reasons has the code `several_reasons` and lists them in
+  `causes`, each with `code`, `params` and `message`; `code` can be null there. A
+  client that does not read `causes` still has them all in the sentence.
+- [`contracts/error-codes.json`](../../contracts/error-codes.json) lists every code
+  with the names of its params. It is generated by
+  `backend/scripts/export_error_codes.py` (`--check` compares without writing) from
+  `backend/app/services/error_codes.py`; the frontend checks its catalogues against
+  it.
+- How to raise an error and name a code: docstring of
+  `backend/app/services/errors.py`. `backend/tests/test_error_codes.py` fails on a
+  code that is not registered, registered twice, never raised, or raised with other
+  params.
+
+The 422s that Pydantic raises itself (field bounds, schema validators) are not
+concerned: they keep FastAPI's `type` and `ctx`.
 
 ## Conventions de contrat
 

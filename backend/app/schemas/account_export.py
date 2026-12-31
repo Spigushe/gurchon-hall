@@ -62,6 +62,7 @@ from app.models.enums import (
     InventoryIcon,
     InventoryKind,
     LoanDirection,
+    Locale,
     RoundType,
     TournamentFormat,
     UserRole,
@@ -88,6 +89,13 @@ class ExportedAccount(ReadModel):
         description=(
             "Nom à afficher dans les comptes-rendus (v1.2.2, A10), nul s'il "
             "n'a pas été choisi ; champ ajouté sans changer `format_version`."
+        ),
+    )
+    locale: Locale | None = Field(
+        default=None,
+        description=(
+            "Interface language, null if never chosen; added without changing "
+            "`format_version`."
         ),
     )
 

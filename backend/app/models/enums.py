@@ -360,6 +360,21 @@ _ROLE_LEVELS: dict[UserRole, int] = {
 }
 
 
+class Locale(StrEnum):
+    """Language of the interface, chosen by an account (R24).
+
+    Values are BCP 47 tags, those the client uses to pick its catalogue.
+    Nothing to do with `language`, the printed language of a card. An account
+    that never chose has NULL; the client then decides what to display.
+    """
+
+    EN = "en"
+    FR = "fr"
+    ES = "es"
+    DE = "de"
+    PT_BR = "pt-BR"
+
+
 class SyncOperationType(StrEnum):
     """Écritures qu'une file hors ligne peut rejouer par `POST /sync` (Lot 3).
 
@@ -428,6 +443,9 @@ class SyncOperationType(StrEnum):
     # Lot 19 (D4) : la progression d'un tutoriel, par compte. Entré dans la
     # contrainte par R23 (`e5c9a1f37b24`), avec le genre `tutorial`.
     TUTORIAL_RECORD = "tutorial.record"
+    # R24 (`a7d3c1e94b60`): the interface language of the account, with the
+    # `account` kind.
+    ACCOUNT_SET_LOCALE = "account.set_locale"
 
 
 class SyncOperationStatus(StrEnum):
@@ -478,3 +496,5 @@ class SyncResourceKind(StrEnum):
     # Lot 19 (D4, R23) : `tutorial.record`. Aucune colonne d'identifiant au
     # journal : le tutoriel se désigne par la clé que le client a envoyée.
     TUTORIAL = "tutorial"
+    # R24: `account.*`. No identifier column either: the account is `user_id`.
+    ACCOUNT = "account"

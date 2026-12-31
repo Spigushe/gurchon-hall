@@ -183,8 +183,8 @@ def test_the_contract_counts_eighty_six_operations_on_fifty_four_paths(schema):
     `listTutorialProgress` et `recordTutorialProgress` (Lot 19)."""
     verbs = {"get", "post", "put", "patch", "delete"}
     paths = schema["paths"]
-    assert len(paths) == 54
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 86
+    assert len(paths) == 55
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 87
 
 
 # --- Le rangement facultatif des routes de collection ------------------------
@@ -377,8 +377,8 @@ def test_the_four_sync_types_are_in_the_union_and_the_enum(schema):
         assert mapping[value] == f"#/components/schemas/{name}"
         assert value in component(schema, "SyncOperationType")["enum"]
     # 24 au Lot 14, plus `deck_card.reprint` (Lot 18), les quatre prêts (Lot 14b)
-    # et `tutorial.record` (Lot 19)
-    assert len(mapping) == 30
+    # `tutorial.record` (Lot 19) and `account.set_locale` (R24)
+    assert len(mapping) == 31
     assert "inventory" in component(schema, "SyncResourceKind")["enum"]
     assert "inventory_id" in properties(schema, "SyncResourceRef")
     assert properties(schema, "InventoryCreateOperation")["data"] == ref(
@@ -414,7 +414,7 @@ def test_the_journal_accepts_the_lot14_types_and_kind():
     assert {t.value for t in SyncOperationType} >= {
         "inventory.create", "inventory.update", "inventory.delete", "stock.transfer",
     }
-    assert len(SyncOperationType) == 30  # plus Lot 18 (1), Lot 14b (4), Lot 19 (1)
+    assert len(SyncOperationType) == 31  # + Lot 18 (1), 14b (4), 19 (1), locale (1)
     assert SyncResourceKind.INVENTORY.value == "inventory"
     assert "inventory_id" in SyncOperation.__table__.c
 

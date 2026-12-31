@@ -1,9 +1,9 @@
-"""Lieux de jeu (Lot 7, B1), privés à chaque compte depuis le Lot 6.
+"""Venues (Lot 7, B1), private to each account since Lot 6.
 
-Même patron que `app.services.players` : scopés au compte (404 pour le lieu d'un
-autre compte), noms comparés repliés avant d'écrire (P5 : « Le Bar à Dés » et
-« le bar a des » sont le même lieu), 409 en ligne sur un doublon. Un lieu
-référencé par une partie ou un tournoi ne se supprime pas (A9).
+Same pattern as `app.services.players`: scoped to the account (404 for the venue
+of another account), names compared folded before writing (P5: "Le Bar à Dés" and
+"le bar a des" are the same venue), 409 online on a duplicate. A venue that a
+game or a tournament refers to cannot be deleted (A9).
 """
 
 from sqlalchemy import func, select
@@ -17,7 +17,15 @@ from app.services.text_search import contains_folded, equals_folded
 
 
 def _not_found(venue_id: int) -> NotFoundError:
-    return NotFoundError(f"Lieu {venue_id} introuvable.")
+    return NotFoundError(
+        f"Venue {venue_id} not found.", code="venue_not_found", venue_id=venue_id
+    )
+
+
+def _name_taken(name: str | None) -> ConflictError:
+    return ConflictError(
+        f"A venue named {name!r} already exists.", code="venue_name_taken", name=name
+    )
 
 
 def _games():
@@ -52,7 +60,7 @@ def _read(venue: Venue, game_count: int, tournament_count: int) -> VenueRead:
 def find_by_name(
     db: Session, user_id: int, name: str, *, exclude_id: int | None = None
 ) -> Venue | None:
-    """Lieu du compte dont le nom replié égale `name` replié."""
+    """The account's venue whose folded name equals `name` folded."""
     stmt = select(Venue).where(
         Venue.user_id == user_id, equals_folded(Venue.name, name)
     )
@@ -66,7 +74,7 @@ def _check_name_free(
 ) -> None:
     existing = find_by_name(db, user_id, name, exclude_id=exclude_id)
     if existing is not None:
-        raise ConflictError(f"Un lieu nommé {existing.name!r} existe déjà.")
+        raise _name_taken(existing.name)
 
 
 def _load(db: Session, user_id: int, venue_id: int) -> Venue:
@@ -109,7 +117,7 @@ def create_venue(db: Session, user_id: int, payload: VenueCreate) -> VenueRead:
     _check_name_free(db, user_id, payload.name)
     venue = Venue(user_id=user_id, **payload.model_dump())
     db.add(venue)
-    commit_or_conflict(db, f"Un lieu nommé {payload.name!r} existe déjà.")
+    commit_or_conflict(db, _name_taken(payload.name))
     db.refresh(venue)
     return _read(venue, 0, 0)
 
@@ -125,7 +133,7 @@ def update_venue(
     for field, value in changes.items():
         setattr(venue, field, value)
     if changes:
-        commit_or_conflict(db, f"Un lieu nommé {name!r} existe déjà.")
+        commit_or_conflict(db, _name_taken(name))
     return _read(venue, *_counts(db, venue))
 
 
@@ -135,13 +143,24 @@ def delete_venue(db: Session, user_id: int, venue_id: int) -> None:
     if games or tournaments:
         parts = []
         if games:
-            parts.append("1 partie" if games == 1 else f"{games} parties")
+            parts.append("1 game" if games == 1 else f"{games} games")
         if tournaments:
-            parts.append("1 tournoi" if tournaments == 1 else f"{tournaments} tournois")
+            parts.append(
+                "1 tournament" if tournaments == 1 else f"{tournaments} tournaments"
+            )
         raise ConflictError(
-            f"{venue.name} sert à {' et '.join(parts)} : impossible de le supprimer."
+            f"{venue.name} is used by {' and '.join(parts)}: it cannot be deleted.",
+            code="venue_in_use",
+            name=venue.name,
+            game_count=games,
+            tournament_count=tournaments,
         )
-    message = f"{venue.name} est encore utilisé : impossible de le supprimer."
+    # A game or a tournament created meanwhile: the foreign key refuses.
+    refusal = ConflictError(
+        f"{venue.name} is still in use: it cannot be deleted.",
+        code="venue_still_referenced",
+        name=venue.name,
+    )
     db.delete(venue)
-    with integrity_as_conflict(db, message):
+    with integrity_as_conflict(db, refusal):
         db.commit()

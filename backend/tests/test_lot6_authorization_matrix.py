@@ -242,6 +242,8 @@ _PROTECTED_ROUTES = [
     # Lot 19 (A7, A8) : progression des tutoriels, par compte.
     ("GET", "/moi/tutoriels", None),
     ("PUT", "/moi/tutoriels/decouvrir-l-application", {"status": "completed"}),
+    # R24: interface language of the account.
+    ("PUT", "/moi/langue", {"locale": "fr"}),
 ]
 
 
@@ -372,9 +374,9 @@ def test_player_and_venue_routes_render_a_plain_404_for_another_accounts_row(
     api_a, api_b = two_accounts
     player = api_a.post("/joueurs", json={"name": "Marc"}).json()
     venue = api_a.post("/lieux", json={"name": "Club"}).json()
-    for base, row, label in (
-        ("/joueurs", player, "Joueur"),
-        ("/lieux", venue, "Lieu"),
+    for base, row, message in (
+        ("/joueurs", player, f"Joueur {player['id']} introuvable."),
+        ("/lieux", venue, f"Venue {venue['id']} not found."),
     ):
         for response in (
             api_b.get(f"{base}/{row['id']}"),
@@ -382,7 +384,7 @@ def test_player_and_venue_routes_render_a_plain_404_for_another_accounts_row(
             api_b.delete(f"{base}/{row['id']}"),
         ):
             assert response.status_code == 404, response.request.url
-            assert response.json()["detail"] == f"{label} {row['id']} introuvable."
+            assert response.json()["detail"] == message
 
 
 def test_tournament_and_game_routes_render_a_plain_404_for_another_accounts_row(

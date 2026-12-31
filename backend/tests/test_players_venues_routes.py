@@ -404,7 +404,7 @@ def test_venue_rejects_unknown_fields_and_unknown_id(api_me):
     assert api.patch("/lieux/1", json={"name": None}).status_code in (404, 422)
     missing = api.get("/lieux/999999")
     assert missing.status_code == 404
-    assert missing.json()["detail"] == "Lieu 999999 introuvable."
+    assert missing.json()["detail"] == "Venue 999999 not found."
 
 
 def test_venue_counters_and_delete_refused(api_me, db):
@@ -428,7 +428,7 @@ def test_venue_counters_and_delete_refused(api_me, db):
     refused = api.delete(f"/lieux/{venue['id']}")
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
-        "Le Bar à Dés sert à 7 parties et 1 tournoi : impossible de le supprimer."
+        "Le Bar à Dés is used by 7 games and 1 tournament: it cannot be deleted."
     )
 
 
@@ -441,7 +441,7 @@ def test_venue_referenced_by_a_tournament_only(api_me, db):
     ))
     db.commit()
     detail = api.delete(f"/lieux/{venue['id']}").json()["detail"]
-    assert detail == "Club sert à 1 tournoi : impossible de le supprimer."
+    assert detail == "Club is used by 1 tournament: it cannot be deleted."
 
 
 # ---------------------------------------------------------------------------
@@ -477,7 +477,7 @@ def test_venues_are_isolated_between_accounts(two_accounts):
         api_b.delete(f"/lieux/{venue['id']}"),
     ):
         assert response.status_code == 404
-        assert response.json()["detail"] == f"Lieu {venue['id']} introuvable."
+        assert response.json()["detail"] == f"Venue {venue['id']} not found."
     assert api_b.get("/lieux").json() == []
     assert api_b.post("/lieux", json={"name": "Club"}).status_code == 201
 

@@ -61,7 +61,8 @@ INVENTORIES_REVISION = "af86e280b054"  # rangements de la collection (Lot 14, R2
 REPRINT_REVISION = "c18e5a7d3f20"  # changer l'impression d'une ligne (Lot 18, R21)
 LOANS_REVISION = "d4b7e2a9c615"  # prêts de cartes (Lot 14b, R22)
 TUTORIALS_REVISION = "e5c9a1f37b24"  # progression des tutoriels (Lot 19, R23)
-HEAD_REVISION = TUTORIALS_REVISION
+LOCALE_REVISION = "a7d3c1e94b60"  # account language, error details (R24)
+HEAD_REVISION = LOCALE_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -86,6 +87,7 @@ REVISIONS = [
     REPRINT_REVISION,
     LOANS_REVISION,
     TUTORIALS_REVISION,
+    LOCALE_REVISION,
 ]
 
 # Compte historique créé par `ACCOUNTS_REVISION` (Lot 6, D6) : propriétaire de
@@ -4662,7 +4664,8 @@ def test_head_adds_a_nullable_display_name_to_the_account(migrated):
     }
     # (type, notnull, dflt_value, pk)
     assert columns["display_name"] == ("VARCHAR(64)", 0, None, 0)
-    assert account_column_names(migrated)[-1] == "display_name"
+    # `locale` (R24) comes after it.
+    assert account_column_names(migrated)[-2:] == ["display_name", "locale"]
     assert scalar(migrated, "SELECT display_name FROM user_account") is None
 
 
@@ -5863,4 +5866,187 @@ def test_the_tutorials_revision_downgrade_does_not_render_offline(empty_db):
     )
     assert result.returncode != 0
     assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R24: account language and error details
+# --------------------------------------------------------------------------
+
+
+def _choose_a_language(db_path: Path) -> None:
+    execute(db_path, f"UPDATE user_account SET locale = 'pt-BR' WHERE id = {LEGACY}")
+
+
+def _journal_a_language(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-locale",
+            operation_type="account.set_locale",
+            resource_kind="account",
+            deck_id=None,
+        ),
+    )
+
+
+def _refused_row(**overrides) -> dict:
+    return (
+        applied_row(
+            operation_id="op-refused",
+            operation_type="venue.delete",
+            status="rejected",
+            resource_kind=None,
+            deck_id=None,
+            error_code="conflict",
+            error_message="Club est encore utilisé.",
+        )
+        | overrides
+    )
+
+
+def _journal_a_reason(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **_refused_row(error_reason="venue_not_found", error_params='{"venue_id": 3}'),
+    )
+
+
+def populated_at_r23(db_path: Path) -> None:
+    """Two accounts with their decks, games, sessions and reports, a tutorial and
+    a journal holding an applied and a refused operation, at R23."""
+    populated_at_r18(db_path)
+    alembic(db_path, "upgrade", TUTORIALS_REVISION)
+    _record_a_tutorial(db_path)
+    _journal_a_tutorial(db_path)
+    insert_sync_row(db_path, **_refused_row())
+
+
+def test_head_adds_a_nullable_locale_to_the_account(migrated):
+    columns = {
+        row[1]: row[2:] for row in rows(migrated, "PRAGMA table_info(user_account)")
+    }
+    # (type, notnull, dflt_value, pk)
+    assert columns["locale"] == ("VARCHAR(5)", 0, None, 0)
+    assert scalar(migrated, "SELECT locale FROM user_account") is None
+    _choose_a_language(migrated)
+    assert "ck_user_account_locale" in refusal(
+        migrated, "UPDATE user_account SET locale = 'it'"
+    )
+
+
+def test_head_journal_accepts_the_language_type_and_kind(migrated):
+    _journal_a_language(migrated)
+    assert rows(
+        migrated, "SELECT operation_type, resource_kind FROM sync_operation"
+    ) == [("account.set_locale", "account")]
+
+
+@pytest.mark.parametrize(
+    ("row", "constraint"),
+    [
+        (
+            applied_row(error_reason="venue_not_found"),
+            "ck_sync_operation_error_reason_only_when_rejected",
+        ),
+        (
+            _refused_row(error_params="{}"),
+            "ck_sync_operation_error_details_need_reason",
+        ),
+        (
+            _refused_row(error_causes="[]"),
+            "ck_sync_operation_error_details_need_reason",
+        ),
+    ],
+)
+def test_head_journal_keeps_error_details_on_explained_refusals(
+    migrated, row, constraint
+):
+    with pytest.raises(Exception) as refused:
+        insert_sync_row(migrated, **row)
+    assert constraint in str(refused.value)
+
+
+def test_the_locale_revision_keeps_every_row_and_restores_r23_exactly(empty_db):
+    populated_at_r23(empty_db)
+    ddl_r23 = schema_text(empty_db)
+    rows_r23 = every_row(empty_db)
+    assert len(rows_r23["user_account"]) >= 2
+    assert len(rows_r23["sync_operation"]) >= 2
+
+    alembic(empty_db, "upgrade", LOCALE_REVISION)
+
+    ddl_r24 = schema_text(empty_db)
+    rows_r24 = every_row(empty_db)
+    changed = {"user_account", "sync_operation"}
+    assert {t: r for t, r in rows_r24.items() if t not in changed} == {
+        t: r for t, r in rows_r23.items() if t not in changed
+    }
+    assert sorted((r[:-1] for r in rows_r24["user_account"]), key=repr) == (
+        rows_r23["user_account"]
+    )
+    assert {r[-1] for r in rows_r24["user_account"]} == {None}
+    # The three columns follow `error_message`, the ninth.
+    assert sorted((r[:9] + r[12:] for r in rows_r24["sync_operation"]), key=repr) == (
+        rows_r23["sync_operation"]
+    )
+    assert {r[9:12] for r in rows_r24["sync_operation"]} == {(None, None, None)}
+    assert foreign_key_violations(empty_db) == []
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+    alembic(empty_db, "downgrade", TUTORIALS_REVISION)
+    assert schema_text(empty_db) == ddl_r23
+    assert every_row(empty_db) == rows_r23
+
+    alembic(empty_db, "upgrade", LOCALE_REVISION)
+    assert schema_text(empty_db) == ddl_r24
+    assert every_row(empty_db) == rows_r24
+
+
+@pytest.mark.parametrize(
+    ("seed", "label"),
+    [
+        (_choose_a_language, "account(s) with a chosen language: 1"),
+        (_journal_a_language, "language operation(s) in the journal: 1"),
+        (_journal_a_reason, "refusal(s) with a reason in the journal: 1"),
+    ],
+)
+def test_the_locale_revision_downgrade_refuses_to_lose_data(empty_db, seed, label):
+    alembic(empty_db, "upgrade", LOCALE_REVISION)
+    seed(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", TUTORIALS_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "stopped before any change" in output
+    assert label in output
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version") == LOCALE_REVISION
+    )
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_the_locale_revision_upgrade_renders_offline(empty_db):
+    up = alembic(
+        empty_db, "upgrade", f"{TUTORIALS_REVISION}:{LOCALE_REVISION}", "--sql"
+    )
+    assert "ADD COLUMN locale VARCHAR(5) CONSTRAINT ck_user_account_locale" in up.stdout
+    assert "sync_operation_before_a7d3c1e94b60" in up.stdout
+    assert not empty_db.exists()
+
+
+def test_the_locale_revision_downgrade_does_not_render_offline(empty_db):
+    result = alembic(
+        empty_db,
+        "downgrade",
+        f"{LOCALE_REVISION}:{TUTORIALS_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "does not render offline" in result.stdout + result.stderr
     assert not empty_db.exists()

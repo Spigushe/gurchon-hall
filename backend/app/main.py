@@ -39,7 +39,7 @@ from app.routers.tutorials import router as tutorials_router
 from app.routers.vdb import router as vdb_router
 from app.routers.venues import router as venues_router
 from app.services.auth import check_session_settings
-from app.services.errors import DomainError, InvalidRequestError
+from app.services.errors import DomainError, ForbiddenError, TooManyRequestsError
 from app.services.rate_limit import limiter
 
 # Origines autorisées par défaut : le serveur de dev Vite (front React) sur
@@ -69,7 +69,7 @@ def _allowed_origins() -> list[str]:
 # d'un sous-domaine voisin, qui est du même site ; le CORS, lui, ne s'applique
 # qu'aux requêtes *cross-origin* et ne voit jamais une requête same-site. Ce
 # contrôle couvre le cas qui échappe aux deux.
-_WRITE_METHODS = {"POST", "PATCH", "DELETE"}
+_WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 # Seuil et niveau de compression (lot Chercher, B1). Le niveau 6 est le
 # défaut de zlib. Mesuré sur la lecture complète du catalogue (22 pages de
@@ -131,6 +131,14 @@ app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
 
 
+def _error_response(error: DomainError) -> JSONResponse:
+    """The response of a domain error, in the format of the contract
+    (`app.services.errors`, "Response bodies")."""
+    return JSONResponse(
+        status_code=error.status_code, content=error.body(), headers=error.headers
+    )
+
+
 @app.exception_handler(RateLimitExceeded)
 async def handle_rate_limit_exceeded(
     request: Request, error: RateLimitExceeded
@@ -149,9 +157,8 @@ async def handle_rate_limit_exceeded(
     appel pour la même raison — ce n'est donc pas un détour, mais le seul
     chemin que la bibliothèque elle-même emprunte. À revérifier si `slowapi`
     est mis à jour au-delà de la plage fixée par `pyproject.toml`."""
-    response = JSONResponse(
-        status_code=429,
-        content={"detail": "Trop de tentatives ; réessayer plus tard."},
+    response = _error_response(
+        TooManyRequestsError("Too many attempts; try again later.", code="rate_limited")
     )
     limiter_state = request.state.view_rate_limit
     return request.app.state.limiter._inject_headers(response, limiter_state)
@@ -166,9 +173,10 @@ async def enforce_allowed_origin_on_writes(request: Request, call_next):
     if request.method in _WRITE_METHODS:
         origin = request.headers.get("origin")
         if origin is not None and origin not in _allowed_origins():
-            return JSONResponse(
-                status_code=403,
-                content={"detail": "Origine non autorisée pour une écriture."},
+            return _error_response(
+                ForbiddenError(
+                    "This origin is not allowed to write.", code="origin_not_allowed"
+                )
             )
     return await call_next(request)
 
@@ -211,10 +219,5 @@ app.include_router(tutorials_router)
 
 @app.exception_handler(DomainError)
 async def handle_domain_error(request: Request, error: DomainError) -> JSONResponse:
-    """Traduit une erreur métier en réponse, dans le format déclaré au contrat."""
-    if isinstance(error, InvalidRequestError):
-        # Même forme que les 422 de validation Pydantic de FastAPI.
-        detail = [{"type": "value_error", "loc": list(error.loc), "msg": error.message}]
-    else:
-        detail = error.message
-    return JSONResponse(status_code=error.status_code, content={"detail": detail})
+    """Turns a domain error into a response, in the declared format."""
+    return _error_response(error)

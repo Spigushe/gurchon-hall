@@ -774,7 +774,7 @@ def test_the_contract_has_eighty_six_operations_on_54_paths():
     paths = app.openapi()["paths"]
     methods = {"get", "post", "put", "patch", "delete"}
     count = sum(1 for item in paths.values() for method in item if method in methods)
-    assert (count, len(paths)) == (86, 54)
+    assert (count, len(paths)) == (87, 55)
 # --------------------------------------------------------------------------
 # Nom à afficher dans l'instantané (v1.2.2, A11)
 # --------------------------------------------------------------------------
