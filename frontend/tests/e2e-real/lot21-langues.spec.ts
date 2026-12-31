@@ -36,9 +36,17 @@ test("language: English first, chosen offline, then shared by the account", asyn
   await expectLanguage(page, "fr");
   await expectPending(page, 1);
 
+  // The default card language: English until chosen, then followed by the forms.
+  await goToAccount(page);
+  const cardLanguage = page.getByTestId("card-language-select");
+  await expect(cardLanguage).toHaveValue("EN");
+  await cardLanguage.selectOption("FR");
+  await expectPending(page, 2);
+
   await page.reload();
   await expectLanguage(page, "fr");
-  await expectPending(page, 1);
+  await expectPending(page, 2);
+  await expect(page.getByTestId("card-language-select")).toHaveValue("FR");
 
   await context.setOffline(false);
   await expectSynced(page);
@@ -49,5 +57,7 @@ test("language: English first, chosen offline, then shared by the account", asyn
   await expectLanguage(second, "en");
   await signIn(second);
   await expectLanguage(second, "fr");
+  await goToAccount(second);
+  await expect(second.getByTestId("card-language-select")).toHaveValue("FR");
   await other.close();
 });

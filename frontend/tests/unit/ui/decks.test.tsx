@@ -34,7 +34,7 @@ async function withDeck(
   name = "Malkavien",
   proxyAllowed = false,
 ) {
-  const app = await renderApp({ online: false, catalog: true, ...options });
+  const app = await renderApp({ cardLanguage: "FR", online: false, catalog: true, ...options });
   const { key } = await app.runtime.actions.createDeck({ name, proxyAllowed });
   openDeck(key);
   await screen.findByTestId("deck-page");

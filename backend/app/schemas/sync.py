@@ -104,7 +104,7 @@ from app.models.enums import (
     SyncOperationType,
     SyncResourceKind,
 )
-from app.schemas.account import LocaleWrite
+from app.schemas.account import CardLanguageWrite, LocaleWrite
 from app.schemas.base import (
     MAX_DB_INT,
     AwareDateTime,
@@ -696,6 +696,18 @@ class AccountSetLocaleOperation(SyncOperationBase):
     data: LocaleWrite
 
 
+class AccountSetCardLanguageOperation(SyncOperationBase):
+    """Stores the default card language of the session's account.
+
+    Offline equivalent of `PUT /moi/langue-cartes` (`setAccountCardLanguage`), same
+    body in `data`. A state, not a delta, like `account.set_locale`. A code absent
+    from `GET /langues` is rejected with `not_found`.
+    """
+
+    type: Literal["account.set_card_language"]
+    data: CardLanguageWrite
+
+
 LOT14_SYNC_OPERATIONS = (
     InventoryCreateOperation,
     InventoryUpdateOperation,
@@ -753,7 +765,8 @@ AnySyncOperation = Annotated[
     | LoanReturnOperation
     | LoanDeleteOperation
     | TutorialRecordOperation
-    | AccountSetLocaleOperation,
+    | AccountSetLocaleOperation
+    | AccountSetCardLanguageOperation,
     Field(discriminator="type"),
 ]
 """Union discriminated by `type`.

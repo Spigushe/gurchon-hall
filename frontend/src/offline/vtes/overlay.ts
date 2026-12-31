@@ -530,7 +530,8 @@ export function project(
       case "bundle.deposit":
         return; // non projeté, cf. la documentation de la fonction
       case "account.set_locale":
-        return; // no local mirror holds the account language
+      case "account.set_card_language":
+        return; // the local account copy (`account.ts`) is written with the entry
       case "player.create":
       case "player.update":
       case "player.delete":

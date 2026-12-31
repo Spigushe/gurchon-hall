@@ -12,7 +12,7 @@ La collection compte vos cartes **par langue**. Une ligne correspond à une cart
 
 1. Ouvrez la rubrique **Collection**, puis touchez **Ajouter une carte**. Au bureau, le bouton est en haut de la page et la touche `N` l'ouvre aussi.
 2. Cherchez la carte par son nom et choisissez-la dans la liste.
-3. Choisissez la **langue**.
+3. Choisissez la **langue**. Celle qui est présélectionnée est votre langue des cartes par défaut, l'anglais tant que vous ne la changez pas sur la page **Compte**.
 4. Réglez le nombre d'**exemplaires possédés**. Dès qu'il est d'au moins un, une liste **Extension** propose les impressions de la carte, la plus récente étant choisie d'office.
 5. Au besoin, ajoutez une note, puis enregistrez.
 

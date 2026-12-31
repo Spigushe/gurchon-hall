@@ -207,7 +207,7 @@ describe.each([
 describe("emprunt pour un deck : la saisie (D19, C19)", () => {
   async function openBorrow(setup: (app: App) => Promise<void>) {
     setViewportWidth(1440);
-    const app = await renderApp({ online: false, hash: "#/collection?rangement=prets", catalog: true });
+    const app = await renderApp({ cardLanguage: "FR", online: false, hash: "#/collection?rangement=prets", catalog: true });
     await setup(app);
     await screen.findByTestId("loans-view");
     fireEvent.click(screen.getByTestId("loan-new-in"));

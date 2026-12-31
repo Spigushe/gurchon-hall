@@ -94,11 +94,11 @@ test("ajout hors ligne à un deck, puis aux deux : rechargé hors ligne, rejoué
 
   const served = await api.get<DeckRead>(`/decks/${deck.id}`);
   expect(served.cards).toEqual([
-    expect.objectContaining({ card_id: aaradhya!.id, language_code: "FR", card_set_id: aaradhya!.latest_card_set_id, quantity: 2, proxy_quantity: 1 }),
+    expect.objectContaining({ card_id: aaradhya!.id, language_code: "EN", card_set_id: aaradhya!.latest_card_set_id, quantity: 2, proxy_quantity: 1 }),
   ]);
   const stock = await api.get<StockLine[]>("/stock");
   expect(stock).toEqual([
-    expect.objectContaining({ card_id: aaradhya!.id, language_code: "FR", card_set_id: aaradhya!.latest_card_set_id, quantity_owned: 1 }),
+    expect.objectContaining({ card_id: aaradhya!.id, language_code: "EN", card_set_id: aaradhya!.latest_card_set_id, quantity_owned: 1 }),
   ]);
 });
 

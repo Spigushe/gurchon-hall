@@ -12,7 +12,7 @@ The collection counts your cards **by language**. A line stands for one card in 
 
 1. Open the **Collection** section, then tap **Add a card**. On desktop, the button is at the top of the page and the `N` key opens it too.
 2. Search for the card by name and pick it in the list.
-3. Choose the **language**.
+3. Choose the **language**. The one selected at first is your default card language, English until you change it on the **Account** page.
 4. Set the number of **copies owned**. As soon as it is at least one, a **Set** list offers the printings of the card, the most recent one being selected.
 5. Add a note if you like, then save.
 

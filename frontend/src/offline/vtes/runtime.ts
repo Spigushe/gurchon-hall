@@ -7,6 +7,7 @@ import { Outbox, type EnqueueItem, type EnqueueOptions } from "../core/outbox";
 import { SyncEngine, type SyncEngineOptions } from "../core/syncEngine";
 import type { OutboxEntry } from "../core/types";
 import type { OfflineRuntime } from "../react/context";
+import { readLocalAccount, saveLocalAccount } from "./account";
 import { CatalogMemory } from "./catalogMemory";
 import { DEFAULT_DB_NAME, VtesOfflineDb } from "./db";
 import {
@@ -34,6 +35,7 @@ import { readProjection, readTutorialProgress } from "./reads";
 import { canonicalInventory, checkReprint, type DeckReprintInput } from "./reprint";
 import { knownLanguageCodes, resolveLanguageCode } from "./languages";
 import {
+  accountSetCardLanguage,
   accountSetLocale,
   bundleDeposit,
   deckCardDelete,
@@ -396,6 +398,11 @@ export interface VtesActions {
    * once the operation is stored in IndexedDB: only then may the page reload.
    */
   setAccountLocale(locale: Locale): Promise<Entry>;
+  /**
+   * Queues the default card language (`account.set_card_language`) and writes it in
+   * the local account copy, in one transaction: forms follow at once, offline too.
+   */
+  setAccountCardLanguage(languageCode: string): Promise<Entry>;
 }
 
 /** Entrée de `createLoan` : `LoanInput`, avec la personne désignée par sa clé ou créée à la volée par son nom. */
@@ -1265,6 +1272,14 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     },
     setAccountLocale(locale) {
       return enqueue(accountSetLocale(clock, locale));
+    },
+    setAccountCardLanguage(languageCode) {
+      return db.transaction("rw", [db.meta, db.outbox, db.refs, db.settled], async () => {
+        const account = await readLocalAccount(db);
+        const entry = await enqueue(accountSetCardLanguage(clock, languageCode));
+        if (account) await saveLocalAccount(db, account);
+        return entry;
+      });
     },
   };
 

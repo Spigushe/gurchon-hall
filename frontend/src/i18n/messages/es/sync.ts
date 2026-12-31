@@ -209,5 +209,6 @@ export default {
   inventoryRef: "ubicación {name}",
   inventoryDeleted: "ubicación eliminada",
   inventoryMissing: "ubicación no encontrada en el dispositivo (¿eliminada?)",
+  cardLanguageChange: "Idioma de las cartas por defecto: {language}",
   localeChange: "Idioma de la interfaz: {language}",
 } satisfies Translation<typeof en>;

@@ -13,6 +13,7 @@ import {
   printingOptions,
   useBorrowedChoice,
 } from "../loans/borrowedPick";
+import { useCardLanguageChoice } from "../stock/useCardLanguageChoice";
 import { t } from "../../i18n/translate";
 
 export const MAX_INT = 2_147_483_647;
@@ -93,7 +94,7 @@ export function splitCopies(input: {
  */
 export function useAddDeckCard(deck: LocalDeck, card: AddCardTarget | null) {
   const deckLines = useLocalDeckCards(deck.key);
-  const [languageCode, setLanguageCode] = useState("FR");
+  const [languageCode, setLanguageCode] = useCardLanguageChoice();
   const [cardSetId, setCardSetId] = useState<number | null>(null);
   const [copies, setCopies] = useState(1);
   const [owned, setOwned] = useState(0);

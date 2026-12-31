@@ -52,6 +52,7 @@ from app.routers.common import (
     set_session_cookie,
 )
 from app.schemas.account import (
+    CardLanguageWrite,
     LocaleWrite,
     PasswordChange,
     SessionRead,
@@ -248,6 +249,25 @@ def set_account_locale(
     payload: LocaleWrite, current_user: CurrentUser, db: DbSession
 ) -> UserRead:
     return auth_service.set_locale(db, current_user, payload.locale)
+
+
+@router.put(
+    "/moi/langue-cartes",
+    response_model=UserRead,
+    operation_id="setAccountCardLanguage",
+    summary="Set the default card language",
+    description=(
+        "Stores the card language that the session's account wants proposed first "
+        "when entering a card, and returns the account. An unknown code is a 404. "
+        "The last write wins; sending the current value changes nothing. Offline "
+        "equivalent: `account.set_card_language`."
+    ),
+    responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN, **NOT_FOUND},
+)
+def set_account_card_language(
+    payload: CardLanguageWrite, current_user: CurrentUser, db: DbSession
+) -> UserRead:
+    return auth_service.set_card_language(db, current_user, payload.language_code)
 
 
 # ---------------------------------------------------------------------------

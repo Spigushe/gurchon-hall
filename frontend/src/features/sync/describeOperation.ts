@@ -1,7 +1,7 @@
 import { assertNever } from "../../offline/core";
 import { ONBOARDING_HIDDEN_KEY, TUTORIAL_TITLES, UNSORTED_INVENTORY_LABEL, type VtesOperation } from "../../offline/vtes";
 import { formatDayMonth } from "../../labels";
-import { formatDate, LOCALE_NAMES, t } from "../../i18n";
+import { formatDate, hasMessage, LOCALE_NAMES, t } from "../../i18n";
 
 /**
  * Libellé, dans la langue active, d'une opération de la file. Fonction pure : tout ce qu'il
@@ -204,6 +204,10 @@ function gameChanges(operation: OperationOf<"game.update">): string[] {
  */
 const DESCRIBERS: Describers = {
   "account.set_locale": ({ data }) => t("sync.localeChange", { language: LOCALE_NAMES[data.locale] }),
+  "account.set_card_language": ({ data }) => {
+    const name = `stock.language${data.language_code}`;
+    return t("sync.cardLanguageChange", { language: hasMessage(name) ? t(name) : data.language_code });
+  },
   "stock.upsert": (op, ctx) => {
     const { card_id, language_code, card_set_id, quantity_owned = 0 } = op.data;
     const line = t("sync.stockUpsert", {

@@ -10,6 +10,7 @@ import {
   type CardRow,
 } from "../../offline/vtes";
 import { CardPicker } from "../catalog/CardPicker";
+import { useCardLanguageChoice } from "../stock/useCardLanguageChoice";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
 import { addLine, newLineUid, type DraftLine, type LineSource } from "./loanFormModel";
@@ -174,7 +175,7 @@ export function BorrowPicker({
   const languages = useLanguageOptions();
   const cardSets = useCardSetOptions();
   const [chosen, setChosen] = useState<Chosen | null>(null);
-  const [languageCode, setLanguageCode] = useState("FR");
+  const [languageCode, setLanguageCode] = useCardLanguageChoice();
   const [cardSetId, setCardSetId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
 

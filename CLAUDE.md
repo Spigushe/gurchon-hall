@@ -24,8 +24,9 @@ last one, R23 `e5c9a1f37b24`, carries tutorial progress); the contract,
 86 operations on 54 paths.
 
 On the branch `feat/i18n` (Lot 21, not released): the interface in five languages,
-English by default, the choice on the account; revision R24 `a7d3c1e94b60`,
-87 operations on 55 paths, 31 `/sync` types
+English by default, the choice on the account, as is the default card language
+(`card_language`, English until chosen); revision R24 `a7d3c1e94b60`,
+88 operations on 56 paths, 32 `/sync` types
 ([`docs/lots/21-langues/decisions.md`](docs/lots/21-langues/decisions.md)).
 
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
@@ -39,7 +40,7 @@ Actual commands: a single script per platform, `scripts/run.ps1 <install|test|cr
 (equivalent `scripts/run.sh`); `preview` rebuilds then starts the back end and
 `vite preview` (port 4173, service worker included), with CORS and the cookie set up
 for a phone on the local network, like `dev`. Back end (from `backend/`, via uv): `uv sync --extra dev`,
-`uv run pytest` (4124 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (4142 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (imports or updates the krcg catalogue and
 the requirements from `vteslibmeta.csv`;
@@ -57,7 +58,7 @@ the back end reads that directory instead of reaching vdb.im, which is what the 
 (Lot 12: `/sync` refusals counted by reason, by type and by day, database opened
 read-only, on the VPS or on a copy).
 Front end (from `frontend/`): `npm run lint`, `npm run typecheck:tests` (type
-check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3696 tests in 226 files, to be run from PowerShell in
+check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3704 tests in 227 files, to be run from PowerShell in
 `C:\…` and not from Git Bash in `/c/…`, where every file fails),
 `npm run test:e2e` (Playwright, 206 tests over four projects: at 390 × 844, 10 in
 `chromium` and 106 against a real back end on a throwaway database (project `real-backend`, see

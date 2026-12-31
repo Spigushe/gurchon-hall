@@ -12,7 +12,7 @@ La colección cuenta tus cartas **por idioma**. Una línea es una carta en un id
 
 1. Abre la sección **Colección** y toca **Añadir una carta**. En el ordenador, el botón está arriba de la página y la tecla `N` también lo abre.
 2. Busca la carta por su nombre y elígela en la lista.
-3. Elige el **idioma**.
+3. Elige el **idioma**. El que aparece seleccionado es tu idioma de las cartas por defecto: el inglés, mientras no lo cambies en la página **Cuenta**.
 4. Ajusta el número de **copias en propiedad**. A partir de una, una lista **Expansión** ofrece las impresiones de la carta, con la más reciente elegida.
 5. Si quieres, añade una nota y guarda.
 

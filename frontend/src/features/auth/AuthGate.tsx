@@ -88,7 +88,7 @@ export function AuthGate({ reload = reloadPage }: { reload?: () => void }) {
   const [startRuntime] = useState(() => (phase.kind === "active" ? phase.runtime : null));
   useEffect(() => {
     if (!startRuntime) return;
-    return applyAccountLocaleAtStartup(client, startRuntime.outbox, reload);
+    return applyAccountLocaleAtStartup(client, startRuntime.outbox, reload, (user) => saveLocalAccount(startRuntime.db, user));
   }, [client, startRuntime, reload]);
 
   // Nom du compte dont la session a expiré, pour le mur de connexion verrouillé

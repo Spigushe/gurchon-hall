@@ -570,6 +570,19 @@ export function accountSetLocale(
   };
 }
 
+/** Default card language of the account: a state, like the interface language. */
+export function accountSetCardLanguage(
+  clock: OperationClock,
+  languageCode: string,
+): OperationOf<"account.set_card_language"> {
+  return {
+    type: "account.set_card_language",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    data: { language_code: languageCode },
+  };
+}
+
 // --- Pratique de jeu (Lot 7) -----------------------------------------------
 //
 // Mêmes règles que ci-dessus : champs non fournis omis, `null` explicite

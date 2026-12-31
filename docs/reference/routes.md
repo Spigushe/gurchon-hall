@@ -27,8 +27,9 @@ At Lot 19 (v2.6.0, in production since 2026-12-30): **86 operations
 on 54 paths**, 73 behind a session, with `listTutorialProgress` and
 `recordTutorialProgress` on two new paths under `/moi`.
 
-With the interface languages (R24, not released yet): **87 operations on 55
-paths**, 74 behind a session, with `setAccountLocale` on a new path under `/moi`.
+With the interface languages (R24, not released yet): **88 operations on 56
+paths**, 75 behind a session, with `setAccountLocale` and `setAccountCardLanguage`
+on two new paths under `/moi`.
 
 Columns:
 
@@ -60,6 +61,7 @@ shell in its place. A new route under a new prefix must add it there.
 | GET | `/moi` | `readCurrentUser` | session | 200, 401 | Lot 6 |
 | PATCH | `/moi` | `updateCurrentUser` | session | 200, 401, 403, 422 | v1.2.2 |
 | PUT | `/moi/langue` | `setAccountLocale` | session | 200, 401, 403, 422 | R24 |
+| PUT | `/moi/langue-cartes` | `setAccountCardLanguage` | session | 200, 401, 403, 404, 422 | R24 |
 | POST | `/moi/mot-de-passe` | `changePassword` | session | 204, 401, 403, 422, 429 | Lot 12 |
 | GET | `/moi/sessions` | `listSessions` | session | 200, 401 | Lot 12 |
 | DELETE | `/moi/sessions` | `revokeOtherSessions` | session | 204, 401, 403 | Lot 12 |
@@ -69,7 +71,7 @@ shell in its place. A new route under a new prefix must add it there.
 | PUT | `/moi/tutoriels/{tutorial_key}` | `recordTutorialProgress` | session | 200, 401, 403, 409, 422 | Lot 19 |
 
 
-Changes: `POST /connexion` accepts `identifier` (email address or username) since v1.1.1, `email` still being accepted and marked obsolete; `GET /moi/export` has been at `format_version` 3 since v1.2.1 (reports), and has contained `display_name` since v1.2.2 without a change of `format_version`. R24: `POST /inscription` accepts an optional `locale`, and `locale` is in `UserRead` and in the export, again without changing `format_version`.
+Changes: `POST /connexion` accepts `identifier` (email address or username) since v1.1.1, `email` still being accepted and marked obsolete; `GET /moi/export` has been at `format_version` 3 since v1.2.1 (reports), and has contained `display_name` since v1.2.2 without a change of `format_version`. R24: `POST /inscription` accepts an optional `locale`, and `locale` and `card_language` are in `UserRead` and in the export, again without changing `format_version`.
 
 ## Catalogue
 
@@ -191,7 +193,7 @@ Lot 14b (A1, v2.5.0): `loan.create`, `loan.update`, `loan.return`,
 step A2.
 
 Lot 19: `tutorial.record`, 30 in all ([sync.md](sync.md), “Lot 19”).
-R24: `account.set_locale`, 31 in all ([sync.md](sync.md), "Account language").
+R24: `account.set_locale` and `account.set_card_language`, 32 in all ([sync.md](sync.md), "Account language").
 
 ## VDB
 

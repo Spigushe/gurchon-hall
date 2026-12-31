@@ -32,8 +32,16 @@ async function pickCard(term: string) {
 }
 
 describe("collection : saisie hors ligne", () => {
+  it("proposes English until the account chooses another card language", async () => {
+    await renderApp({ online: false, hash: "#/collection", catalog: true });
+    const form = await openStockForm();
+    await pickCard("elan");
+    expect(within(form).getByRole("radio", { name: "EN" })).toBeChecked();
+  });
+
   it("enregistre en file sans aucun appel réseau, affiche l'entrée et l'état de synchronisation", async () => {
     const { runtime, server, ui } = await renderApp({
+      cardLanguage: "FR",
       online: false,
       hash: "#/collection",
       catalog: true,
@@ -398,7 +406,7 @@ describe("stock : entrée, pied bureau/mobile (Lot 5bis)", () => {
   );
 
   it("⌘↵ ajoute l'entrée à la collection, comme un clic sur le bouton primaire", async () => {
-    const { runtime } = await renderApp({ online: false, hash: "#/collection", catalog: true });
+    const { runtime } = await renderApp({ cardLanguage: "FR", online: false, hash: "#/collection", catalog: true });
     await openStockForm();
     await pickCard("elan");
     fireEvent.change(screen.getByLabelText("Exemplaires possédés"), { target: { value: "2" } });

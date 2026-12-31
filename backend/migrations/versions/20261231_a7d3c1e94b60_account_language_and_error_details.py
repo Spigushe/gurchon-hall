@@ -1,12 +1,16 @@
 """Account language and error details
 
-Twenty-fourth revision (interface languages, `feat/i18n`). Two changes:
+Twenty-fourth revision (interface languages, `feat/i18n`). Three changes:
 
 * `user_account.locale` (`VARCHAR(5)`, nullable): the interface language chosen
   by the account, under the named CHECK `ck_user_account_locale` (`en`, `fr`,
   `es`, `de`, `pt-BR`). Every existing account gets NULL, "never chosen";
+* `user_account.card_language` (`VARCHAR(8)`, nullable, foreign key to
+  `language.code`): the card language proposed first when a card is entered. NULL
+  is "never chosen", which the clients read as English;
 * the `sync_operation` journal, rebuilt so that its CHECKs accept the
-  `account.set_locale` type and the `account` kind, with three nullable columns
+  `account.set_locale` and `account.set_card_language` types and the `account`
+  kind, with three nullable columns
   that let the client translate a refusal: `error_reason` (stable code,
   `app.services.error_codes`), `error_params` and `error_causes` (JSON). Two
   CHECKs go with them: a reason only on a refusal
@@ -20,7 +24,7 @@ The model stays at 37 tables, and reaches twenty-four revisions.
 point at `user_account`, so it is better not rebuilt. The
 statement is written out because Alembic does not carry a named CHECK through
 `add_column` on SQLite. The column brings its own CHECK, which `DROP COLUMN`
-takes away with it.
+takes away with it. The foreign key of `card_language` is written the same way.
 
 **Journal rebuilt by hand, no batch mode**, like R7 to R23: batch mode writes the
 constraints back in an order that varies between processes (measured at
@@ -33,8 +37,8 @@ identifiers included), drop the old one. No table points at the journal.
 (`upgrade e5c9a1f37b24:a7d3c1e94b60 --sql`).
 
 **Downgrade**: refused (`RuntimeError`, before any change, with counts) as soon as
-an account has chosen a language, an `account.set_locale` operation is in the
-journal, or a refusal carries a reason. The first is the user's input, the second
+an account has chosen a language (interface or cards), an `account.*` operation is
+in the journal, or a refusal carries a reason. The first is the user's input, the second
 cannot be represented by R23's CHECK, and the third would come back without its
 details on a replay. Otherwise the column goes and the journal returns to its R23
 form, to the character, rows copied as they are. It does not render offline: its
@@ -65,6 +69,11 @@ ADD_LOCALE = (
     'ALTER TABLE user_account ADD COLUMN locale VARCHAR(5) '
     'CONSTRAINT ck_user_account_locale '
     "CHECK (locale IN ('en', 'fr', 'es', 'de', 'pt-BR'))"
+)
+ADD_CARD_LANGUAGE = (
+    'ALTER TABLE user_account ADD COLUMN card_language VARCHAR(8) '
+    'CONSTRAINT fk_user_account_card_language_language '
+    'REFERENCES language (code)'
 )
 
 # Enum values, in the order of `SyncOperationType` and `SyncResourceKind`
@@ -101,7 +110,7 @@ SYNC_OPERATION_TYPES_R23 = (
     'loan.delete',
     'tutorial.record',
 )
-SYNC_OPERATION_TYPES_R24 = ('account.set_locale',)
+SYNC_OPERATION_TYPES_R24 = ('account.set_locale', 'account.set_card_language')
 SYNC_RESOURCE_KINDS_R23 = (
     'card_copy',
     'deck',
@@ -284,11 +293,13 @@ def _rebuild_sync_operation(*, to_r24: bool) -> None:
 
 R24_DATA = {
     'account(s) with a chosen language': (
-        'SELECT COUNT(*) FROM user_account WHERE locale IS NOT NULL'
+        'SELECT COUNT(*) FROM user_account '
+        'WHERE locale IS NOT NULL OR card_language IS NOT NULL'
     ),
     'language operation(s) in the journal': (
         'SELECT COUNT(*) FROM sync_operation '
-        "WHERE operation_type = 'account.set_locale' OR resource_kind = 'account'"
+        "WHERE operation_type IN ('account.set_locale', 'account.set_card_language') "
+        "OR resource_kind = 'account'"
     ),
     'refusal(s) with a reason in the journal': (
         'SELECT COUNT(*) FROM sync_operation WHERE error_reason IS NOT NULL'
@@ -322,10 +333,12 @@ def _require_no_r24_data() -> None:
 
 def upgrade() -> None:
     op.execute(ADD_LOCALE)
+    op.execute(ADD_CARD_LANGUAGE)
     _rebuild_sync_operation(to_r24=True)
 
 
 def downgrade() -> None:
     _require_no_r24_data()
     _rebuild_sync_operation(to_r24=False)
+    op.drop_column('user_account', 'card_language')
     op.drop_column('user_account', 'locale')

@@ -20,6 +20,8 @@ export default {
   queuePending: { one: "{count} pendente", other: "{count} pendentes" },
   queueUpToDate: "Em dia",
   exportUnsynced: { one: "{count} lançamento ainda não sincronizado ficará de fora.", other: "{count} lançamentos ainda não sincronizados ficarão de fora." },
+  cardLanguage: "Idioma padrão das cartas",
+  cardLanguageHint: "Já vem selecionado quando você adiciona uma carta. Se você já tem a carta, a busca parte das suas cópias.",
   account: "Conta",
   shortcuts: "Atalhos",
   releaseJournal: "Histórico de versões",

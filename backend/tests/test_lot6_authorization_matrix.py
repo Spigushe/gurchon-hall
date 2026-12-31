@@ -245,6 +245,7 @@ _PROTECTED_ROUTES = [
     ("PUT", "/moi/tutoriels/decouvrir-l-application", {"status": "completed"}),
     # R24: interface language of the account.
     ("PUT", "/moi/langue", {"locale": "fr"}),
+    ("PUT", "/moi/langue-cartes", {"language_code": "FR"}),
 ]
 
 

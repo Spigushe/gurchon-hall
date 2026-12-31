@@ -62,7 +62,7 @@ describe.each([
 ])("une carte empruntée entre dans un deck (%s)", (_label, width) => {
   async function start() {
     setViewportWidth(width);
-    return renderApp({ online: false, hash: "#/decks", catalog: true });
+    return renderApp({ cardLanguage: "FR", online: false, hash: "#/decks", catalog: true });
   }
 
   it("le `+` fait choisir, sans rien prendre, et la puce met la carte dans un deck sans proxy (D30, D31)", async () => {

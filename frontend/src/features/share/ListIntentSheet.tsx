@@ -10,11 +10,11 @@ import { useLocalDecks, useVtesOffline, type DeckArchetype, type DeckKey } from 
 import { ArchetypeChips } from "../decks/ArchetypeChips";
 import { DeckTables } from "../decks/DeckTables";
 import { buildDeckTables } from "../decks/deckTablesModel";
-import { DEFAULT_IMPORT_LANGUAGE } from "../decks/import";
 import { localDay } from "../decks/import/importLabels";
 import { useDeckCardFacts } from "../decks/useDeckCardFacts";
 import { ImportFooter } from "../decks/vdb/ImportFooter";
 import { importEffectText, previewLines } from "../decks/vdb/importSheetModel";
+import { useCardLanguageChoice } from "../stock/useCardLanguageChoice";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
 import { duplicateName, duplicateNotes, planDuplicate } from "./duplicateModel";
 import { effectiveList, unreadableText } from "./effectiveList";
@@ -72,7 +72,7 @@ function DuplicateBody({
   const facts = useDeckCardFacts(ids);
   const [name, setName] = useState(() => duplicateName(list));
   const [archetype, setArchetype] = useState<DeckArchetype | null>(list.archetype);
-  const [languageCode, setLanguageCode] = useState(DEFAULT_IMPORT_LANGUAGE);
+  const [languageCode, setLanguageCode] = useCardLanguageChoice();
   const [notes, setNotes] = useState(() => duplicateNotes(list, localDay(new Date())));
 
   const plan = useMemo(

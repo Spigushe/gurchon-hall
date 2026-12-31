@@ -12,6 +12,7 @@ import { downloadBlob } from "../decks/export/exportFile";
 import { exportAccount, readServerVersion, updateDisplayName } from "./accountApi";
 import { syncRowMeta, unsyncedExportWarning, versionsLine } from "./accountModel";
 import { AccountSessions } from "./AccountSessions";
+import { CardLanguageSelect } from "./CardLanguageSelect";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { LogoutControl } from "./LogoutControl";
 import "../sync/releaseNotes.css";
@@ -186,7 +187,7 @@ function AccountHeader({ account }: { account: LocalAccount | null }) {
   );
 }
 
-/** Interface language: queued like any write, so it works offline. */
+/** Interface language and default card language: queued like any write, so they work offline. */
 function LanguageSection() {
   const { actions } = useVtesOffline();
   return (
@@ -195,6 +196,7 @@ function LanguageSection() {
         {t("common.language")}
       </h3>
       <LocaleSelect persist={actions.setAccountLocale} />
+      <CardLanguageSelect />
     </section>
   );
 }

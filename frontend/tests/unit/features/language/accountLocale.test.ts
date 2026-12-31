@@ -20,6 +20,8 @@ const moi = (locale: unknown, before: () => Promise<void> = async () => {}) => {
   return { client: { GET } as unknown as ApiClient, GET };
 };
 
+const keep = async () => {};
+
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 afterEach(async () => {
@@ -107,7 +109,7 @@ describe("applyAccountLocale", () => {
 describe("applyAccountLocaleAtStartup", () => {
   it("reloads when the user has touched nothing yet", async () => {
     const reload = vi.fn();
-    const stop = applyAccountLocaleAtStartup(moi("es").client, open().outbox, reload);
+    const stop = applyAccountLocaleAtStartup(moi("es").client, open().outbox, reload, keep);
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     stop();
   });
@@ -117,7 +119,7 @@ describe("applyAccountLocaleAtStartup", () => {
     const { client } = moi("es", async () => {
       window.dispatchEvent(new Event("keydown"));
     });
-    const stop = applyAccountLocaleAtStartup(client, open().outbox, reload);
+    const stop = applyAccountLocaleAtStartup(client, open().outbox, reload, keep);
     await vi.waitFor(() => expect(window.localStorage.getItem(LOCALE_KEY)).toBe("es"));
     expect(reload).not.toHaveBeenCalled();
     stop();
@@ -126,7 +128,7 @@ describe("applyAccountLocaleAtStartup", () => {
   it("does not ask while a choice is queued", async () => {
     await open().actions.setAccountLocale("de");
     const { client, GET } = moi("es");
-    const stop = applyAccountLocaleAtStartup(client, runtime!.outbox, vi.fn());
+    const stop = applyAccountLocaleAtStartup(client, runtime!.outbox, vi.fn(), keep);
     await settle();
     expect(GET).not.toHaveBeenCalled();
     stop();
@@ -139,7 +141,7 @@ describe("applyAccountLocaleAtStartup", () => {
       const { operationId } = await actions.setAccountLocale("de");
       await outbox.settle([{ operationId, outcome: "applied", error: null, refs: [] }]);
     });
-    const stop = applyAccountLocaleAtStartup(client, outbox, reload);
+    const stop = applyAccountLocaleAtStartup(client, outbox, reload, keep);
     await vi.waitFor(() => expect(GET).toHaveBeenCalled());
     await settle();
     expect(reload).not.toHaveBeenCalled();

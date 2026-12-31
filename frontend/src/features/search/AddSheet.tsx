@@ -18,6 +18,7 @@ import {
 } from "../../offline/vtes";
 import { useAvailableStock } from "../decks/useAvailableStock";
 import { InventoryField } from "../stock/InventoryField";
+import { useDefaultCardLanguage } from "../stock/useCardLanguageChoice";
 import { useInventoryChoice, type InventoryChoice } from "../stock/useInventoryChoice";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
 import { splitCopies } from "../decks/useAddDeckCard";
@@ -55,10 +56,10 @@ function inLanguage(code: string): string {
   return hasMessage(key) ? t(key) : t("search.languageCode", { code });
 }
 
-/** Langue et extension de départ : l'entrée de collection la mieux fournie, sinon la dernière version en français. */
-function initialPrinting(item: SearchableCard, copies: ReadonlyArray<{ languageCode: string; cardSetId: number; quantityOwned: number }>) {
+/** Langue et extension de départ : l'entrée de collection la mieux fournie, sinon la dernière version dans la langue par défaut du compte. */
+function initialPrinting(item: SearchableCard, copies: ReadonlyArray<{ languageCode: string; cardSetId: number; quantityOwned: number }>, defaultLanguage: string) {
   const best = [...copies].sort((a, b) => b.quantityOwned - a.quantityOwned)[0];
-  return best ? { languageCode: best.languageCode, cardSetId: best.cardSetId } : { languageCode: "FR", cardSetId: item.card.latestCardSetId };
+  return best ? { languageCode: best.languageCode, cardSetId: best.cardSetId } : { languageCode: defaultLanguage, cardSetId: item.card.latestCardSetId };
 }
 
 const deckOptionLabel = (deck: LocalDeck) => `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}`;
@@ -122,7 +123,8 @@ function useAddSheet(page: SearchPageModel, item: SearchableCard) {
   const borrowed = useBorrowedChoice(item.card.id);
 
   const copies = usage?.copies ?? [];
-  const { languageCode, cardSetId } = printing ?? initialPrinting(item, copies);
+  const defaultLanguage = useDefaultCardLanguage();
+  const { languageCode, cardSetId } = printing ?? initialPrinting(item, copies, defaultLanguage);
   const effectiveDeckKey = deckKey ?? decks?.[0]?.key ?? null;
   const deck = decks?.find((candidate) => candidate.key === effectiveDeckKey) ?? null;
   const lines = useLocalDeckCards(effectiveDeckKey ?? NO_DECK);

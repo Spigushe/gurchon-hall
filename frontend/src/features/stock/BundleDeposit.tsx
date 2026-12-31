@@ -10,6 +10,7 @@ import { useConnectivity } from "../../offline/react";
 import { useVtesOffline, type InventoryKey } from "../../offline/vtes";
 import { bundleLabel, bundleOptionLabel, groupBundles, type Bundle } from "./bundleOptions";
 import { InventoryField } from "./InventoryField";
+import { useCardLanguageChoice } from "./useCardLanguageChoice";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useInventoryChoice } from "./useInventoryChoice";
 import { useLanguageOptions } from "./useLanguageOptions";
@@ -40,7 +41,7 @@ export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey
   const cardSets = useCardSetOptions();
   const [bundles, setBundles] = useState<Bundle[] | "error" | null>(null);
   const [chosenId, setChosenId] = useState("");
-  const [languageCode, setLanguageCode] = useState("FR");
+  const [languageCode, setLanguageCode] = useCardLanguageChoice();
   const [count, setCount] = useState(1);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);

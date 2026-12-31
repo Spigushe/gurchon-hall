@@ -13,6 +13,9 @@
   `account.set_locale`), and on the device (`gurchon:locale`) so that it applies
   before sign-in and without network.
 - **D3, Portuguese is Brazilian** (`pt-BR`).
+- **D4, the card language proposed by default is English** (it was French), and an
+  account setting changes it: "Default card language", on the Account page, under
+  the interface language, from which it is independent.
 
 ## Set while building
 
@@ -46,6 +49,18 @@
   database, the export and `/sync`, and stays the only reserved name.
 - **A10, user data is never translated**: the player "Moi" created with an
   account keeps that name until the user renames it.
+- **A11, where the default card language applies** (D4). Every form that proposes a
+  language with nothing owned to decide: add to the collection, add a product, add a
+  card to a deck, borrow a card, the search add sheet (which still starts from the
+  copies owned), and the proxies of a VDB import, of an update from VDB and of a
+  duplicated list. A language picked in a form wins until that form closes. Nothing
+  already recorded changes.
+- **A12, stored like the interface language**: `user_account.card_language`,
+  nullable, a foreign key to `language`, added to R24 in place since that revision has
+  not left this branch; `PUT /moi/langue-cartes` and `account.set_card_language`. Its
+  foreign key is written on the column (`ADD COLUMN`), so SQLAlchemy reads it back
+  without its name; the DDL has it. The
+  device keeps it in its local account copy, so forms follow at once and offline.
 
 ## Known limits
 
@@ -54,5 +69,8 @@
 - Choosing a language reloads the page: text typed and not saved on the Account
   or sign-in screen is lost.
 - The Spanish, German and Brazilian texts have not been read by a native speaker.
-- Development tools (`scripts/run.*`, `ops/`, some reports of `frontend/scripts/`) and
-  the comments of the frontend code are still partly in French.
+- The development tools, the playbook (`ops/`) and the workflow messages are in
+  English since 31 December 2026. Two CI job names stay as they were, in case branch
+  protection requires them by name. The comments of the frontend code are still partly
+  in French, and so are the backup names `vtes-avant-deploiement-*` and the directory
+  `ops/sauvegardes/`, which existing copies use.

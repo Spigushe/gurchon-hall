@@ -1278,6 +1278,7 @@ dedicated prefix or a hash router.
 
 ```ts
 actions.setAccountLocale(locale: Locale): Promise<Entry>   // queues `account.set_locale`
+actions.setAccountCardLanguage(languageCode: string): Promise<Entry>   // queues `account.set_card_language`, updates the local account copy
 ```
 
 It resolves once the operation is stored: a language change may then reload the page. See

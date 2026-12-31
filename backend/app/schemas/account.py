@@ -39,7 +39,7 @@ from app.models.account import (
     USERNAME_MAX_LENGTH,
 )
 from app.models.enums import Locale, UserRole
-from app.schemas.base import ReadModel, WriteModel
+from app.schemas.base import ReadModel, RequiredText, WriteModel
 
 # ---------------------------------------------------------------------------
 # Password
@@ -315,6 +315,14 @@ class UserRead(ReadModel):
             "one. Set by `PUT /moi/langue` or, offline, `account.set_locale`."
         ),
     )
+    card_language: str | None = Field(
+        default=None,
+        description=(
+            "Card language proposed first when a card is entered, a code of "
+            "`GET /langues`; null if never chosen, which clients read as `EN`. Set "
+            "by `PUT /moi/langue-cartes` or, offline, `account.set_card_language`."
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -386,6 +394,18 @@ class LocaleWrite(WriteModel):
     operation. Not nullable: a choice is replaced, never withdrawn."""
 
     locale: Locale = Field(description="Interface language to store.")
+
+
+class CardLanguageWrite(WriteModel):
+    """Body of `PUT /moi/langue-cartes`, and `data` of the
+    `account.set_card_language` sync operation. Not nullable, like `LocaleWrite`."""
+
+    language_code: RequiredText = Field(
+        max_length=8,
+        description=(
+            "Default card language, a code of `GET /langues` (case ignored)."
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------

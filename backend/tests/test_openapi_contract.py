@@ -193,6 +193,7 @@ EXPECTED_OPERATIONS = {
     ("get", "/moi/tutoriels"): "listTutorialProgress",
     ("put", "/moi/tutoriels/{tutorial_key}"): "recordTutorialProgress",
     ("put", "/moi/langue"): "setAccountLocale",
+    ("put", "/moi/langue-cartes"): "setAccountCardLanguage",
     ("get", "/comptes-rendus/{token}"): "readPublicTournamentReport",
     ("get", "/comptes-rendus/{token}/versions/{number}"): (
         "readPublicTournamentReportVersion"

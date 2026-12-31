@@ -11,7 +11,6 @@ import { DeckTables } from "../DeckTables";
 import { buildDeckTables } from "../deckTablesModel";
 import { useDeckCardFacts } from "../useDeckCardFacts";
 import {
-  DEFAULT_IMPORT_LANGUAGE,
   importNotes,
   importedDeckName,
   matchDecklist,
@@ -20,6 +19,7 @@ import {
   type DeckImportPlan,
 } from "../import";
 import { FORMAT_LABELS, localDay } from "../import/importLabels";
+import { useCardLanguageChoice } from "../../stock/useCardLanguageChoice";
 import { useLanguageOptions } from "../../stock/useLanguageOptions";
 import { StockServeForm } from "../stockServe/StockServeForm";
 import { importWithStockServe, needsFromImport } from "../stockServe/stockServeNeeds";
@@ -67,7 +67,7 @@ export function ImportPreviewStep({
   const [importedOn] = useState(() => localDay(new Date()));
   const [name, setName] = useState(() => importedDeckName(decklist.header));
   const [archetype, setArchetype] = useState<DeckArchetype | null>(null);
-  const [languageCode, setLanguageCode] = useState(DEFAULT_IMPORT_LANGUAGE);
+  const [languageCode, setLanguageCode] = useCardLanguageChoice();
   const [notes, setNotes] = useState(() => importNotes(decklist.header, vdbDeckId !== null, importedOn) ?? "");
   const match = useMemo(() => matchDecklist(decklist.lines, index), [decklist, index]);
 

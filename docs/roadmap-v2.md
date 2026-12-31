@@ -282,7 +282,7 @@ changing with it; the following lots give v2.x versions.
     [reference/lien-jeu.md](reference/lien-jeu.md).
 30. **Lot 21: interface languages**, *opened on 2026-12-31 at the user's request,
     version not decided.* The interface in English (default), French, Spanish,
-    German and Brazilian Portuguese, the choice kept on the account; server
+    German and Brazilian Portuguese, the choice kept on the account, like the default card language (English); server
     refusals sent as codes and translated on the device; back end, documentation and
     release notes in English. Decisions in
     [lots/21-langues/](lots/21-langues/decisions.md).

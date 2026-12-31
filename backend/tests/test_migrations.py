@@ -425,6 +425,16 @@ def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
 
     from_migration = snapshot_of(migrated)
 
+    # R24 adds `card_language` by `ADD COLUMN`, so its foreign key is written on the
+    # column, and SQLAlchemy does not read back the name of such a constraint on
+    # SQLite. The name is checked in the DDL instead; the rest is compared as usual.
+    name = "fk_user_account_card_language_language"
+    ddl = scalar(migrated, "SELECT sql FROM sqlite_master WHERE name = 'user_account'")
+    assert f"CONSTRAINT {name} REFERENCES language (code)" in ddl
+    accounts = from_migration["user_account"]
+    assert [fk[0] for fk in accounts["fks"]] == [None]
+    accounts["fks"] = [(name, *fk[1:]) for fk in accounts["fks"]]
+
     assert len(from_models) == 37
     assert set(from_migration) == set(from_models)
     for table in from_models:
@@ -4685,8 +4695,12 @@ def test_head_adds_a_nullable_display_name_to_the_account(migrated):
     }
     # (type, notnull, dflt_value, pk)
     assert columns["display_name"] == ("VARCHAR(64)", 0, None, 0)
-    # `locale` (R24) comes after it.
-    assert account_column_names(migrated)[-2:] == ["display_name", "locale"]
+    # `locale` and `card_language` (R24) come after it.
+    assert account_column_names(migrated)[-3:] == [
+        "display_name",
+        "locale",
+        "card_language",
+    ]
     assert scalar(migrated, "SELECT display_name FROM user_account") is None
 
 
@@ -5909,6 +5923,12 @@ def _choose_a_language(db_path: Path) -> None:
     execute(db_path, f"UPDATE user_account SET locale = 'pt-BR' WHERE id = {LEGACY}")
 
 
+def _choose_a_card_language(db_path: Path) -> None:
+    execute(
+        db_path, f"UPDATE user_account SET card_language = 'FR' WHERE id = {LEGACY}"
+    )
+
+
 def _journal_a_language(db_path: Path) -> None:
     insert_sync_row(
         db_path,
@@ -5966,6 +5986,18 @@ def test_head_adds_a_nullable_locale_to_the_account(migrated):
     )
 
 
+def test_head_adds_a_nullable_card_language_to_the_account(migrated):
+    columns = {
+        row[1]: row[2:] for row in rows(migrated, "PRAGMA table_info(user_account)")
+    }
+    assert columns["card_language"] == ("VARCHAR(8)", 0, None, 0)
+    assert scalar(migrated, "SELECT card_language FROM user_account") is None
+    _choose_a_card_language(migrated)
+    assert foreign_key_violations(migrated) == []
+    foreign_keys = rows(migrated, "PRAGMA foreign_key_list(user_account)")
+    assert [row[2:5] for row in foreign_keys] == [("language", "card_language", "code")]
+
+
 def test_head_journal_accepts_the_language_type_and_kind(migrated):
     _journal_a_language(migrated)
     assert rows(
@@ -6013,10 +6045,10 @@ def test_the_locale_revision_keeps_every_row_and_restores_r23_exactly(empty_db):
     assert {t: r for t, r in rows_r24.items() if t not in changed} == {
         t: r for t, r in rows_r23.items() if t not in changed
     }
-    assert sorted((r[:-1] for r in rows_r24["user_account"]), key=repr) == (
+    assert sorted((r[:-2] for r in rows_r24["user_account"]), key=repr) == (
         rows_r23["user_account"]
     )
-    assert {r[-1] for r in rows_r24["user_account"]} == {None}
+    assert {r[-2:] for r in rows_r24["user_account"]} == {(None, None)}
     # The three columns follow `error_message`, the ninth.
     assert sorted((r[:9] + r[12:] for r in rows_r24["sync_operation"]), key=repr) == (
         rows_r23["sync_operation"]
@@ -6038,6 +6070,7 @@ def test_the_locale_revision_keeps_every_row_and_restores_r23_exactly(empty_db):
     ("seed", "label"),
     [
         (_choose_a_language, "account(s) with a chosen language: 1"),
+        (_choose_a_card_language, "account(s) with a chosen language: 1"),
         (_journal_a_language, "language operation(s) in the journal: 1"),
         (_journal_a_reason, "refusal(s) with a reason in the journal: 1"),
     ],
@@ -6066,6 +6099,7 @@ def test_the_locale_revision_upgrade_renders_offline(empty_db):
         empty_db, "upgrade", f"{TUTORIALS_REVISION}:{LOCALE_REVISION}", "--sql"
     )
     assert "ADD COLUMN locale VARCHAR(5) CONSTRAINT ck_user_account_locale" in up.stdout
+    assert "ADD COLUMN card_language VARCHAR(8)" in up.stdout
     assert "sync_operation_before_a7d3c1e94b60" in up.stdout
     assert not empty_db.exists()
 

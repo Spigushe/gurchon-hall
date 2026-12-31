@@ -20,6 +20,8 @@ export default {
   queuePending: { one: "{count} en attente", other: "{count} en attente" },
   queueUpToDate: "À jour",
   exportUnsynced: { one: "{count} saisie pas encore synchronisée n'y sera pas.", other: "{count} saisies pas encore synchronisées n'y seront pas." },
+  cardLanguage: "Langue des cartes par défaut",
+  cardLanguageHint: "Présélectionnée quand vous ajoutez une carte. Si vous possédez déjà la carte, la recherche part de vos exemplaires.",
   account: "Compte",
   shortcuts: "Raccourcis",
   releaseJournal: "Journal des versions",

@@ -94,6 +94,13 @@ class ExportedAccount(ReadModel):
             "`format_version`."
         ),
     )
+    card_language: str | None = Field(
+        default=None,
+        description=(
+            "Default card language, null if never chosen; added without changing "
+            "`format_version`."
+        ),
+    )
 
 
 class ExportedInventory(ReadModel):

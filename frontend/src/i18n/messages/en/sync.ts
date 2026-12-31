@@ -208,5 +208,6 @@ export default {
   inventoryRef: "storage {name}",
   inventoryDeleted: "deleted storage",
   inventoryMissing: "storage not found locally (deleted?)",
+  cardLanguageChange: "Default card language: {language}",
   localeChange: "Interface language: {language}",
 } satisfies Catalog;

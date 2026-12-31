@@ -12,7 +12,7 @@ Die Sammlung zählt deine Karten **je Sprache**. Eine Zeile steht für eine Kart
 
 1. Öffne den Bereich **Sammlung** und tippe auf **Karte hinzufügen**. Am Desktop steht die Schaltfläche oben auf der Seite, auch die Taste `N` öffnet sie.
 2. Suche die Karte nach ihrem Namen und wähle sie aus der Liste.
-3. Wähle die **Sprache**.
+3. Wähle die **Sprache**. Vorausgewählt ist deine Standardsprache der Karten: Englisch, solange du sie auf der Seite **Konto** nicht änderst.
 4. Stelle die Anzahl der **Exemplare im Besitz** ein. Ab einem bietet eine Liste **Edition** die Drucke der Karte an, der neueste ist vorausgewählt.
 5. Füge bei Bedarf eine Notiz hinzu und speichere.
 

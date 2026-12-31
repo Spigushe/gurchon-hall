@@ -117,6 +117,9 @@ class UserAccount(Base, TimestampMixin):
     # R24: interface language, NULL until the user chooses one. Never set by the
     # server on its own: NULL and `en` are different answers.
     locale: Mapped[Locale | None] = mapped_column(enum_column(Locale, "locale"))
+    # R24: card language preselected when nothing the account owns decides. NULL
+    # until chosen; clients then propose English.
+    card_language: Mapped[str | None] = mapped_column(ForeignKey("language.code"))
 
     sessions: Mapped[list[AuthSession]] = relationship(
         back_populates="user",

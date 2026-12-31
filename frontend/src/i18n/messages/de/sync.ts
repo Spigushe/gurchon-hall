@@ -209,5 +209,6 @@ export default {
   inventoryRef: "Ablage {name}",
   inventoryDeleted: "gelöschte Ablage",
   inventoryMissing: "Ablage lokal nicht gefunden (gelöscht?)",
+  cardLanguageChange: "Standardsprache der Karten: {language}",
   localeChange: "Sprache der Oberfläche: {language}",
 } satisfies Translation<typeof en>;

@@ -209,5 +209,6 @@ export default {
   inventoryRef: "local de armazenamento {name}",
   inventoryDeleted: "local de armazenamento excluído",
   inventoryMissing: "local de armazenamento não encontrado neste dispositivo (excluído?)",
+  cardLanguageChange: "Idioma padrão das cartas: {language}",
   localeChange: "Idioma da interface: {language}",
 } satisfies Translation<typeof en>;

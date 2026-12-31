@@ -12,6 +12,7 @@ import { ChosenCardImage } from "../catalog/ChosenCardImage";
 import { InventoryField } from "./InventoryField";
 import { NotesField } from "./NotesField";
 import { MobileTitle, SheetActions, SheetHeading } from "./StockFormParts";
+import { useCardLanguageChoice } from "./useCardLanguageChoice";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useInventoryChoice } from "./useInventoryChoice";
 import { useLanguageOptions } from "./useLanguageOptions";
@@ -74,7 +75,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
   const isDesktop = useIsDesktop();
 
   const [chosen, setChosen] = useState<Chosen | null>(null);
-  const [languageCode, setLanguageCode] = useState("FR");
+  const [languageCode, setLanguageCode] = useCardLanguageChoice();
   const [cardSetId, setCardSetId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");

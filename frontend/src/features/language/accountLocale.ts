@@ -4,6 +4,7 @@ import { isLocale } from "../../i18n/locales";
 import { storeLocale } from "../../i18n/storage";
 import { currentLocale } from "../../i18n/translate";
 import type { Outbox } from "../../offline/core/outbox";
+import type { components } from "../../api-client/schema.d.ts";
 import type { ApiClient, VtesOperation } from "../../offline/vtes";
 
 /**
@@ -11,6 +12,7 @@ import type { ApiClient, VtesOperation } from "../../offline/vtes";
  * unless a choice made here has not reached the server yet.
  */
 
+type UserRead = components["schemas"]["UserRead"];
 type Queue = Pick<Outbox<VtesOperation>, "list" | "settleEpoch">;
 
 /** An `account.set_locale` still to be sent, or being sent. */
@@ -44,11 +46,12 @@ export async function applyAccountLocale(
 const INPUT_EVENTS = ["pointerdown", "keydown", "input", "paste"] as const;
 
 /**
- * At start-up, reads `GET /moi` in the background and applies its language. It
+ * At start-up, reads `GET /moi` in the background, keeps the account copy (default
+ * card language included) up to date through `keep`, and applies its language. It
  * reloads only if the user has not touched anything yet and no entry is open.
  * Returns the cleanup.
  */
-export function applyAccountLocaleAtStartup(client: ApiClient, outbox: Queue, reload: () => void): () => void {
+export function applyAccountLocaleAtStartup(client: ApiClient, outbox: Queue, reload: () => void, keep: (account: UserRead) => Promise<void>): () => void {
   let cancelled = false;
   let touched = false;
   const touch = () => {
@@ -67,6 +70,7 @@ export function applyAccountLocaleAtStartup(client: ApiClient, outbox: Queue, re
     const { data } = await client.GET("/moi");
     // Verdicts fell during the read: the answer may predate the choice they carry.
     if (cancelled || !data || outbox.settleEpoch !== epoch) return;
+    await keep(data);
     await applyAccountLocale(outbox, data.locale, { canReload: !touched && getOpenEditors() === 0, reload });
   };
   // Offline, or the local base cannot be read: the device keeps its language.

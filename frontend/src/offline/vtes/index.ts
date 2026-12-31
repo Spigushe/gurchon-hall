@@ -20,6 +20,8 @@ export {
   dbNameForAccount,
   forgetActiveAccountId,
   readActiveAccountId,
+  DEFAULT_CARD_LANGUAGE,
+  readCardLanguage,
   readLocalAccount,
   rememberActiveAccountId,
   saveLocalAccount,

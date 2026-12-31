@@ -428,9 +428,10 @@ class SyncOperationType(StrEnum):
     # Lot 19 (D4): the progress of a tutorial, per account. Entered the constraint
     # through R23 (`e5c9a1f37b24`), with the kind `tutorial`.
     TUTORIAL_RECORD = "tutorial.record"
-    # R24 (`a7d3c1e94b60`): the interface language of the account, with the
-    # `account` kind.
+    # R24 (`a7d3c1e94b60`): the interface language and the default card language
+    # of the account, with the `account` kind.
     ACCOUNT_SET_LOCALE = "account.set_locale"
+    ACCOUNT_SET_CARD_LANGUAGE = "account.set_card_language"
 
 
 class SyncOperationStatus(StrEnum):

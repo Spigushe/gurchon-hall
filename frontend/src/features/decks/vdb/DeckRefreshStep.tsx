@@ -21,6 +21,7 @@ import {
   type DeckRefreshChoices,
   type DecklistMatch,
 } from "../import";
+import { useDefaultCardLanguage } from "../../stock/useCardLanguageChoice";
 import { vdbDeckUrl } from "../import/vdbLinks";
 import { StockServeForm } from "../stockServe/StockServeForm";
 import { withStockServe } from "../stockServe/stockServeNeeds";
@@ -48,7 +49,8 @@ const takenByCard = (serve: StockServePlan | null): Map<number, number> =>
 const borrowedByCard = (serve: StockServePlan | null): Map<number, number> =>
   new Map((serve?.cards ?? []).map((card) => [card.cardId, borrowedCount(card)]));
 
-const choicesOf = (deck: LocalDeck, index: CardIndex): DeckRefreshChoices => ({
+const choicesOf = (deck: LocalDeck, index: CardIndex, languageCode: string): DeckRefreshChoices => ({
+  languageCode,
   proxyAllowed: deck.proxyAllowed,
   cardOf: (cardId) => index.byId.get(cardId),
 });
@@ -112,7 +114,8 @@ function RefreshPlanView({
   const { db, actions } = useVtesOffline();
   const action = useGuardedAction();
   const match: DecklistMatch = useMemo(() => matchDecklist(decklistFromVdbDeck(vdbDeck).lines, index), [vdbDeck, index]);
-  const plan = useMemo(() => planDeckRefresh(lines, match.cards, choicesOf(deck, index)), [lines, match, deck, index]);
+  const languageCode = useDefaultCardLanguage();
+  const plan = useMemo(() => planDeckRefresh(lines, match.cards, choicesOf(deck, index, languageCode)), [lines, match, deck, index, languageCode]);
   const serve = useStockServe(plan.needs, plan.otherProxies);
 
   const apply = async () => {
@@ -120,7 +123,7 @@ function RefreshPlanView({
       const current = await readDeck(db, deck.key);
       if (!current) throw new Error(t("decks.deckGone"));
       const currentLines = await readDeckCards(db, deck.key);
-      const fresh = planDeckRefresh(currentLines, match.cards, choicesOf(current, index));
+      const fresh = planDeckRefresh(currentLines, match.cards, choicesOf(current, index, languageCode));
       // La collection est relue ici : le service se recalcule sur le stock de cet instant (P5).
       const servePlan = await serve.planNow({ needs: fresh.needs, otherProxies: fresh.otherProxies });
       await actions.refreshDeck(deck.key, withStockServe(fresh, servePlan));

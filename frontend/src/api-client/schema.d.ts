@@ -125,6 +125,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/moi/langue-cartes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the default card language
+         * @description Stores the card language that the session's account wants proposed first when entering a card, and returns the account. An unknown code is a 404. The last write wins; sending the current value changes nothing. Offline equivalent: `account.set_card_language`.
+         */
+        put: operations["setAccountCardLanguage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/moi/mot-de-passe": {
         parameters: {
             query?: never;
@@ -1285,6 +1305,34 @@ export interface components {
             loans: components["schemas"]["ExportedLoan"][];
         };
         /**
+         * AccountSetCardLanguageOperation
+         * @description Stores the default card language of the session's account.
+         *
+         *     Offline equivalent of `PUT /moi/langue-cartes` (`setAccountCardLanguage`), same
+         *     body in `data`. A state, not a delta, like `account.set_locale`. A code absent
+         *     from `GET /langues` is rejected with `not_found`.
+         */
+        AccountSetCardLanguageOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "account.set_card_language";
+            data: components["schemas"]["CardLanguageWrite"];
+        };
+        /**
          * AccountSetLocaleOperation
          * @description Stores the interface language of the session's account.
          *
@@ -1518,6 +1566,18 @@ export interface components {
              * @description Superior level (upper-case code at krcg).
              */
             superior: boolean;
+        };
+        /**
+         * CardLanguageWrite
+         * @description Body of `PUT /moi/langue-cartes`, and `data` of the
+         *     `account.set_card_language` sync operation. Not nullable, like `LocaleWrite`.
+         */
+        CardLanguageWrite: {
+            /**
+             * Language Code
+             * @description Default card language, a code of `GET /langues` (case ignored).
+             */
+            language_code: string;
         };
         /**
          * CardPrintingOccurrenceRead
@@ -2942,6 +3002,11 @@ export interface components {
             display_name: string | null;
             /** @description Interface language, null if never chosen; added without changing `format_version`. */
             locale: components["schemas"]["Locale"] | null;
+            /**
+             * Card Language
+             * @description Default card language, null if never chosen; added without changing `format_version`.
+             */
+            card_language: string | null;
         };
         /**
          * ExportedCollectionEntry
@@ -5526,7 +5591,7 @@ export interface components {
          *       exactly like `PATCH /decks/{id}`.
          * @enum {string}
          */
-        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint" | "loan.create" | "loan.update" | "loan.return" | "loan.delete" | "tutorial.record" | "account.set_locale";
+        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint" | "loan.create" | "loan.update" | "loan.return" | "loan.delete" | "tutorial.record" | "account.set_locale" | "account.set_card_language";
         /**
          * SyncOutcome
          * @description Outcome of an operation, from the client's point of view.
@@ -5547,7 +5612,7 @@ export interface components {
              * Operations
              * @description Operations to apply in the given order. Order matters: a card is only added to a deck already created.
              */
-            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"] | components["schemas"]["LoanCreateOperation"] | components["schemas"]["LoanUpdateOperation"] | components["schemas"]["LoanReturnOperation"] | components["schemas"]["LoanDeleteOperation"] | components["schemas"]["TutorialRecordOperation"] | components["schemas"]["AccountSetLocaleOperation"])[];
+            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"] | components["schemas"]["LoanCreateOperation"] | components["schemas"]["LoanUpdateOperation"] | components["schemas"]["LoanReturnOperation"] | components["schemas"]["LoanDeleteOperation"] | components["schemas"]["TutorialRecordOperation"] | components["schemas"]["AccountSetLocaleOperation"] | components["schemas"]["AccountSetCardLanguageOperation"])[];
         };
         /**
          * SyncResourceKind
@@ -6231,6 +6296,11 @@ export interface components {
             display_name: string | null;
             /** @description Interface language chosen by the account; null if it never chose one. Set by `PUT /moi/langue` or, offline, `account.set_locale`. */
             locale: components["schemas"]["Locale"] | null;
+            /**
+             * Card Language
+             * @description Card language proposed first when a card is entered, a code of `GET /langues`; null if never chosen, which clients read as `EN`. Set by `PUT /moi/langue-cartes` or, offline, `account.set_card_language`.
+             */
+            card_language: string | null;
         };
         /**
          * UserRole
@@ -6816,6 +6886,66 @@ export interface operations {
             };
             /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setAccountCardLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardLanguageWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

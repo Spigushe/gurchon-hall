@@ -19,6 +19,8 @@ export default {
   queuePending: { one: "{count} pending", other: "{count} pending" },
   queueUpToDate: "Up to date",
   exportUnsynced: { one: "{count} entry not synced yet will be missing from it.", other: "{count} entries not synced yet will be missing from it." },
+  cardLanguage: "Default card language",
+  cardLanguageHint: "Preselected when you add a card. If you already own the card, search starts from your copies.",
   account: "Account",
   shortcuts: "Shortcuts",
   releaseJournal: "Release notes",

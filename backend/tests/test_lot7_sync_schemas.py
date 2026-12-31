@@ -199,6 +199,7 @@ def test_twelve_operations_one_per_new_type():
         "tutorial.record",
         # R24: covered by `test_account_locale`.
         "account.set_locale",
+        "account.set_card_language",
     }
     assert kinds == lot7_types == set(BODIES)
     assert len(sync.LOT7_SYNC_OPERATIONS) == 12

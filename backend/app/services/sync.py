@@ -60,6 +60,7 @@ from app.observability import SYNC_LOGGER
 from app.schemas.collection import CardCopyCreate, CardCopyUpdate, DeckCardUpdate
 from app.schemas.refs import InventoryRef
 from app.schemas.sync import (
+    AccountSetCardLanguageOperation,
     AccountSetLocaleOperation,
     AnySyncOperation,
     BundleDepositOperation,
@@ -555,6 +556,11 @@ def _execute_account(db: Session, user_id: int, operation: AnySyncOperation) -> 
 
         case AccountSetLocaleOperation(data=data):
             auth.set_locale(db, db.get_one(UserAccount, user_id), data.locale)
+            return Touched(SyncResourceKind.ACCOUNT)
+
+        case AccountSetCardLanguageOperation(data=data):
+            account = db.get_one(UserAccount, user_id)
+            auth.set_card_language(db, account, data.language_code)
             return Touched(SyncResourceKind.ACCOUNT)
 
     raise AssertionError(f"Unhandled operation type: {operation.type!r}")

@@ -415,6 +415,83 @@
         ]
       }
     },
+    "/moi/langue-cartes": {
+      "put": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Set the default card language",
+        "description": "Stores the card language that the session's account wants proposed first when entering a card, and returns the account. An unknown code is a 404. The last write wins; sending the current value changes nothing. Offline equivalent: `account.set_card_language`.",
+        "operationId": "setAccountCardLanguage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardLanguageWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/moi/mot-de-passe": {
       "post": {
         "tags": [
@@ -7296,6 +7373,40 @@
         "title": "AccountExport",
         "description": "All the data of an account, readable without the database (P3, A4)."
       },
+      "AccountSetCardLanguageOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id",
+            "description": "Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules."
+          },
+          "type": {
+            "type": "string",
+            "const": "account.set_card_language",
+            "title": "Type"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CardLanguageWrite"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "recorded_at",
+          "type",
+          "data"
+        ],
+        "title": "AccountSetCardLanguageOperation",
+        "description": "Stores the default card language of the session's account.\n\nOffline equivalent of `PUT /moi/langue-cartes` (`setAccountCardLanguage`), same\nbody in `data`. A state, not a delta, like `account.set_locale`. A code absent\nfrom `GET /langues` is rejected with `not_found`."
+      },
       "AccountSetLocaleOperation": {
         "properties": {
           "operation_id": {
@@ -7732,6 +7843,24 @@
         ],
         "title": "CardDisciplineRead",
         "description": "Discipline required by a card, with its level."
+      },
+      "CardLanguageWrite": {
+        "properties": {
+          "language_code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Language Code",
+            "description": "Default card language, a code of `GET /langues` (case ignored)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "language_code"
+        ],
+        "title": "CardLanguageWrite",
+        "description": "Body of `PUT /moi/langue-cartes`, and `data` of the\n`account.set_card_language` sync operation. Not nullable, like `LocaleWrite`."
       },
       "CardPrintingOccurrenceRead": {
         "properties": {
@@ -10404,6 +10533,18 @@
               }
             ],
             "description": "Interface language, null if never chosen; added without changing `format_version`."
+          },
+          "card_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Language",
+            "description": "Default card language, null if never chosen; added without changing `format_version`."
           }
         },
         "type": "object",
@@ -10413,7 +10554,8 @@
           "role",
           "created_at",
           "display_name",
-          "locale"
+          "locale",
+          "card_language"
         ],
         "title": "ExportedAccount",
         "description": "The account, without identifier, hash or session."
@@ -15365,7 +15507,8 @@
           "loan.return",
           "loan.delete",
           "tutorial.record",
-          "account.set_locale"
+          "account.set_locale",
+          "account.set_card_language"
         ],
         "title": "SyncOperationType",
         "description": "Writes that an offline queue can replay through `POST /sync` (Lot 3).\n\nOne value per user intention: collection, decks, composition, adding a product,\nand since Lot 7 players, venues, tournaments and games. The catalogue stays\nread-only (it only moves through the import,\n`docs/lots/00-02-socle/decisions.md`). The twelve values of Lot 7 entered the\ndatabase constraint with revision R10, before `/sync` could apply them: widening\nthis CHECK forces recreating the journal, and that is done only once. A\nparticipation has no operation of its own: the table of a game is replaced as a\nblock with the game (`game.create`, `game.update`).\n\nLanguages are not in it either: `POST /langues` stays an online write. An offline\nentry in a language unknown to the server must fall back to \"XX\" (other), see the\nopen point of the lot report.\n\nTwo vocabulary nuances compared with the REST routes:\n\n* `stock.upsert` and `deck_card.upsert` create **or** replace the entry, where\n  REST distinguishes `POST` and `PATCH`. A replayed queue has no guarantee about\n  what the server already holds; the upsert makes the order of operations\n  irrelevant and the payload carries the complete desired state.\n* there is no archive operation: archiving is `deck.update` with `archived`,\n  exactly like `PATCH /decks/{id}`."
@@ -15477,11 +15620,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/AccountSetLocaleOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountSetCardLanguageOperation"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
+                  "account.set_card_language": "#/components/schemas/AccountSetCardLanguageOperation",
                   "account.set_locale": "#/components/schemas/AccountSetLocaleOperation",
                   "bundle.deposit": "#/components/schemas/BundleDepositOperation",
                   "deck.create": "#/components/schemas/DeckCreateOperation",
@@ -16920,6 +17067,18 @@
               }
             ],
             "description": "Interface language chosen by the account; null if it never chose one. Set by `PUT /moi/langue` or, offline, `account.set_locale`."
+          },
+          "card_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Language",
+            "description": "Card language proposed first when a card is entered, a code of `GET /langues`; null if never chosen, which clients read as `EN`. Set by `PUT /moi/langue-cartes` or, offline, `account.set_card_language`."
           }
         },
         "type": "object",
@@ -16930,7 +17089,8 @@
           "role",
           "created_at",
           "display_name",
-          "locale"
+          "locale",
+          "card_language"
         ],
         "title": "UserRead",
         "description": "The account of the session: `GET /moi`, and the answer to a successful sign-up or\nsign-in.\n\nNever a password hash or a token. `email` is a string and not an `EmailStr` on\noutput: the temporary address of the legacy account (`.invalid` domain) must be\nreadable as is before `claim-legacy` replaces it."

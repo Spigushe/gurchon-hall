@@ -209,5 +209,6 @@ export default {
   inventoryRef: "rangement {name}",
   inventoryDeleted: "rangement supprimé",
   inventoryMissing: "rangement introuvable localement (supprimé ?)",
+  cardLanguageChange: "Langue des cartes par défaut : {language}",
   localeChange: "Langue de l'interface : {language}",
 } satisfies Translation<typeof en>;

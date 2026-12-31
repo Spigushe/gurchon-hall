@@ -46,7 +46,7 @@ from app.models.account import (
 )
 from app.models.enums import Locale, UserRole
 from app.schemas.account import SessionRead, UserUpdate, normalize_email
-from app.services import inventories, players
+from app.services import catalog, inventories, players
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.services.persistence import integrity_as_conflict
 
@@ -332,6 +332,18 @@ def set_locale(db: Session, account: UserAccount, locale: Locale) -> UserAccount
     """
     if account.locale is not locale:
         account.locale = locale
+        db.commit()
+        db.refresh(account)
+    return account
+
+
+def set_card_language(
+    db: Session, account: UserAccount, language_code: str
+) -> UserAccount:
+    """Stores the default card language of an account, shared like `set_locale`."""
+    code = catalog.get_language(db, language_code).code
+    if account.card_language != code:
+        account.card_language = code
         db.commit()
         db.refresh(account)
     return account
