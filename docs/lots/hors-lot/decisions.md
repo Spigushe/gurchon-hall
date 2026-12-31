@@ -238,3 +238,14 @@ Tranchée hors lot (2026-12-30) : **les actions d'un deck regroupées en trois m
 - Sur téléphone, les trois menus passent en haut de la page, sous le titre et la
   légalité, au lieu de suivre la composition. « Ajouter des cartes » ne bouge pas.
 - Une action indisponible reste visible, grisée, avec sa raison.
+
+Tranchée hors lot (2026-12-31) : **le symbole du clan Hecata**, que `vtes-clans.otf`
+n'a pas.
+
+- `src/assets/icons/hecata.svg` reprend le dessin de VDB (`smeea/vdb`, commit
+  `3a7f13b`), passé en une seule couleur : ses aplats noirs sont percés par un masque.
+- L'application l'emploie en masque CSS coloré par `currentColor`, aux tailles et aux
+  couleurs des autres clans, impression comprise. Une lettre ajoutée à la police a été
+  écartée : binaire sans licence déclarée, écrasé à la prochaine reprise de krcg.
+- C'est une icône du jeu (Paradox Interactive, Dark Pack), que la licence MIT de VDB ne
+  couvre pas. Même correction sur l'en-tête de `master.svg`.

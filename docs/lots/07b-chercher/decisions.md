@@ -73,7 +73,8 @@ qui fait foi pour le détail, handoff dans `docs/lots/07b-chercher/handoff/CHERC
   Interactive ; `vtes-clans.otf` ne porte que la mention de Paradox, sans licence.
   Chaque glyphe porte un nom accessible (« Potence supérieure ») ; une icône suivie de
   son nom en texte est décorative, pour ne pas être lue deux fois. Hecata n'a pas de
-  glyphe connu et s'affiche sans icône.
+  glyphe connu et s'affiche sans icône (un SVG depuis le 2026-12-31, voir
+  [hors-lot](../hors-lot/decisions.md)).
 - Correction de D1a : « Ajouter » additionne. Le formulaire d'ajout du deckbuilder
   envoyait `quantity: copies`, si bien qu'ajouter une copie à une ligne à deux
   exemplaires la ramenait à un, au mobile comme au bureau. La logique est sortie dans
