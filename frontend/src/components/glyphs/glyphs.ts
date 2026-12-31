@@ -10,17 +10,21 @@
  *
  * Inférieure = minuscule, supérieure = majuscule, sauf Temporis (`?` / `!`)
  * et Obtenebration (`$` / `£`). Les vertus et Flight n'ont qu'un glyphe.
- * Hecata n'a pas de glyphe connu dans `vtes-clans.otf` : il s'affiche sans
- * icône plutôt qu'avec une icône devinée.
+ * Hecata n'a pas de glyphe connu dans `vtes-clans.otf` : son symbole est un SVG
+ * d'une seule couleur (`src/assets/icons/hecata.svg`).
  */
 
+import hecataIcon from "../../assets/icons/hecata.svg";
 import masterIcon from "../../assets/icons/master.svg";
 
 /**
  * `image` : une icône qu'aucune des deux polices n'a, servie en SVG
- * (`src/assets/icons/`). Seul cas aujourd'hui : le type Master, absent
+ * (`src/assets/icons/`) avec ses propres couleurs : le type Master, absent
  * d'`ankha2.otf` (relu le 2026-11-23 : 106 glyphes encodés, aucun Master),
  * repris de VDB. `char` reste vide pour une image.
+ *
+ * Un glyphe `clans` avec `src` (Hecata) est un SVG utilisé en masque : il prend
+ * la couleur et la taille des lettres de `vtes-clans.otf`. `char` y est vide.
  */
 export type GlyphFont = "ankha" | "clans" | "image";
 
@@ -187,8 +191,13 @@ const CLAN_CHARS: Readonly<Record<string, string>> = {
   visionary: "7",
 };
 
+/** Clans sans lettre dans la police → SVG d'une seule couleur. */
+const CLAN_MASKS: Readonly<Record<string, string>> = { hecata: hecataIcon };
+
 export function clanGlyph(name: string | null): Glyph | null {
   if (name === null) return null;
+  const src = CLAN_MASKS[name.toLowerCase()];
+  if (src) return { font: "clans", char: "", src };
   const char = CLAN_CHARS[name.toLowerCase()];
   return char === undefined ? null : { font: "clans", char };
 }
