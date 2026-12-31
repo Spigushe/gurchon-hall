@@ -63,7 +63,7 @@ the back end reads that directory instead of reaching vdb.im, which is what the 
 (Lot 12: `/sync` refusals counted by reason, by type and by day, database opened
 read-only, on the VPS or on a copy).
 Front end (from `frontend/`): `npm run lint`, `npm run typecheck:tests` (type
-check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3704 tests in 227 files, to be run from PowerShell in
+check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3739 tests in 228 files, to be run from PowerShell in
 `C:\…` and not from Git Bash in `/c/…`, where every file fails),
 `npm run test:e2e` (Playwright, 206 tests over four projects: at 390 × 844, 10 in
 `chromium` and 106 against a real back end on a throwaway database (project `real-backend`, see
