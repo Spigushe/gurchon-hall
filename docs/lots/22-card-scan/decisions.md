@@ -138,9 +138,9 @@ On `gurchon-staging.spigushe.com` with a phone, never in production:
 12. Start “Discover the app” then “Scan cards” from the help, on the phone: the first starts from the home
     page, and each step shows the right button, over the screen it talks about.
 
-On 2027-01-01, points 1 to 9 and 11 passed, point 6 on the second try, after D18. Point 10 is covered
-by the tests of the server (`test_nothing_is_shared_without_a_yes`). Point 12 is to be played again:
-“Discover the app” stayed on the Collection from step 5 on, which is corrected.
+On 2027-01-01, points 1 to 9, 11 and 12 passed, point 6 after D18 and point 12 once each step of
+“Discover the app” opened its own screen. Point 10 is covered by the tests of the server
+(`test_nothing_is_shared_without_a_yes`).
 
 Also before production:
 
