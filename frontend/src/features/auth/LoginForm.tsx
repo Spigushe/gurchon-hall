@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useApiClient } from "../../app/apiClientContext";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { logIn, type UserRead } from "./authApi";
@@ -20,10 +20,13 @@ export function LoginForm({
   onSuccess,
   prefillIdentifier,
   submitLabel = t("auth.signIn"),
+  beforeSubmit,
 }: {
   onSuccess: (user: UserRead) => void | Promise<void>;
   prefillIdentifier?: string;
   submitLabel?: string;
+  /** Extra field, after the password and above the button. */
+  beforeSubmit?: ReactNode;
 }) {
   const client = useApiClient();
   const online = useBrowserOnline();
@@ -95,6 +98,8 @@ export function LoginForm({
           data-testid="login-password"
         />
       </div>
+
+      {beforeSubmit}
 
       {!online && (
         <p className="hint" data-testid="login-offline-hint">

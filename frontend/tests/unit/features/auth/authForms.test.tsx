@@ -244,6 +244,23 @@ describe("<AuthScreen />", () => {
     expect(screen.getByTestId("login-form")).toBeInTheDocument();
   });
 
+  it("puts the language above the button, in both tabs", () => {
+    const server = createAuthFakeServer();
+    render(
+      <ApiClientContext.Provider value={server.client}>
+        <AuthScreen mode="gate" onSuccess={() => {}} />
+      </ApiClientContext.Provider>,
+    );
+    const before = (first: HTMLElement, second: HTMLElement) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+    for (const form of ["login", "signup"]) {
+      fireEvent.click(screen.getByTestId(`auth-tab-${form}`));
+      const language = screen.getByTestId("locale-select");
+      expect(before(screen.getByTestId(`${form}-password`), language)).toBe(true);
+      expect(before(language, screen.getByTestId(`${form}-submit`))).toBe(true);
+    }
+  });
+
   it("mode « locked » affiche directement la connexion, avec le repère du compte", () => {
     const server = createAuthFakeServer();
     render(
