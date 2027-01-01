@@ -1,0 +1,368 @@
+{
+ "source": "https://www.blackchantry.com/promo-cards/",
+ "images": [
+  {
+   "cardId": 100001,
+   "name": ".44 Magnum",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/44-Magnum-Equipment.jpg",
+   "bleed": false
+  },
+  {
+   "cardId": 100058,
+   "name": "Anarch Troublemaker",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Anarch-Troublemaker-Full-art.jpg",
+   "bleed": false
+  },
+  {
+   "cardId": 100119,
+   "name": "Awe",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2023/10/Awe-Action-Modifier.jpg"
+  },
+  {
+   "cardId": 100194,
+   "name": "Blood Bond",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/09/Blood-Bond.jpg"
+  },
+  {
+   "cardId": 100199,
+   "name": "Blood Doll",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Blood-Doll-BCP-business-card.jpeg"
+  },
+  {
+   "cardId": 100310,
+   "name": "Cavalier",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Cavalier-1.jpg"
+  },
+  {
+   "cardId": 100332,
+   "name": "Charisma",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Charisma-Promo-2022.jpg"
+  },
+  {
+   "cardId": 100494,
+   "name": "Dark Mirror of the Mind",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Dark-Mirror-of-the-Mind.jpg"
+  },
+  {
+   "cardId": 100545,
+   "name": "Direct Intervention",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2021/04/Direct-Intervention-VTES-Gines-Quinonero.jpg"
+  },
+  {
+   "cardId": 100588,
+   "name": "Dreams of the Sphinx",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Dreams-of-the-Sphinx-Promo-no-symbol.jpg"
+  },
+  {
+   "cardId": 100640,
+   "name": "Enchant Kindred",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Enchant-Kindred-BCP-business-card.jpeg"
+  },
+  {
+   "cardId": 100687,
+   "name": "Faceless Night",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Faceless-Night-BCP-business-card.jpeg"
+  },
+  {
+   "cardId": 100765,
+   "name": "Foreshadowing Destruction",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Foreshadowing-Destruction-Action-Modifier.jpg",
+   "bleed": false
+  },
+  {
+   "cardId": 100782,
+   "name": "Fourth Tradition: The Accounting",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Fourth-Tradition-Accounting.jpg"
+  },
+  {
+   "cardId": 100845,
+   "name": "Govern the Unaligned",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Govern-BCP-business-card.jpeg"
+  },
+  {
+   "cardId": 100984,
+   "name": "Information Highway",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2025/02/Information-Highway-Master.jpg"
+  },
+  {
+   "cardId": 101067,
+   "name": "KRCG News Radio",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/KRCG-News-Radio.jpg"
+  },
+  {
+   "cardId": 101085,
+   "name": "Legacy",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/04/Legacy-Latin.jpg"
+  },
+  {
+   "cardId": 101156,
+   "name": "Malkavian Rider Clause",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/09/Malkavian-Rider-Clause-VEKN-Newsletter-Contribution-promo-card.jpg"
+  },
+  {
+   "cardId": 101353,
+   "name": "Parity Shift",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Parity-Shift-BCP-business-card.jpeg"
+  },
+  {
+   "cardId": 101467,
+   "name": "Praxis Seizure: Paris",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/09/Praxis-Seizure-Paris.jpeg"
+  },
+  {
+   "cardId": 101471,
+   "name": "Praxis Seizure: Venice",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Praxis-Seizure-Venice-Promo.jpg"
+  },
+  {
+   "cardId": 101507,
+   "name": "Psyche!",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2025/10/Psyche-GP-2026.jpg"
+  },
+  {
+   "cardId": 101554,
+   "name": "Raw Recruit",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Raw-Recruit-Promo-2022.jpg"
+  },
+  {
+   "cardId": 101602,
+   "name": "Renegade Garou",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/05/Renegade-Garou-French.jpg"
+  },
+  {
+   "cardId": 101973,
+   "name": "Third Tradition: Progeny",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Third-Tradition-Progeny.jpg"
+  },
+  {
+   "cardId": 102023,
+   "name": "Tribute to the Master",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Tribute-to-the-Master.jpg"
+  },
+  {
+   "cardId": 102088,
+   "name": "Vampiric Disease",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2024/10/Vampiric-Disease-GP-promo-2024.jpg"
+  },
+  {
+   "cardId": 102213,
+   "name": "Creeping Sabotage",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Creeping-Sabotage-Full-art.jpg"
+  },
+  {
+   "cardId": 102222,
+   "name": "Eyes of the Wild",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Eyes-of-the-Wild-Reaction.jpg",
+   "bleed": false
+  },
+  {
+   "cardId": 102246,
+   "name": "Childe of the Revolution",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Childe-BCP-business-card.jpeg"
+  },
+  {
+   "cardId": 102269,
+   "name": "Camarilla Conclave",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Camarilla-Conclave-Full-art-Latin.jpg",
+   "bleed": false
+  },
+  {
+   "cardId": 102273,
+   "name": "Loup",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Loup-Full-art.jpg",
+   "bleed": false
+  },
+  {
+   "cardId": 102293,
+   "name": "Bone Shambler",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.46.jpeg"
+  },
+  {
+   "cardId": 102295,
+   "name": "Shroud of Decay",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Shroud-of-Decay-Full-art.jpg",
+   "bleed": false
+  },
+  {
+   "cardId": 200076,
+   "name": "Anarch Convert",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Anarch-Convert-Julius-2024-promo.jpg"
+  },
+  {
+   "cardId": 200229,
+   "name": "Byzar",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Byzar-Judge-promo.jpg"
+  },
+  {
+   "cardId": 200303,
+   "name": "Crow",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Crow-5-Gangrel.jpg"
+  },
+  {
+   "cardId": 201531,
+   "name": "Alice Chen",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Alice-Chen-6-Ventrue.jpg"
+  },
+  {
+   "cardId": 201532,
+   "name": "Andi Liu",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Andi-Liu-6-Malkavian.jpg"
+  },
+  {
+   "cardId": 201550,
+   "name": "Horst von Brühl",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Horst-GERMAN.jpg"
+  },
+  {
+   "cardId": 201575,
+   "name": "Alicia Cortez",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Alicia-Cortez-Promo-No-symbol.jpg"
+  },
+  {
+   "cardId": 201576,
+   "name": "Aline Gädeke",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Aline-GERMAN.jpg"
+  },
+  {
+   "cardId": 201598,
+   "name": "Kasim Bayar",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Kasim-Bayar-6-Banu-Haqim.jpg"
+  },
+  {
+   "cardId": 201621,
+   "name": "Karl Schrekt",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Karl-Schrekt-6-Tremere.jpg"
+  },
+  {
+   "cardId": 201639,
+   "name": "Daria",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Daria-6-Nosferatu.jpg"
+  },
+  {
+   "cardId": 201646,
+   "name": "Oskar Anasov",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Oskar-Anasov-6-Nosferatu.jpg"
+  },
+  {
+   "cardId": 201659,
+   "name": "Keegan",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Keegan-Promo-No-symbol.jpg"
+  },
+  {
+   "cardId": 201660,
+   "name": "Ragnar Nordstrom",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Ragnar-Nordstrom-6-Gangrel.jpg"
+  },
+  {
+   "cardId": 201662,
+   "name": "Sergio Bueno",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Sergio-Bueno-6-Ministry.jpg"
+  },
+  {
+   "cardId": 201665,
+   "name": "Ángel Guerrero",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Angel-Guerrero-6-Tzimisce.jpg"
+  },
+  {
+   "cardId": 201670,
+   "name": "Doc Martina",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Doc-Matina-Full-art.jpg",
+   "bleed": false
+  },
+  {
+   "cardId": 201685,
+   "name": "Sakhar",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Sakhar-7-Salubri.jpg"
+  },
+  {
+   "cardId": 201694,
+   "name": "Diana Iadanza",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Diana-Iadanza-7-Toreador.jpg"
+  },
+  {
+   "cardId": 201697,
+   "name": "Ian Carfax",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Ian-Carfax-7-Full-art.jpg"
+  },
+  {
+   "cardId": 201698,
+   "name": "Juliet Parr",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Juliet-Parr-7-Malkavian.jpg"
+  },
+  {
+   "cardId": 201704,
+   "name": "Molly MacDonald",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Molly-MacDonald-7-Nosferatu1.jpg"
+  },
+  {
+   "cardId": 201712,
+   "name": "Gnaeus Aemilius Augustinus",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Gnaeus-Aemilius-Augustinus-6-Lasombra.jpg"
+  },
+  {
+   "cardId": 201715,
+   "name": "Rinaldo Albizzi",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Rinaldo-Albizzi-6-Lasombra1.jpg"
+  },
+  {
+   "cardId": 201722,
+   "name": "Marchesa Liliana",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Marchesa-Liliana-6-Hecata.jpg"
+  },
+  {
+   "cardId": 201726,
+   "name": "Parijat, the Dark Oracle",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/03/Parijat-the-Dark-Oracle-Full-art.jpg"
+  },
+  {
+   "cardId": 201731,
+   "name": "Hel-Blá",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.45-2.jpeg"
+  },
+  {
+   "cardId": 201733,
+   "name": "Aaradhya, The Callous Tyrant",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.44-3.jpeg"
+  },
+  {
+   "cardId": 201735,
+   "name": "Aelswith, The Irresistible",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.44-4.jpeg"
+  },
+  {
+   "cardId": 201738,
+   "name": "Algirdas, The Solar Prophet",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.45.jpeg"
+  },
+  {
+   "cardId": 201741,
+   "name": "Ashur-uballit, Son of the Abyss",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.44-2.jpeg"
+  },
+  {
+   "cardId": 201750,
+   "name": "Eulogio Sánchez de los Reyes",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.44-1.jpeg"
+  },
+  {
+   "cardId": 201755,
+   "name": "Grażyna \"Butcher\" Olesińska",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.45-3.jpeg"
+  },
+  {
+   "cardId": 201776,
+   "name": "Věnceslava, The Implacable",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.43.jpeg"
+  },
+  {
+   "cardId": 201781,
+   "name": "Barachiel",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.45-1.jpeg"
+  },
+  {
+   "cardId": 201784,
+   "name": "Máddji, Mistress of Szlachtas",
+   "url": "https://www-static.blackchantry.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-09.54.44.jpeg"
+  }
+ ]
+}

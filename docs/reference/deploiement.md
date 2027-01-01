@@ -43,11 +43,11 @@ ignored by git, and the role updates the clone with `git reset` without ever
 cleaning it: the database survives deployments. The front end is cloned separately, into
 `~/projects/gurchon.spigushe.com`, and built on the spot with Node 22.
 
-The API receives five variables, written into the systemd unit:
+The API receives six variables, written into the systemd unit:
 `BACKEND_CORS_ORIGINS` (the PWA's origin), `FORWARDED_ALLOW_IPS`
 (`127.0.0.1`), `LOG_LEVEL` (`INFO`, `-e gurchon_log_level=<level>` to
 change it), `UVICORN_ACCESS_LOG=false` (see “Logs”) and, from v2.9.0, `SCAN_PHOTO_DIR`
-(see "Photos of the card scan"). No `.env`
+(see "Photos of the card scan") and `PROMO_IMAGE_DIR` (see "Images of the promos"). No `.env`
 file: the application reads its environment with `os.getenv` and has no
 secret to receive, sessions being randomly drawn tokens of which only
 the digest is in the database. Everything else keeps its default value, in
@@ -338,6 +338,18 @@ SCAN_PHOTO_DIR=~/data/gurchon-scans uv run python scripts/study_photos.py import
 
 Running it again only adds what is missing. It writes to no collection. `study_photos.py purge
 --before <date>` counts the photos received before a date, and deletes them with `--yes`.
+
+## Images of the promos
+
+krcg has no image for some Black Chantry promos. `card-scan/data/promo-images.json` gives, for 71 of
+them, the address of an image on Black Chantry's promo page. Before importing the catalogue, the
+playbook downloads the ones that are missing into `~/data/gurchon-promos` (`-staging` on staging) and
+crops them to the edge of the card; the API serves them. The site refuses quick requests: one image
+every 4 seconds, so about five minutes the first time. A refusal stops the downloads, not the
+deployment: the next one goes on, and until then the usual image of the card is shown.
+
+The folder is not backed up: it can be downloaded again. These images are copies, where those of krcg
+are only linked: **check that Black Chantry agrees before the first release to production.**
 
 ## Backups and restore
 

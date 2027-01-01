@@ -99,6 +99,12 @@ dates. krcg remains the main source: `npm run catalog` only adds the promos it d
 under a `BC` code followed by eight characters, stable from one reading to the next. Lines
 whose card is uncertain, often a vampire present in several groups, go to `unmatched`.
 
+`data/promo-images.json` is written by hand: for a promo that krcg does not illustrate, the image of
+Black Chantry's page that shows it, one per card, the most recent promo if there are several. Each
+pair was checked by eye. `"bleed": false` marks an image that must not be cropped. Gurchon Hall
+downloads these images when it is deployed (`backend/scripts/promo_images.py`); none is in the
+repository.
+
 The catalogue also dates to 2024 the V5 reprints of the Lasombra and Hecata decks, which krcg
 files under the Fifth Edition of 2020.
 

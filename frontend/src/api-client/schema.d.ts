@@ -286,6 +286,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cartes/promos/{file_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Image of a promo that krcg does not illustrate
+         * @description JPEG of the card alone. The path comes from the `image_url` of a printing; a file never changes under the same name.
+         */
+        get: operations["getPromoImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/extensions": {
         parameters: {
             query?: never;
@@ -1846,7 +1866,7 @@ export interface components {
             card_set: components["schemas"]["CardSetRead"];
             /**
              * Image Url
-             * @description Scan of the card as printed in this set.
+             * @description Scan of the card as printed in this set: an absolute URL, or a path of this API (`/cartes/promos/...`) for a promo krcg does not illustrate.
              */
             image_url: string | null;
             /**
@@ -1890,7 +1910,7 @@ export interface components {
             card_set_ids: number[];
             /**
              * Latest Card Set Id
-             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. The placeholder set only counts if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
+             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. A promo set (full name starting with “Promo”) only counts if the card has no other real set, and the placeholder set if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
              */
             latest_card_set_id: number;
             /** @description Sect of a crypt card, derived from its text at import (first word, or second after "Advanced"; "Imbued" for an imbued). Empty for a library card, and for a vampire whose text does not start with a known sect. */
@@ -2042,7 +2062,7 @@ export interface components {
             card_set_ids: number[];
             /**
              * Latest Card Set Id
-             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. The placeholder set only counts if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
+             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. A promo set (full name starting with “Promo”) only counts if the card has no other real set, and the placeholder set if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
              */
             latest_card_set_id: number;
             /** @description Sect of a crypt card, derived from its text at import (first word, or second after "Advanced"; "Imbued" for an imbued). Empty for a library card, and for a vampire whose text does not start with a known sect. */
@@ -7931,6 +7951,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardRead"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getPromoImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
                 };
             };
             /** @description Resource not found. */

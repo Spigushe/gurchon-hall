@@ -15,7 +15,8 @@ as they are, which the error output reports.
 
 The promos of Black Chantry that krcg lacks are added from
 `card-scan/data/promos.json`, in the same repository (`app.services.catalog_promos`);
-with `--from-dir`, from a `promos.json` of that folder, if there is one.
+with `--from-dir`, from a `promos.json` of that folder, if there is one. Their images,
+once downloaded by `scripts/promo_images.py`, illustrate them.
 
 Safe to replay: it is an upsert (see `app.services.catalog_import`). The targeted
 database is that of `DATABASE_URL` (default: `backend/vtes.db`); the schema must
@@ -50,6 +51,11 @@ from app.services.catalog_import import (  # noqa: E402
     parse_library_meta,
 )
 from app.services.catalog_promos import with_promos  # noqa: E402
+from app.services.promo_images import (  # noqa: E402
+    promo_image_dir,
+    read_entries,
+    with_promo_images,
+)
 
 Sources = tuple[list[dict], list[dict], list[LibraryMetaRow] | None]
 
@@ -188,6 +194,7 @@ def main() -> int:
     if not promos and not args.from_dir:
         print(f"Warning: {PROMOS_FILE} missing, promos left to krcg.", file=sys.stderr)
     vtes = with_promos(vtes, promos)
+    vtes = with_promo_images(vtes, read_entries(), promo_image_dir())
     with SessionLocal() as session:
         report = import_catalog(session, vtes, expansions, library_meta)
 

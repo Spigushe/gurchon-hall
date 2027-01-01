@@ -186,7 +186,7 @@ reads the `mono` / `choice` / `combo` requirement of krcg).
 
 | Idea | What it would bring | Proposed place |
 | --- | --- | --- |
-| `ETag` on the catalogue | a reread of the catalogue without change would cost a 304 instead of 440 KB; derived from the date of the last import (backend review of the Search lot) | when the catalogue is reread more often |
+| `ETag` on the catalogue | a reread of the catalogue without change would cost a 304 instead of 440 KB; derived from the date of the last import (backend review of the Search lot) | when the catalogue is reread more often; the catalogue version planned in Lot 22 ([roadmap-v2.md](roadmap-v2.md)) answers most of this need |
 | Cache of card images | keep the images already seen offline (Workbox, bounded expiry); requires `crossOrigin="anonymous"` on `CardImage`, otherwise the response is opaque and weighs very heavily in the quota | if the image is missed in use at the club |
 | Images per printing in the mirror | about 0.8 MB per account database | if on-demand reading proves too slow |
 | Black Hand and Seraph required by a library card | these are Sabbat traits: a card that requires a Black Hand or Seraph vampire in fact requires a Sabbat vampire. The Search lot leaves them in the other values of the requirement (`other_requirements`), without implying the Sabbat or making them filterable (user's decision of 2026-11-03, after A1). Treating them would require deciding whether they imply the Sabbat, as a title implies its sect, and making them a filter value, on the library side as on the crypt side (where VDB files them among the traits) | with the VDB traits above, or as soon as a Black Hand deck asks for it |

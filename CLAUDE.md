@@ -32,7 +32,7 @@ remains to be delivered, Lot 15b moving to v3 (V26 of
 last one, R24 `a7d3c1e94b60`, carries the account languages and the details of
 refusals); the contract, 88 operations on 56 paths, and `/sync`, 32 types.
 In progress, not in production: Lot 22 (v2.9.0), card scan, with R25 `c4e8b2f71a35`, 39 tables,
-101 operations on 66 paths and 35 `/sync` types.
+102 operations on 67 paths and 35 `/sync` types.
 
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
 documentation; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) says what each version
@@ -64,7 +64,10 @@ the back end reads that directory instead of reaching vdb.im, which is what the 
 read-only, on the VPS or on a copy),
 `uv run python scripts/study_photos.py <import <folder>|purge --before YYYY-MM-DD [--yes]>`
 (Lot 22: photos of the study set of the card scan, never in a collection; on a server,
-`SCAN_PHOTO_DIR` must be that of the service).
+`SCAN_PHOTO_DIR` must be that of the service),
+`uv run --extra images python scripts/promo_images.py` (Lot 22: downloads and crops into
+`PROMO_IMAGE_DIR` the images of the promos krcg does not illustrate, slowly; to be run before
+`import_catalog.py`, which links them).
 Front end (from `frontend/`): `npm run lint`, `npm run typecheck:tests` (type
 check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3739 tests in 228 files, to be run from PowerShell in
 `C:\…` and not from Git Bash in `/c/…`, where every file fails),
@@ -131,7 +134,7 @@ same time: the code on `main` reads `card_set.is_placeholder` (added by
 `scripts/import_catalog.py`. Remedy: empty the three tables (or start again from a new
 database), then `upgrade head` before rerunning the import.
 
-**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0), 101 on 66 with Lot 22,
+**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0), 102 on 67 with Lot 22,
 tracked one by one in
 [`docs/reference/routes.md`](docs/reference/routes.md). A business UI
 for viewing and entering data exists for the collection and its storage places
@@ -319,7 +322,7 @@ through the **architecte-contrat** agent before implementation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md): role of each
   route, authentication, errors, contract conventions;
 - [`docs/reference/routes.md`](docs/reference/routes.md): access, codes and lot of
-  origin of each of the 101 operations;
+  origin of each of the 102 operations;
 - [`docs/reference/sync.md`](docs/reference/sync.md): `POST /sync`, maintained at each
   release.
 

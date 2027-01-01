@@ -183,8 +183,8 @@ def test_the_contract_counts_its_operations_and_paths(schema):
     """
     verbs = {"get", "post", "put", "patch", "delete"}
     paths = schema["paths"]
-    assert len(paths) == 66
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 101
+    assert len(paths) == 67
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 102
 
 
 # --- The optional storage of the collection routes ---------------------------

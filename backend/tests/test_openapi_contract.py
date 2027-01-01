@@ -91,6 +91,7 @@ EXPECTED_OPERATIONS = {
     ("patch", "/moi"): "updateCurrentUser",
     ("get", "/cartes"): "listCards",
     ("get", "/cartes/{card_id}"): "getCard",
+    ("get", "/cartes/promos/{file_name}"): "getPromoImage",
     ("get", "/bundles"): "listBundles",
     ("get", "/bundles/{bundle_id}"): "getBundle",
     ("post", "/bundles/{bundle_id}/stock"): "depositBundle",

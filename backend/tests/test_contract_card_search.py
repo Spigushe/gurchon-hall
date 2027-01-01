@@ -144,5 +144,5 @@ def test_the_contract_has_seventy_eight_operations_on_forty_nine_paths():
     """
     paths = app.openapi()["paths"]
     verbs = {"get", "post", "put", "patch", "delete"}
-    assert len(paths) == 66
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 101
+    assert len(paths) == 67
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 102
