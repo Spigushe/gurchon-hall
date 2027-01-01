@@ -4,7 +4,7 @@ import type { ImageInput, OcrEngine, OcrLine } from "../types.ts";
 
 export interface TesseractEngineOptions {
   /**
-   * Language models to load, in Tesseract's format (`eng`, `fra`, `spa`…). `eng` is essential: a
+   * Language models to load, in Tesseract's format (`eng`, `fra`…). `eng` is essential: a
    * translated card prints its English title under the translated one.
    */
   languages?: string[];
@@ -37,7 +37,7 @@ export function splitLines(text: string): OcrLine[] {
  */
 export async function createTesseractEngine(options: TesseractEngineOptions = {}): Promise<OcrEngine> {
   const worker = await createWorker(
-    options.languages ?? ["eng", "fra", "spa"],
+    options.languages ?? ["eng", "fra"],
     undefined,
     options.langPath ? { langPath: options.langPath } : {},
   );
