@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hrefFor } from "../../../src/app/routes";
 import {
   duplicateName,
@@ -40,7 +40,13 @@ function setViewportWidth(width: number) {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
 }
 
+// A date of a past year is displayed with its year: these tests stay in 2026.
+beforeEach(() => {
+  vi.setSystemTime(new Date("2026-12-01T12:00:00"));
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   setViewportWidth(1024);
 });
 
