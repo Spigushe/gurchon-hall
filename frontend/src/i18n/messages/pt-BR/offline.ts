@@ -48,7 +48,10 @@ export default {
     other: "O deck tem apenas {count} cópias reais possuídas e não emprestadas desta carta (uma carta pega emprestada não se empresta): {wanted} solicitadas.",
   },
   storageMissing: "Este local de armazenamento não existe neste dispositivo.",
-  notEnoughAvailable: "Cópias disponíveis insuficientes: {wanted} para emprestar, {free} disponíveis neste local de armazenamento.",
+  notEnoughAvailable: {
+    one: "Cópias disponíveis insuficientes: {wanted} para emprestar, {free} disponível neste local de armazenamento.",
+    other: "Cópias disponíveis insuficientes: {wanted} para emprestar, {free} disponíveis neste local de armazenamento.",
+  },
   borrowedHasNoStorage: "Um empréstimo recebido não vai para nenhum local de armazenamento: ele só pode servir a um deck.",
   borrowingDeckGone: "Este deck não está neste dispositivo (excluído?): ele não pode receber uma carta pega emprestada.",
   borrowingDeckArchived: "O deck {name} está arquivado: desarquive-o antes de colocar nele uma carta pega emprestada.",

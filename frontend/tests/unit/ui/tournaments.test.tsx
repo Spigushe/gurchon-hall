@@ -689,7 +689,7 @@ describe("baisse des rondes prévues d'un tournoi", () => {
     fireEvent.click(screen.getByTestId("tournament-form-submit"));
     const alert = await screen.findByTestId("tournament-form-round-refusal");
     expect(alert).toHaveAttribute("role", "alert");
-    expect(alert).toHaveTextContent("La ronde 3 est déjà saisie : le tournoi ne peut pas compter moins de 3 ronde(s).");
+    expect(alert).toHaveTextContent("La ronde 3 est déjà saisie : le tournoi ne peut pas compter moins de 3 rondes.");
     await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.queryByTestId("tournament-form-round-convert")).not.toBeInTheDocument();
     expect(await queuedOps(app)).toHaveLength(1);
@@ -714,7 +714,7 @@ describe("baisse des rondes prévues d'un tournoi", () => {
     await waitFor(() => expect(screen.getByTestId("tournament-form-submit")).not.toBeDisabled());
     fireEvent.click(screen.getByTestId("tournament-form-submit"));
     const alert = await screen.findByTestId("tournament-form-round-refusal");
-    expect(alert).toHaveTextContent("La ronde 2 est déjà saisie : le tournoi ne peut pas compter moins de 2 ronde(s).");
+    expect(alert).toHaveTextContent("La ronde 2 est déjà saisie : le tournoi ne peut pas compter moins de 2 rondes.");
     await waitFor(() => expect(alert).toHaveFocus());
     expect(await queuedOps(app)).toHaveLength(1);
   });

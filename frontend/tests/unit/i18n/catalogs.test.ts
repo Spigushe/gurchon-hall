@@ -35,4 +35,18 @@ describe("message catalogues", () => {
   it.each(LOCALES)("%s has the keys and placeholders of English", (locale) => {
     expect(problemsOf(SETS[locale]!)).toEqual([]);
   });
+
+  it.each(LOCALES)("%s has no “(s)” ending, plural forms are there for that", (locale) => {
+    const texts = Object.values(SETS[locale]!).flatMap((catalog) => Object.values(catalog).flatMap(formsOf));
+    expect(texts.filter((text) => /\p{L}\(\p{Ll}{1,3}\)/u.test(text))).toEqual([]);
+  });
+
+  it.each([
+    ["fr", "{count} joueur ou joueuse", "{count} joueuses et joueurs"],
+    ["es", "{count} jugador o jugadora", "{count} jugadoras y jugadores"],
+    ["de", "{count} Spieler oder Spielerin", "{count} Spielerinnen und Spieler"],
+    ["pt-BR", "{count} jogador ou jogadora", "{count} jogadoras e jogadores"],
+  ])("%s names both genders in the attendance of a report", (locale, one, other) => {
+    expect(SETS[locale]!.report!.attendance).toEqual({ one, other });
+  });
 });

@@ -319,7 +319,7 @@ export default {
   finalHelpBest: "En finale, le deck de votre meilleure ronde préliminaire (GW, puis VP).",
   finalHelpFree: "En finale, n'importe quel deck joué en préliminaires.",
   finalHelpUnknown: "L'organisateur l'annonce avant la ronde 1.",
-  roundCountRefused: "La ronde {round} est déjà saisie : le tournoi ne peut pas compter moins de {round} ronde(s).",
+  roundCountRefused: "La ronde {round} est déjà saisie : le tournoi ne peut pas compter moins de {round} rondes.",
   ordinalOne: "{rank}er",
   ordinalTwo: "{rank}e",
   ordinalFew: "{rank}e",

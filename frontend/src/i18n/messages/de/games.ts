@@ -319,7 +319,7 @@ export default {
   finalHelpBest: "Im Finale das Deck deiner besten Vorrunde (GW, dann VP).",
   finalHelpFree: "Im Finale ein beliebiges in den Vorrunden gespieltes Deck.",
   finalHelpUnknown: "Der Veranstalter gibt es vor Runde 1 bekannt.",
-  roundCountRefused: "Runde {round} ist schon eingetragen: Das Turnier kann nicht weniger als {round} Runde(n) haben.",
+  roundCountRefused: "Runde {round} ist schon eingetragen: Das Turnier kann nicht weniger als {round} Runden haben.",
   ordinalOne: "{rank}.",
   ordinalTwo: "{rank}.",
   ordinalFew: "{rank}.",

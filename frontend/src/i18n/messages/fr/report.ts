@@ -38,7 +38,7 @@ export default {
   factTier: "Niveau",
   factFormat: "Format",
   factAttendance: "Participation",
-  attendance: { one: "{count} joueur", other: "{count} joueuses et joueurs" },
+  attendance: { one: "{count} joueur ou joueuse", other: "{count} joueuses et joueurs" },
   factFinal: "Finale",
   finalBestDeck: "Au meilleur deck",
   finalFreeChoice: "Au choix libre",

@@ -318,7 +318,7 @@ export default {
   finalHelpBest: "In the final, the deck of your best preliminary round (GW, then VP).",
   finalHelpFree: "In the final, any deck played in the preliminary rounds.",
   finalHelpUnknown: "The organiser announces it before round 1.",
-  roundCountRefused: "Round {round} is already entered: the tournament cannot have fewer than {round} round(s).",
+  roundCountRefused: "Round {round} is already entered: the tournament cannot have fewer than {round} rounds.",
   ordinalOne: "{rank}st",
   ordinalTwo: "{rank}nd",
   ordinalFew: "{rank}rd",

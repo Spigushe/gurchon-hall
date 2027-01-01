@@ -48,7 +48,10 @@ export default {
     other: "El mazo solo tiene {count} copias reales en propiedad sin prestar de esta carta (una carta tomada prestada no se presta): {wanted} solicitadas.",
   },
   storageMissing: "Esta ubicación no existe en este dispositivo.",
-  notEnoughAvailable: "No hay suficientes copias disponibles: {wanted} por prestar, {free} disponibles en esta ubicación.",
+  notEnoughAvailable: {
+    one: "No hay suficientes copias disponibles: {wanted} por prestar, {free} disponible en esta ubicación.",
+    other: "No hay suficientes copias disponibles: {wanted} por prestar, {free} disponibles en esta ubicación.",
+  },
   borrowedHasNoStorage: "Un préstamo recibido no se guarda en ninguna ubicación: solo puede servir a un mazo.",
   borrowingDeckGone: "Este mazo no está en este dispositivo (¿eliminado?): no puede recibir una carta tomada prestada.",
   borrowingDeckArchived: "El mazo {name} está archivado: desarchívalo antes de meter en él una carta tomada prestada.",

@@ -21,7 +21,7 @@ export default {
   loading: "Wird geladen…",
   loadingLabel: "Wird geladen",
   appTitle: "Gurchon Hall: VTES-Sammlung, Decks und Ergebnisse",
-  appDescription: "Verwalte deine Sammlung, Decks, Partien und Turniere für Vampire: The Eternal Struggle. Funktioniert offline.",
+  appDescription: "Behalte deine Sammlung, Decks, Partien und Turniere für Vampire: The Eternal Struggle im Blick. Funktioniert offline.",
   pageLoadError: "Diese Seite konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
   reload: "Neu laden",
   notFoundTitle: "Seite nicht gefunden",

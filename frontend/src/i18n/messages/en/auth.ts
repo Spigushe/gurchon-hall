@@ -9,7 +9,7 @@ export default {
   error409: "This address or username is already taken.",
   error422: "The form is not valid.",
   emailInvalid: "This email address is not valid.",
-  passwordRules: "{min} to {max} characters, with a lower-case letter, an upper-case letter, a digit and a symbol.",
+  passwordRules: "{min} to {max} characters, with a lowercase letter, an uppercase letter, a digit and a symbol.",
   displayNameRules: "{max} characters at most, on a single line.",
   error429: "Too many attempts from this device. Try again later.",
   networkUnavailable: "Network unavailable.",

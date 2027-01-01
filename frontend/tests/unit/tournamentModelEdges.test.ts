@@ -96,7 +96,7 @@ describe("cas limites des règles de tournoi (QA D2)", () => {
     expect(roundCountEffect(2, three)).toMatchObject({ kind: "convert", round: 3, game: { roundNumber: 3 } });
     const refusal = {
       kind: "refuse",
-      message: "La ronde 3 est déjà saisie : le tournoi ne peut pas compter moins de 3 ronde(s).",
+      message: "La ronde 3 est déjà saisie : le tournoi ne peut pas compter moins de 3 rondes.",
     };
     expect(roundCountEffect(1, three)).toEqual(refusal);
     const withFinal = { ...three, final: g(null, "id:1", 2, false) };

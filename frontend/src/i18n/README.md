@@ -55,6 +55,9 @@ Short, plain, sentence case. French: *vous*. Spanish: *tú*. German: *du*, lower
 Portuguese: *você*. Quotes: “en”, « fr », «es», „de“, “pt”. In English and Brazilian text no
 space before `:` `?` `!`.
 
+`report.attendance` names both genders, singular and plural, in the languages that mark them. No
+“(s)” endings: use plural forms (`tests/unit/i18n/catalogs.test.ts`).
+
 ## Glossary
 
 | English | Français | Español | Deutsch | Português (BR) |

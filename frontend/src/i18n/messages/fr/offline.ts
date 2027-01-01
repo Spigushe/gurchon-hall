@@ -48,7 +48,10 @@ export default {
     other: "Le deck n'a que {count} exemplaires réels possédés non prêtés de cette carte (une carte empruntée ne se prête pas) : {wanted} demandés.",
   },
   storageMissing: "Ce rangement n'existe pas sur cet appareil.",
-  notEnoughAvailable: "Exemplaires libres insuffisants : {wanted} à prêter, {free} libre(s) dans ce rangement.",
+  notEnoughAvailable: {
+    one: "Exemplaires libres insuffisants : {wanted} à prêter, {free} libre dans ce rangement.",
+    other: "Exemplaires libres insuffisants : {wanted} à prêter, {free} libres dans ce rangement.",
+  },
   borrowedHasNoStorage: "Un emprunt ne se range dans aucun rangement : il peut seulement servir un deck.",
   borrowingDeckGone: "Ce deck n'est pas sur cet appareil (supprimé ?) : il ne peut pas recevoir de carte empruntée.",
   borrowingDeckArchived: "Le deck {name} est archivé : désarchivez-le avant d'y mettre une carte empruntée.",

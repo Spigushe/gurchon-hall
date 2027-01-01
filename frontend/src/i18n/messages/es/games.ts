@@ -319,7 +319,7 @@ export default {
   finalHelpBest: "En la final, el mazo de tu mejor ronda preliminar (GW y después VP).",
   finalHelpFree: "En la final, cualquier mazo jugado en las preliminares.",
   finalHelpUnknown: "El organizador lo anuncia antes de la ronda 1.",
-  roundCountRefused: "La ronda {round} ya está anotada: el torneo no puede tener menos de {round} ronda(s).",
+  roundCountRefused: "La ronda {round} ya está anotada: el torneo no puede tener menos de {round} rondas.",
   ordinalOne: "{rank}.º",
   ordinalTwo: "{rank}.º",
   ordinalFew: "{rank}.º",

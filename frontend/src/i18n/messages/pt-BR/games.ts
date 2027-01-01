@@ -319,7 +319,7 @@ export default {
   finalHelpBest: "Na final, o deck da sua melhor rodada preliminar (GW, depois VP).",
   finalHelpFree: "Na final, qualquer deck jogado nas preliminares.",
   finalHelpUnknown: "O organizador anuncia antes da rodada 1.",
-  roundCountRefused: "A rodada {round} já foi registrada: o torneio não pode ter menos de {round} rodada(s).",
+  roundCountRefused: "A rodada {round} já foi registrada: o torneio não pode ter menos de {round} rodadas.",
   ordinalOne: "{rank}º",
   ordinalTwo: "{rank}º",
   ordinalFew: "{rank}º",

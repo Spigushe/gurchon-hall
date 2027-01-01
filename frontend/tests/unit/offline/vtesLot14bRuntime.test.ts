@@ -285,12 +285,12 @@ describe("les refus hors ligne : rien n'est mis en file", () => {
     await refused(
       runtime,
       runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(2)] }),
-      /libres insuffisants : 2 à prêter, 1 libre/,
+      /libres insuffisants : 2 à prêter, 1 libre dans/,
     );
     await runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(1)] });
     await expect(
       runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(1)] }),
-    ).rejects.toThrow(/0 libre/);
+    ).rejects.toThrow(/0 libre dans/);
   });
 
   it("R2 : au-delà des réels non prêtés d'un deck, un proxy ne se prête pas", async () => {
