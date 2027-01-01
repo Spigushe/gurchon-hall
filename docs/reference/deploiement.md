@@ -138,6 +138,8 @@ Consequences:
 - the body of the release is written for the user, in simple Markdown: headings,
   paragraphs, lists, `**bold**`, `` `code` `` and links (the rest is shown as
   is, `frontend/src/features/sync/releaseNotesMarkdown.ts`);
+- its sections take their title and their emoji from the table below, in this order,
+  and a section with nothing to say is left out;
 - a release edited after the deployment changes nothing in the application
   before the next deployment;
 - staging deploys a branch, without a release: the file is deleted, the
@@ -147,6 +149,18 @@ Consequences:
   version is more recent than the device and it opens without notes;
 - the device keeps the last copy read (`localStorage`). Offline, the journal
   shows it; without a copy, it says that it needs the network to be read.
+
+| Section | What goes there |
+| --- | --- |
+| `## ⚠️ Before you update` | something to do or to know first; rare |
+| `## ✨ New` | what the application could not do before |
+| `## 🚀 Improvements` | what existed and works better |
+| `## 🐛 Fixes` | what was broken |
+| `## 🔒 Security and privacy` | a security or privacy problem corrected, or a rule on personal data that changes |
+| `## 🖥️ On the server` | what only matters to whoever hosts the application |
+
+One emoji per section title, none in the sentences. Another section is added to this table first.
+In a long note, topics go below as `###` titles, without emoji.
 
 To see the popup again locally: `scripts/run.ps1 dev -UpdateNote` (or
 `scripts/run.sh dev --update-note`). The dev server has no service worker:
