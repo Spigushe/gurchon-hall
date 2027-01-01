@@ -16,9 +16,9 @@ dependencies = [
 
 [project.optional-dependencies]
 # `scripts/promo_images.py`: the API itself handles no image.
-images = ["pillow>=12,<13"]
+images = ["pillow>=12,<14"]
 dev = [
-    "pillow>=12,<13",
+    "pillow>=12,<14",
     "pytest>=8.3,<10",
     # Client of `TestClient`: Starlette deprecates `httpx` in favour of `httpx2`.
     "httpx2>=2,<3",
