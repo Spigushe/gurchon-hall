@@ -28,6 +28,18 @@ export {
 } from "./account";
 export type { LocalAccount } from "./account";
 export { LEGACY_DB_NAME, adoptLegacyDatabase, hasPendingLegacyOperations } from "./legacy";
+export {
+  SCAN_RETENTION_MS,
+  addScan,
+  deleteExpiredScans,
+  hasPhotoToRead,
+  listScans,
+  releasePhoto,
+  saveReading,
+  scansDbOf,
+  takeNextPhoto,
+} from "./scans";
+export type { DeviceInfo, ReadResult, ScanReading, ScanRow, ScanShot, ScansDb } from "./scans";
 export { isoInstant, laterIso } from "./isoInstant";
 export type { LegacyAdoption } from "./legacy";
 export {

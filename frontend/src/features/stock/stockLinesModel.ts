@@ -31,7 +31,11 @@ export const OWNED_FILTERS: Array<{ value: OwnedFilter; label: string }> = [
  * Filtre par rangement : tout, « Dans un deck », « Mes prêts » (Lot 14b, D8 : la vue
  * des prêts, pas une liste de lignes), ou un rangement (« Non rangé » compris) par sa clé.
  */
-export type WhereFilter = "all" | "decks" | "loans" | InventoryKey;
+export type WhereFilter = "all" | "decks" | "loans" | "scans" | InventoryKey;
+
+/** The filters that do not name a storage of the account; “scans” shows scans, not copies (Lot 22). */
+const isFictitious = (where: WhereFilter): where is Exclude<WhereFilter, InventoryKey> =>
+  where === "all" || where === "decks" || where === "loans" || where === "scans";
 
 export interface StockFilters {
   tab: StockTab;
@@ -58,6 +62,7 @@ export const inInventory = (line: LocalStockLine, key: InventoryKey): boolean =>
 function passesWhere(line: LocalStockLine, where: WhereFilter): boolean {
   if (where === "all") return true;
   if (where === "decks") return hasDeckZone(line);
+  if (where === "scans") return false;
   return where === "loans" ? hasLoansZone(line) : inInventory(line, where);
 }
 
@@ -128,7 +133,7 @@ export function findInventory(
 
 /** Filtre sur un rangement : sa clé canonique, ou `"all"` s'il n'existe plus (supprimé depuis, adresse périmée). */
 export function resolveWhere(inventories: readonly LocalInventory[], where: WhereFilter): WhereFilter {
-  if (where === "all" || where === "decks" || where === "loans") return where;
+  if (isFictitious(where)) return where;
   return findInventory(inventories, where)?.key ?? "all";
 }
 
@@ -137,7 +142,7 @@ export function focusedInventory(
   inventories: readonly LocalInventory[],
   where: WhereFilter,
 ): LocalInventory | undefined {
-  return where === "all" || where === "decks" || where === "loans" ? undefined : findInventory(inventories, where);
+  return isFictitious(where) ? undefined : findInventory(inventories, where);
 }
 
 /** « Non rangé » : toute écriture sans rangement choisi y va. */

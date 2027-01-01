@@ -19,7 +19,7 @@ npm run catalog       # writes scan-catalog.json from static.krcg.org
 npm run catalog -- --from-dir <folder>    # from local vtes.json and expansions.json
 npm run promos        # writes data/promos.json from Black Chantry's page
 npm run texts         # writes data/translated-texts.json from scan-catalog.json
-npm run symbols       # writes symbols.json, the set symbol templates, from the krcg scans
+npm run symbols       # writes data/symbols.json, the set symbols, from the krcg scans
 npm run bench -- --corpus <folder> [--symbols symbols.json] [--out <report.json>] [--baseline <report.json>]
 npm run corpus:pull -- --account <address or username> [--url <API>] [--out <folder>]
 ```
@@ -30,7 +30,7 @@ texts. Adding the `spa` model made readings about 30% slower and no more accurat
 English and French photos.
 
 On its first run, the bench downloads Tesseract.js's language models (`eng`, `fra`)
-into the current folder. Git ignores them, like `scan-catalog.json`, `symbols.json`, `corpus/`
+into the current folder. Git ignores them, like `scan-catalog.json`, `/symbols.json`, `corpus/`
 and `reports/`.
 
 ## Usage
@@ -86,7 +86,9 @@ compared with the sets of the card found, and no others. A symbol counts from a 
 decides between them.
 
 For a measurement, leave out the cards of the study set, otherwise a photo is compared with
-the scan of its own card: `npm run symbols -- --exclude corpus/all/labels.json`.
+the scan of its own card: `npm run symbols -- --exclude corpus/all/labels.json --out symbols.json`.
+`data/symbols.json`, which the application serves, keeps every card; `symbolTemplates` turns
+either file into templates.
 
 The comparison is done in grey: the grey pawn of First Blood and the red pawn of New Blood are
 two templates, with no help from colour.

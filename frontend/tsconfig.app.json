@@ -13,6 +13,8 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
+    // The card recognition library, taken from the repository (Lot 22).
+    "paths": { "gurchon-card-scan": ["../card-scan/src/index.ts"] },
 
     "strict": true,
     "noUnusedLocals": true,

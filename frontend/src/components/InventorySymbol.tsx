@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import {
   ArchiveIcon,
   ArrowsLeftRightIcon,
+  ScanIcon,
   BackpackIcon,
   BookOpenIcon,
   BooksIcon,
@@ -141,6 +142,15 @@ export function LoansSymbol({ size = 18 }: { size?: number }) {
   return (
     <span className="inventory-symbol inventory-symbol--loans" data-icon="loans">
       <ArrowsLeftRightIcon size={size} aria-hidden="true" />
+    </span>
+  );
+}
+
+/** Symbol of “Scans to review” (Lot 22), in the same neutral line. */
+export function ScansSymbol({ size = 18 }: { size?: number }) {
+  return (
+    <span className="inventory-symbol inventory-symbol--loans" data-icon="scans">
+      <ScanIcon size={size} aria-hidden="true" />
     </span>
   );
 }

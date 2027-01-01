@@ -57,6 +57,8 @@ import {
   playerCreate,
   playerDelete,
   playerUpdate,
+  scanConfirm,
+  scanDelete,
   stockDelete,
   stockTransfer,
   stockUpsert,
@@ -81,6 +83,7 @@ import {
   type InventoryInput,
   type InventoryPatch,
   type LoanInput,
+  type ScanAnswer,
   type LoanPatch,
   type LoanReturnInput,
   type OperationClock,
@@ -100,6 +103,7 @@ import {
   refreshDecksAndLoans,
   refreshDeckVersions,
   refreshReportVersions,
+  refreshScans,
   refreshGames,
   refreshLanguages,
   refreshPlayers,
@@ -109,6 +113,7 @@ import {
   refreshVenues,
   RefreshAuthError,
 } from "./refresh";
+import { forgetAnsweredScans, scansDbOf, sendScans, type DeviceInfo } from "./scans";
 import { createVtesSyncTransport } from "./transport";
 import { mergeTutorialStatus } from "./tutorials";
 import {
@@ -403,6 +408,13 @@ export interface VtesActions {
    * the local account copy, in one transaction: forms follow at once, offline too.
    */
   setAccountCardLanguage(languageCode: string): Promise<Entry>;
+
+  // --- Card scan (Lot 22) ---------------------------------------------------
+
+  /** Validates or corrects a scan: one more copy in the collection. */
+  confirmScan(scanId: string, answer: ScanAnswer): Promise<Entry>;
+  /** Discards a scan, without adding anything. */
+  deleteScan(scanId: string): Promise<Entry>;
 }
 
 /** Entrée de `createLoan` : `LoanInput`, avec la personne désignée par sa clé ou créée à la volée par son nom. */
@@ -458,6 +470,8 @@ export interface VtesOfflineRuntime extends OfflineRuntime<VtesOperation> {
    * même lecture s'additionnent.
    */
   refresh(options?: RefreshOptions): Promise<RefreshReport>;
+  /** Sends the scanned photos already read (Lot 22), outside the queue; throws without network. */
+  sendScans(device: DeviceInfo): Promise<void>;
   /** Ferme la base et les canaux (tests, démontage définitif). */
   dispose(): void;
   /**
@@ -580,7 +594,16 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     const steps: Array<[string, () => Promise<number>]> = [
       ["languages", () => refreshLanguages(client, db)],
       ["cardSets", () => refreshCardSets(client, db)],
-      ["stock", () => refreshStock(client, db)],
+      [
+        "stock",
+        async () => {
+          // Lot 22: before `settled` loses the answers that designate them.
+          await forgetAnsweredScans(db, scansDbOf(db.name));
+          return refreshStock(client, db);
+        },
+      ],
+      // After the stock: a scan validated since leaves the list and enters the stock.
+      ["scans", () => refreshScans(client, db, scansDbOf(db.name))],
       // Pratique de jeu : joueurs et lieux d'abord, puis les tournois (leur bilan
       // doit être à jour avant que les parties tranchées sortent de `settled`),
       // puis les parties.
@@ -1281,6 +1304,12 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
         return entry;
       });
     },
+    async confirmScan(scanId, answer) {
+      return enqueue(scanConfirm(clock, scanId, { ...answer, languageCode: await language(answer.languageCode) }));
+    },
+    deleteScan(scanId) {
+      return enqueue(scanDelete(clock, scanId));
+    },
   };
 
   let onlineListener: (() => void) | null = null;
@@ -1292,6 +1321,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     actions,
     catalog,
     refresh,
+    sendScans: (device) => sendScans(client, db, scansDbOf(db.name), device),
     start() {
       engine.start();
       if (autoRefresh && !onlineListener && typeof window !== "undefined") {

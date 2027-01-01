@@ -18,6 +18,8 @@ export { createScanner, interpretLines, scanCard } from "./scan.ts";
 export type { ScanOptions } from "./scan.ts";
 export { matchSetSymbol, symbolOf } from "./symbols/setSymbol.ts";
 export type { SetSymbolMatch, SymbolTemplate } from "./symbols/setSymbol.ts";
+export { symbolTemplates } from "./symbols/templates.ts";
+export type { SymbolCutout } from "./symbols/templates.ts";
 export { preferSymbol } from "./printing/preferSymbol.ts";
 export {
   cardPrint,

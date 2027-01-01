@@ -85,6 +85,8 @@ follows the same protocol, nothing else has to be written in `core/`.
 - `vtes/overlayPlay.ts` (Lot 7): projection of players, venues, tournaments and games
   (`ref:<uuid>` keys, aliases, upsert by name, provisional tally). `overlay.ts` calls it
   for these twelve types.
+- `vtes/scans.ts` (Lot 22): the scanned cards waiting for validation, in a database of their
+  own, `<account's database>-scans`. See "Card scan" below.
 - `vtes/transport.ts`: `POST /sync` through the generated typed client.
 - `vtes/overlay.ts`, `vtes/reads.ts`: what the UI reads.
 - `vtes/refresh.ts`: refresh of the mirrors from the `GET`.
@@ -101,6 +103,23 @@ follows the same protocol, nothing else has to be written in `core/`.
 To port the layer: copy `core/`, `react/`, `apiRoutes.ts` and
 `tools/`, then write an equivalent `vtes/` (Dexie schema, operation
 builders, transport, reads). `vtes/runtime.ts` serves as a model.
+
+## Card scan (Lot 22)
+
+- A photo is added (`addScan`), read on the device (`saveReading`), then sent by
+  `PUT /scans/{id}`: outside the queue, one at a time, so a photo that fails never blocks a game
+  or a deck. A network, session or space failure stops the sending; it starts again when the
+  network returns and every quarter of an hour (`features/scan/ScansProvider.tsx`).
+- `GET /scans` brings in the scans of the other devices, without their photo, which is read on
+  the server.
+- The answer goes through the queue: `scan.confirm` (one more copy, projected at once) or
+  `scan.delete`. The scan is hidden as long as its answer is not refused, and erased once the
+  server took it, before `settled` is pruned. Answered before being sent, a photo never leaves
+  the device.
+- `purge()` does not touch that database: photos not sent yet leave at the next sign-in of the
+  same account. Every scan goes 7 days after the photo, on the device as on the server.
+- The files that read cards (`ocrAssets.ts`, about 10 MB per device) stay out of the precache; the
+  service worker keeps them at first use.
 
 ## Usage
 

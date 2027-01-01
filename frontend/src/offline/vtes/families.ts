@@ -21,11 +21,15 @@ export type OperationFamily =
   | "game"
   | "loan"
   | "tutorial"
-  | "account";
+  | "account"
+  | "scan";
 
 const PREFIXES: ReadonlyArray<readonly [string, OperationFamily]> = [
   ["stock.", "stock"],
   ["bundle.", "stock"],
+  // Validating a scan adds a copy to the collection.
+  ["scan.confirm", "stock"],
+  ["scan.", "scan"],
   ["inventory.", "inventory"],
   ["deck_card.", "deck"],
   ["deck.", "deck"],
@@ -55,3 +59,4 @@ export const isGameOperation = inFamily("game");
 export const isLoanOperation = inFamily("loan");
 export const isTutorialOperation = inFamily("tutorial");
 export const isAccountOperation = inFamily("account");
+export const isScanOperation = inFamily("scan");

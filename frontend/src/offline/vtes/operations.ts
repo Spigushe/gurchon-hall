@@ -538,6 +538,34 @@ export function bundleDeposit(
   };
 }
 
+/** The card the person recognises on a scan (Lot 22), and where its copy goes. */
+export interface ScanAnswer {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  inventory?: ResourceTarget | null;
+}
+
+/** Adds one copy to the collection and closes the scan. */
+export function scanConfirm(clock: OperationClock, scanId: string, answer: ScanAnswer): OperationOf<"scan.confirm"> {
+  return {
+    type: "scan.confirm",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    scan_id: scanId,
+    data: defined({
+      card_id: answer.cardId,
+      card_set_id: answer.cardSetId,
+      language_code: answer.languageCode,
+      inventory: inventoryField(answer.inventory),
+    }),
+  };
+}
+
+export function scanDelete(clock: OperationClock, scanId: string): OperationOf<"scan.delete"> {
+  return { type: "scan.delete", operation_id: clock.newId(), recorded_at: clock.now(), scan_id: scanId };
+}
+
 /**
  * Issue d'un tutoriel (Lot 19, A7) : `completed` ou `dismissed`, pour la clé du
  * tutoriel. Un état monotone, pas un delta : le serveur garde le plus avancé,

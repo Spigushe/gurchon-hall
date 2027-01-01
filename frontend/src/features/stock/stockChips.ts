@@ -28,6 +28,7 @@ function whereChip(input: ChipInput): FilterChip[] {
     return [{ key: "where", label: t("stock.chipStorage", { name: input.focus.name }), onClear: input.clear.where, inventory: input.focus }];
   }
   if (input.where === "loans") return [{ key: "where", label: t("stock.myLoans"), onClear: input.clear.where }];
+  if (input.where === "scans") return [{ key: "where", label: t("scan.title"), onClear: input.clear.where }];
   return input.where === "decks" ? [{ key: "where", label: t("stock.inDeck"), onClear: input.clear.where }] : [];
 }
 

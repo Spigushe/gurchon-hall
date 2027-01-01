@@ -181,6 +181,12 @@ describe("intentions de liste partagée (Lot 13, D5)", () => {
 });
 
 describe("« Mes prêts » dans la Collection (Lot 14b, D8)", () => {
+  it("`rangement=a-valider` gives the scanned cards (Lot 22), and is written back as it is", () => {
+    expect(parseHash("#/collection?rangement=a-valider")).toEqual({ name: "stock", inventory: "scans" });
+    expect(hrefFor({ name: "stock", inventory: "scans" })).toBe("#/collection?rangement=a-valider");
+    expect(parseHash("#/collection?rangement=scans")).toEqual({ name: "stock" });
+  });
+
   it("`rangement=prets` donne le rangement fictif `loans`, et se réécrit tel quel", () => {
     expect(parseHash("#/collection?rangement=prets")).toEqual({ name: "stock", inventory: "loans" });
     expect(hrefFor({ name: "stock", inventory: "loans" })).toBe("#/collection?rangement=prets");

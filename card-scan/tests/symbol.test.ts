@@ -8,6 +8,8 @@ import {
   symbolOf,
   type SymbolTemplate,
 } from "../src/symbols/setSymbol.ts";
+import { symbolTemplates, type SymbolCutout } from "../src/symbols/templates.ts";
+import symbols from "../data/symbols.json" with { type: "json" };
 import type { GrayImage } from "../src/locate/locateCard.ts";
 import type { PrintingProposal } from "../src/types.ts";
 
@@ -102,5 +104,24 @@ describe("preferSymbol", () => {
       { setCode: "30th", score: second },
     ]);
     expect(sorted).toBe(proposals);
+  });
+});
+
+describe("symbolTemplates", () => {
+  it("makes three sizes of each symbol cut out", () => {
+    const image = blank(30, 34);
+    draw(image, "ring", 5, 7);
+    const made = symbolTemplates([{ symbol: "TR", kind: "library", gray: Buffer.from(image.data).toString("base64") }]);
+    expect(made.map(({ width, height }) => [width, height])).toEqual([[27, 31], [30, 34], [33, 37]]);
+    expect(made[1]).toEqual(template("TR", "ring"));
+  });
+
+  it("reads the file served by the application: every symbol is 30 × 34, of a set that has one", () => {
+    const cutouts = symbols as SymbolCutout[];
+    expect(cutouts.length).toBeGreaterThan(200);
+    for (const { symbol, gray } of cutouts) {
+      expect(symbolOf(symbol)).toBe(symbol);
+      expect(atob(gray)).toHaveLength(30 * 34);
+    }
   });
 });

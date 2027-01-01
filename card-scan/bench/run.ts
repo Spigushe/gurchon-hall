@@ -16,7 +16,8 @@ import { createTesseractEngine } from "../src/engines/tesseract.ts";
 import { cardImage, photoImage, toBmp } from "../src/locate/cardImage.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import type { GrayImage } from "../src/locate/locateCard.ts";
-import type { SymbolTemplate } from "../src/symbols/setSymbol.ts";
+import { symbolTemplates } from "../src/symbols/templates.ts";
+import type { SymbolCutout } from "../src/symbols/templates.ts";
 import { scanCard } from "../src/scan.ts";
 import type { ScanCard } from "../src/types.ts";
 import { computeMetrics, deviceReadings, metricsBy, metricsByCapture, metricsByZoom, outcomeOf, regressions } from "./metrics.ts";
@@ -45,7 +46,7 @@ const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFil
 const catalog = await readJson<ScanCard[]>(values.catalog);
 const labels = await readJson<CorpusLabel[]>(join(values.corpus, "labels.json"));
 const index = buildCardIndex(catalog);
-const templates = values.symbols ? await readJson<SymbolTemplate[]>(values.symbols) : undefined;
+const templates = values.symbols ? symbolTemplates(await readJson<SymbolCutout[]>(values.symbols)) : undefined;
 const engine = await createTesseractEngine({ languages: values.languages.split(",") });
 
 /** The cut-out card and the reduced photo; in the PWA, the browser does the decoding. */

@@ -162,6 +162,30 @@ export async function seedScreens(api: Api, data: ScreenData) {
 
 type Fixtures = { page: Page; context: BrowserContext; api: Api };
 
+/** A scanned card already read, written in the local database: the reading has its own test (`lot22-scan`). */
+async function seedScan(page: Page, card: Card): Promise<void> {
+  await page.evaluate(async ({ id, cardSetId }) => {
+    const names = (await indexedDB.databases()).map(({ name }) => name ?? "");
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(names.find((name) => name.endsWith("-scans"))!);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const reading = { cardIds: [id], cardSetId, setSure: false, languageCode: null };
+    const row = { id: "scan", takenAt: Date.now(), photo: null, status: "read", reading, shot: { capture: "auto" }, sentAt: null };
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction("scans", "readwrite");
+      transaction.objectStore("scans").put(row);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    db.close();
+  }, { id: card.id, cardSetId: card.latest_card_set_id });
+  // Dexie remembers the empty list already read: written without it, the card shows after a reload.
+  await page.reload();
+  await expect(page.getByRole("navigation").first()).toBeVisible();
+}
+
 /** Parcourt les écrans d'une base remplie par `seedScreens` ; `check` est appelé sur chacun. */
 export async function walkScreens(
   { page, context, api }: Fixtures,
@@ -215,6 +239,13 @@ export async function walkScreens(
   await closeSheet("loan-form");
 
   await visit("#/collection?rangement=prets&vue=journal", "journal-row", "journal des prêts");
+
+  await seedScan(page, long);
+  await visit("#/collection?rangement=a-valider", "scan-item", "Lectures à valider");
+  await page.getByTestId("scan-correct").click();
+  await expect(page.getByTestId("scan-chosen")).toBeVisible();
+  await check("correction d'une carte scannée");
+  await closeSheet("scan-correction");
 
   await visit(`#/decks/id:${deck.id}`, "deck-page", "détail d'un deck");
   await expect(page.getByTestId("deck-card").first()).toBeVisible();

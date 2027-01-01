@@ -18,11 +18,11 @@ what to know before changing the code.
 - `src/locate/`: place of the card in the photo, flattening, image to read.
 - `src/aim/`: aiming (card still, sharp, not taken yet).
 - `src/symbols/`: set symbol on the flattened card, by correlation of outlines with
-  templates (`symbols.json`, ignored by git). `printing/preferSymbol.ts` derives the
+  templates made by `templates.ts` from `data/symbols.json`. `printing/preferSymbol.ts` derives the
   order of the printings from it.
 - `bench/`: study only (krcg catalogue conversion, promos, templates, bench).
   Nothing in `src/` depends on it.
-- `data/`: generated files that are versioned (promos, translated texts). Regenerate
+- `data/`: generated files that are versioned (promos, translated texts, set symbols). Regenerate
   them with their script, never by hand.
 - `tests/`: vitest, on a real krcg sample (`tests/fixtures/krcg-sample.json`) and
   real Tesseract readings.

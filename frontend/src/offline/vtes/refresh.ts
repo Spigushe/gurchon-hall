@@ -29,12 +29,14 @@ import {
   isInventoryOperation,
   isLoanOperation,
   isPlayerOperation,
+  isScanOperation,
   isStockOperation,
   isTournamentOperation,
   isAccountOperation,
   isTutorialOperation,
   isVenueOperation,
 } from "./families";
+import { mirrorScans, type ScansDb } from "./scans";
 import type { ApiClient } from "./types";
 
 type Schemas = components["schemas"];
@@ -441,6 +443,16 @@ export async function refreshCatalog(client: ApiClient, db: VtesOfflineDb): Prom
     }
   });
   return rows.length;
+}
+
+/** Scans waiting for validation (Lot 22), whatever the device that sent them. */
+export async function refreshScans(client: ApiClient, db: VtesOfflineDb, scans: ScansDb): Promise<number> {
+  const settledUpTo = await lastSettledSeq(db);
+  const since = Date.now();
+  const list = unwrap(await client.GET("/scans"), "GET /scans");
+  await mirrorScans(scans, list, since);
+  await db.transaction("rw", db.settled, () => pruneSettled(db, settledUpTo, isScanOperation));
+  return list.length;
 }
 
 // --- Pratique de jeu (Lot 7) -----------------------------------------------

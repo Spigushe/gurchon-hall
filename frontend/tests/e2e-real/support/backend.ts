@@ -289,6 +289,7 @@ export const test = base.extend<{ api: Api }, { templateDb: string }>({
           // silencieusement muette (pas de cookie posé, 401 ensuite).
           SESSION_COOKIE_SECURE: "false",
           VDB_STUB_DIR: vdbStubDir,
+          SCAN_PHOTO_DIR: `${dbFile}.photos`,
           // Journaux de l'API (Lot 12, A5) au même niveau qu'uvicorn
           // (`--log-level warning`) : sans quoi une ligne par requête remplirait
           // les 4000 caractères gardés pour expliquer un échec.
@@ -393,6 +394,7 @@ export const test = base.extend<{ api: Api }, { templateDb: string }>({
       await killTree(server);
       for (const suffix of ["", "-journal", "-wal", "-shm"]) rmSync(dbFile + suffix, { force: true });
       rmSync(vdbStubDir, { recursive: true, force: true });
+      rmSync(`${dbFile}.photos`, { recursive: true, force: true });
       if (testInfo.status !== testInfo.expectedStatus && log.trim()) {
         await testInfo.attach("back-log", { body: log, contentType: "text/plain" });
       }

@@ -24,6 +24,7 @@ import { CopiedVdbLinkIntake } from "./features/decks/vdb/CopiedVdbLinkIntake";
 import { GameLinkIntake } from "./features/games/GameLinkIntake";
 import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
+import { ScansProvider } from "./features/scan/ScansProvider";
 import { TourProvider } from "./features/tour/TourProvider";
 import { useTour } from "./features/tour/TourContext";
 import { t } from "./i18n";
@@ -607,7 +608,9 @@ function AppShell() {
         <main id="contenu" ref={mainRef} tabIndex={-1}>
           <RouteErrorBoundary>
             <Suspense fallback={<RouteLoading />}>
-              <Page route={route} />
+              <ScansProvider>
+                <Page route={route} />
+              </ScansProvider>
             </Suspense>
           </RouteErrorBoundary>
         </main>

@@ -38,6 +38,17 @@ function firstMatch(table: Array<[RegExp, string]>, value: string): string | nul
   return table.find(([pattern]) => pattern.test(value))?.[1] ?? null;
 }
 
+/** Browser and major version (“Chrome 143”), or `null` if unknown. */
+export function browserVersion(userAgent: string): string | null {
+  const known = BROWSERS.find(([pattern]) => pattern.test(userAgent));
+  if (!known) return null;
+  const [pattern, name] = known;
+  // Safari puts its version before its name (“Version/18.2 … Safari/605”).
+  const from = name === "Safari" ? userAgent.indexOf("Version/") : userAgent.search(pattern);
+  const major = /\/(\d+)/.exec(userAgent.slice(from))?.[1];
+  return major ? `${name} ${major}` : name;
+}
+
 export function deviceLabel(userAgent: string | null | undefined): string {
   const value = userAgent?.trim() ?? "";
   if (value === "") return UNKNOWN_DEVICE;

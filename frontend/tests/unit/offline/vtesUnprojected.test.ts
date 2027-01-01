@@ -11,7 +11,6 @@ const operations: VtesOperation[] = [
   { ...envelope, type: "account.set_locale", data: { locale: "fr" } },
   { ...envelope, type: "account.set_card_language", data: { language_code: "FR" } },
   { ...envelope, type: "account.set_scan_sharing", data: { enabled: false } },
-  { ...scan, type: "scan.confirm", data: { card_id: 1, card_set_id: 9, language_code: "FR" } },
   { ...scan, type: "scan.delete" },
 ];
 

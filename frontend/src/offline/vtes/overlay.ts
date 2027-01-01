@@ -171,8 +171,7 @@ const UNPROJECTED = [
   "account.set_locale",
   "account.set_card_language",
   "account.set_scan_sharing",
-  // Nothing queues them yet: projected with the scan screen.
-  "scan.confirm",
+  // The list of scans hides it by itself (`scans.ts`).
   "scan.delete",
 ] as const satisfies readonly VtesOperation["type"][];
 
@@ -536,6 +535,8 @@ export function project(
         return stock.remove(operation);
       case "stock.transfer":
         return stock.transfer(operation, pending);
+      case "scan.confirm":
+        return stock.confirmScan(operation, pending);
       case "deck.create":
         return applyDeckCreate(operation, pending);
       case "deck.update":

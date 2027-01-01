@@ -8,7 +8,7 @@ import {
   unsyncedExportWarning,
   versionsLine,
 } from "../../../../src/features/auth/accountModel";
-import { deviceLabel, UNKNOWN_DEVICE } from "../../../../src/features/auth/deviceLabel";
+import { browserVersion, deviceLabel, UNKNOWN_DEVICE } from "../../../../src/features/auth/deviceLabel";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -140,6 +140,15 @@ describe("libellé d'appareil", () => {
 
   it.each(cases)("%s → %s", (userAgent, expected) => {
     expect(deviceLabel(userAgent)).toBe(expected);
+  });
+
+  it.each([
+    ["Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36", "Chrome 143"],
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1", "Safari 18"],
+    ["Firefox/x", "Firefox"],
+    ["testclient", null],
+  ])("browser version: %s → %s", (userAgent, expected) => {
+    expect(browserVersion(userAgent)).toBe(expected);
   });
 });
 
