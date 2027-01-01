@@ -198,16 +198,21 @@ describe("the list to review", () => {
   });
 
   it("engine unreachable: says so, keeps the photo, and resumes when the network returns", async () => {
-    scan.open.mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
+    // Down until the network returns: the queue may try twice by itself, at its start then at the photo.
+    scan.open.mockRejectedValue(new Error("offline"));
     const { scans } = await open();
     importFiles("a.jpg");
     const status = await screen.findByTestId("scan-queue-status");
     await waitFor(() => expect(screen.getByTestId("scan-queue-status")).toHaveAttribute("data-state", "unavailable"));
     expect(status).toBeDefined();
     expect(screen.getByTestId("scan-item")).toHaveTextContent("En attente de lecture…");
-    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
-    await waitFor(() => expect(scan.open).toHaveBeenCalledTimes(2));
+    const retry = await screen.findByRole("button", { name: "Réessayer" });
+    const tries = scan.open.mock.calls.length;
+    fireEvent.click(retry);
+    await waitFor(() => expect(scan.open.mock.calls.length).toBeGreaterThan(tries));
     await waitFor(() => expect(screen.getByTestId("scan-queue-status")).toHaveAttribute("data-state", "unavailable"));
+    expect(screen.getByTestId("scan-item")).toHaveAttribute("data-status", "queued");
+    scan.open.mockResolvedValue({ read: async () => ({ reading: READING }), close: () => {} });
     act(() => setOnline(true));
     await waitFor(() => expect(screen.getByTestId("scan-item")).toHaveAttribute("data-status", "read"));
     expect(await scans()).toHaveLength(1);
