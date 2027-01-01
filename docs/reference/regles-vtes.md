@@ -677,7 +677,7 @@ additionally offer, separately, the borrowed cards without a deck, with the
 
 ### Card scan (Lot 22, D1 to D15)
 
-Not in production before v2.9.0. A card read from a photo is a proposal: it enters the collection only once
+Since v2.9.0. A card read from a photo is a proposal: it enters the collection only once
 validated or corrected, and each scan adds one copy to the entry of its card, set and language. When the
 language is not found, English is proposed, whatever the default card language. The set comes from
 the symbol and the copyright line; without them, the most recent printing is proposed, a “Promo”

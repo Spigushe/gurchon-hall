@@ -16,16 +16,16 @@ an error code or a side effect of an operation adds a line to the
 log below and, if need be, a section at the end of the file. A release that
 does not touch `/sync` adds nothing.
 
-## State in v2.8.0
+## State in v2.9.0
 
-- 32 operation types (30 in v2.6.0 to v2.7.1, 29 in v2.5.0 and v2.5.1, 25 in v2.4.0, 24 in v2.0.0, 20 in
+- 35 operation types (32 in v2.8.0, 30 in v2.6.0 to v2.7.1, 29 in v2.5.0 and v2.5.1, 25 in v2.4.0, 24 in v2.0.0, 20 in
   v1.2.2), one per write of the collection, storage places, decks,
-  loans, play, tutorials and account languages, over 12 resource kinds: table of Lot 3
+  loans, play, tutorials, account languages and card scan, over 13 resource kinds: table of Lot 3
   below for the first eight, table of the section “Lot 7” for the
   next twelve, section “Lot 14” for the next four, section
   “Lot 18” for `deck_card.reprint`, section “Lot 14b” for the four
   `loan.*`, section “Lot 19” for `tutorial.record`, section “Account language”
-  for the two `account.*`.
+  for the two language types, section “Card scan” for the last three.
 - 3 outcomes (`applied`, `replayed`, `rejected`) and **5 refusal codes**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
   `mismatched_replay`), one verdict per operation in a 200 response; since v2.8.0, a
@@ -39,8 +39,6 @@ does not touch `/sync` adds nothing.
 - Outside the queue: `POST /langues`, shared links (Lot 13), the link and the
   online settings of the report, `PATCH /moi` (v1.2.2) and all
   reads.
-
-With Lot 22 (v2.9.0, not yet in production): 35 types over 13 kinds, section "Card scan".
 
 ## Change log
 
@@ -66,7 +64,7 @@ With Lot 22 (v2.9.0, not yet in production): 35 types over 13 kinds, section "Ca
 | v2.6.0, in production since 2026-12-30 | Lot 19 | one more type, `tutorial.record` (outcome of a tutorial, per account), thirty in all, and one kind, `tutorial`; no existing shape changed; journal CHECKs widened by R23 | “Lot 19” |
 | v2.7.0, in production since 2026-12-31 | Lot 20 | no type changed; an optional field, `played_decklist`, in `game.create`: the list played with the deck of my row | “Lot 20” |
 | v2.8.0, in production since 2026-12-31 | Lot 21 | two more types, `account.set_locale` and `account.set_card_language`, thirty-two in all, and one kind, `account`; a refusal gains `reason`, `params` and `causes`, all optional and stored in the journal (R24); no existing form changed | "Account language", "Details of a refusal" |
-| v2.9.0, not yet in production | Lot 22 | three more types, `scan.confirm`, `scan.delete` and `account.set_scan_sharing`, thirty-five in all, and one kind, `scan`; no existing form changed; journal CHECKs widened by R25 | "Card scan" |
+| v2.9.0, in production since 2027-01-01 | Lot 22 | three more types, `scan.confirm`, `scan.delete` and `account.set_scan_sharing`, thirty-five in all, and one kind, `scan`; no existing form changed; journal CHECKs widened by R25 | "Card scan" |
 
 Lots 3 to 8 were delivered before the first release (v1.0.0, 2026-11-17).
 

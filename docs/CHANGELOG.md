@@ -9,9 +9,9 @@ release; the GitHub release carries its own publication date, sometimes the
 next day (v1.2.0 published on 2026-11-23, v1.2.1 on 2026-11-27). The detail of each
 version is in the notes of its release and in the lot's `decisions.md`.
 
-## v2.9.0, in preparation
+## v2.9.0, 2027-01-01
 
-Lot 22, card scan in beta, on the branch `feat/lot-22-card-scan` (PR #121), with the review of the
+Lot 22, card scan in beta, on the branch `feat/lot-22-card-scan` (PR #121 merged as `42c9ceb`), with the review of the
 translations (PR #122). Two revisions: R25 (`c4e8b2f71a35`), `scan` and `study_photo`, `scan_sharing`
 and the `tester` role on `user_account`, the `sync_operation` CHECKs widened; R26 (`f1d6a93b7c28`),
 `catalog_version`. 40 tables, 103 operations on 68 paths. Three `/sync` types, `scan.confirm`,

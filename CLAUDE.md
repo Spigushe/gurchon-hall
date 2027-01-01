@@ -4,10 +4,14 @@
 > model, the API contract, the agents and the skills. Read it before doing
 > anything.
 
-**Current state**: v2.8.0 in production since 2026-12-31 (Lot 21: the interface in
+**Current state**: v2.9.0 in production since 2027-01-01 (Lot 22: card scan in beta,
+recognition on the device, study set, missing promos, catalogue downloaded again by itself;
+PR #121 merged as `42c9ceb`,
+[`docs/lots/22-card-scan/decisions.md`](docs/lots/22-card-scan/decisions.md)), which succeeds
+v2.8.0 of 2026-12-31 (Lot 21: the interface in
 five languages, English by default, the choice on the account, as is the default card
 language `card_language`, English until chosen; PR #112 merged as `4352677`,
-[`docs/lots/21-langues/decisions.md`](docs/lots/21-langues/decisions.md)), which succeeds
+[`docs/lots/21-langues/decisions.md`](docs/lots/21-langues/decisions.md)),
 v2.7.1 of the same day (fixes and usage
 feedback: Hecata symbol, desktop top bar, notes when updating from VDB, help
 article on Master of the Night, PR #117 merged as `8e14d01`),
@@ -28,12 +32,9 @@ card or a proxy, PR #99, tag on `ed713c1`) and v2.4.0 of
 towards v3 (V21 and V22 of [`docs/roadmap-v2.md`](docs/roadmap-v2.md)): Lot 16
 remains to be delivered, Lot 15b moving to v3 (V26 of
 [`docs/roadmap-v3.md`](docs/roadmap-v3.md)). The model has
-37 tables and twenty-four Alembic revisions, all applied in production (the
-last one, R24 `a7d3c1e94b60`, carries the account languages and the details of
-refusals); the contract, 88 operations on 56 paths, and `/sync`, 32 types.
-v2.9.0, in preparation on the branch `feat/lot-22-card-scan` (Lot 22, PR #121): card scan in beta, with R25 `c4e8b2f71a35` and R26 `f1d6a93b7c28`,
-40 tables, 103 operations on 68 paths and 35 `/sync` types
-([`docs/lots/22-card-scan/decisions.md`](docs/lots/22-card-scan/decisions.md)).
+40 tables and twenty-six Alembic revisions, all applied in production (the
+last two, R25 `c4e8b2f71a35`, card scan, and R26 `f1d6a93b7c28`, catalogue
+version); the contract, 103 operations on 68 paths, and `/sync`, 35 types.
 
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
 documentation; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) says what each version
@@ -135,7 +136,7 @@ same time: the code on `main` reads `card_set.is_placeholder` (added by
 `scripts/import_catalog.py`. Remedy: empty the three tables (or start again from a new
 database), then `upgrade head` before rerunning the import.
 
-**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0), 103 on 68 with Lot 22,
+**API routes**: 103 operations on 68 paths since Lot 22 (v2.9.0),
 tracked one by one in
 [`docs/reference/routes.md`](docs/reference/routes.md). A business UI
 for viewing and entering data exists for the collection and its storage places
@@ -303,8 +304,8 @@ These rules fall to the **architecte-contrat** agent (`regles-vtes` skill).
 
 Tables, invariants and revisions: [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
 In short: SQLAlchemy 2.0 (`backend/app/models/`), 40 tables, twenty-six
-Alembic revisions from `a59a3613de12` to `f1d6a93b7c28` (R26, Lot 22, not yet in
-production, where the head is R24 `a7d3c1e94b60`), SQLite with `PRAGMA foreign_keys = ON`
+Alembic revisions from `a59a3613de12` to `f1d6a93b7c28` (R26, Lot 22, in production
+since 2027-01-01), SQLite with `PRAGMA foreign_keys = ON`
 on each connection. Each private piece of data carries a `user_id`; the catalogue and the
 reference tables (except `venue`) are shared. Dates in UTC, closed enums as named
 CHECKs. Rules that span several rows (per-account stock accounting,
@@ -474,6 +475,7 @@ convention of §10 or a pitfall to know before coding, such as these:
   carries its reason: in production, consider it impossible.
   That of `c4e8b2f71a35` (R25, Lot 22) refuses likewise as soon as a scan, a study photo, a
   `tester` account, an answer about sharing or a scan operation in the log exists.
+  In production, R25 was applied on 2027-01-01: consider the downgrade impossible from the first answer about sharing.
 - Photos of the card scan: the API deletes the files its database does not know
   (`scans.sweep`). Two databases never share a `SCAN_PHOTO_DIR`; by default, the folder
   sits next to the SQLite file and carries its name.
@@ -511,7 +513,8 @@ centre readable offline, tutorials “Discover the app” and “Add a
 card to your collection”), Lot 20 (v2.7.0: link with Master of the Night, game
 received and list really played, import of a copied VDB link, Games, Tournaments
 and Statistics in the same style), fixes and usage feedback (v2.7.1), Lot 21
-(v2.8.0: interface in five languages, default card language). Lot 10 was
+(v2.8.0: interface in five languages, default card language), Lot 22 (v2.9.0:
+card scan in beta). Lot 10 was
 dropped on 2026-11-17.
 
 v2 ends before the split towards v3 (V21). Lot 16, import of a VDB collection,

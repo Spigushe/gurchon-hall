@@ -1,7 +1,7 @@
 # Decisions: Lot 22, card scan in beta
 
-> Status: opened on 31 December 2026 at the user's request; delivery in v2.9.0, in preparation
-> Lot: 22, on branch `feat/lot-22-card-scan` (PR #121, draft)
+> Status: opened on 31 December 2026 at the user's request; delivered in v2.9.0, in production since 1 January 2027
+> Lot: 22, on branch `feat/lot-22-card-scan` (PR #121 merged as `42c9ceb`)
 > See also: [study of the recognition](../a-venir/card-scan-etude.md), [card-scan/README.md](../../../card-scan/README.md), [offline layer](../../../frontend/src/offline/README.md), [../../reference/sync.md](../../reference/sync.md), "Card scan"
 
 Cards are photographed one after the other, read on the device, then validated or corrected one by
@@ -113,6 +113,13 @@ the beta.
 - Labels that come from users are not reread: a validation made too fast becomes a wrong label. An
   administrator can correct it.
 - The Spanish, German and Brazilian texts have not been read by a native speaker.
+
+## Going live (1 January 2027)
+
+Release `v2.9.0`, tag on `42c9ceb`; copy taken just before,
+`vtes-avant-deploiement-20270101T210257Z.db`. Read right after: head R26, integrity and foreign keys
+correct, the same number of accounts, collection lines, decks, games and journal rows as in the copy,
+93 more printings, the 71 promo images downloaded (one opened through the API), and the catalogue version written by the import.
 
 ## Acceptance, before merging
 

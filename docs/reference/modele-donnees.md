@@ -14,7 +14,7 @@ the plan of the lot that wrote it and in `docs/lots/`.
 scripts is R24, with 37 tables still. `user_account.locale`, `user_account.card_language` and the three
 error columns of `sync_operation` are described in their rows below.
 
-**R25 (`c4e8b2f71a35`), card scan, Lot 22 (v2.9.0), not yet in production.** `scan` and
+**R25 (`c4e8b2f71a35`), card scan, Lot 22 (v2.9.0), in production since 2027-01-01.** `scan` and
 `study_photo`, `user_account.scan_sharing`, the `tester` role. **R26 (`f1d6a93b7c28`)**, same lot, adds
 `catalog_version`. The head of the scripts is now R26, with 40 tables.
 
@@ -206,8 +206,8 @@ each guard having been replayed.
 | R22 | `d4b7e2a9c615` | Lot 14b | `loan`, `loan_line`, `loan_return` (36 tables); journal recreated with `loan_id`, CHECKs widened to the four `loan.*` types and the `loan` kind; no conversion; CHECK `ck_loan_line_source_by_direction` amended in place at step A2 (2026-12-21), the revision not yet being in production | yes | no | downgrade refused as soon as a loan exists or a loan operation is in the journal | yes, 2026-12-28 (v2.5.0) |
 | R23 | `e5c9a1f37b24` | Lot 19 | `tutorial_progress` (37 tables); journal recreated, type CHECK widened to `tutorial.record` and kind CHECK to `tutorial` | yes | no | downgrade refused as soon as a progress record exists or a `tutorial.record` is in the journal | yes, 2026-12-30 (v2.6.0) |
 | R24 | `a7d3c1e94b60` | Interface languages | `user_account.locale` (`ADD COLUMN` with its CHECK) and `user_account.card_language` (`ADD COLUMN` with its FK, added in place on 2026-12-31, the revision not yet being in production); journal rebuilt with `error_reason`, `error_params`, `error_causes`, CHECKs widened to the `account.set_locale` and `account.set_card_language` types and the `account` kind | yes | no | downgrade refused once an account has a language (interface or cards), an `account.*` operation is in the journal, or a refusal carries a reason (so, in practice, soon after going live) | yes, 2026-12-31 (v2.8.0) |
-| R25 | `c4e8b2f71a35` | Lot 22 | `scan`, `study_photo` (39 tables); `user_account` rebuilt (role CHECK widened to `tester`, `scan_sharing`); journal rebuilt, CHECKs widened to `scan.confirm`, `scan.delete`, `account.set_scan_sharing` and to the `scan` kind | yes | no | downgrade refused as soon as a scan, a study photo, a `tester` account, an answer about sharing or a scan operation in the journal exists | not yet |
-| R26 | `f1d6a93b7c28` | Lot 22 | `catalog_version` (40 tables), empty until the next import | yes | yes | drops the table; the next import writes the version again | not yet |
+| R25 | `c4e8b2f71a35` | Lot 22 | `scan`, `study_photo` (39 tables); `user_account` rebuilt (role CHECK widened to `tester`, `scan_sharing`); journal rebuilt, CHECKs widened to `scan.confirm`, `scan.delete`, `account.set_scan_sharing` and to the `scan` kind | yes | no | downgrade refused as soon as a scan, a study photo, a `tester` account, an answer about sharing or a scan operation in the journal exists | yes, 2027-01-01 (v2.9.0) |
+| R26 | `f1d6a93b7c28` | Lot 22 | `catalog_version` (40 tables), empty until the next import | yes | yes | drops the table; the next import writes the version again | yes, 2027-01-01 (v2.9.0) |
 
 (1) The upgrade of R13 calls `fold_text`: it is run on a connection opened
 by the application, not in the bare `sqlite3` client.

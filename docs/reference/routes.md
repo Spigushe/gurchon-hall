@@ -31,7 +31,7 @@ With the interface languages (Lot 21, v2.8.0, R24, in production since 2026-12-3
 paths**, 75 behind a session, with `setAccountLocale` and `setAccountCardLanguage`
 on two new paths under `/moi`.
 
-With the card scan (Lot 22, v2.9.0, R25 and R26, not yet in production): **103 operations on 68
+With the card scan (Lot 22, v2.9.0, R25 and R26, in production since 2027-01-01): **103 operations on 68
 paths**, 88 behind a session, with `/scans`, `/etude`, `PUT /moi/partage-scans` and, public,
 `GET /cartes/promos/{file_name}` and `GET /cartes/version`. There is no
 scan without an account.

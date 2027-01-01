@@ -708,6 +708,6 @@ That of R25 is refused, as soon as a scan, a study photo, a `tester` account, an
 scan operation in the journal exists: in practice, from the first scan, and from the import of the
 study set. The database then stays at R25: run `uv run alembic upgrade head` to start v2.9 again, then
 `uv run python scripts/import_catalog.py`, which writes the version of the catalogue back. To go
-back to v2.8 all the same, restore the copy taken before the deployment, then redeploy
+back to v2.8 all the same, restore the copy `vtes-avant-deploiement-20270101T210257Z.db`, then redeploy
 `-e gurchon_release_tag=v2.8.0`. v2.8 does not know the photo folder and deletes nothing there: empty
 `~/data/gurchon-scans/pending` by hand.

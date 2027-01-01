@@ -1,7 +1,7 @@
 # v2 roadmap
 
-> Status: in progress, authoritative for the scope and order of the lots; v2.0.0 in production on 2026-12-08, v2.5.0 on 2026-12-28, v2.5.1 on 2026-12-29, v2.6.0 on 2026-12-30, v2.7.0, v2.7.1 and v2.8.0 on 2026-12-31; to be finished before the split towards v3 (V21)
-> Lot: delivered, Lots 14, 14b, 15 (with the help and tutorials of Lot 19, v2.6.0, V25 of [roadmap-v3.md](roadmap-v3.md)), 17, 18, 20 (v2.7.0, V27 of [roadmap-v3.md](roadmap-v3.md)) and 21 (v2.8.0) and VDB import lot; to deliver: Lot 16; Lot 15b moved to v3 (V26 of [roadmap-v3.md](roadmap-v3.md))
+> Status: in progress, authoritative for the scope and order of the lots; v2.0.0 in production on 2026-12-08, v2.5.0 on 2026-12-28, v2.5.1 on 2026-12-29, v2.6.0 on 2026-12-30, v2.7.0, v2.7.1 and v2.8.0 on 2026-12-31, v2.9.0 on 2027-01-01; to be finished before the split towards v3 (V21)
+> Lot: delivered, Lots 14, 14b, 15 (with the help and tutorials of Lot 19, v2.6.0, V25 of [roadmap-v3.md](roadmap-v3.md)), 17, 18, 20 (v2.7.0, V27 of [roadmap-v3.md](roadmap-v3.md)), 21 (v2.8.0) and 22 (v2.9.0) and VDB import lot; to deliver: Lot 16; Lot 15b moved to v3 (V26 of [roadmap-v3.md](roadmap-v3.md))
 > See also: [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Split from `docs/roadmap.md` on 2026-12-16 (V21), in view of the split towards v3, without
@@ -293,8 +293,8 @@ changing with it; the following lots give v2.x versions.
     refusals sent as codes and translated on the device; back end, documentation and
     release notes in English. Decisions in
     [lots/21-langues/](lots/21-langues/decisions.md).
-31. **Lot 22: card scan (v2.9)**, *opened on 2026-12-31 at the user's request; delivery
-    in v2.9.0, in preparation (PR #121).* Photograph cards one after the other, then validate or correct each
+31. **Lot 22: card scan (v2.9)**, *opened on 2026-12-31 at the user's request; delivered,
+    in production since 2027-01-01 (PR #121, tag `v2.9.0` on `42c9ceb`).* Photograph cards one after the other, then validate or correct each
     reading; the reading is done on the device. Accepted on staging and on a phone on 2027-01-01. Decisions in
     [lots/22-card-scan/](lots/22-card-scan/decisions.md).
 

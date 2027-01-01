@@ -15,11 +15,11 @@ Paths in French, without an `/api` prefix, `operationId` in English camelCase. E
 path prefix is listed in `API_ROUTE_PREFIXES` (`frontend/src/offline/apiRoutes.ts`),
 kept out of the precache and of the service worker's navigation fallback.
 
-**Interface languages, v2.8.0, in production since 2026-12-31 (R24).** The contract has 88 operations
+**Interface languages, v2.8.0, in production since 2026-12-31 (R24).** The contract had 88 operations
 on 56 paths, with `PUT /moi/langue` and `PUT /moi/langue-cartes`. Errors gain a machine-readable part (see
 "Errors"). Every change is additive: a v2.7 client keeps working.
 
-**Card scan, Lot 22 (v2.9.0), not yet in production (R25, R26).** The contract has 103 operations on 68 paths,
+**Card scan, Lot 22 (v2.9.0), in production since 2027-01-01 (R25, R26).** The contract has 103 operations on 68 paths,
 with `/scans`, `/etude`, `PUT /moi/partage-scans` and `GET /cartes/version`. Every change is additive.
 
 ## Routes
