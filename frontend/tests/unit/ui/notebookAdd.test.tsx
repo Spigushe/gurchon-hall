@@ -61,7 +61,7 @@ describe.each([
     await waitFor(() => expect(names("player")).toContain("Léa"));
     fireEvent.change(screen.getByTestId("notebook-player-add-input"), { target: { value: "LEA" } });
     fireEvent.click(screen.getByTestId("notebook-player-add-submit"));
-    expect(await screen.findByTestId("notebook-player-add-error")).toHaveTextContent("Un adversaire porte déjà ce nom.");
+    expect(await screen.findByTestId("notebook-player-add-error")).toHaveTextContent("Une personne porte déjà ce nom.");
     expect(await app.runtime.outbox.list()).toHaveLength(1);
   });
 });

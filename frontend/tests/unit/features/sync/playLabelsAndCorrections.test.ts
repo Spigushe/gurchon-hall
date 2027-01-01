@@ -22,7 +22,7 @@ const ctx: DescribeContext = {
   card: (id) => `carte ${id}`,
   set: (id) => `ext ${id}`,
   deck: () => "deck « Banu »",
-  player: () => "joueur « Marc »",
+  player: () => "personne « Marc »",
   venue: () => "lieu « Club »",
   tournament: () => "tournoi « Locaux »",
   game: () => "partie du 24/10, ronde 2",
@@ -40,9 +40,9 @@ describe("libellés des douze types", () => {
   });
 
   it.each([
-    [ops.playerCreate(clock, "p", { name: "Marc" }), "Création du joueur « Marc »"],
-    [ops.playerUpdate(clock, "id:1", { name: "Marco" }), "Joueur « Marc » : renommage en « Marco »"],
-    [ops.playerDelete(clock, "id:1"), "Suppression du joueur « Marc »"],
+    [ops.playerCreate(clock, "p", { name: "Marc" }), "Ajout de la personne « Marc » au carnet"],
+    [ops.playerUpdate(clock, "id:1", { name: "Marco" }), "Personne « Marc » : renommage en « Marco »"],
+    [ops.playerDelete(clock, "id:1"), "Suppression de la personne « Marc »"],
     [ops.venueCreate(clock, "v", { name: "Club" }), "Création du lieu « Club »"],
     [ops.venueUpdate(clock, "id:1", { city: "Lyon", notes: null }), "Lieu « Club » : ville, notes"],
     [ops.venueDelete(clock, "id:1"), "Suppression du lieu « Club »"],
@@ -53,7 +53,7 @@ describe("libellés des douze types", () => {
     ],
     [
       ops.tournamentUpdate(clock, "id:1", { myRanking: 3, playerCount: 27 }),
-      "Tournoi « Locaux » : nombre de joueurs, classement final",
+      "Tournoi « Locaux » : nombre de personnes, classement final",
     ],
     [ops.tournamentDelete(clock, "id:1"), "Suppression du tournoi « Locaux »"],
     [
@@ -135,7 +135,7 @@ describe("corrections : quels champs, pour quel refus", () => {
   it("refuse un nombre illisible sans rien produire", () => {
     const op = game();
     expect(applyDraft(op, { ...initialDraft(op), victoryPoints: "beaucoup" })).toEqual({
-      error: "Victory Points : indiquez un nombre.",
+      error: "Points de victoire : indiquez un nombre.",
     });
   });
 

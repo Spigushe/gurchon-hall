@@ -20,7 +20,7 @@ export default {
   savingTables: "As cartas estão sendo salvas neste dispositivo. As tabelas aparecerão sozinhas em alguns segundos.",
   authRequired: "Entre novamente para atualizar o catálogo.",
   signIn: "Entrar →",
-  reading: "Lendo o catálogo…",
+  reading: "Carregando o catálogo…",
   notDownloaded: "O catálogo ainda não foi baixado neste dispositivo.",
   upToDate: { one: "Catálogo atualizado — {count} carta", other: "Catálogo atualizado — {count} cartas" },
   downloading: "Baixando…",

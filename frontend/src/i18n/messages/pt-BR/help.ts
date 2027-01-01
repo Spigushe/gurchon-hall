@@ -33,5 +33,5 @@ export default {
   backToHelp: "Voltar à ajuda →",
   tocLabel: "Sumário da ajuda",
   allTopics: "Todos os temas",
-  articleCount: { one: "{count} artigo · legível sem rede", other: "{count} artigos · legíveis sem rede" },
+  articleCount: { one: "{count} artigo · legível offline", other: "{count} artigos · legíveis offline" },
 } satisfies Translation<typeof en>;

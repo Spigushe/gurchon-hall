@@ -53,7 +53,7 @@ export function ReplaceProxiesToggle({
 }
 
 /**
- * « Prendre au stock » pour cette carte seule (lot Import VDB, P10) : présent
+ * « Prendre dans la collection » pour cette carte seule (lot Import VDB, P10) : présent
  * quand un rangement a des exemplaires libres ; ouvre la feuille de « Prendre
  * au stock » limitée à la carte.
  */

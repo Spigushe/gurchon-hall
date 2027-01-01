@@ -142,7 +142,7 @@ function checkDraw(
   if (inventory === undefined) return [t("offline.storageMissing")];
   const free = availableStock(projection, impression, undefined, inventory, excludeLoanKey);
   if (wanted > free) {
-    return [t("offline.notEnoughAvailable", { wanted, free })];
+    return [t("offline.notEnoughAvailable", { count: free, wanted, free })];
   }
   return [];
 }

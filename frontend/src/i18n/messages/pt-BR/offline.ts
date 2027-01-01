@@ -48,13 +48,16 @@ export default {
     other: "O deck tem apenas {count} cópias reais possuídas e não emprestadas desta carta (uma carta pega emprestada não se empresta): {wanted} solicitadas.",
   },
   storageMissing: "Este local de armazenamento não existe neste dispositivo.",
-  notEnoughAvailable: "Cópias disponíveis insuficientes: {wanted} para emprestar, {free} disponíveis neste local de armazenamento.",
+  notEnoughAvailable: {
+    one: "Cópias disponíveis insuficientes: {wanted} para emprestar, {free} disponível neste local de armazenamento.",
+    other: "Cópias disponíveis insuficientes: {wanted} para emprestar, {free} disponíveis neste local de armazenamento.",
+  },
   borrowedHasNoStorage: "Um empréstimo recebido não vai para nenhum local de armazenamento: ele só pode servir a um deck.",
   borrowingDeckGone: "Este deck não está neste dispositivo (excluído?): ele não pode receber uma carta pega emprestada.",
   borrowingDeckArchived: "O deck {name} está arquivado: desarquive-o antes de colocar nele uma carta pega emprestada.",
   notEnoughProxies: {
-    one: "O deck {name} tem apenas {count} proxy desta impressão para substituir: {wanted} cartas emprestadas solicitadas.",
-    other: "O deck {name} tem apenas {count} proxies desta impressão para substituir: {wanted} cartas emprestadas solicitadas.",
+    one: "O deck {name} tem apenas {count} proxy desta impressão para substituir: {wanted} cartas pegas emprestadas solicitadas.",
+    other: "O deck {name} tem apenas {count} proxies desta impressão para substituir: {wanted} cartas pegas emprestadas solicitadas.",
   },
   loanMissing: "Este empréstimo não está neste dispositivo.",
   lineNotInLoan: "Esta linha não faz parte do empréstimo.",
@@ -65,8 +68,8 @@ export default {
 
   // Borrowed cards and concurrent loan changes
   staleLoan: {
-    one: "Este empréstimo mudou desde que esta alteração foi preparada, por exemplo por uma devolução registrada em outro dispositivo. Linha que mudou: {lines}. Nada é gravado: releia o empréstimo em “Meus empréstimos” e refaça a alteração.",
-    other: "Este empréstimo mudou desde que esta alteração foi preparada, por exemplo por uma devolução registrada em outro dispositivo. Linhas que mudaram: {lines}. Nada é gravado: releia o empréstimo em “Meus empréstimos” e refaça a alteração.",
+    one: "Este empréstimo mudou desde que esta alteração foi preparada, por exemplo por uma devolução registrada em outro dispositivo. Linha que mudou: {lines}. Nada é gravado: reabra o empréstimo em “Meus empréstimos” e refaça a alteração.",
+    other: "Este empréstimo mudou desde que esta alteração foi preparada, por exemplo por uma devolução registrada em outro dispositivo. Linhas que mudaram: {lines}. Nada é gravado: reabra o empréstimo em “Meus empréstimos” e refaça a alteração.",
   },
   sourceNotFound: "origem não encontrada",
   sourceDeck: "deck {name}",

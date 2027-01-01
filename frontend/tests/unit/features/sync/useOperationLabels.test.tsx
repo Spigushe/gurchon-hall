@@ -78,7 +78,7 @@ describe("useOperationDescriber", () => {
   it("retrouve une ressource par la création encore en file (référence client)", async () => {
     const { result } = describerFor(entries);
     await waitFor(() => expect(result.current(ops.deckDelete(clock, "ref:d1"))).toBe("Suppression du deck « Guns »"));
-    expect(result.current(ops.playerDelete(clock, "ref:p1"))).toBe("Suppression du joueur « Marc »");
+    expect(result.current(ops.playerDelete(clock, "ref:p1"))).toBe("Suppression de la personne « Marc »");
     expect(result.current(ops.venueDelete(clock, "ref:v1"))).toBe("Suppression du lieu « Club »");
     expect(result.current(ops.tournamentDelete(clock, "ref:t1"))).toBe("Suppression du tournoi « Locaux »");
     expect(result.current(ops.gameDelete(clock, "ref:g1"))).toBe("Suppression de la partie du 24/10, ronde 2");
@@ -91,8 +91,8 @@ describe("useOperationDescriber", () => {
     const { result } = describerFor([]);
     await waitFor(() => expect(result.current(ops.deckDelete(clock, "id:9"))).toBe("Suppression du deck n° 9"));
     expect(result.current(ops.deckDelete(clock, "ref:inconnu"))).toBe("Suppression du deck introuvable localement (supprimé ?)");
-    expect(result.current(ops.playerDelete(clock, "id:9"))).toBe("Suppression du joueur n° 9");
-    expect(result.current(ops.playerDelete(clock, "ref:x"))).toBe("Suppression du joueur introuvable localement (supprimé ?)");
+    expect(result.current(ops.playerDelete(clock, "id:9"))).toBe("Suppression de la personne n° 9");
+    expect(result.current(ops.playerDelete(clock, "ref:x"))).toBe("Suppression de la personne introuvable localement (supprimée ?)");
     expect(result.current(ops.venueDelete(clock, "id:9"))).toBe("Suppression du lieu n° 9");
     expect(result.current(ops.venueDelete(clock, "ref:x"))).toBe("Suppression du lieu introuvable localement (supprimé ?)");
     expect(result.current(ops.tournamentDelete(clock, "id:9"))).toBe("Suppression du tournoi n° 9");
@@ -152,7 +152,7 @@ describe("useOperationDescriber : ressources présentes dans le miroir local", (
       table: null,
     } satisfies GameRow);
     await runtime.db.inventories.put({ id: 6, name: "Échanges", kind: "binder" } as InventoryRow);
-    await waitFor(() => expect(result.current(ops.playerDelete(clock, "id:2"))).toBe("Suppression du joueur « Alice »"));
+    await waitFor(() => expect(result.current(ops.playerDelete(clock, "id:2"))).toBe("Suppression de la personne « Alice »"));
     await waitFor(() => expect(result.current(ops.venueDelete(clock, "id:3"))).toBe("Suppression du lieu « Café »"));
     await waitFor(() => expect(result.current(ops.tournamentDelete(clock, "id:4"))).toBe("Suppression du tournoi « Nationaux »"));
     await waitFor(() => expect(result.current(ops.gameDelete(clock, "id:5"))).toBe("Suppression de la partie du 24/10, ronde 3"));
@@ -182,7 +182,7 @@ describe("useOperationDescriber : prêts (Lot 14b)", () => {
       updatedAt: "t",
     });
     await waitFor(() =>
-      expect(result.current(ops.loanDelete(clock, "id:8"))).toContain("prêt du 10/12, joueur « Alice »"),
+      expect(result.current(ops.loanDelete(clock, "id:8"))).toContain("prêt du 10/12, personne « Alice »"),
     );
     expect(result.current(ops.loanDelete(clock, "ref:l1"))).toContain("emprunt du 17/12");
     expect(result.current(ops.loanDelete(clock, "id:99"))).toContain("prêt n° 99");

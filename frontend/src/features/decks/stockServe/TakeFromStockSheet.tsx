@@ -97,7 +97,7 @@ function TakeBody({
 }
 
 /**
- * Feuille « Prendre au stock » (lot Import VDB, P7) : remplace des proxies du
+ * Feuille « Prendre dans la collection » (lot Import VDB, P7) : remplace des proxies du
  * deck entier par des exemplaires libres de la collection, d'une autre
  * impression ou d'un autre rangement comprises (P1). Le plan se recalcule à
  * « Appliquer » sur la collection à cet instant. Sans rien de libre, la feuille

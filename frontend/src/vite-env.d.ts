@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
   /** `1` : popup « nouvelle version » factice en développement (`src/dev/updateNotesFixture.ts`). */
   readonly VITE_UPDATE_NOTES_FIXTURE?: string;
+  /** `staging` on the staging build, set by the playbook (`stagingBuild.ts`). */
+  readonly VITE_APP_ENV?: string;
 }
 
 interface ImportMeta {

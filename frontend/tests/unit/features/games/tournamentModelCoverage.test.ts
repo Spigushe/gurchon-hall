@@ -32,10 +32,10 @@ describe("tournamentFormErrors", () => {
 });
 
 describe("règle de finale et place proposée", () => {
-  it("dit la règle choisie, ou que l'organisateur l'annonce", () => {
+  it("dit la règle choisie, ou que l'organisation l'annonce", () => {
     expect(finalRuleHelp("free_choice")).toBe("En finale, n'importe quel deck joué en préliminaires.");
     expect(finalRuleHelp("best_performing")).toMatch(/meilleure ronde préliminaire/);
-    expect(finalRuleHelp(null)).toBe("L'organisateur l'annonce avant la ronde 1.");
+    expect(finalRuleHelp(null)).toBe("L'organisation l'annonce avant la ronde 1.");
   });
 
   it("propose la première place avec un GW en finale, sinon rien ; le classement saisi prime", () => {

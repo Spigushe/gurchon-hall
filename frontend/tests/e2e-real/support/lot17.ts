@@ -281,8 +281,8 @@ export async function checklistScreen(f: Fixtures, nav: Lot14Nav): Promise<void>
   // (La légende, elle, nomme « proxy » : on regarde les lignes de cartes seules.)
   await expect(cards.filter({ hasText: /libre dans|proxy|Non rangé/i })).toHaveCount(0);
   await expect(cards.filter({ hasText: BINDER })).toHaveCount(0);
-  // Plus d'invite « Prendre au stock » dans la checklist.
-  await expect(page.getByTestId("deck-checklist")).not.toContainText("Prendre au stock");
+  // Plus d'invite « Prendre dans la collection » dans la checklist.
+  await expect(page.getByTestId("deck-checklist")).not.toContainText("Prendre dans la collection");
   await expect(page.getByTestId("deck-checklist").getByTestId("deck-take-stock")).toHaveCount(0);
   // Les parts (groupes de cases d'une même nature, sans texte) : Tarbaby réel ; Aabbt à se procurer ;
   // 419 Operation et Awe en partie couverts par un libre ; Awe pour le reste à se procurer.
@@ -520,7 +520,7 @@ export async function completeWhenLegalWithoutProxy(f: Fixtures, nav: Lot14Nav):
   await capture(page, nav, "deck-complet");
 }
 
-/** « Prendre au stock » qui retire le dernier proxy d'un deck légal le fait passer Complet, après synchronisation. */
+/** « Prendre dans la collection » qui retire le dernier proxy d'un deck légal le fait passer Complet, après synchronisation. */
 export async function takeStockMakesComplete(f: Fixtures, nav: Lot14Nav): Promise<void> {
   const { page, context, api } = f;
   const byVekn = await vdbCatalog(api);

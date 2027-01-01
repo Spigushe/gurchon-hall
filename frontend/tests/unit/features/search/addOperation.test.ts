@@ -28,7 +28,7 @@ describe("buildAddOperation : deck", () => {
         deckKey: DECK.key,
         input: { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 3, proxyQuantity: 1, acquiredQuantity: 0 },
       },
-      effect: "2 pris au stock · 1 en proxy",
+      effect: "2 pris à la collection · 1 en proxy",
       detail: "deck : 0 → 3, 1 proxy",
       added: 3,
     });
@@ -39,7 +39,7 @@ describe("buildAddOperation : deck", () => {
     expect(stockFreeFor({ available: 4, existing })).toBe(1);
     const plan = buildAddOperation("deck", base({ possessed: 3, existing }));
     expect(plan.ok && plan.operation.kind === "deck" && plan.operation.input).toMatchObject({ quantity: 6, proxyQuantity: 2, acquiredQuantity: 0 });
-    expect(plan.ok && plan.effect).toBe("1 pris au stock · 2 en proxy");
+    expect(plan.ok && plan.effect).toBe("1 pris à la collection · 2 en proxy");
     expect(plan.ok && plan.detail).toBe("deck : 3 → 6, 2 proxies");
     expect(stockFreeFor({ available: undefined })).toBe(0);
   });
@@ -52,14 +52,14 @@ describe("buildAddOperation : deck", () => {
   it("deck sans proxies : tout vient du stock, ou le refus dit ce qui manque", () => {
     const fits = buildAddOperation("deck", base({ deck: STRICT, quantity: 4 }));
     expect(fits.ok && fits.operation.kind === "deck" && fits.operation.input).toMatchObject({ quantity: 4, proxyQuantity: 0, acquiredQuantity: 0 });
-    expect(fits.ok && fits.effect).toBe("4 pris au stock");
+    expect(fits.ok && fits.effect).toBe("4 pris à la collection");
     expect(buildAddOperation("deck", base({ deck: STRICT, quantity: 8, available: 6 }))).toEqual({
       ok: false,
-      error: "Ce deck n'autorise pas les proxies : il manque 2 exemplaires au stock. Baissez les copies à 6 ou ajoutez-les aussi à la collection (Les deux).",
+      error: "Ce deck n'autorise pas les proxies : il manque 2 exemplaires dans la collection. Baissez les exemplaires à 6 ou ajoutez-les aussi (Les deux).",
     });
     expect(buildAddOperation("deck", base({ deck: STRICT, quantity: 1, available: 0 }))).toEqual({
       ok: false,
-      error: "Ce deck n'autorise pas les proxies : il manque 1 exemplaire au stock. Ajoutez-les aussi à la collection (Les deux).",
+      error: "Ce deck n'autorise pas les proxies : il manque 1 exemplaire dans la collection. Ajoutez-le aussi (Les deux).",
     });
   });
 

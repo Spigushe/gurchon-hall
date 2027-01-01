@@ -1,11 +1,11 @@
 ---
 title: Registrar uma partida
-summary: Registre uma partida: deck, jogadores, posição, VP e Game Win.
+summary: Registre uma partida: deck, pessoas na mesa, posição, VP e Game Win.
 category: play
 order: 6
 ---
 
-O aplicativo acompanha os **seus** resultados: seus VP, seu Game Win, sua posição, sua classificação final. Ele não guarda a pontuação dos outros jogadores.
+O aplicativo acompanha os **seus** resultados: seus VP, seu Game Win, sua posição, sua classificação final. Ele não guarda a pontuação das outras pessoas.
 
 ## Registrar uma partida
 
@@ -13,20 +13,20 @@ Em **Partidas**, toque em **Nova partida**. No computador, a tecla `N` também a
 
 - a data e o **local** (um local novo é criado na hora);
 - o **torneio**, ou “Amistosa” para uma partida fora de torneio;
-- o número de **jogadores na mesa**, de 2 a 6;
+- o número de **pessoas na mesa**, de 2 a 6;
 - **Meu deck**;
 - **Minha posição**;
 - **Meus VP**, em passos de meio ponto;
 - **Game Win**.
 
-Cada adversário pode ser identificado, com a posição e o clã e o arquétipo do deck dele. Essas informações alimentam o balanço. A **Agenda**, na página Partidas, guarda os adversários e locais já lançados.
+Você pode identificar cada oponente, com a posição e o clã e o arquétipo do deck. Essas informações alimentam o balanço. A **Agenda**, na página Partidas, guarda as pessoas e os locais já lançados.
 
 ## VP e Game Win
 
-- Um jogador ganha 1 VP cada vez que sua presa é eliminada, 1 VP se for o último sobrevivente e 0,5 VP se ainda estiver no jogo quando o tempo acabar ou se se retirar.
-- O **Game Win** vai para o jogador com pelo menos 2 VP e estritamente mais que cada um dos outros.
+- Uma pessoa ganha 1 VP cada vez que sua presa é eliminada, 1 VP se for a última sobrevivente e 0,5 VP se ainda estiver no jogo quando o tempo acabar ou caso se retire.
+- O **Game Win** vai para a pessoa com pelo menos 2 VP e estritamente mais que cada uma das outras.
 
-O aplicativo não conhece os VP dos outros. Quando os seus bastam para provar o Game Win, ele o marca e trava. Ele recusa um Game Win com menos de 2 VP, exceto na final: com empate em VP, a vitória vai para o mais bem classificado após as rodadas, e então você pode marcar o Game Win.
+O aplicativo não conhece os VP das outras pessoas. Quando os seus bastam para provar o Game Win, ele o marca e trava. Ele recusa um Game Win com menos de 2 VP, exceto na final: com empate em VP, a vitória vai para a pessoa mais bem classificada após as rodadas, e então você pode marcar o Game Win.
 
 ## A lista jogada
 

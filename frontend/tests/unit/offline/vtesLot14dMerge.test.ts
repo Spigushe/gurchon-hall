@@ -70,7 +70,7 @@ describe("mergeKeyedLines, comme le service", () => {
 });
 
 describe("le refus de D37", () => {
-  const tail = " Rien n'est écrit : relire le prêt dans « Mes prêts » et refaire la modification.";
+  const tail = " Rien n'est écrit : relisez le prêt dans « Mes prêts » et refaites la modification.";
   const head =
     "Ce prêt a changé depuis que cette modification a été préparée, par exemple par un retour saisi sur un autre appareil. ";
 

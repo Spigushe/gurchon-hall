@@ -62,7 +62,7 @@ export type AddPlan =
   | {
       ok: true;
       operation: AddOperation;
-      /** L'effet dit avant l'envoi (« 2 pris au stock · 1 en proxy »). */
+      /** L'effet dit avant l'envoi (« 2 pris à la collection · 1 en proxy »). */
       effect: string;
       /** Le détail des quantités avant et après (« Collection : 4 → 7 · deck : 6 → 7, aucun proxy »). */
       detail: string;
@@ -94,7 +94,7 @@ function shortfallError(possessed: number, borrowed: number, stockFree: number):
   return t(most > 0 ? "search.errorShortLower" : "search.errorShortAdd", { count: missing, most });
 }
 
-/** « 1 pris au stock · 1 empruntée · 1 en proxy ». */
+/** « 1 pris à la collection · 1 empruntée · 1 en proxy ». */
 const deckEffect = (possessed: number, borrowed: number, inProxy: number) =>
   [
     possessed > 0 ? t("search.effectFromStock", { count: possessed }) : "",

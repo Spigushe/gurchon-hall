@@ -286,7 +286,7 @@ export interface VtesActions {
    */
   refreshDeck(deck: DeckTarget, input: DeckRefreshInput): Promise<Entry[]>;
   /**
-   * « Prendre au stock » (lot Import VDB) : même transaction et même ordre que
+   * « Prendre dans la collection » (lot Import VDB) : même transaction et même ordre que
    * `refreshDeck`, mêmes refus (`DeckNotRefreshableError`, rien en file), pour un
    * deck qui remplace des proxies par des exemplaires de la collection.
    */

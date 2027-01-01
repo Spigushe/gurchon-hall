@@ -10,6 +10,7 @@ import { useLiveQuery, useSyncStatus } from "../../offline/react";
 import { readLocalAccount, saveLocalAccount, useVtesOffline, type LocalAccount } from "../../offline/vtes";
 import { downloadBlob } from "../decks/export/exportFile";
 import { exportAccount, readServerVersion, updateDisplayName } from "./accountApi";
+import { DISPLAY_NAME_MAX_LENGTH } from "./accountRefusal";
 import { syncRowMeta, unsyncedExportWarning, versionsLine } from "./accountModel";
 import { AccountSessions } from "./AccountSessions";
 import { CardLanguageSelect } from "./CardLanguageSelect";
@@ -284,7 +285,7 @@ function DisplayNameSection({ account, online }: { account: LocalAccount | null;
           id={inputId}
           className="underline-field"
           type="text"
-          maxLength={64}
+          maxLength={DISPLAY_NAME_MAX_LENGTH}
           autoComplete="off"
           value={value}
           disabled={!online || !account}

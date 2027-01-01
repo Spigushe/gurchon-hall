@@ -5,7 +5,7 @@ category: play
 order: 7
 ---
 
-O Master of the Night permite jogar VtES online. Você leva um deck do Gurchon Hall para lá, e o resultado da partida volta para cá, já preenchido.
+O Master of the Night permite jogar V:TES online. Você leva um deck do Gurchon Hall para lá, e o resultado da partida volta para cá, já preenchido.
 
 ## Enviar um deck para o jogo
 
@@ -19,12 +19,12 @@ A ação fica desativada enquanto o deck não está sincronizado, ou se ele est�
 ## Trazer o resultado
 
 1. No fim da partida, abra no jogo o menu mostrado abaixo e escolha **Send to Gurchon**.
-2. O Gurchon Hall abre uma nova partida com a data, o número de jogadores, seu deck, sua posição, seus VP e o Game Win. O local sugerido é “Master of the Night”.
+2. O Gurchon Hall abre uma nova partida com a data, o número de pessoas, seu deck, sua posição, seus VP e o Game Win. O local sugerido é “Master of the Night”.
 3. Confira, complete se precisar e salve. Nada é guardado antes disso.
 
 ![Menu do Master of the Night no fim de uma partida (captura em francês): enviar ao Gurchon, copiar o link, exportar o registro](../../images/master-of-the-night-envoyer.png)
 
-Os adversários não são enviados: você pode identificá-los depois, na página da partida. Uma partida já registrada não é adicionada uma segunda vez.
+Os nomes de oponentes não são enviados: você pode adicioná-los depois, na página da partida. Uma partida já registrada não é adicionada uma segunda vez.
 
 ## Se o Gurchon Hall não abrir
 

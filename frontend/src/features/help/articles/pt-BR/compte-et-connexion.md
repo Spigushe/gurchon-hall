@@ -1,6 +1,6 @@
 ---
 title: Conta e acesso
-summary: Entrar, continuar conectado, alterar a senha, ver suas sessões e exportar seus dados.
+summary: Entrar, manter a sessão aberta, alterar a senha, ver suas sessões e exportar seus dados.
 category: account
 order: 10
 ---
@@ -9,7 +9,7 @@ Cada conta tem seus próprios dados: coleção, decks, partidas e torneios nunca
 
 ## Criar uma conta e entrar
 
-No primeiro acesso, a tela de boas-vindas oferece **Entrar** ou **Cadastro**. Você entra com seu e-mail ou nome de usuário e sua senha. O cadastro pede um e-mail, um nome de usuário e uma senha que siga as regras exibidas.
+No primeiro acesso, a tela de boas-vindas oferece **Entrar** ou **Cadastro**. Você entra com seu e-mail ou nome de conta e sua senha. O cadastro pede um e-mail, um nome de conta e uma senha que siga as regras exibidas.
 
 Ao entrar, uma **sessão** fica guardada no dispositivo. O aplicativo continua utilizável offline, mesmo que a sessão expire nesse meio-tempo.
 

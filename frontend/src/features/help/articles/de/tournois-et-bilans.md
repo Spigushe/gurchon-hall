@@ -15,7 +15,7 @@ Ein Turnier fasst aufeinanderfolgende Partien zusammen. Der Tab **Turniere** im 
 - der **Stufe** der Veranstaltung;
 - der Wahl zwischen **Ein-Deck** (dasselbe Deck in allen Runden) und **Multi-Deck**; die Regel für das Finaldeck gilt bei Multi-Deck;
 - dem **Format**, Constructed oder Draft;
-- freiwillig der Zahl der geplanten Runden, der Spielerzahl und Notizen.
+- freiwillig der Zahl der geplanten Runden, der Anzahl der Personen und Notizen.
 
 Multi-Deck ist auf den Stufen nicht möglich, auf denen das Reglement es verbietet.
 
@@ -25,11 +25,11 @@ Läuft ein Turnier, zeigt die Startseite eine Karte mit der letzten Runde und de
 
 ## Die Endplatzierung
 
-Ein Turnier bleibt „laufend“, bis deine Platzierung gespeichert ist. Nach den Runden führt **Platzierung eintragen** oben auf der Turnierseite zu **Endplatzierung**, wo du Platz und Spielerzahl angibst. Es wird geprüft: 1 bis 5, wenn du im Finale warst, und 1, wenn du es gewonnen hast.
+Ein Turnier bleibt im Status „Läuft“, bis deine Platzierung gespeichert ist. Nach den Runden führt **Platzierung eintragen** oben auf der Turnierseite zu **Endplatzierung**, wo du deinen Platz und die Anzahl der Personen angibst. Es wird geprüft: 1 bis 5, wenn du im Finale warst, und 1, wenn du es gewonnen hast.
 
 ## Die Bilanz
 
-Der Tab **Bilanz** fasst deine Partien mit GW, VP und Filtern zusammen. Die Schaltflächen **Decks**, **Position**, **Gegner**, **Orte** und **Monate** bestimmen die Gruppierung. Ein Pfeil vor einem Deck klappt seine Versionen auf. Am Computer wählst du eine Zeile, um rechts ihre Partien zu sehen. Die Zahlen werden nie in Prozente umgerechnet.
+Der Tab **Bilanz** fasst deine Partien mit GW, VP und Filtern zusammen. Die Schaltflächen **Decks**, **Position**, **Personen**, **Orte** und **Monate** bestimmen die Gruppierung. Ein Pfeil vor einem Deck klappt seine Versionen auf. Am Computer wählst du eine Zeile, um rechts ihre Partien zu sehen. Die Zahlen werden nie in Prozente umgerechnet.
 
 ## Der Turnierbericht
 

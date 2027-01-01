@@ -46,7 +46,7 @@ Cuando un mazo pasa a «Completo», se retira el permiso de proxies. Sin conexi�
 
 ## Otras acciones
 
-**Editar y después Modificar** cambia el nombre, las notas y el permiso de proxies. **Editar y después Archivar** aparta el mazo sin eliminarlo; un mazo archivado se puede desarchivar o borrar desde el mismo menú: la confirmación de borrado se despliega bajo **Borrar**. **Compartir y después Exportar** genera la lista para VDB, y **Compartir y después Compartir un enlace** ofrece una página pública de la lista.
+**Editar y después Modificar** cambia el nombre, las notas y el permiso de proxies. **Editar y después Archivar** aparta el mazo sin eliminarlo; un mazo archivado se puede desarchivar o eliminar desde el mismo menú: la confirmación de eliminación se despliega bajo **Eliminar**. **Compartir y después Exportar** genera la lista para VDB, y **Compartir y después Compartir un enlace** ofrece una página pública de la lista.
 
 Una acción no disponible aparece atenuada, con el motivo escrito debajo.
 

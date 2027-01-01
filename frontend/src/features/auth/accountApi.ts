@@ -1,8 +1,8 @@
 import type { components } from "../../api-client/schema.d.ts";
 import type { ApiClient } from "../../offline/vtes";
-import { describeErrorBody, parseRetryAfter } from "../../offline/vtes/transport";
+import { parseRetryAfter } from "../../offline/vtes/transport";
 import { t } from "../../i18n";
-import { translateRefusal, type Refusal } from "../../i18n/refusal";
+import { ACCOUNT_RULES, describeAccountRefusal } from "./accountRefusal";
 
 /**
  * Routes du compte sous `/moi` (Lot 12, A1) et version du serveur (`/health`).
@@ -41,20 +41,6 @@ function fieldOf(body: unknown): string | undefined {
   return Array.isArray(loc) && loc.length > 0 ? String(loc[loc.length - 1]) : undefined;
 }
 
-/** Message seul, sans le chemin du champ que `describeErrorBody` préfixe pour un 422. */
-function messageOf(body: unknown, status: number): string {
-  if (body && typeof body === "object" && "detail" in body) {
-    const detail = (body as { detail: unknown }).detail;
-    if (Array.isArray(detail) && detail.length > 0) {
-      const { msg, ctx } = detail[0] as { msg?: unknown; ctx?: Omit<Refusal, "message"> };
-      if (typeof msg === "string") {
-        return translateRefusal({ code: ctx?.code, params: ctx?.params, causes: ctx?.causes, message: msg });
-      }
-    }
-  }
-  return describeErrorBody(body) || t("auth.unexpectedError", { status });
-}
-
 export function failureOf(response: Response, body: unknown): ApiOutcome<never> {
   if (response.status === 401) return { kind: "unauthenticated" };
   const retryAfterMs = response.status === 429 ? parseRetryAfter(response.headers.get("Retry-After")) : undefined;
@@ -62,7 +48,7 @@ export function failureOf(response: Response, body: unknown): ApiOutcome<never> 
   return {
     kind: "error",
     status: response.status,
-    message: messageOf(body, response.status),
+    message: describeAccountRefusal(body, ACCOUNT_RULES) || t("auth.unexpectedError", { status: response.status }),
     ...(field !== undefined ? { field } : {}),
     ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
   };

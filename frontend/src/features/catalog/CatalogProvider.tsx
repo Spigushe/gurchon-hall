@@ -70,7 +70,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         publish({
           status: "error",
           authRequired: false,
-          error: report.errors.join(" ; ") || t("catalog.downloadError"),
+          error: report.errors.join(t("offline.listSeparator")) || t("catalog.downloadError"),
         });
       }
     } catch (failure) {

@@ -9,7 +9,7 @@ import { renderApp, setOnline, deckAction } from "./harness";
 
 /**
  * v2.5.1, D24 : une carte empruntée sans deck entre dans un deck par le picker, le `+`,
- * « Prendre au stock » et l'import, hors ligne, en une transaction de la file.
+ * « Prendre dans la collection » et l'import, hors ligne, en une transaction de la file.
  */
 
 function setViewportWidth(width: number) {
@@ -113,7 +113,7 @@ describe.each([
     expect(ops[1].data).toMatchObject({ language_code: "EN", quantity: 1, proxy_quantity: 1 });
   });
 
-  it("« Prendre au stock » propose la carte empruntée dans son groupe", async () => {
+  it("« Prendre dans la collection » propose la carte empruntée dans son groupe", async () => {
     const app = await start();
     const deck = await deckPlaying(app, 2, 2);
     await borrow(app);

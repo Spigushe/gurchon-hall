@@ -66,7 +66,7 @@ describe("<LoginForm />", () => {
       </ApiClientContext.Provider>,
     );
     const field = screen.getByTestId("login-email");
-    expect(screen.getByLabelText("Adresse e-mail ou nom d'utilisateur")).toBe(field);
+    expect(screen.getByLabelText("Adresse e-mail ou identifiant")).toBe(field);
     expect(field).toHaveAttribute("type", "text");
     expect(field).toHaveAttribute("autocomplete", "username");
     expect(field).toHaveAttribute("autocapitalize", "none");

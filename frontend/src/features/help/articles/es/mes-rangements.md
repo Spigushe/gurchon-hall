@@ -11,18 +11,18 @@ Una ubicación indica **dónde están** tus cartas: una carpeta, una caja, un ca
 
 El botón **Ubicaciones**, en la colección, abre la lista. Allí puedes crear una ubicación, darle nombre, tipo (carpeta, caja, cajón u otro), un icono y un color, añadir notas, cambiarle el nombre o eliminarla.
 
-«Non rangé» (cartas sin ordenar) existe siempre y no se elimina: ahí van las cartas sin un sitio concreto. Solo puedes añadirle notas.
+«Sin ordenar» existe siempre y no se elimina: ahí van las cartas sin un sitio concreto. Solo puedes añadirle notas.
 
-Eliminar una ubicación pide dos confirmaciones. Sus cartas no se pierden: pasan a «Non rangé».
+Eliminar una ubicación pide dos confirmaciones. Sus cartas no se pierden: pasan a «Sin ordenar».
 
 ## Guardar una carta
 
-- Al añadir una carta, el campo **Ubicación** elige dónde va. Por defecto es «Non rangé», o la ubicación que muestra la colección en ese momento.
+- Al añadir una carta, el campo **Ubicación** elige dónde va. Por defecto es «Sin ordenar», o la ubicación que muestra la colección en ese momento.
 - Para mover copias, toca la línea y después **Mover…**.
 
 ## Los mazos y las ubicaciones
 
-Una carta puesta en un mazo sigue en tu colección: aparece en «En un mazo». Al sacarla del mazo, vuelve a estar disponible en «Non rangé».
+Una carta puesta en un mazo sigue en tu colección: aparece en «En un mazo». Al sacarla del mazo, vuelve a estar disponible en «Sin ordenar».
 
 ## Ver una sola ubicación
 

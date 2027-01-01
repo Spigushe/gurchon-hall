@@ -69,7 +69,7 @@ export function importDayLabel(value: string): string {
 }
 
 /**
- * Notes du deck (P7) : la description, précédée de « Auteur : … » s'il y en a
+ * Notes du deck (P7) : la description, précédée de « Liste de : … » s'il y en a
  * un, et suivie de « Importé de VDB le … » pour un deck non lié (le détail d'un
  * deck lié montre son lien, la date n'y apprend rien). `null` si rien à dire.
  */

@@ -5,7 +5,7 @@ category: play
 order: 7
 ---
 
-Master of the Night permite jugar a VtES en línea. Llevas allí un mazo de Gurchon Hall, y el resultado de la partida vuelve aquí, ya rellenado.
+Master of the Night permite jugar a V:TES en línea. Llevas allí un mazo de Gurchon Hall, y el resultado de la partida vuelve aquí, ya rellenado.
 
 ## Enviar un mazo al juego
 
@@ -19,12 +19,12 @@ La acción aparece atenuada mientras el mazo no está sincronizado, o si está v
 ## Recuperar el resultado
 
 1. Al terminar la partida, abre en el juego el menú que se muestra abajo y elige **Send to Gurchon**.
-2. Gurchon Hall abre una partida nueva con la fecha, el número de jugadores, tu mazo, tu posición, tus VP y el Game Win. El lugar propuesto es «Master of the Night».
+2. Gurchon Hall abre una partida nueva con la fecha, el número de personas, tu mazo, tu posición, tus VP y el Game Win. El lugar propuesto es «Master of the Night».
 3. Comprueba, completa si hace falta y guarda. No se conserva nada antes.
 
 ![Menú de Master of the Night al terminar una partida (captura en francés): enviar a Gurchon, copiar el enlace, exportar el registro](../../images/master-of-the-night-envoyer.png)
 
-Los oponentes no se envían: puedes nombrarlos después, desde la página de la partida. Una partida ya anotada no se añade por segunda vez.
+Los nombres de tus oponentes no se envían: puedes añadirlos después, desde la página de la partida. Una partida ya anotada no se añade por segunda vez.
 
 ## Si Gurchon Hall no se abre
 

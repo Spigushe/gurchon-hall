@@ -21,7 +21,7 @@ Die Seite **Synchronisierung**, über das Konto geöffnet, zeigt die ausstehende
 
 ## Eine abgelehnte Eingabe
 
-Manchmal lehnt der Server eine Eingabe ab, weil sie eine Regel der App verletzt oder sich die Lage geändert hat. Sie geht nicht verloren. Sie steht mit Begründung in der Liste der abgelehnten auf der Seite Synchronisierung, und du kannst:
+Manchmal lehnt der Server eine Eingabe ab, weil sie eine Regel der App verletzt oder sich die Lage geändert hat. Sie geht nicht verloren. Sie steht mit Begründung in der Liste der abgelehnten Vorgänge auf der Seite Synchronisierung, und du kannst:
 
 - sie mit **Korrigieren und erneut senden** ändern;
 - sie **Unverändert erneut senden**;

@@ -13,7 +13,7 @@ Der Bereich **Decks** listet deine Decks auf. Ein Tab zeigt die gespielten Decks
 
 ## Karten hinzufügen
 
-Auf der Deckseite sucht **Karten hinzufügen** (am Smartphone unten, am Desktop auf der Seite) eine Karte im Katalog. Du wählst die Sprache, die Anzahl der Kopien und wie viele davon du schon besitzt.
+Auf der Deckseite sucht **Karten hinzufügen** (am Smartphone unten, am Desktop auf der Seite) eine Karte im Katalog. Du wählst die Sprache, die Anzahl der Exemplare und wie viele davon du schon besitzt.
 
 Karten im Besitz werden aus der Sammlung genommen, die weiß, was ein anderes Deck schon verwendet: Ein Exemplar dient nie zwei Decks.
 
@@ -27,7 +27,7 @@ Um Proxies durch echte Exemplare zu ersetzen, bietet die Deckseite:
 
 - **Sammlung, dann Aus der Sammlung nehmen**: nimmt die verfügbaren Exemplare, die Proxies ersetzen;
 - **Proxies ersetzen**, im Detail einer Karte: nimmt aus der Sammlung oder macht aus Proxies neu erworbene Karten;
-- **Sammlung, dann Montage-Checkliste**: ein Kästchen je Exemplar, um das Deck mit den Karten in der Hand zu bauen. Sie unterscheidet Exemplare, die schon im Deck sind, Proxies, die ein verfügbares Exemplar ersetzen könnte, und die übrigen.
+- **Sammlung, dann Checkliste**: ein Kästchen je Exemplar, um das Deck mit den Karten in der Hand zu bauen. Sie unterscheidet Exemplare, die schon im Deck sind, Proxies, die ein verfügbares Exemplar ersetzen könnte, und die übrigen.
 
 Das Menü **Sammlung** erscheint nur, wenn das Deck mindestens einen Proxy spielt und nicht archiviert ist.
 

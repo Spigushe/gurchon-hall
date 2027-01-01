@@ -28,7 +28,7 @@ import { deckAction } from "./deckMenu";
  *
  * - `importServedByCollection` : import hors ligne d'une liste collée, des cartes libres dans
  *   « Non rangé » (même impression, autre extension, autre langue) et dans un classeur ;
- * - `takeFromStockDropsProxyPermission` : « Prendre au stock » sur un deck tout en proxy ;
+ * - `takeFromStockDropsProxyPermission` : « Prendre dans la collection » sur un deck tout en proxy ;
  * - `refusedTakeKeepsTheProxyLine` : une prise refusée au rejeu laisse la ligne en proxy ;
  * - `refreshServedByCollection` : la mise à jour depuis VDB sert une carte ajoutée ;
  * - `convertWording` : P6, « Ajouter à ma collection » et sa phrase de garde.
@@ -266,7 +266,7 @@ export async function importServedByCollection(f: Fixtures, nav: Lot14Nav): Prom
   await expect(stockEntry(page, operation.id, "EN")).toHaveAttribute("data-quantity", "1");
 }
 
-// --- 2. « Prendre au stock » -----------------------------------------------------
+// --- 2. « Prendre dans la collection » -----------------------------------------------------
 
 export async function takeFromStockDropsProxyPermission(f: Fixtures, nav: Lot14Nav): Promise<void> {
   const { page, context, api } = f;
@@ -514,7 +514,7 @@ export async function convertWording(f: Fixtures, nav: Lot14Nav): Promise<void> 
   await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Confirmer · 0");
   await expect(page.getByTestId("deck-card-convert-submit")).toBeDisabled();
   await expect(page.getByTestId("deck-card-convert-guard")).toHaveText(
-    "Vous avez 1 exemplaire disponible en collection, prenez-en au stock directement",
+    "Vous avez 1 exemplaire disponible dans la collection : prenez-le directement",
   );
   await page.getByRole("button", { name: /Ajouter un proxy à acquérir/ }).click();
   await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Confirmer · 1");
@@ -524,7 +524,7 @@ export async function convertWording(f: Fixtures, nav: Lot14Nav): Promise<void> 
   await expect(page.getByTestId("deck-card-stock-option")).toHaveCount(1);
   const stockBox = await page.getByTestId("deck-card-stock-option").boundingBox();
   const convertBox = await page.getByTestId("deck-card-convert-submit").boundingBox();
-  expect(stockBox && convertBox && stockBox.y < convertBox.y, "« Remplacer un proxy par un exemplaire du stock » est au-dessus").toBe(true);
+  expect(stockBox && convertBox && stockBox.y < convertBox.y, "« Remplacer un proxy par un exemplaire de la collection » est au-dessus").toBe(true);
   await page.getByTestId("deck-card-convert-help").evaluate((node) => node.scrollIntoView({ block: "center" }));
   await capture(page, nav, "detail-carte");
   await expect(page.getByText("Plus un proxy")).toHaveCount(0);

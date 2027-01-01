@@ -76,10 +76,10 @@ test("Carnet : renommer, refus de doublon, suppression refusée si utilisé, « 
   const input = players.getByTestId("notebook-player-rename-input");
   await input.fill("MARC");
   await input.press("Enter");
-  await expect(players.getByTestId("notebook-player-rename-error")).toContainText("Un adversaire porte déjà ce nom.");
+  await expect(players.getByTestId("notebook-player-rename-error")).toContainText("Une personne porte déjà ce nom.");
   await input.fill(me.name.toUpperCase());
   await input.press("Enter");
-  await expect(players.getByTestId("notebook-player-rename-error")).toContainText("Un adversaire porte déjà ce nom.");
+  await expect(players.getByTestId("notebook-player-rename-error")).toContainText("Une personne porte déjà ce nom.");
   await expectPending(page, 0); // rien n'est parti en file
 
   // `Échap` annule : le nom reste « Léa ».

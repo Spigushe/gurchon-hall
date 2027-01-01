@@ -49,7 +49,7 @@ export default {
   cardTarget: "le champ de recherche de la carte",
   panelClosed: "La feuille « Ajouter à la collection » n'est pas ouverte. Ouvrez-la avec le bouton « Ajouter une carte », ou passez cette étape.",
   languageTitle: "Choisir la langue",
-  languageText: "Le stock est compté séparément par langue : la même carte en français et en anglais fait deux lignes.",
+  languageText: "La collection est comptée séparément par langue : la même carte en français et en anglais fait deux lignes.",
   languageTarget: "les pastilles de langue",
   quantityTitle: "Exemplaires et extension",
   quantityText: "Réglez le nombre d'exemplaires possédés. Dès qu'il est d'au moins un, une liste « Extension » apparaît une fois la carte choisie, pour désigner l'impression que vous avez.",

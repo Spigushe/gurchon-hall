@@ -90,9 +90,9 @@ describe("notes d'un deck importé", () => {
 
   it("auteur, description, puis la date d'import d'un deck non lié", () => {
     expect(importNotes(header, false, "2026-11-13")).toBe(
-      "Auteur : Guillermo Gutierrez\n\nTrophy hunter deck\n\nImporté de VDB le 13 novembre 2026",
+      "Liste de : Guillermo Gutierrez\n\nTrophy hunter deck\n\nImporté de VDB le 13 novembre 2026",
     );
-    expect(importNotes(header, true, "2026-11-13")).toBe("Auteur : Guillermo Gutierrez\n\nTrophy hunter deck");
+    expect(importNotes(header, true, "2026-11-13")).toBe("Liste de : Guillermo Gutierrez\n\nTrophy hunter deck");
   });
 
   it("rien à dire : null", () => {

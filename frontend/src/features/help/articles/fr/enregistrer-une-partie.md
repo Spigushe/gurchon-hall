@@ -1,11 +1,11 @@
 ---
 title: Enregistrer une partie
-summary: Noter une partie : deck, joueurs, siège, VP et Game Win.
+summary: Noter une partie : deck, personnes à la table, siège, VP et Game Win.
 category: play
 order: 6
 ---
 
-L'outil suit **vos** résultats : vos VP, votre Game Win, votre siège, votre classement final. Il ne garde pas les scores des autres joueurs.
+L'outil suit **vos** résultats : vos VP, votre Game Win, votre siège, votre classement final. Il ne garde pas les scores des autres.
 
 ## Noter une partie
 
@@ -13,20 +13,20 @@ Dans **Parties**, touchez **Nouvelle partie**. Au bureau, la touche `N` l'ouvre 
 
 - la date et le **lieu** (un lieu se crée au passage) ;
 - le **tournoi**, ou « Amicale » pour une partie hors tournoi ;
-- le nombre de **joueurs à la table**, de 2 à 6 ;
+- le nombre de **personnes à la table**, de 2 à 6 ;
 - **Mon deck** ;
 - **Mon siège** ;
 - **Mes VP**, par pas d'un demi-point ;
 - **Game Win**.
 
-Chaque adversaire peut être nommé, avec son siège, le clan et l'archétype de son deck. Ces informations nourrissent le bilan. Le **Carnet**, depuis la page Parties, garde les adversaires et les lieux déjà saisis.
+Vous pouvez nommer chaque adversaire, avec son siège, le clan et l'archétype de son deck. Ces informations nourrissent le bilan. Le **Carnet**, depuis la page Parties, garde les adversaires et les lieux déjà saisis.
 
 ## VP et Game Win
 
-- Un joueur gagne 1 VP chaque fois que sa proie est évincée, 1 VP s'il est le dernier survivant, 0,5 VP s'il est encore en lice à la fin du temps ou s'il se retire.
-- Le **Game Win** revient au joueur qui a au moins 2 VP et strictement plus que chacun des autres.
+- Une personne gagne 1 VP chaque fois que sa proie est évincée, 1 VP si elle est la dernière en jeu, 0,5 VP si elle est encore en lice à la fin du temps ou si elle se retire.
+- Le **Game Win** revient à la personne qui a au moins 2 VP et strictement plus que chacune des autres.
 
-L'outil ne connaît pas les VP des autres. Quand les vôtres suffisent à prouver le Game Win, il le coche et le verrouille. Il refuse un Game Win sous 2 VP, sauf en finale : à égalité de VP, la victoire va au joueur le mieux classé à l'issue des rondes, et vous pouvez alors cocher le Game Win.
+L'outil ne connaît pas les VP des autres. Quand les vôtres suffisent à prouver le Game Win, il le coche et le verrouille. Il refuse un Game Win sous 2 VP, sauf en finale : à égalité de VP, la victoire va à la personne la mieux classée à l'issue des rondes, et vous pouvez alors cocher le Game Win.
 
 ## La liste jouée
 

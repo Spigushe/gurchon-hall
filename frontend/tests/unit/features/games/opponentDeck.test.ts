@@ -41,7 +41,7 @@ function draft(opponents: OpponentDraft[]): GameDraft {
 
 describe("ligne sans nom (P6, précision 2 de B1)", () => {
   const unnamed = (changes: Partial<OpponentDraft> = {}) =>
-    opponent({ playerKey: null, name: "Joueur non nommé", ...changes });
+    opponent({ playerKey: null, name: "Personne non nommée", ...changes });
 
   it("doit porter un siège, un deck prêté ou un deck adverse ; des notes seules ne suffisent pas", () => {
     expect(isEmptyUnnamed(unnamed())).toBe(true);

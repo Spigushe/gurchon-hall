@@ -9,7 +9,7 @@ Jedes Konto hat seine eigenen Daten: Sammlung, Decks, Partien und Turniere sind 
 
 ## Ein Konto erstellen und sich anmelden
 
-Beim ersten Start bietet der Willkommensbildschirm **Anmelden** oder **Registrieren** an. Du meldest dich mit deiner E-Mail-Adresse oder deinem Benutzernamen und deinem Passwort an. Zum Registrieren braucht es eine E-Mail-Adresse, einen Benutzernamen und ein Passwort, das den angezeigten Regeln entspricht.
+Beim ersten Start bietet der Willkommensbildschirm **Anmelden** oder **Registrieren** an. Du meldest dich mit deiner E-Mail-Adresse oder deinem Kontonamen und deinem Passwort an. Zum Registrieren braucht es eine E-Mail-Adresse, einen Kontonamen und ein Passwort, das den angezeigten Regeln entspricht.
 
 Die Anmeldung behält eine **Sitzung** auf dem Gerät. Die App bleibt offline nutzbar, auch wenn die Sitzung inzwischen abläuft.
 

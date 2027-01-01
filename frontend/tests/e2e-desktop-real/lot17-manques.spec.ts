@@ -29,7 +29,7 @@ test("un deck légal sans proxy est Complet ; un proxy le laisse En préparation
   await completeWhenLegalWithoutProxy({ page, context, api }, DESKTOP_LOT14);
 });
 
-test("« Prendre au stock » qui retire le dernier proxy fait passer le deck Complet après synchronisation", async ({ page, context, api }) => {
+test("« Prendre dans la collection » qui retire le dernier proxy fait passer le deck Complet après synchronisation", async ({ page, context, api }) => {
   await takeStockMakesComplete({ page, context, api }, DESKTOP_LOT14);
 });
 

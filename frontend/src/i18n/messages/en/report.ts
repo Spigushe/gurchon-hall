@@ -139,7 +139,7 @@ export default {
   accountEmpty: "No shared report.",
   noVersion: "no version",
   versionNumber: "version {version}",
-  confirmPurge: "Purge the link of the report of {name}?",
+  confirmPurge: "Purge the link to the report for {name}?",
   linkPurged: "Link purged.",
   purge: "Purge",
   publicFooter: "Report shared from Gurchon Hall.",

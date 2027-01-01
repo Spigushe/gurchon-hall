@@ -33,7 +33,7 @@ test("saisit une partie au clavier dans le panneau latéral et la retrouve dans 
   for (let i = 0; i < 5; i += 1) await page.getByLabel("Ajouter un demi-point de VP").click();
   // 2,5 VP à quatre joueurs : seul en tête, le GW est certain.
   await expect(page.getByTestId("game-form-gw")).toBeChecked();
-  await expect(page.getByTestId("game-form-gw-help")).toContainText("2,5 VP à 4 joueurs");
+  await expect(page.getByTestId("game-form-gw-help")).toContainText("2,5 VP à 4 personnes");
 
   await form.getByTestId("game-form-opponents-toggle").click();
   await form.getByTestId("game-form-opponent-input").fill("Marc");

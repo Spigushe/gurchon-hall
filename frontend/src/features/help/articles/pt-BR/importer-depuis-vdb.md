@@ -13,7 +13,7 @@ Em **Decks**, escolha **Importar do VDB**. No campo **Lista ou endereço do VDB*
 
 - colar o **endereço de um deck do VDB**: o servidor lê o deck, o que exige conexão;
 - colar uma **lista de cartas**, por exemplo no formato de texto do VDB, TWD, JOL, Lackey ou “quantidade e nome”: ela é lida no dispositivo, sem rede, depois que o catálogo é carregado;
-- **escolher um arquivo .txt** exportado do VDB (Exportar, depois Texto).
+- **escolher um arquivo .txt** exportado do VDB (Export e depois Text).
 
 A tela mostra o que foi reconhecido. **Ver a prévia** mostra em seguida o deck que será criado, com o relatório das linhas ilegíveis ou não encontradas, dos grupos deduzidos da cripta e das escolhas feitas por você.
 
@@ -27,7 +27,7 @@ Em todos os casos, o deck só é criado depois que você o confirma na prévia.
 
 ## Pegar cartas da coleção
 
-Na prévia, um formulário mostra, carta por carta, as cópias disponíveis da sua coleção, local por local. Nada vem marcado: você escolhe o que o deck pega, ou pega de uma vez tudo o que está disponível em “Non rangé” (o local das cartas sem lugar definido). As cartas não pegas continuam como proxy, no idioma escolhido. Se tudo vier da coleção, a permissão de proxies é retirada.
+Na prévia, um formulário mostra, carta por carta, as cópias disponíveis da sua coleção, local por local. Nada vem marcado: você escolhe o que o deck pega, ou pega de uma vez tudo o que está disponível em “Sem local”. As cartas não pegas continuam como proxy, no idioma escolhido. Se tudo vier da coleção, a permissão de proxies é retirada.
 
 ## Atualizar um deck vinculado
 

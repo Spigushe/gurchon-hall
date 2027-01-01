@@ -18,7 +18,7 @@ La collection compte vos cartes **par langue**. Une ligne correspond à une cart
 
 L'enregistrement se fait tout de suite sur l'appareil, même sans réseau. Le formulaire reste ouvert pour la carte suivante.
 
-Un nombre d'exemplaires de **0** est permis : la carte est alors enregistrée sous sa dernière édition, pour être jouée en proxy dans un deck qui l'autorise.
+Un nombre d'exemplaires de **0** est permis : la carte est alors enregistrée sous sa dernière extension, pour être jouée en proxy dans un deck qui l'autorise.
 
 ## Retrouver et modifier une ligne
 

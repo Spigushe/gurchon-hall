@@ -305,7 +305,7 @@ describe("mise en forme de la trame", () => {
     expect(seatName(round.seats[1], "auteur")).toBe("@auteur");
     expect(seatName(round.seats[1], "auteur", "Spig")).toBe("Spig");
     expect(seatName(round.seats[1], null)).toBe("Moi");
-    expect(seatName(round.seats[2], null)).toBe("Joueur non nommé");
+    expect(seatName(round.seats[2], null)).toBe("Personne non nommée");
     expect(seatDeck(round.seats[2])).toBe("Ventrue · Bleed · Nos");
     // Siège 2 sur 5 : proie au siège 3 (non saisi), prédateur au siège 1 (Marc).
     expect(myPositions(round)).toEqual({ prey: "siège 3", predator: "Marc" });

@@ -145,12 +145,12 @@ describe("deckLegality, table commune avec le serveur", () => {
   it("couvre chaque règle, les bornes, deux langues et l'indisponibilité", () => {
     const issues = table.cases.flatMap((c) => (c.expected.available ? c.expected.issues.map(sentenceOf) : []));
     for (const start of [
-      "Crypt trop petite : 11 ",
-      "Library trop petite : 59 ",
-      "Library trop grande : 91 ",
-      "Groupes de crypt incompatibles",
-      "Carte(s) bannie(s)",
-      "Carte(s) pas encore légale(s)",
+      "Crypte trop petite : 11 ",
+      "Bibliothèque trop petite : 59 ",
+      "Bibliothèque trop grande : 91 ",
+      "Groupes de crypte incompatibles",
+      "Carte bannie",
+      "Carte pas encore légale",
     ]) {
       expect(issues.some((issue) => issue.startsWith(start))).toBe(true);
     }
@@ -191,7 +191,7 @@ describe("pièces de la jumelle", () => {
   });
 
   it("deckIssues ne nomme qu'une fois deux libellés identiques, comme l'ensemble du serveur", () => {
-    expect(deckIssues(12, 60, { banned: ["B", "A", "B"] })).toEqual(["Carte(s) bannie(s) : A, B."]);
+    expect(deckIssues(12, 60, { banned: ["B", "A", "B"] })).toEqual(["Cartes bannies : A, B."]);
     expect(deckIssues(12, 60)).toEqual([]);
   });
 });
@@ -264,7 +264,7 @@ describe("readDeckLegalities", () => {
 
     expect([...verdicts.keys()].sort()).toEqual(["id:1", "id:2", "id:3"]);
     expect(verdicts.get("id:1")).toMatchObject({ available: true, cryptCount: 12, isLegal: true, issues: [] });
-    expect(verdicts.get("id:2")).toMatchObject({ isLegal: false, issues: ["Carte(s) bannie(s) : Banned Card."] });
+    expect(verdicts.get("id:2")).toMatchObject({ isLegal: false, issues: ["Carte bannie : Banned Card."] });
     expect(verdicts.get("id:3")).toMatchObject({ available: true, cryptCount: 0, libraryCount: 0, isLegal: false });
 
     // La veille du bannissement, le même deck est légal : la date est un paramètre.

@@ -76,7 +76,7 @@ export async function readStockSnapshot(db: VtesOfflineDb, cardIds: readonly num
 
 /**
  * Exemplaires libres d'une carte, tous rangements confondus, sur le miroir
- * local (P10 : le bouton « Prendre au stock » du détail d'une carte n'apparaît
+ * local (P10 : le bouton « Prendre dans la collection » du détail d'une carte n'apparaît
  * que s'il y a quelque chose à prendre), et exemplaires empruntés sans deck,
  * qui le font apparaître aussi (D24). `undefined` tant que rien n'est lu.
  */
