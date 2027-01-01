@@ -27,7 +27,7 @@ two are copied as they are, apart from their mutual references.
 | Version | File | Status |
 | --- | --- | --- |
 | v1 (v1.0.0 to v1.2.2) | [roadmap-v1.md](roadmap-v1.md) | closed, points 1 to 16 |
-| v2 | [roadmap-v2.md](roadmap-v2.md) | in progress, authoritative: v2.0.0 to v2.9.0 delivered, including Lot 20 in v2.7.0 (V27), Lot 21 in v2.8.0 and Lot 22 in v2.9.0, then Lot 16 to be delivered before the split towards v3 (V21), Lot 15b moving to v3 (V26); points 17 to 31 and decisions V1 to V22 |
+| v2 | [roadmap-v2.md](roadmap-v2.md) | in progress, authoritative: v2.0.0 to v2.9.0 delivered, including Lot 20 in v2.7.0 (V27), Lot 21 in v2.8.0 and Lot 22 in v2.9.0, then Lot 23 in v2.10.0, in preparation; Lot 16 dropped and v2 left open (V28), Lot 15b moving to v3 (V26); points 17 to 32 and decisions V1 to V22 |
 | v3 | [roadmap-v3.md](roadmap-v3.md) | in preparation: Lot 19 (help centre, dedicated domain, PostgreSQL), of which the help and tutorials are delivered in v2.6.0 with Lot 15 (V24, V25), i18n, GDPR, comments, conditional Archon; Identity and SSO delayed; decisions from V23 |
 
 Outside the roadmap, a backlog of undecided ideas (remaining VDB filters,
@@ -65,7 +65,6 @@ further below, marked with the lot that takes it up; the others have left this f
 | The set art in the Collection | Lot 13 (design further below) |
 | VDB import: take from stock before putting in proxy | VDB import lot, v2.2 (V11, V12) |
 | Take from stock in a deck (replace its proxies with the free copies, decided on 2026-11-23) | VDB import lot, v2.2 (V11, V12; plan in `docs/lots/a-venir/prendre-au-stock-plan.md`) |
-| Export of the collection | Lot 16, with the import of a VDB collection, postponed (V11) |
 | The list of missing cards, the assembly checklist | Lot 17, v2.3 (V11, V12): checklist delivered; the list of missing cards, withdrawn during the lot, is read on the empty boxes of the checklist |
 | Not in TWD (Search filter), suggestions from the opponents' decks | with the decklist suggestions, v2.5 (V11, V12, V15) |
 
@@ -74,6 +73,7 @@ further below, marked with the lot that takes it up; the others have left this f
 | Idea | What it would bring | Proposed place |
 | --- | --- | --- |
 | Inventory shared between accounts | the club box, used by several members (P5 of the Inventories lot) | after Lots 14 and 15, when several real accounts exist; low priority as long as usage feedback does not ask for it (P9 of Lot 14, 2026-11-29) |
+| Export of the collection | the collection as a file, to VDB or as a backup; it was part of Lot 16, dropped on 2027-01-01, and came back here the same day (V28) | when the need appears; the full account export (Lot 12) already contains the collection |
 | Trade binder and wish list | mark copies offered for trade, note cards wanted without owning them | after Lot 14, if P2 does not absorb them |
 | Fine location in a binder | page and pocket of a copy | only if the need appears in use |
 | Link or unlink a VDB deck | link afterwards to a VDB deck a deck created otherwise, or cut the link; Lot 9 only links at import through the URL of a deck (P7, P8) | when the need appears |

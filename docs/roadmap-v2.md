@@ -1,7 +1,7 @@
 # v2 roadmap
 
-> Status: in progress, authoritative for the scope and order of the lots; v2.0.0 in production on 2026-12-08, v2.5.0 on 2026-12-28, v2.5.1 on 2026-12-29, v2.6.0 on 2026-12-30, v2.7.0, v2.7.1 and v2.8.0 on 2026-12-31, v2.9.0 on 2027-01-01; to be finished before the split towards v3 (V21)
-> Lot: delivered, Lots 14, 14b, 15 (with the help and tutorials of Lot 19, v2.6.0, V25 of [roadmap-v3.md](roadmap-v3.md)), 17, 18, 20 (v2.7.0, V27 of [roadmap-v3.md](roadmap-v3.md)), 21 (v2.8.0) and 22 (v2.9.0) and VDB import lot; to deliver: Lot 16; Lot 15b moved to v3 (V26 of [roadmap-v3.md](roadmap-v3.md))
+> Status: in progress, authoritative for the scope and order of the lots; v2.0.0 in production on 2026-12-08, v2.5.0 on 2026-12-28, v2.5.1 on 2026-12-29, v2.6.0 on 2026-12-30, v2.7.0, v2.7.1 and v2.8.0 on 2026-12-31, v2.9.0 on 2027-01-01; v2.10.0 (Lot 23) in preparation; v2 stays open, without an announced last version (V28 of [roadmap-v3.md](roadmap-v3.md))
+> Lot: delivered, Lots 14, 14b, 15 (with the help and tutorials of Lot 19, v2.6.0, V25 of [roadmap-v3.md](roadmap-v3.md)), 17, 18, 20 (v2.7.0, V27 of [roadmap-v3.md](roadmap-v3.md)), 21 (v2.8.0) and 22 (v2.9.0) and VDB import lot; to deliver: Lot 23 (v2.10.0); Lot 16 dropped on 2027-01-01 (V28 of [roadmap-v3.md](roadmap-v3.md)); Lot 15b moved to v3 (V26 of [roadmap-v3.md](roadmap-v3.md))
 > See also: [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Split from `docs/roadmap.md` on 2026-12-16 (V21), in view of the split towards v3, without
@@ -208,7 +208,8 @@ changing with it; the following lots give v2.x versions.
     of the card, which offers all the printings like the form of the lot,
     and stock copy buttons that replace a proxy instead
     of adding a card when the card plays some.
-25. **Lot 16: Import of a VDB collection**, *postponed on 2026-12-09 (V11);
+25. **Lot 16: Import of a VDB collection**, *dropped on 2027-01-01, on a decision of
+    the user (V28 of [roadmap-v3.md](roadmap-v3.md)). Before that: postponed on 2026-12-09 (V11);
     to deliver before the split towards v3 (V21), the only remaining lot of
     v2 (V26), version assigned at opening.* VDB only exports a collection by card name, without set
     or language, whereas the tool counts the stock by printing and by language:
@@ -304,6 +305,21 @@ changing with it; the following lots give v2.x versions.
     background, the old copy staying usable until the end. A device without a version
     updates once. Before that, new sets and promos stayed invisible until the user forced
     the update.
+32. **Lot 23: card scan for decks and loans (v2.10.0)**, *opened on 2027-01-01 at the
+    user's request (V28 of [roadmap-v3.md](roadmap-v3.md)); scope settled that day, no code yet.*
+    Three parts, in this order, delivered together:
+
+    - **common base**: a reading keeps its target, a deck or a loan, on every device of the
+      account; the sure readings of a target are confirmed together, the others one by one;
+    - **scan to a deck**: fill a deck, create one, replace its proxies with the scanned cards, or
+      tick its assembly checklist, whose boxes are now kept on the device;
+    - **scan of loans and borrowings**: lend, borrow, add cards to a running loan, record a
+      return.
+
+    Before the interface is coded, the user approves a mock-up. The scan stays in beta. One
+    Alembic revision is expected (R27). Rules D1 to D28 in
+    [lots/23-scan-decks-prets/decisions.md](lots/23-scan-decks-prets/decisions.md), steps in
+    [plan.md](lots/23-scan-decks-prets/plan.md).
 
 ## Decisions of v2
 
@@ -573,7 +589,8 @@ already planned:
 3. Lot 14b, loans (point 22, v2.6);
 4. Lot 16, import of a VDB collection (point 25), postponed until then because
    VDB only exports a collection by card name, without set or
-   language; how to lift this limit is settled at its opening.
+   language; how to lift this limit is settled at its opening. *Dropped on
+   2027-01-01 (V28 of [roadmap-v3.md](roadmap-v3.md)).*
 
 Remaining outside v2, in v3: comments (point 23, V14), the
 Archon sync (point 26, V20), the help centre and the dedicated domain
@@ -844,7 +861,8 @@ change of inventory will go through `deck.update`, without a new `/sync` type.
 
 #### Lot 16: import of a VDB collection
 
-*To deliver before the split towards v3 (V21), the only remaining lot of v2 (V26).*
+*Dropped on 2027-01-01, on a decision of the user (V28 of [roadmap-v3.md](roadmap-v3.md)). The
+text below is kept for the record.*
 
 Step B3 of the plan, minus the TWDA (A10, P7). A separate lot because it is
 blocked by a piece of data only the user can provide: a real collection export
@@ -929,7 +947,8 @@ assigned at opening, at the place the user will choose then.
 | … | between v2.3 and v2.4: review of the appearance redesign branch (V16), delivered with Lot 18 | Lot 17 | |
 | 18 | v2.4: changing the printing of a deck line, proxies and owned copies, in one block (`deck_card.reprint`, R21); “Replace proxies” folded (V13, V15, D15 of the lot) | review of the appearance redesign (V16) | |
 | 20 | v2.7: link with Master of the Night, received game and played list (V27); delivered on 2026-12-31 in v2.7.0 | Lots 7, 8 and 9 | |
-| 16 | import of a VDB collection, postponed (V11); to deliver last, the only remaining lot of v2 (V21, V26) | Lot 14, an export with set and language | |
+| 16 | import of a VDB collection, postponed (V11), dropped on 2027-01-01 (V28) | Lot 14, an export with set and language | |
+| 23 | v2.10.0: card scan for decks and loans (V28); opened on 2027-01-01 | Lots 14b, 17 and 22 | |
 | … | Archon, in v3 (V20) | DEV role (V6), v3 account support (V19) | conditional |
 
 ### Open points, then settled

@@ -544,6 +544,32 @@ second. Each reading takes about 0.3 s on the PC, hence 0.7 s on one photo in se
 
 Decision (user, 2027-01-01): keep.
 
+### 2027-01-01: which readings are sure
+
+Question of Lot 23: which readings of a deck or a loan can be confirmed together. Bench on the 180
+photos with the code of v2.9.0, the catalogue of 2026-12-31 and the symbol templates built without the
+cards of the set. Card first: 171, set first: 147 of 171, language: 167.
+
+- **Name.** 160 photos have a first card that leads the second by 0.10 or more, and all 160 are right.
+  The largest lead of a wrong card is 0.047. The score alone separates less well: a wrong card reaches 0.68.
+- **Language.** Right 167 times out of the 167 where one is read; the other 13 have none.
+- **Set.** This is the weak point. By what led to it: single printing 19/19, symbol 88/92, copyright
+  year 37/44, nothing 3/14.
+
+With a lead of 0.10 and a language read, by rule for the set:
+
+| Set considered sure when | Sure readings | Entirely right |
+| --- | --- | --- |
+| something on the card tells it (`setSure` of v2.9.0) | 141 | 129 (91.5%) |
+| a single printing fits the symbol or the year | 110 | 107 (97.3%) |
+| a single printing, or the symbol, and a single printing fits both it and the year | 92 | 91 (98.9%) |
+
+The three errors of the second rule are two photos of Show of Force (V5A for DM) and a Parity Shift (NB2
+for NB3), the only one left with the third. The rules were compared on these same photos, and the counts are
+small: the real rates can be lower. To be measured again on new photos.
+
+Decision (user, 2027-01-02): the second rule, for Lot 23 (D27).
+
 ## Leads for the scanning time
 
 The steps follow one another: decoding, locating and flattening, reading the card (about 2.8 s at

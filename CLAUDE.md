@@ -28,10 +28,10 @@ of 2026-12-28 (Lot 14b: card loans, “My loans” and its log, borrowings that
 take the place of a proxy in a deck, refusal in championships of a deck with a lent
 card or a proxy, PR #99, tag on `ed713c1`) and v2.4.0 of
 2026-12-14 (Lot 18: changing the printing of a deck line, PR #94, tag on
-`d7f6ab7`). v2 ends before the split
-towards v3 (V21 and V22 of [`docs/roadmap-v2.md`](docs/roadmap-v2.md)): Lot 16
-remains to be delivered, Lot 15b moving to v3 (V26 of
-[`docs/roadmap-v3.md`](docs/roadmap-v3.md)). The model has
+`d7f6ab7`). In preparation: Lot 23 (v2.10.0), card scan for decks and loans
+([`docs/lots/23-scan-decks-prets/decisions.md`](docs/lots/23-scan-decks-prets/decisions.md)).
+Lot 16 is dropped and v2 stays open (V28 of
+[`docs/roadmap-v3.md`](docs/roadmap-v3.md)), Lot 15b moving to v3 (V26). The model has
 40 tables and twenty-six Alembic revisions, all applied in production (the
 last two, R25 `c4e8b2f71a35`, card scan, and R26 `f1d6a93b7c28`, catalogue
 version); the contract, 103 operations on 68 paths, and `/sync`, 35 types.
@@ -517,9 +517,9 @@ and Statistics in the same style), fixes and usage feedback (v2.7.1), Lot 21
 card scan in beta). Lot 10 was
 dropped on 2026-11-17.
 
-v2 ends before the split towards v3 (V21). Lot 16, import of a VDB collection,
-remains to be delivered in v2.x, postponed until then for lack of a VDB export
-with set and language.
+In preparation: Lot 23 (v2.10.0), card scan for decks and loans, loans following
+decks on a common base. Lot 16, import of a VDB collection, was dropped on 2027-01-01,
+and v2 stays open without an announced last version (V28).
 
 Outside v2, in v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), in
 preparation): the rest of Lot 19, dedicated domain `gurchon-hall.org`

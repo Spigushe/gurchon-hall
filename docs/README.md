@@ -59,7 +59,7 @@ is today in `reference/`.
 | --- | --- |
 | [`roadmap.md`](roadmap.md) | table of contents of the roadmaps by version and backlog of undecided ideas |
 | [`roadmap-v1.md`](roadmap-v1.md) | v1 roadmap (v1.0.0 to v1.2.2), closed: Lots 0 to 13, points 1 to 16 |
-| [`roadmap-v2.md`](roadmap-v2.md) | v2 roadmap, in progress, authoritative: points 17 to 28, Lot 16 to be delivered before v3; decisions V1 to V22 |
+| [`roadmap-v2.md`](roadmap-v2.md) | v2 roadmap, in progress, authoritative: points 17 to 32, Lot 23 (v2.10.0) in preparation; decisions V1 to V22 |
 | [`roadmap-v3.md`](roadmap-v3.md) | v3 roadmap, in preparation: Lot 19, i18n, PostgreSQL, dedicated domain, GDPR, comments, conditional Archon; decisions from V23 |
 | [`CHANGELOG.md`](CHANGELOG.md) | version log, from v1.0.0 to v2.9.0 |
 | [`releases/`](releases/) | English release notes, one file per version, published with `scripts/publish-release-notes.mjs` |
@@ -96,10 +96,11 @@ is today in `reference/`.
 | 20: Link with Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [decisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | delivered on 2026-12-31 (in production, PR #110); acceptance of the link on devices still to be done |
 | 21: Interface languages | v2.8.0 | [decisions](lots/21-langues/decisions.md) | delivered on 2026-12-31 (in production, PR #112) |
 | 22: Card scan (beta) | v2.9.0 | [decisions](lots/22-card-scan/decisions.md), [study](lots/a-venir/card-scan-etude.md) | delivered on 2027-01-01 (in production, PR #121) |
+| 23: Card scan for decks and loans | v2.10.0 | [plan](lots/23-scan-decks-prets/plan.md), [decisions](lots/23-scan-decks-prets/decisions.md) | in progress, opened on 2027-01-01 |
 
 Lots 0 to 2 have no plan of their own; their decisions are in
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Lot 10 was
-dropped on 2026-11-17; v1.1.1 (sign in by name), v2.0.1 (update
+dropped on 2026-11-17, Lot 16 on 2027-01-01 (V28); v1.1.1 (sign in by name), v2.0.1 (update
 popup, full application name), v2.1.0 (bulk deletion in
 the Collection) and v2.7.1 (fixes and usage feedback) are out of lot
 ([`lots/hors-lot/decisions.md`](lots/hors-lot/decisions.md), with the other

@@ -145,6 +145,20 @@ the user the same day (D3 of the lot): the link with Master of the Night, point
 29 of [roadmap-v2.md](roadmap-v2.md). Lot 16 is delayed and remains to be delivered before
 the split towards v3 (V21).
 
+### Decision of 2027-01-01
+
+**V28. Lot 23 ships in v2.10.0, Lot 16 is dropped**, on a decision of the user:
+
+1. **Lot 23, card scan for decks and loans**, is point 32 of
+   [roadmap-v2.md](roadmap-v2.md); its rules are in
+   [lots/23-scan-decks-prets/decisions.md](lots/23-scan-decks-prets/decisions.md).
+2. **Lot 16, import of a VDB collection, is dropped.** The import does not go to the ideas backlog; the export
+   of the collection, which was part of the lot, goes back there ([roadmap.md](roadmap.md)).
+   VDB still exports a collection by card name only, without set or language.
+3. **v2 stays open.** V21 and V26 made Lot 16 the last lot before the split towards v3. Lot 23
+   does not take that place: other v2.x lots may follow on a decision of the user, and the date
+   of the split is not set.
+
 ## 1. Intent
 
 v3 is envisaged as a change of scale: moving Gurchon Hall from a tool that today is mainly French-speaking towards a more accomplished, more robust product that can be shared with a wider audience in the VTES community.
