@@ -74,7 +74,8 @@ describe.each([
     await waitFor(() => expect(plus).toHaveAttribute("data-plus", "choose"), LOADED);
     fireEvent.click(plus);
     const chip = await screen.findByTestId("deck-card-borrowed-option", {}, LOADED);
-    expect(chip).toHaveTextContent(/^Empruntée à Paul · FR · .+ · 1$/);
+    // The lender's name is read after the loan: “…” stands for it until then.
+    await waitFor(() => expect(chip).toHaveTextContent(/^Empruntée à Paul · FR · .+ · 1$/), LOADED);
     expect((await afterLoan(app)).map((op) => op.type)).toEqual([]);
 
     fireEvent.click(chip);
@@ -97,7 +98,10 @@ describe.each([
     fireEvent.change(within(form).getByLabelText("Rechercher une carte"), { target: { value: "elan" } });
     fireEvent.click(await within(form).findByTestId("card-picker-option"));
     const field = await within(form).findByTestId("deck-card-form-borrowed", {}, LOADED);
-    expect(within(field).getByTestId("deck-card-form-borrowed-source")).toHaveTextContent(/Empruntée à Paul : 1 en EN/);
+    await waitFor(
+      () => expect(within(field).getByTestId("deck-card-form-borrowed-source")).toHaveTextContent(/Empruntée à Paul : 1 en EN/),
+      LOADED,
+    );
     fireEvent.click(within(field).getByTestId("deck-card-form-borrowed-take"));
     await waitFor(() => expect(within(form).queryByTestId("deck-card-form-borrowed-take")).not.toBeInTheDocument());
     fireEvent.click(within(field).getByRole("button", { name: "Ajouter : Dont empruntées" }));
@@ -117,7 +121,10 @@ describe.each([
     await screen.findByTestId("deck-menu-collection", {}, LOADED);
     fireEvent.click(deckAction("deck-take-stock"));
     const group = await screen.findByTestId("stock-serve-borrowed", {}, LOADED);
-    expect(within(group).getByTestId("stock-serve-borrowed-source")).toHaveTextContent(/Empruntée à Paul · FR/);
+    await waitFor(
+      () => expect(within(group).getByTestId("stock-serve-borrowed-source")).toHaveTextContent(/Empruntée à Paul · FR/),
+      LOADED,
+    );
     expect(screen.getByTestId("deck-take-stock-apply")).toBeDisabled();
     fireEvent.click(within(group).getByTestId("stock-serve-plus"));
     expect(screen.getByTestId("stock-serve-summary")).toHaveTextContent("1 carte empruntée à Paul entre dans le deck");
