@@ -31,7 +31,7 @@ An idea is only worth what it measures on the full study set.
 From `card-scan/`:
 
 1. `npm run catalog` if the catalogue is over a month old.
-2. `npm run symbols -- --exclude corpus/all/labels.json`, again each time the set
+2. `npm run symbols -- --exclude corpus/all/labels.json --out symbols.json`, again each time the set
    grows: a photo must not be measured against the scan of its own card.
 3. `npm run bench -- --corpus corpus/all --symbols symbols.json --out reports/<date>-<trial>.json`.
 4. For a trial, add `--baseline <reference report>`: the bench fails if a rate drops.

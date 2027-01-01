@@ -15,6 +15,7 @@ export function Link({
   current?: boolean;
   className?: string;
   "data-testid"?: string;
+  "aria-keyshortcuts"?: string;
   /** Infobulle, pour un lien réduit à une icône. */
   title?: string;
   /** Entrée d'un menu (`menuitem`, menu du compte au bureau). */

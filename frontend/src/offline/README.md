@@ -85,6 +85,8 @@ follows the same protocol, nothing else has to be written in `core/`.
 - `vtes/overlayPlay.ts` (Lot 7): projection of players, venues, tournaments and games
   (`ref:<uuid>` keys, aliases, upsert by name, provisional tally). `overlay.ts` calls it
   for these twelve types.
+- `vtes/scans.ts` (Lot 22): the scanned cards waiting for validation, in a database of their
+  own, `<account's database>-scans`. See "Card scan" below.
 - `vtes/transport.ts`: `POST /sync` through the generated typed client.
 - `vtes/overlay.ts`, `vtes/reads.ts`: what the UI reads.
 - `vtes/refresh.ts`: refresh of the mirrors from the `GET`.
@@ -101,6 +103,29 @@ follows the same protocol, nothing else has to be written in `core/`.
 To port the layer: copy `core/`, `react/`, `apiRoutes.ts` and
 `tools/`, then write an equivalent `vtes/` (Dexie schema, operation
 builders, transport, reads). `vtes/runtime.ts` serves as a model.
+
+## Card scan (Lot 22)
+
+- A photo is added (`addScan`), read on the device (`saveReading`), then sent by
+  `PUT /scans/{id}`: outside the queue, one at a time, so a photo that fails never blocks a game
+  or a deck. A network, session or space failure stops the sending; it starts again when the
+  network returns and every quarter of an hour (`features/scan/ScansProvider.tsx`).
+- `GET /scans` brings in the scans of the other devices, without their photo, which is read on
+  the server.
+- The answer goes through the queue: `scan.confirm` (one more copy, projected at once) or
+  `scan.delete`. The scan is hidden as long as its answer is not refused, and erased once the
+  server took it, before `settled` is pruned. Answered before being sent, a photo never leaves
+  the device.
+- `purge()` does not touch that database: photos not sent yet leave at the next sign-in of the
+  same account. Every scan goes 7 days after the photo, on the device as on the server.
+- Sharing with the study set is a setting of the account (`actions.setScanSharing`, queued as
+  `account.set_scan_sharing` and written at once in the local copy of `GET /moi`). Null as long as
+  nobody answered the message of `features/scan/ScanSharingNotice.tsx`: nothing is shared. The
+  server draws the photos it keeps; `keptIfCorrected` tells the device when to ask `contact`.
+- The photos of the study screen (`#/etude`) wait for their label in `studyDrafts`, in the same
+  database, without the 7-day limit, and never enter the queue nor the collection.
+- The files that read cards (`ocrAssets.ts`, about 10 MB per device) stay out of the precache; the
+  service worker keeps them at first use.
 
 ## Usage
 
@@ -196,7 +221,7 @@ The other reads (`useLocalStock`, `useLocalDecks`, `useLocalDeckCards`,
 `useLocalCardSearch`) return `undefined` as long as the first read has not
 completed, then always a list (empty if nothing).
 
-The full catalogue (about 4,200 cards) is only loaded on request:
+The full catalogue (about 4,200 cards) is loaded on request, or when its version has changed on the server:
 `runtime.refresh({ catalog: true })`. Without it, offline entry cannot
 offer a card unknown to the snapshot. Since the Search lot, it fills two
 stores (`cards` and `cardDetails`): see "Enriched catalogue and Search".
@@ -723,6 +748,7 @@ useTutorialProgress(): Map<string, TutorialStatus> | undefined
 useShouldProposeDiscovery(): boolean
 readTutorialProgress(db): Promise<Map<string, TutorialStatus>>
 DISCOVER_TUTORIAL_KEY = "decouvrir-l-application"   ADD_CARD_TUTORIAL_KEY = "ajouter-une-carte"
+SCAN_TUTORIAL_KEY = "scanner-des-cartes"   // Lot 22
 mergeTutorialStatus(current, incoming) · shouldProposeDiscovery(progress) · TUTORIAL_TITLES
 ```
 
@@ -835,6 +861,13 @@ reading of the catalogue once, online, when it is empty **or incomplete**
 (`CatalogState.detailsComplete`); it is not repeated if the server still does not return
 the details, the “Update” button remaining there. A return of the network allows a
 new attempt.
+
+**Followed by its version (Lot 22).** `refreshCatalog` keeps in `meta` (`catalogVersion`) the version
+given by `GET /cartes/version`, read before the cards and written with them. After each
+automatic `refresh`, `followCatalog` (`runtime.ts`) compares it with the server's and, if they
+differ, downloads the catalogue again without making `refresh` wait. One download at a time:
+“Update” joins the one in progress. A failure is silent and tries again after 15 minutes; a
+server without the route changes nothing.
 
 **Memory read.** `runtime.catalog` (`CatalogMemory`) reads `cards` and `cardDetails` in
 one transaction, joins them and indexes them (`buildSearchCatalog`: name without punctuation,

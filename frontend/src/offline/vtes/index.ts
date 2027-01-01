@@ -28,6 +28,20 @@ export {
 } from "./account";
 export type { LocalAccount } from "./account";
 export { LEGACY_DB_NAME, adoptLegacyDatabase, hasPendingLegacyOperations } from "./legacy";
+export {
+  SCAN_RETENTION_MS,
+  addScan,
+  addStudyDraft,
+  deleteExpiredScans,
+  hasPhotoToRead,
+  listScans,
+  releasePhoto,
+  saveReading,
+  scansDbOf,
+  takeNextPhoto,
+  toBase64,
+} from "./scans";
+export type { DeviceInfo, ReadResult, ScanReading, ScanRow, ScanShot, ScansDb, StudyDraft } from "./scans";
 export { isoInstant, laterIso } from "./isoInstant";
 export type { LegacyAdoption } from "./legacy";
 export {
@@ -409,6 +423,7 @@ export {
   ADD_CARD_TUTORIAL_KEY,
   DISCOVER_TUTORIAL_KEY,
   ONBOARDING_HIDDEN_KEY,
+  SCAN_TUTORIAL_KEY,
   TUTORIAL_KEYS,
   TUTORIAL_STATUS_RANK,
   TUTORIAL_TITLES,

@@ -30,7 +30,8 @@ export type StockIntent = "add" | "bundle";
  * fictif des prêts, valeur interne `"loans"`). Contrairement à l'intention, il reste
  * dans l'adresse : un lien et le retour arrière le gardent.
  */
-export type StockInventoryParam = InventoryKey | "decks" | "loans";
+// `rangement=a-valider`, "scans" inside: “Scans to review” (Lot 22), the scanned cards.
+export type StockInventoryParam = InventoryKey | "decks" | "loans" | "scans";
 /**
  * `duplicate` et `compare` (Lot 13, D5, A8, A9) portent une liste partagée dans
  * l'adresse (`liste=<jeton>`, `revision=<écarts bruts>`), voir `SharedListRef`.
@@ -67,6 +68,8 @@ export type Route =
   | { name: "notebook" }
   | { name: "sync" }
   | { name: "account" }
+  /** Study set of the card scan (Lot 22), for testers and administrators. */
+  | { name: "study" }
   /** Centre d'aide (Lot 19, D2) : `#/aide`, ou `#/aide/<article>`. Un article inconnu reste une route valide, la page dit « Article introuvable ». */
   | { name: "help"; article?: string }
   | { name: "releases" }
@@ -106,13 +109,14 @@ const DECKS_FILTER_PARAMS: Record<Exclude<DecksFilter, "played">, string> = {
   all: "tous",
 };
 
-const INVENTORY_PARAM = /^(?:\d+|ref:[A-Za-z0-9-]+|decks|prets)$/;
+const INVENTORY_PARAM = /^(?:\d+|ref:[A-Za-z0-9-]+|decks|prets|a-valider)$/;
 
 /** Le rangement filtré d'un hash de Collection ; `undefined` sans paramètre valide. */
 function inventoryParamOf(hash: string): StockInventoryParam | undefined {
   const value = new URLSearchParams(hash.split("?")[1] ?? "").get("rangement");
   if (value === null || !INVENTORY_PARAM.test(value)) return undefined;
   if (value === "prets") return "loans";
+  if (value === "a-valider") return "scans";
   return (/^\d+$/.test(value) ? `id:${Number(value)}` : value) as StockInventoryParam;
 }
 
@@ -129,6 +133,7 @@ function stockRoute(hash: string): Route {
 function stockHref(route: Route & { name: "stock" }): string {
   const params: string[] = [];
   if (route.inventory === "loans") params.push("rangement=prets");
+  else if (route.inventory === "scans") params.push("rangement=a-valider");
   else if (route.inventory) params.push(`rangement=${route.inventory.replace(/^id:/, "")}`);
   if (route.intent) params.push(`action=${STOCK_ACTION_PARAMS[route.intent]}`);
   return params.length > 0 ? `#/collection?${params.join("&")}` : "#/collection";
@@ -267,6 +272,16 @@ function compareRoute(path: string, hash: string): Route | null {
   return { name: "compare", key: key as DeckKey, token: match[2], revision: rawParam(hash.split("?")[1] ?? "", "revision") };
 }
 
+/** The screens whose address carries neither key nor parameter. */
+const FIXED_ROUTES = new Map<string, Route>([
+  ["/tournois", { name: "tournaments" }],
+  ["/carnet", { name: "notebook" }],
+  ["/synchronisation", { name: "sync" }],
+  ["/compte", { name: "account" }],
+  ["/compte/versions", { name: "releases" }],
+  ["/etude", { name: "study" }],
+]);
+
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, "").split("?")[0].replace(/\/+$/, "");
   if (path === "" || path === "/") return { name: "home" };
@@ -276,11 +291,8 @@ export function parseHash(hash: string): Route {
     const intent = actionOf(hash, GAMES_ACTIONS);
     return intent ? { name: "games", intent } : { name: "games" };
   }
-  if (path === "/tournois") return { name: "tournaments" };
-  if (path === "/carnet") return { name: "notebook" };
-  if (path === "/synchronisation") return { name: "sync" };
-  if (path === "/compte") return { name: "account" };
-  if (path === "/compte/versions") return { name: "releases" };
+  const fixed = FIXED_ROUTES.get(path);
+  if (fixed) return fixed;
   if (path === "/chercher") return searchRoute(hash); // i18n-ignore: URL path
   if (path === "/bilan") return bilanRoute(hash);
   const help = helpRoute(path);
@@ -346,6 +358,8 @@ export function hrefFor(route: Route): string {
       return "#/carnet";
     case "sync":
       return "#/synchronisation";
+    case "study":
+      return "#/etude";
     case "account":
       return "#/compte";
     case "help":

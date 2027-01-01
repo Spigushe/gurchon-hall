@@ -30,6 +30,7 @@ const EXPECTED_SLUGS = [
   "ma-collection",
   "mes-rangements",
   "prets-et-emprunts",
+  "scanner-des-cartes",
   "mes-decks",
   "importer-depuis-vdb",
   "enregistrer-une-partie",
@@ -51,7 +52,7 @@ function linksOf(body: string): Array<{ text: string; href: string }> {
 }
 
 describe("les articles livrés", () => {
-  it("sont les neuf du plan, celui des prêts et celui de Master of the Night, un fichier chacun", () => {
+  it("sont les neuf du plan, celui des prêts, celui de Master of the Night et celui du scan, un fichier chacun", () => {
     expect(HELP_ARTICLES.map((article) => article.slug).sort()).toEqual([...EXPECTED_SLUGS].sort());
   });
 
@@ -107,6 +108,7 @@ describe("les articles livrés", () => {
     for (const tour of Object.values(TOURS)) expect(findArticle(tour.article)).toBeDefined();
     expect(articleForTutorial("decouvrir-l-application")?.slug).toBe("premiers-pas");
     expect(articleForTutorial("ajouter-une-carte")?.slug).toBe("ma-collection");
+    expect(articleForTutorial("scanner-des-cartes")?.slug).toBe("scanner-des-cartes");
   });
 
   it("répondent aux liens contextuels des écrans", () => {
@@ -166,6 +168,7 @@ describe.each([
       start: messages.topicStart,
       collection: messages.topicCollection,
       loans: messages.topicLoans,
+      scan: messages.topicScan,
       decks: messages.topicDecks,
       sync: messages.topicSync,
     };

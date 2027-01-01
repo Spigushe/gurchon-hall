@@ -11,6 +11,7 @@ export const HELP_TOPICS = {
   start: { article: "premiers-pas", title: t("help.topicStart") },
   collection: { article: "ma-collection", title: t("help.topicCollection") },
   loans: { article: "prets-et-emprunts", title: t("help.topicLoans") },
+  scan: { article: "scanner-des-cartes", title: t("help.topicScan") },
   decks: { article: "mes-decks", title: t("help.topicDecks") },
   sync: { article: "synchronisation-et-hors-ligne", title: t("help.topicSync") },
 } as const;

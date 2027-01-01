@@ -22,11 +22,12 @@ describe("centre d'aide : accueil (#/aide)", () => {
     expect(app.server.state.requests).toEqual([]);
   });
 
-  it("propose les deux tours guidés, sans statut tant qu'aucun n'a d'issue", async () => {
+  it("propose les trois tours guidés, sans statut tant qu'aucun n'a d'issue", async () => {
     await renderApp({ online: false, hash: "#/aide" });
     const tours = await screen.findByTestId("help-tours");
     expect(within(tours).getByTestId("help-tour-decouvrir-l-application")).toHaveTextContent("Découvrir l'application");
     expect(within(tours).getByTestId("help-tour-ajouter-une-carte")).toHaveTextContent("Ajouter une carte à sa collection");
+    expect(within(tours).getByTestId("help-tour-scanner-des-cartes")).toHaveTextContent("Scanner des cartes");
     expect(screen.queryByTestId("help-tour-status-decouvrir-l-application")).not.toBeInTheDocument();
     expect(screen.getByTestId("help-tour-start-decouvrir-l-application")).toHaveTextContent("Lancer le tour guidé");
   });
@@ -160,6 +161,7 @@ describe("entrées vers l'aide", () => {
 
   it.each([
     ["#/collection", "help-link-stock", "#/aide/ma-collection"],
+    ["#/collection?rangement=a-valider", "help-link-scans", "#/aide/scanner-des-cartes"],
     ["#/decks", "help-link-decks", "#/aide/mes-decks"],
     ["#/synchronisation", "help-link-sync", "#/aide/synchronisation-et-hors-ligne"],
   ])("%s : lien contextuel vers l'article", async (hash, testId, href) => {

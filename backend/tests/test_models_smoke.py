@@ -36,6 +36,7 @@ from app.models import (
     CardTranslation,
     CardType,
     CardTypeLink,
+    CatalogVersion,
     Clan,
     Deck,
     DeckArchetype,
@@ -394,6 +395,7 @@ def seeded(session):
             bytes=1,
         )
     )
+    session.add(CatalogVersion(id=1, version="0" * 64))
     session.add(
         StudyPhoto(
             id="0f8f8b8e-1111-4222-8333-555555555555",

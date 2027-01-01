@@ -13,13 +13,16 @@ interface Session {
 /**
  * Va à l'écran d'une étape quand on n'y est pas. Une étape qui porte une intention
  * d'ouverture (la feuille d'ajout) y va toujours : la page l'applique puis la retire
- * de l'adresse, si bien que l'adresse courante ne la porte plus.
+ * de l'adresse, si bien que l'adresse courante ne la porte plus. Une étape qui nomme un
+ * rangement (`inventory`, même `undefined` pour toute la Collection) y va si l'on est ailleurs.
  */
 function enterRoute(route: Route | undefined) {
   if (!route) return;
   const current = parseHash(window.location.hash);
   const intent = "intent" in route && route.intent !== undefined;
-  if (intent || current.name !== route.name) navigate(route);
+  const elsewhere =
+    route.name === "stock" && "inventory" in route && current.name === "stock" && current.inventory !== route.inventory;
+  if (intent || elsewhere || current.name !== route.name) navigate(route);
 }
 
 /**

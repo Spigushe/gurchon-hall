@@ -27,20 +27,24 @@ export function findTourTarget(name: string): HTMLElement | null {
 
 /**
  * Où poser la carte pour qu'elle ne couvre pas la cible : en haut quand la cible
- * est dans la moitié basse de l'écran (barre d'onglets, boutons de pied de
- * feuille), en bas sinon ; au bureau, du côté opposé à la cible.
+ * est dans la moitié basse de l'écran (boutons de pied de feuille), en bas sinon ;
+ * au bureau, du côté opposé à la cible. The tab bar of the phone is the exception:
+ * a card at the bottom already stands above it, next to the tab it talks about.
  */
 export interface TourPlacement {
   vertical: "top" | "bottom";
   horizontal: "left" | "right";
 }
 
+/** Set on the tab bar, whose tabs a card at the bottom never covers. */
+const TOUR_BAR_ATTR = "data-tour-bar";
+
 export function placementFor(element: Element): TourPlacement {
   const rect = element.getBoundingClientRect();
   const centerY = rect.top + rect.height / 2;
   const centerX = rect.left + rect.width / 2;
   return {
-    vertical: centerY > window.innerHeight / 2 ? "top" : "bottom",
+    vertical: centerY > window.innerHeight / 2 && !element.closest(`[${TOUR_BAR_ATTR}]`) ? "top" : "bottom",
     horizontal: centerX > window.innerWidth / 2 ? "left" : "right",
   };
 }

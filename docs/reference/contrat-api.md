@@ -19,8 +19,8 @@ kept out of the precache and of the service worker's navigation fallback.
 on 56 paths, with `PUT /moi/langue` and `PUT /moi/langue-cartes`. Errors gain a machine-readable part (see
 "Errors"). Every change is additive: a v2.7 client keeps working.
 
-**Card scan, Lot 22 (v2.9.0), not yet in production (R25).** The contract has 102 operations on 67 paths,
-with `/scans`, `/etude` and `PUT /moi/partage-scans`. Every change is additive.
+**Card scan, Lot 22 (v2.9.0), not yet in production (R25, R26).** The contract has 103 operations on 68 paths,
+with `/scans`, `/etude`, `PUT /moi/partage-scans` and `GET /cartes/version`. Every change is additive.
 
 ## Routes
 
@@ -45,6 +45,7 @@ The role of each:
 | `GET /moi/tutoriels` (`listTutorialProgress`) | Lot 19. Outcomes of the account's tutorials (`TutorialProgressRead`: `tutorial_key`, `status` among `completed` and `dismissed`, `created_at`, `updated_at`), by ascending key; an absent tutorial has never been finished or left, which is why it is offered at the first run of the guided home page. No 404: no key designates a row of another account |
 | `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`) | Lot 19. Records the outcome of a tutorial (`TutorialProgressWrite`: `status`), keeping the most advanced one (`completed` wins over `dismissed`, an equal status changes nothing), and returns the state after merging, 200. Key matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`, 64 characters at most (422 otherwise), open: the server does not keep the list of tutorials. 409 for a new key beyond 100 tutorials per account. Offline equivalent: `tutorial.record` ([sync.md](sync.md), “Lot 19”) |
 | `GET /cartes`, `GET /cartes/{id}` | catalogue search (`q`, `category`, `clan_id`, `limit`, `offset`) and full card record, read-only; each card carries `card_set_ids` (its printings) and `latest_card_set_id` (its latest version, `docs/lots/04-inventaire/decisions.md`; since Lot 22, a set whose full name starts with “Promo” only counts if the card has no other real set). Since the Search lot, the list returns `CardSearchItem`: everything the offline filters ask for (sect, types and disciplines in a stable order, text, costs, prerequisites, legality dates, requirement read into `required_sects`, `required_titles`, `requires_titled`, `requires_non_titled`, `other_requirements`) and the translated names (`translated_names`); the card record gains the requirement |
+| `GET /cartes/version` (`getCatalogVersion`) | Lot 22. Public. Fingerprint of everything `GET /cartes` returns, written by the catalogue import and opaque to clients; null as long as no import has written it. A device whose copy carries another version downloads the catalogue again in the background |
 | `GET /cartes/promos/{file_name}` (`getPromoImage`) | Lot 22. Public. Image of a promo that krcg does not illustrate, as JPEG. Its path, relative to the API, is the `image_url` of the `Promo` printing of the card; 404 if the image has not been downloaded on this server |
 | `GET /extensions` | list of the catalogue's sets, `is_placeholder` marker included (Lot 4) |
 | `GET /bundles`, `GET /bundles/{id}` | products and their contents (card × copies) |

@@ -138,6 +138,8 @@ Consequences:
 - the body of the release is written for the user, in simple Markdown: headings,
   paragraphs, lists, `**bold**`, `` `code` `` and links (the rest is shown as
   is, `frontend/src/features/sync/releaseNotesMarkdown.ts`);
+- its sections take their title and their emoji from the table below, in this order,
+  and a section with nothing to say is left out;
 - a release edited after the deployment changes nothing in the application
   before the next deployment;
 - staging deploys a branch, without a release: the file is deleted, the
@@ -147,6 +149,18 @@ Consequences:
   version is more recent than the device and it opens without notes;
 - the device keeps the last copy read (`localStorage`). Offline, the journal
   shows it; without a copy, it says that it needs the network to be read.
+
+| Section | What goes there |
+| --- | --- |
+| `## ⚠️ Before you update` | something to do or to know first; rare |
+| `## ✨ New` | what the application could not do before |
+| `## 🚀 Improvements` | what existed and works better |
+| `## 🐛 Fixes` | what was broken |
+| `## 🔒 Security and privacy` | a security or privacy problem corrected, or a rule on personal data that changes |
+| `## 🖥️ On the server` | what only matters to whoever hosts the application |
+
+One emoji per section title, none in the sentences. Another section is added to this table first.
+In a long note, topics go below as `###` titles, without emoji.
 
 To see the popup again locally: `scripts/run.ps1 dev -UpdateNote` (or
 `scripts/run.sh dev --update-note`). The dev server has no service worker:
@@ -232,7 +246,9 @@ clone, `uv sync`, Python 3.14 via uv, `alembic upgrade head`, systemd unit and
 restart, API vhost, backup timer, front-end certificate,
 front-end clone and build, front-end vhost; then the database is set back to `0600` and
 the krcg catalogue is imported or updated (`scripts/import_catalog.py`, can be replayed
-with no effect when nothing has changed).
+with no effect when nothing has changed). Since v2.9.0, the import writes the version of the
+catalogue: each device compares it with its own when it opens online, and downloads the new catalogue
+by itself if they differ (about 500 KB).
 
 The API refuses to start against a database that is not at the head of the
 migrations (`app/db/schema_check.py`). As the migration precedes the
@@ -349,7 +365,8 @@ every 4 seconds, so about five minutes the first time. A refusal stops the downl
 deployment: the next one goes on, and until then the usual image of the card is shown.
 
 The folder is not backed up: it can be downloaded again. These images are copies, where those of krcg
-are only linked: **check that Black Chantry agrees before the first release to production.**
+are only linked. Black Chantry publishes them itself: no separate agreement is asked for
+(`docs/lots/22-card-scan/decisions.md`).
 
 ## Backups and restore
 
@@ -684,10 +701,13 @@ is lost, see “Restoring a copy”), then redeploy `-e gurchon_release_tag=v2.7
 `account.*` operation still queued on a device is refused with 422 by v2.7 and isolated by
 the bisection: choose the language again after upgrading.
 
-Rollback from v2.9.0: v2.9 brings R25 (`c4e8b2f71a35`), which v2.8 does not know. First downgrade, on
-the VPS, from the v2.9 code: `uv run alembic downgrade a7d3c1e94b60`. The downgrade is refused,
-before any change, as soon as a scan, a study photo, a `tester` account, an answer about sharing or a
-scan operation in the journal exists: in practice, from the first sign-in, and from the import of the
-study set. After that, restore the copy taken before the deployment, then redeploy
+Rollback from v2.9.0: v2.9 brings R25 (`c4e8b2f71a35`) and R26 (`f1d6a93b7c28`), which v2.8 does not know. First downgrade, on
+the VPS, from the v2.9 code: `uv run alembic downgrade a7d3c1e94b60`. R26 comes off
+without loss of user data: only the version of the catalogue goes.
+That of R25 is refused, as soon as a scan, a study photo, a `tester` account, an answer about sharing or a
+scan operation in the journal exists: in practice, from the first scan, and from the import of the
+study set. The database then stays at R25: run `uv run alembic upgrade head` to start v2.9 again, then
+`uv run python scripts/import_catalog.py`, which writes the version of the catalogue back. To go
+back to v2.8 all the same, restore the copy taken before the deployment, then redeploy
 `-e gurchon_release_tag=v2.8.0`. v2.8 does not know the photo folder and deletes nothing there: empty
 `~/data/gurchon-scans/pending` by hand.

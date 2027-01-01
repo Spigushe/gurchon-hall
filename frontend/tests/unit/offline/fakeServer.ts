@@ -174,6 +174,12 @@ export interface FakeServer {
      * d'abord fusionnées (D37, `mergedWrites`).
      */
     loans: Json[];
+    /** Scans waiting for validation (Lot 22), in the shape of `ScanRead`. */
+    scans: Json[];
+    /** Answer to the next `PUT /scans/{id}`, once; empty: accepted. */
+    scanAnswers: Array<{ status: number; code?: string }>;
+    /** `kept_if_corrected` of the scans received from now on. */
+    scanKept: boolean;
     players: FakePlayer[];
     venues: FakeVenue[];
     tournaments: FakeTournament[];
@@ -213,6 +219,8 @@ export interface FakeServer {
     depositsApplied: number;
     /** Catalogue servi par `GET /cartes`, dans la forme du contrat. */
     catalog: CardSearchItem[];
+    /** `GET /cartes/version` (Lot 22); null, as on a server without an import since R26. */
+    catalogVersion: string | null;
     /** Vrai : `GET /cartes` rend la forme d'avant le lot Chercher (ancien serveur). */
     legacyCatalog: boolean;
   };
@@ -273,6 +281,9 @@ export function createFakeServer(): FakeServer {
       },
     ],
     loans: [],
+    scans: [],
+    scanAnswers: [],
+    scanKept: false,
     players: [{ id: 1, name: "Moi", is_me: true }],
     venues: [],
     tournaments: [],
@@ -288,6 +299,7 @@ export function createFakeServer(): FakeServer {
     requests: [],
     depositsApplied: 0,
     catalog: CARDS.map((card) => searchItem({ ...card, cardSetIds: [CARD_SET_ID] })),
+    catalogVersion: null,
     legacyCatalog: false,
   };
   const next: FakeServer["next"] = {
@@ -773,6 +785,22 @@ export function createFakeServer(): FakeServer {
           card_set_id: cardSetId,
         });
       }
+      case "scan.confirm":
+      case "scan.delete": {
+        const at = state.scans.findIndex((scan) => scan.id === op.scan_id);
+        if (at >= 0) state.scans.splice(at, 1);
+        if (op.type === "scan.delete") return ok({ kind: "scan" });
+        const key = stockKey(data.card_id, data.language_code as string, data.card_set_id as number);
+        const owned = state.stock.get(key)?.quantity_owned ?? 0;
+        state.stock.set(key, {
+          card_id: data.card_id as number,
+          language_code: data.language_code as string,
+          card_set_id: data.card_set_id as number,
+          quantity_owned: owned + 1,
+          notes: null,
+        });
+        return ok({ kind: "card_copy", card_id: data.card_id });
+      }
       case "deck.create": {
         if (state.decks.some((deck) => deck.client_ref === op.client_ref)) {
           return refuse("conflict", "référence client déjà utilisée");
@@ -1111,6 +1139,16 @@ export function createFakeServer(): FakeServer {
       return response;
     }
 
+    const sentScan = method === "PUT" && /^\/scans\/([^/]+)$/.exec(url.pathname);
+    if (sentScan) {
+      const refused = state.scanAnswers.shift();
+      if (refused) return json({ detail: "refused", code: refused.code }, refused.status);
+      const { taken_at, card_ids = [], card_set_id = null, set_sure = false, language_code = null } = body as Json;
+      const scan = { id: sentScan[1], taken_at, expires_at: taken_at, card_ids, card_set_id, set_sure, language_code, kept_if_corrected: state.scanKept };
+      state.scans = [...state.scans.filter((other) => other.id !== scan.id), scan];
+      return json(scan);
+    }
+
     if (method === "GET") {
       if (next.getStatus && (next.getStatusOn === null || next.getStatusOn === url.pathname)) {
         return json({ detail: "erreur" }, next.getStatus);
@@ -1124,9 +1162,11 @@ export function createFakeServer(): FakeServer {
       if (url.pathname === "/extensions") return json(CARD_SETS);
       if (url.pathname === "/inventaires") return json(state.inventories);
       if (url.pathname === "/prets") return json(state.loans);
+      if (url.pathname === "/scans") return json(state.scans);
       if (url.pathname === "/moi/tutoriels") {
         return json([...state.tutorials.values()].sort((a, b) => a.tutorial_key.localeCompare(b.tutorial_key)));
       }
+      if (url.pathname === "/cartes/version") return json({ version: state.catalogVersion });
       if (url.pathname === "/cartes") {
         if (next.catalogGate) await next.catalogGate;
         return json(page(state.legacyCatalog ? state.catalog.map(legacyListItem) : state.catalog));

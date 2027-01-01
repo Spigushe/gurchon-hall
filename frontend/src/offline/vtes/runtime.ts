@@ -37,6 +37,7 @@ import { knownLanguageCodes, resolveLanguageCode } from "./languages";
 import {
   accountSetCardLanguage,
   accountSetLocale,
+  accountSetScanSharing,
   bundleDeposit,
   deckCardDelete,
   deckCardReprint,
@@ -57,6 +58,8 @@ import {
   playerCreate,
   playerDelete,
   playerUpdate,
+  scanConfirm,
+  scanDelete,
   stockDelete,
   stockTransfer,
   stockUpsert,
@@ -81,6 +84,7 @@ import {
   type InventoryInput,
   type InventoryPatch,
   type LoanInput,
+  type ScanAnswer,
   type LoanPatch,
   type LoanReturnInput,
   type OperationClock,
@@ -95,11 +99,13 @@ import {
   type VenuePatch,
 } from "./operations";
 import {
+  isCatalogOutdated,
   refreshCardSets,
   refreshCatalog,
   refreshDecksAndLoans,
   refreshDeckVersions,
   refreshReportVersions,
+  refreshScans,
   refreshGames,
   refreshLanguages,
   refreshPlayers,
@@ -109,6 +115,7 @@ import {
   refreshVenues,
   RefreshAuthError,
 } from "./refresh";
+import { forgetAnsweredScans, scansDbOf, sendScans, type DeviceInfo } from "./scans";
 import { createVtesSyncTransport } from "./transport";
 import { mergeTutorialStatus } from "./tutorials";
 import {
@@ -403,6 +410,18 @@ export interface VtesActions {
    * the local account copy, in one transaction: forms follow at once, offline too.
    */
   setAccountCardLanguage(languageCode: string): Promise<Entry>;
+  /**
+   * Queues whether the scanned photos may join the study set (`account.set_scan_sharing`),
+   * written in the local account copy like the card language.
+   */
+  setScanSharing(enabled: boolean): Promise<Entry>;
+
+  // --- Card scan (Lot 22) ---------------------------------------------------
+
+  /** Validates or corrects a scan: one more copy in the collection. */
+  confirmScan(scanId: string, answer: ScanAnswer): Promise<Entry>;
+  /** Discards a scan, without adding anything. */
+  deleteScan(scanId: string): Promise<Entry>;
 }
 
 /** Entrée de `createLoan` : `LoanInput`, avec la personne désignée par sa clé ou créée à la volée par son nom. */
@@ -458,6 +477,8 @@ export interface VtesOfflineRuntime extends OfflineRuntime<VtesOperation> {
    * même lecture s'additionnent.
    */
   refresh(options?: RefreshOptions): Promise<RefreshReport>;
+  /** Sends the scanned photos already read (Lot 22), outside the queue; throws without network. */
+  sendScans(device: DeviceInfo): Promise<void>;
   /** Ferme la base et les canaux (tests, démontage définitif). */
   dispose(): void;
   /**
@@ -478,7 +499,10 @@ export interface VtesOfflineOptions {
   dbName?: string;
   /** Options du moteur (backoff, taille de lot, verrou, connectivité injectée…). */
   engine?: Partial<Omit<SyncEngineOptions<VtesOperation>, "outbox" | "transport">>;
-  /** Rafraîchir les miroirs au démarrage, au retour du réseau et après chaque rejeu (défaut : oui). */
+  /**
+   * Rafraîchir les miroirs au démarrage, au retour du réseau et après chaque rejeu (défaut : oui),
+   * et relire le catalogue quand celui du serveur a changé (Lot 22).
+   */
   autoRefresh?: boolean;
   clock?: OperationClock;
   /** Délai au-delà duquel un rafraîchissement des miroirs est déclaré perdu (défaut : 60 s). */
@@ -493,6 +517,8 @@ export interface VtesOfflineOptions {
 
 const DEFAULT_REFRESH_TIMEOUT_MS = 60_000;
 const DEFAULT_CATALOG_TIMEOUT_MS = 180_000;
+/** After a background download of the catalogue that failed, the time before the next try. */
+const CATALOG_RETRY_MS = 15 * 60_000;
 
 /**
  * Édition de la table d'une partie dont la table est inconnue sur cet appareil
@@ -580,7 +606,16 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     const steps: Array<[string, () => Promise<number>]> = [
       ["languages", () => refreshLanguages(client, db)],
       ["cardSets", () => refreshCardSets(client, db)],
-      ["stock", () => refreshStock(client, db)],
+      [
+        "stock",
+        async () => {
+          // Lot 22: before `settled` loses the answers that designate them.
+          await forgetAnsweredScans(db, scansDbOf(db.name));
+          return refreshStock(client, db);
+        },
+      ],
+      // After the stock: a scan validated since leaves the list and enters the stock.
+      ["scans", () => refreshScans(client, db, scansDbOf(db.name))],
       // Pratique de jeu : joueurs et lieux d'abord, puis les tournois (leur bilan
       // doit être à jour avant que les parties tranchées sortent de `settled`),
       // puis les parties.
@@ -697,7 +732,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
    * et **sans** relecture si un verdict de sync tombe en route — il ne dépend
    * pas de la file, un rejeu ne le rend pas périmé.
    */
-  const runCatalog = async (): Promise<RefreshReport> => {
+  const readCatalog = async (): Promise<RefreshReport> => {
     try {
       await refreshCatalog(client, db);
       return { complete: true, refreshed: ["catalog"], errors: [], authRequired: false };
@@ -712,6 +747,36 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     }
   };
 
+  // One download at a time: “Update” pressed during a background download joins it.
+  let catalogRun: Promise<RefreshReport> | null = null;
+  const runCatalog = (): Promise<RefreshReport> => {
+    catalogRun ??= guarded(readCatalog(), catalogTimeoutMs, "offline.catalogTimeout").finally(() => {
+      catalogRun = null;
+    });
+    return catalogRun;
+  };
+
+  /**
+   * Downloads the catalogue again when the server has another version (Lot 22): new sets and promos
+   * arrive by themselves. Outside `refresh`, which does not wait for it: the old copy serves until
+   * the new one replaces it, in one transaction. A failure stays silent and tries again later.
+   */
+  let followingCatalog = false;
+  let catalogRetryAt = 0;
+  const followCatalog = async (): Promise<void> => {
+    if (followingCatalog || catalogRun || Date.now() < catalogRetryAt) return;
+    followingCatalog = true;
+    try {
+      if ((await isCatalogOutdated(client, db)) && !(await runCatalog()).complete) {
+        catalogRetryAt = Date.now() + CATALOG_RETRY_MS;
+      }
+    } catch {
+      // No network, older server or closed database: the next refresh compares again.
+    } finally {
+      followingCatalog = false;
+    }
+  };
+
   const merge = (a: RefreshReport, b: RefreshReport): RefreshReport => ({
     complete: a.complete && b.complete,
     refreshed: [...a.refreshed, ...b.refreshed],
@@ -721,8 +786,10 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
 
   const runRefresh = async (opts: RefreshOptions): Promise<RefreshReport> => {
     const mirrors = await guarded(runMirrors());
-    if (!opts.catalog || !isOnline()) return mirrors;
-    return merge(mirrors, await guarded(runCatalog(), catalogTimeoutMs, "offline.catalogTimeout"));
+    if (!isOnline()) return mirrors;
+    if (opts.catalog) return merge(mirrors, await runCatalog());
+    if (autoRefresh) void followCatalog();
+    return mirrors;
   };
 
   // Coalescence : un rafraîchissement en cours, et au plus un derrière lui.
@@ -772,6 +839,15 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
 
   const enqueue = (operation: VtesOperation, enqueueOptions?: EnqueueOptions) =>
     outbox.enqueue(operation, enqueueOptions);
+
+  /** A setting of the account: queued and written in its local copy at once, in one transaction. */
+  const enqueueSetting = (operation: VtesOperation): Promise<Entry> =>
+    db.transaction("rw", [db.meta, db.outbox, db.refs, db.settled], async () => {
+      const account = await readLocalAccount(db);
+      const entry = await enqueue(operation);
+      if (account) await saveLocalAccount(db, account);
+      return entry;
+    });
 
   const enqueueAll = (items: EnqueueItem<VtesOperation>[]) => outbox.enqueueAll(items);
 
@@ -1273,13 +1349,13 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     setAccountLocale(locale) {
       return enqueue(accountSetLocale(clock, locale));
     },
-    setAccountCardLanguage(languageCode) {
-      return db.transaction("rw", [db.meta, db.outbox, db.refs, db.settled], async () => {
-        const account = await readLocalAccount(db);
-        const entry = await enqueue(accountSetCardLanguage(clock, languageCode));
-        if (account) await saveLocalAccount(db, account);
-        return entry;
-      });
+    setAccountCardLanguage: (languageCode) => enqueueSetting(accountSetCardLanguage(clock, languageCode)),
+    setScanSharing: (enabled) => enqueueSetting(accountSetScanSharing(clock, enabled)),
+    async confirmScan(scanId, answer) {
+      return enqueue(scanConfirm(clock, scanId, { ...answer, languageCode: await language(answer.languageCode) }));
+    },
+    deleteScan(scanId) {
+      return enqueue(scanDelete(clock, scanId));
     },
   };
 
@@ -1292,6 +1368,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     actions,
     catalog,
     refresh,
+    sendScans: (device) => sendScans(client, db, scansDbOf(db.name), device),
     start() {
       engine.start();
       if (autoRefresh && !onlineListener && typeof window !== "undefined") {

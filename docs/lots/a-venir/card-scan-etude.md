@@ -523,6 +523,27 @@ gaps are too small to be certain; the extra time, 25 to 30%, shows in both trial
 Decision (user, 2027-01-01): do not load the Spanish model. Spanish stays among the languages
 recognised, by the texts. To be measured again once the set holds Spanish photos.
 
+### 2027-01-01: reading the title again when no card stands out
+
+Starting point: Mister Schwartz, missed on a sharp, well-framed photo. His text is one word
+(“Camarilla.”), and his white title on a yellow background is lost in grey levels. The band of the title is
+cut out of the flattened card at two sizes (1 and 1.5), each point compared with its surroundings, and read
+as a single line. Raising the contrast is what makes it legible; the blue channel gives nothing usable.
+
+It is read again only when the first card scores below 0.5: 25 photos of the 180.
+
+| | Card first | In the first three |
+| --- | --- | --- |
+| before | 169 | 172 |
+| after | 171 | 174 |
+
+The two cards gained are Mister Schwartz and Obfuscate, both with the right set, and none is lost. The
+thresholds 0.35 and 0.6 were tried: 170 and 171. The threshold was chosen on these same photos, so the gain is
+to be confirmed on new ones. On the photo of the day, outside the set, Mister Schwartz goes from missing to
+second. Each reading takes about 0.3 s on the PC, hence 0.7 s on one photo in seven.
+
+Decision (user, 2027-01-01): keep.
+
 ## Leads for the scanning time
 
 The steps follow one another: decoding, locating and flattening, reading the card (about 2.8 s at

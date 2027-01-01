@@ -1,9 +1,9 @@
 import type { Route } from "../../app/routes";
 import { t } from "../../i18n";
-import { ADD_CARD_TUTORIAL_KEY, DISCOVER_TUTORIAL_KEY, TUTORIAL_TITLES } from "../../offline/vtes";
+import { ADD_CARD_TUTORIAL_KEY, DISCOVER_TUTORIAL_KEY, SCAN_TUTORIAL_KEY, TUTORIAL_TITLES } from "../../offline/vtes";
 
 /**
- * Les deux tutoriels de la première livraison (Lot 19, D3, I5) : des données, pas
+ * Les tutoriels (Lot 19, D3, I5 ; celui du scan, Lot 22) : des données, pas
  * du code. Un tutoriel explique l'interface : il ne fait aucune opération et ne
  * modifie aucune donnée ; une étape peut seulement changer d'écran (`route`).
  *
@@ -48,6 +48,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       id: "welcome",
       title: t("tour.welcomeTitle"),
       text: t("tour.welcomeText"),
+      route: { name: "home" },
     },
     {
       id: "stock",
@@ -55,6 +56,15 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.stockText"),
       target: "nav-stock",
       targetLabel: t("tour.stockTarget"),
+      route: { name: "stock" },
+    },
+    {
+      id: "scan",
+      title: t("tour.discoverScanTitle"),
+      text: t("tour.discoverScanText"),
+      target: "stock-scan",
+      targetLabel: t("tour.scanOpenTarget"),
+      route: { name: "stock", inventory: undefined },
     },
     {
       id: "loans",
@@ -70,6 +80,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.decksText"),
       target: "nav-decks",
       targetLabel: t("tour.decksTarget"),
+      route: { name: "decks" },
     },
     {
       id: "games",
@@ -77,6 +88,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.gamesText"),
       target: "nav-games",
       targetLabel: t("tour.gamesTarget"),
+      route: { name: "games" },
     },
     {
       id: "search",
@@ -84,6 +96,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.searchText"),
       target: "nav-search",
       targetLabel: t("tour.searchTarget"),
+      route: { name: "search" },
     },
     {
       id: "account",
@@ -91,6 +104,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.accountText"),
       target: "account-menu",
       targetLabel: t("tour.accountTarget"),
+      route: { name: "account" },
     },
     {
       id: "help",
@@ -98,6 +112,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.helpText"),
       target: "help-link",
       targetLabel: t("tour.helpTarget"),
+      route: { name: "help" },
     },
   ],
 };
@@ -159,13 +174,62 @@ export const ADD_CARD_TOUR: TourDefinition = {
   ],
 };
 
+/** Lot 22: the scan, without opening the camera nor touching a reading. */
+export const SCAN_TOUR: TourDefinition = {
+  key: SCAN_TUTORIAL_KEY,
+  title: TUTORIAL_TITLES[SCAN_TUTORIAL_KEY],
+  summary: t("tour.scanSummary"),
+  article: "scanner-des-cartes",
+  steps: [
+    {
+      id: "open",
+      title: t("tour.scanOpenTitle"),
+      text: t("tour.scanOpenText"),
+      target: "stock-scan",
+      targetLabel: t("tour.scanOpenTarget"),
+      route: { name: "stock", inventory: undefined },
+    },
+    {
+      id: "burst",
+      title: t("tour.scanBurstTitle"),
+      text: t("tour.scanBurstText"),
+      target: "scan-burst",
+      targetLabel: t("tour.scanBurstTarget"),
+      route: { name: "stock", inventory: "scans" },
+    },
+    {
+      id: "photos",
+      title: t("tour.scanPhotosTitle"),
+      text: t("tour.scanPhotosText"),
+      target: "scan-photos",
+      targetLabel: t("tour.scanPhotosTarget"),
+      route: { name: "stock", inventory: "scans" },
+    },
+    {
+      id: "review",
+      title: t("tour.scanReviewTitle"),
+      text: t("tour.scanReviewText"),
+      target: "scan-list",
+      targetLabel: t("tour.scanReviewTarget"),
+      route: { name: "stock", inventory: "scans" },
+      missing: t("tour.scanReviewMissing"),
+    },
+    {
+      id: "kept",
+      title: t("tour.scanKeptTitle"),
+      text: t("tour.scanKeptText"),
+    },
+  ],
+};
+
 export const TOURS: Readonly<Record<string, TourDefinition>> = {
   [DISCOVER_TOUR.key]: DISCOVER_TOUR,
   [ADD_CARD_TOUR.key]: ADD_CARD_TOUR,
+  [SCAN_TOUR.key]: SCAN_TOUR,
 };
 
 /** Les tutoriels dans l'ordre de la page d'aide. */
-export const TOUR_LIST: readonly TourDefinition[] = [DISCOVER_TOUR, ADD_CARD_TOUR];
+export const TOUR_LIST: readonly TourDefinition[] = [DISCOVER_TOUR, ADD_CARD_TOUR, SCAN_TOUR];
 
 /** Texte de l'étape dont la cible est absente ou masquée, quand elle n'a pas le sien. */
 export const DEFAULT_MISSING_TEXT = t("tour.targetMissing");

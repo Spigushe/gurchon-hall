@@ -141,4 +141,5 @@ export default {
   // Tutorial titles
   tutorialDiscover: "Conhecer o aplicativo",
   tutorialAddCard: "Adicionar uma carta à sua coleção",
+  tutorialScan: "Escanear cartas",
 } satisfies Translation<typeof en>;

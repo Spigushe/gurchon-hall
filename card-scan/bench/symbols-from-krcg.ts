@@ -1,21 +1,19 @@
-// Builds `symbols.json`, the set symbol templates, from the krcg scans. The file is not versioned.
+// Cuts the set symbols out of the krcg scans, into `data/symbols.json`, which the application serves.
 //
-//   node bench/symbols-from-krcg.ts [--exclude <labels.json>] [--out symbols.json]
+//   node bench/symbols-from-krcg.ts [--exclude <labels.json>] [--out <file>]
 //
 // --exclude leaves out the cards of a study set, so as not to measure a photo against the scan
 // of its own card.
 import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import jpeg from "jpeg-js";
-import { crop, outline, SCAN_HEIGHT, SCAN_WIDTH, SYMBOL_PLACE, SYMBOL_SIZE, symbolOf } from "../src/symbols/setSymbol.ts";
-import type { SymbolTemplate } from "../src/symbols/setSymbol.ts";
+import { crop, SCAN_HEIGHT, SCAN_WIDTH, SYMBOL_PLACE, SYMBOL_SIZE, symbolOf } from "../src/symbols/setSymbol.ts";
+import type { SymbolCutout } from "../src/symbols/templates.ts";
 import type { CardKind } from "../src/types.ts";
 
 const CARDS = "https://static.krcg.org/data/v5/vtes.json";
 /** Scans per set and per card type. */
 const PER_SET = 3;
-/** The size of the symbol varies slightly from one printing to another. */
-const SCALES = [0.9, 1, 1.1];
 
 interface Card {
   id: number;
@@ -24,7 +22,7 @@ interface Card {
 }
 
 const { values } = parseArgs({
-  options: { exclude: { type: "string" }, out: { type: "string", default: "symbols.json" } },
+  options: { exclude: { type: "string" }, out: { type: "string", default: "data/symbols.json" } },
 });
 
 async function get(url: string): Promise<Response> {
@@ -52,7 +50,7 @@ for (const card of cards) {
   }
 }
 
-const templates: SymbolTemplate[] = [];
+const cutouts: SymbolCutout[] = [];
 for (const { setCode, kind, urls } of pools.values()) {
   const step = Math.max(1, Math.floor(urls.length / PER_SET));
   for (const url of urls.filter((_, i) => i % step === 0).slice(0, PER_SET)) {
@@ -74,12 +72,8 @@ for (const { setCode, kind, urls } of pools.values()) {
       SYMBOL_SIZE.width,
       SYMBOL_SIZE.height,
     );
-    for (const scale of SCALES) {
-      const sized = crop(patch, { x: 0, y: 0, width: patch.width, height: patch.height }, Math.round(patch.width * scale), Math.round(patch.height * scale));
-      const values = outline(sized).map((value) => Math.round(value * 1e5) / 1e5);
-      templates.push({ symbol: symbolOf(setCode)!, kind, width: sized.width, height: sized.height, values });
-    }
+    cutouts.push({ symbol: symbolOf(setCode)!, kind, gray: Buffer.from(patch.data).toString("base64") });
   }
 }
-await writeFile(values.out, JSON.stringify(templates));
-console.log(`${templates.length} templates written to ${values.out}`);
+await writeFile(values.out, `[\n${cutouts.map((cutout) => JSON.stringify(cutout)).join(",\n")}\n]\n`);
+console.log(`${cutouts.length} symbols written to ${values.out}`);

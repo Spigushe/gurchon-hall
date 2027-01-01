@@ -1,4 +1,4 @@
-import { createWorker } from "tesseract.js";
+import { createWorker, PSM } from "tesseract.js";
 import type { ImageLike } from "tesseract.js";
 import type { ImageInput, OcrEngine, OcrLine } from "../types.ts";
 
@@ -42,7 +42,9 @@ export async function createTesseractEngine(options: TesseractEngineOptions = {}
     options.langPath ? { langPath: options.langPath } : {},
   );
   return {
-    async recognize(image) {
+    async recognize(image, { line = false } = {}) {
+      // A block is the default of Tesseract.js, and what the bench measures.
+      await worker.setParameters({ tessedit_pageseg_mode: line ? PSM.SINGLE_LINE : PSM.SINGLE_BLOCK });
       const { data } = await worker.recognize(toImageLike(image));
       return splitLines(data.text);
     },

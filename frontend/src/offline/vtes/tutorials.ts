@@ -10,7 +10,8 @@ import type { TutorialStatus } from "./types";
  * ```ts
  * DISCOVER_TUTORIAL_KEY: "decouvrir-l-application"
  * ADD_CARD_TUTORIAL_KEY: "ajouter-une-carte"
- * TUTORIAL_KEYS: readonly [DISCOVER_TUTORIAL_KEY, ADD_CARD_TUTORIAL_KEY]
+ * SCAN_TUTORIAL_KEY: "scanner-des-cartes"
+ * TUTORIAL_KEYS: readonly [DISCOVER_TUTORIAL_KEY, ADD_CARD_TUTORIAL_KEY, SCAN_TUTORIAL_KEY]
  * TUTORIAL_TITLES: Readonly<Record<string, string>>        // libellé traduit d'une clé connue
  * TUTORIAL_STATUS_RANK: Record<TutorialStatus, number>   // dismissed 1, completed 2
  * mergeTutorialStatus(current: TutorialStatus | undefined, incoming: TutorialStatus): TutorialStatus
@@ -36,6 +37,8 @@ import type { TutorialStatus } from "./types";
 
 export const DISCOVER_TUTORIAL_KEY = "decouvrir-l-application";
 export const ADD_CARD_TUTORIAL_KEY = "ajouter-une-carte";
+/** Lot 22. */
+export const SCAN_TUTORIAL_KEY = "scanner-des-cartes";
 
 /**
  * La mise en route de l'accueil, masquée par le joueur (Lot 15, D12). Ce n'est pas un tutoriel :
@@ -45,12 +48,13 @@ export const ADD_CARD_TUTORIAL_KEY = "ajouter-une-carte";
 export const ONBOARDING_HIDDEN_KEY = "mise-en-route";
 
 /** Les tutoriels que ce client connaît. */
-export const TUTORIAL_KEYS = [DISCOVER_TUTORIAL_KEY, ADD_CARD_TUTORIAL_KEY] as const;
+export const TUTORIAL_KEYS = [DISCOVER_TUTORIAL_KEY, ADD_CARD_TUTORIAL_KEY, SCAN_TUTORIAL_KEY] as const;
 
 /** Libellés des tutoriels (D3), pour la file d'attente ; une clé inconnue de ce client se lit par sa clé. */
 export const TUTORIAL_TITLES: Readonly<Record<string, string>> = {
   [DISCOVER_TUTORIAL_KEY]: t("offline.tutorialDiscover"),
   [ADD_CARD_TUTORIAL_KEY]: t("offline.tutorialAddCard"),
+  [SCAN_TUTORIAL_KEY]: t("offline.tutorialScan"),
 };
 
 /** Rang de chaque statut : la progression ne fait que monter (A4). */

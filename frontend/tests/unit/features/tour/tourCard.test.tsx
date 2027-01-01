@@ -3,7 +3,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TourCard } from "../../../../src/features/tour/TourCard";
 import type { TourDefinition } from "../../../../src/features/tour/tours";
-import { TARGET_WAIT_MS, TOUR_ACTIVE_ATTR } from "../../../../src/features/tour/tourTargets";
+import { placementFor, TARGET_WAIT_MS, TOUR_ACTIVE_ATTR } from "../../../../src/features/tour/tourTargets";
 import { placeElement, stubLayout } from "./layout";
 
 const TOUR: TourDefinition = {
@@ -229,6 +229,15 @@ describe("carte de tutoriel : la cible", () => {
     fireEvent(window, new Event("resize"));
     await waitFor(() => expect(screen.getByTestId("tour-card")).toHaveAttribute("data-vertical", "bottom"));
     expect(screen.getByTestId("tour-card")).toHaveAttribute("data-horizontal", "right");
+  });
+
+  it("stays at the bottom, above the tab bar, for a tab at the bottom of the screen", () => {
+    const bar = document.createElement("nav");
+    const tab = bar.appendChild(document.createElement("a"));
+    placeElement(tab, { top: window.innerHeight - 60, left: 10 });
+    expect(placementFor(tab).vertical).toBe("top");
+    bar.setAttribute("data-tour-bar", "");
+    expect(placementFor(tab).vertical).toBe("bottom");
   });
 
   it("une étape sans cible n'annonce rien d'absent", () => {

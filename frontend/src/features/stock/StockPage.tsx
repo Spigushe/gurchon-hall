@@ -8,6 +8,8 @@ import type { LocalInventory, LocalStockLine } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
 import { CatalogPanel } from "../catalog/CatalogPanel";
 import { LoansView } from "../loans/LoansView";
+import { ScansLink } from "../scan/ScansLink";
+import { ScansView } from "../scan/ScansView";
 import { HelpLink } from "../help/HelpLink";
 import { ActiveFilterChips } from "./ActiveFilterChips";
 import { BundleDeposit } from "./BundleDeposit";
@@ -44,7 +46,7 @@ export function StockPage({
   const isDesktop = useIsDesktop();
   const filters = useStockFilters(inventory);
   const collection = useStockCollection(filters);
-  const sheets = useStockSheets(intent, inventory, collection.where !== "loans");
+  const sheets = useStockSheets(intent, inventory, collection.where !== "loans" && collection.where !== "scans");
   const { rows, scope } = collection;
   const bulk = useBulkSelection(rows);
   const editedLine = sheets.editing
@@ -84,6 +86,16 @@ export function StockPage({
     );
   }
 
+  // “Scans to review” (Lot 22): scanned cards, not in the collection yet.
+  if (collection.where === "scans") {
+    return (
+      <div className="page page--stock" data-testid="stock-page" data-view="scans">
+        <ActiveFilterChips chips={chips.filter((chip) => chip.key === "where")} />
+        <ScansView />
+      </div>
+    );
+  }
+
   return (
     <div
       className={showActions ? "page page--with-floating page--stock" : "page page--stock"}
@@ -98,6 +110,8 @@ export function StockPage({
         onDeposit={() => sheets.setBundleOpen(true)}
         onCreate={sheets.openCreate}
       />
+
+      {!isDesktop && <ScansLink variant="line" />}
 
       {catalog.count === 0 && <CatalogPanel compact />}
 
@@ -206,6 +220,7 @@ export function StockPage({
           onClose={() => sheets.setInventoriesOpen(false)}
           onShow={(key) => filters.changeWhere(key)}
           onShowLoans={() => filters.changeWhere("loans")}
+          onShowScans={() => filters.changeWhere("scans")}
         />
       )}
 
@@ -459,6 +474,7 @@ function StockHeader({
             {/* i18n-ignore: keyboard key */}
             <Kbd>N</Kbd>
           </button>
+          <ScansLink variant="button" />
         </div>
       )}
     </div>

@@ -9,6 +9,7 @@ import { backendPython, sqliteUrl, type Api } from "./backend";
 import { BACKEND_DIR } from "./env";
 import { expectNoHorizontalOverflow } from "./overflow";
 import { deckAction } from "./deckMenu";
+import { DRAWN, drawnPhoto } from "./scan";
 
 /**
  * Les écrans contrôlés contre le débordement et le chevauchement de colonnes (recette v2.5.1, T21),
@@ -162,6 +163,30 @@ export async function seedScreens(api: Api, data: ScreenData) {
 
 type Fixtures = { page: Page; context: BrowserContext; api: Api };
 
+/** A scanned card already read, written in the local database: the reading has its own test (`lot22-scan`). */
+async function seedScan(page: Page, card: Card): Promise<void> {
+  await page.evaluate(async ({ id, cardSetId }) => {
+    const names = (await indexedDB.databases()).map(({ name }) => name ?? "");
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(names.find((name) => name.endsWith("-scans"))!);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const reading = { cardIds: [id], cardSetId, setSure: false, languageCode: null };
+    const row = { id: "scan", takenAt: Date.now(), photo: null, status: "read", reading, shot: { capture: "auto" }, sentAt: null };
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction("scans", "readwrite");
+      transaction.objectStore("scans").put(row);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    db.close();
+  }, { id: card.id, cardSetId: card.latest_card_set_id });
+  // Dexie remembers the empty list already read: written without it, the card shows after a reload.
+  await page.reload();
+  await expect(page.getByRole("navigation").first()).toBeVisible();
+}
+
 /** Parcourt les écrans d'une base remplie par `seedScreens` ; `check` est appelé sur chacun. */
 export async function walkScreens(
   { page, context, api }: Fixtures,
@@ -182,6 +207,22 @@ export async function walkScreens(
     await page.keyboard.press("Escape");
     await expect(page.getByTestId(testId)).toHaveCount(0);
   };
+
+  // A tester's account opens the study of the scan, with a photo to show.
+  await api.setRole("tester");
+  const photo = (await drawnPhoto(page, DRAWN.aura)).buffer.toString("base64");
+  await api.put("/etude/photos/0f8f8b8e-1111-4222-8333-444444444444", {
+    photo,
+    card_id: long.id,
+    card_set_id: long.latest_card_set_id,
+    conditions: ["angle", "set-not-listed"],
+    note: data.notes.slice(0, 200),
+    capture: "auto",
+    zoom: 2.5,
+    straightened: -12.5,
+    device: "SM-S918B",
+    browser: "Chrome 143",
+  });
 
   await openAppAt(page, desktop);
   await expectCatalogDownloaded(page, data.catalogSize);
@@ -216,6 +257,13 @@ export async function walkScreens(
 
   await visit("#/collection?rangement=prets&vue=journal", "journal-row", "journal des prêts");
 
+  await seedScan(page, long);
+  await visit("#/collection?rangement=a-valider", "scan-item", "Lectures à valider");
+  await page.getByTestId("scan-correct").click();
+  await expect(page.getByTestId("scan-chosen")).toBeVisible();
+  await check("correction d'une carte scannée");
+  await closeSheet("scan-correction");
+
   await visit(`#/decks/id:${deck.id}`, "deck-page", "détail d'un deck");
   await expect(page.getByTestId("deck-card").first()).toBeVisible();
   await openDeckCardDetail(page, long.id);
@@ -244,7 +292,6 @@ export async function walkScreens(
     await expect(page.getByTestId("notebook-venue").first()).toBeVisible();
     await check("Carnet, lieux");
   }
-
   await visit("#/tournois", desktop ? "tournaments-new-desktop" : "tournament-add", "Tournois");
   await openTournamentForm(page, desktop);
   if (!desktop) await page.getByTestId("tournament-form-more-toggle").click();
@@ -252,7 +299,15 @@ export async function walkScreens(
   await check("nouveau tournoi, compteurs affichés");
   await closeSheet("tournament-form");
 
-  await visit("#/compte", "account-page", "Compte");
+  await visit("#/compte", "account-study-row", "Compte");
+
+  await visit("#/etude", "study-photo", "étude du scan");
+  await page.getByTestId("study-benches").locator("..").locator("summary").click();
+  await check("étude du scan, bancs de mesure");
+  await page.getByTestId("study-edit").click();
+  await expect(page.getByTestId("study-card")).toContainText(/\w+ : \w|\w+: \w/);
+  await check("étiquette d'une photo de l'étude");
+  await closeSheet("study-label");
 
   // Un refus au motif long : hors ligne, un prêt depuis le classeur ; entre-temps, un autre
   // appareil a prêté les exemplaires restants. Le motif nomme la carte, l'extension et le rangement.

@@ -3,7 +3,7 @@
 //   node bench/run.ts --corpus <folder> [--catalog scan-catalog.json]
 //                     [--languages eng,fra] [--out reports/<date>.json]
 //                     [--baseline <report.json>] [--photo-only]
-//                     [--symbols symbols.json]
+//                     [--symbols symbols.json] [--no-titles]
 //
 // The study set folder holds the photos and a `labels.json` (format in the README). With
 // --baseline, the bench fails if a rate drops. With --symbols, the set symbol is recognised on
@@ -14,9 +14,11 @@ import { parseArgs } from "node:util";
 import jpeg from "jpeg-js";
 import { createTesseractEngine } from "../src/engines/tesseract.ts";
 import { cardImage, photoImage, toBmp } from "../src/locate/cardImage.ts";
+import { titleBands } from "../src/locate/titleBand.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import type { GrayImage } from "../src/locate/locateCard.ts";
-import type { SymbolTemplate } from "../src/symbols/setSymbol.ts";
+import { symbolTemplates } from "../src/symbols/templates.ts";
+import type { SymbolCutout } from "../src/symbols/templates.ts";
 import { scanCard } from "../src/scan.ts";
 import type { ScanCard } from "../src/types.ts";
 import { computeMetrics, deviceReadings, metricsBy, metricsByCapture, metricsByZoom, outcomeOf, regressions } from "./metrics.ts";
@@ -32,6 +34,8 @@ const { values } = parseArgs({
     // Reads the photo alone, without locating the card: for comparison.
     "photo-only": { type: "boolean", default: false },
     symbols: { type: "string" },
+    // Without the second reading of the title: for comparison.
+    "no-titles": { type: "boolean", default: false },
   },
 });
 
@@ -45,7 +49,7 @@ const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFil
 const catalog = await readJson<ScanCard[]>(values.catalog);
 const labels = await readJson<CorpusLabel[]>(join(values.corpus, "labels.json"));
 const index = buildCardIndex(catalog);
-const templates = values.symbols ? await readJson<SymbolTemplate[]>(values.symbols) : undefined;
+const templates = values.symbols ? symbolTemplates(await readJson<SymbolCutout[]>(values.symbols)) : undefined;
 const engine = await createTesseractEngine({ languages: values.languages.split(",") });
 
 /** The cut-out card and the reduced photo; in the PWA, the browser does the decoding. */
@@ -67,6 +71,7 @@ try {
     const { card, flat, reduced } = values["photo-only"] ? { card: undefined, flat: null, reduced: image } : imagesOf(image);
     const result = await scanCard(reduced, engine, index, {
       ...(card ? { card } : {}),
+      ...(flat && !values["no-titles"] ? { titles: () => titleBands(flat).map(toBmp) } : {}),
       ...(flat && templates ? { symbols: { card: flat, templates } } : {}),
     });
     const outcome = outcomeOf(label, result);

@@ -19,7 +19,7 @@ npm run catalog       # writes scan-catalog.json from static.krcg.org
 npm run catalog -- --from-dir <folder>    # from local vtes.json and expansions.json
 npm run promos        # writes data/promos.json from Black Chantry's page
 npm run texts         # writes data/translated-texts.json from scan-catalog.json
-npm run symbols       # writes symbols.json, the set symbol templates, from the krcg scans
+npm run symbols       # writes data/symbols.json, the set symbols, from the krcg scans
 npm run bench -- --corpus <folder> [--symbols symbols.json] [--out <report.json>] [--baseline <report.json>]
 npm run corpus:pull -- --account <address or username> [--url <API>] [--out <folder>]
 ```
@@ -30,7 +30,7 @@ texts. Adding the `spa` model made readings about 30% slower and no more accurat
 English and French photos.
 
 On its first run, the bench downloads Tesseract.js's language models (`eng`, `fra`)
-into the current folder. Git ignores them, like `scan-catalog.json`, `symbols.json`, `corpus/`
+into the current folder. Git ignores them, like `scan-catalog.json`, `/symbols.json`, `corpus/`
 and `reports/`.
 
 ## Usage
@@ -68,7 +68,8 @@ await scanCard(toBmp(photoImage(image)), engine, scanner.index, flat ? { card: t
    the languages krcg has; rare words count more. A long text reads better than a title, so it
    leads. The title confirms it, and decides alone when no text stands out: each line is
    folded (lower case, no accents or punctuation), then compared by edit distance with the
-   English names and their translations.
+   English names and their translations. When no card stands out, the band of the title is cut
+   out at two sizes, its contrast raised, and read again (`titleBands`).
 4. **Set.** A legible copyright line (“© 2022 Paradox Interactive AB”) gives a year and a
    holder, checked against krcg's printing dates. Each printing gets a reason:
    `only-printing`, `copyright-year`, `copyright-holder` or `fallback`. The set symbol, when
@@ -86,7 +87,9 @@ compared with the sets of the card found, and no others. A symbol counts from a 
 decides between them.
 
 For a measurement, leave out the cards of the study set, otherwise a photo is compared with
-the scan of its own card: `npm run symbols -- --exclude corpus/all/labels.json`.
+the scan of its own card: `npm run symbols -- --exclude corpus/all/labels.json --out symbols.json`.
+`data/symbols.json`, which the application serves, keeps every card; `symbolTemplates` turns
+either file into templates.
 
 The comparison is done in grey: the grey pawn of First Blood and the red pawn of New Blood are
 two templates, with no help from colour.
@@ -132,7 +135,8 @@ which must never enter a git repository, even a private one.
 The report gives the rates `cardTop1`, `cardTop3`, `setTop1`, `copyrightRead` and
 `languageCorrect`, the reading times (`ocrMs…`) and the matching times (`matchMs…`), then the
 same rates by capture mode, zoom, source and device. With `--baseline`, the bench fails if a
-rate drops. `--photo-only` reads the photo without locating the card.
+rate drops. `--photo-only` reads the photo without locating the card, `--no-titles` without the second
+reading of the title.
 
 Users' scans join the study through a draw that favours corrections, so a set that receives
 some becomes harder without the reading having changed: **to compare with an earlier

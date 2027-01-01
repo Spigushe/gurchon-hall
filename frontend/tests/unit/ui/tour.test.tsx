@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ADD_CARD_TOUR, DISCOVER_TOUR } from "../../../src/features/tour/tours";
-import { ADD_CARD_TUTORIAL_KEY, DISCOVER_TUTORIAL_KEY, readTutorialProgress } from "../../../src/offline/vtes";
+import { ADD_CARD_TOUR, DISCOVER_TOUR, SCAN_TOUR } from "../../../src/features/tour/tours";
+import { ADD_CARD_TUTORIAL_KEY, DISCOVER_TUTORIAL_KEY, readTutorialProgress, SCAN_TUTORIAL_KEY } from "../../../src/offline/vtes";
 import { stubLayout } from "../features/tour/layout";
 import { renderApp, setOnline } from "./harness";
 
@@ -101,6 +101,37 @@ describe("tutoriel « Découvrir l'application »", () => {
     await waitFor(() => expect(screen.queryByTestId("home-tour-proposal")).not.toBeInTheDocument());
   });
 
+  it("shows behind each step the screen it talks about, and comes back with “Previous”", async () => {
+    await openHome();
+    fireEvent.click(await screen.findByTestId("home-tour-start"));
+    const showing = (id: string, hash: string) =>
+      waitFor(() => {
+        const step = DISCOVER_TOUR.steps.find((candidate) => candidate.id === id);
+        expect(screen.getByTestId("tour-title")).toHaveTextContent(step!.title);
+        expect(window.location.hash).toBe(hash);
+        expect(document.querySelector('[data-tour-active="true"]')).toHaveAttribute("data-tour", step!.target);
+      });
+    const screens = [
+      ["stock", "#/collection"],
+      ["scan", "#/collection"],
+      ["loans", "#/collection"],
+      ["decks", "#/decks"],
+      ["games", "#/parties"],
+      ["search", "#/chercher"],
+      ["account", "#/compte"],
+      ["help", "#/aide"],
+    ] as const;
+    fireEvent.click(screen.getByTestId("tour-next"));
+    for (const [id, hash] of screens) {
+      await showing(id, hash);
+      if (id !== "help") fireEvent.click(screen.getByTestId("tour-next"));
+    }
+    for (const [id, hash] of screens.slice(0, -1).reverse()) {
+      fireEvent.click(screen.getByTestId("tour-previous"));
+      await showing(id, hash);
+    }
+  });
+
   it("Quitter avant la fin écrit « quitté », une fois, et rend la main", async () => {
     const app = await openHome();
     fireEvent.click(await screen.findByTestId("home-tour-start"));
@@ -142,6 +173,41 @@ describe("tutoriel « Découvrir l'application »", () => {
   });
 });
 
+describe("tutorial “Scan cards” (Lot 22)", () => {
+  const highlighted = () => document.querySelector('[data-tour-active="true"]')?.getAttribute("data-tour");
+
+  it("goes from the Collection to the scans, back and to the end, without opening the camera", async () => {
+    stubLayout();
+    const app = await renderApp({ online: false, hash: "#/aide/scanner-des-cartes", account: ACCOUNT, catalog: true });
+    fireEvent.click(await screen.findByTestId("help-article-tour"));
+
+    await waitFor(() => expect(highlighted()).toBe("stock-scan"));
+    expect(window.location.hash).toBe("#/collection");
+    fireEvent.click(screen.getByTestId("tour-next"));
+    await waitFor(() => expect(highlighted()).toBe("scan-burst"));
+    expect(window.location.hash).toBe("#/collection?rangement=a-valider");
+
+    // Back: the first step leaves the scans for the whole Collection.
+    fireEvent.click(screen.getByTestId("tour-previous"));
+    await waitFor(() => expect(highlighted()).toBe("stock-scan"));
+    fireEvent.click(screen.getByTestId("tour-next"));
+    await waitFor(() => expect(highlighted()).toBe("scan-burst"));
+    fireEvent.click(screen.getByTestId("tour-next"));
+    await waitFor(() => expect(highlighted()).toBe("scan-photos"));
+
+    // No scan yet: the step says so and does not block.
+    fireEvent.click(screen.getByTestId("tour-next"));
+    expect(await screen.findByTestId("tour-missing", {}, { timeout: 5000 })).toHaveTextContent("Aucune carte n'attend");
+    fireEvent.click(screen.getByTestId("tour-next"));
+    expect(screen.getByTestId("tour-progress")).toHaveTextContent(`${SCAN_TOUR.steps.length} sur ${SCAN_TOUR.steps.length}`);
+    fireEvent.click(screen.getByTestId("tour-next"));
+
+    await waitFor(() => expect(screen.queryByTestId("tour-card")).not.toBeInTheDocument());
+    await waitFor(async () => expect((await progress(app)).get(SCAN_TUTORIAL_KEY)).toBe("completed"));
+    expect(await recordedTypes(app)).toEqual(["tutorial.record"]);
+  });
+});
+
 describe("relancer à la demande (D5)", () => {
   it("un tutoriel terminé se relance depuis l'aide, et le quitter ne défait pas l'issue", async () => {
     stubLayout();
@@ -161,6 +227,17 @@ describe("relancer à la demande (D5)", () => {
     expect(await recordedTypes(app)).toEqual(["tutorial.record"]);
   });
 
+  it("lancé depuis l'aide, le tour de l'application ramène à l'accueil et passe par le scan", async () => {
+    stubLayout();
+    await renderApp({ online: false, hash: "#/aide", account: ACCOUNT });
+    fireEvent.click(await screen.findByTestId(`help-tour-start-${DISCOVER_TUTORIAL_KEY}`));
+    expect(await screen.findByTestId("home-page")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("tour-next"));
+    fireEvent.click(screen.getByTestId("tour-next"));
+    expect(screen.getByTestId("tour-title")).toHaveTextContent("Scanner vos cartes");
+    await waitFor(() => expect(document.querySelector('[data-tour-active="true"]')).toHaveAttribute("data-tour", "stock-scan"));
+  });
+
   it("se lance depuis l'article correspondant", async () => {
     stubLayout();
     await renderApp({ online: false, hash: "#/aide/premiers-pas", account: ACCOUNT });
@@ -173,7 +250,8 @@ describe("relancer à la demande (D5)", () => {
     const app = await renderApp({ online: false, hash: "#/aide", account: ACCOUNT });
     fireEvent.click(await screen.findByTestId(`help-tour-start-${DISCOVER_TUTORIAL_KEY}`));
     await screen.findByTestId("tour-card");
-    fireEvent.click(screen.getByTestId(`help-tour-start-${ADD_CARD_TUTORIAL_KEY}`));
+    act(() => void (window.location.hash = "#/aide"));
+    fireEvent.click(await screen.findByTestId(`help-tour-start-${ADD_CARD_TUTORIAL_KEY}`));
     await waitFor(() => expect(screen.getByTestId("tour-card")).toHaveAttribute("aria-label", `Tutoriel : ${ADD_CARD_TOUR.title}`));
     await waitFor(async () => expect((await progress(app)).get(DISCOVER_TUTORIAL_KEY)).toBe("dismissed"));
   });

@@ -34,6 +34,7 @@ The **Search my collection** field filters the list. The tabs separate all cards
 
 ## Going further
 
+- Adding cards from photos: [Scanning cards](#/aide/scanner-des-cartes).
 - Keeping track of cards lent or borrowed: [Loans and borrowing](#/aide/prets-et-emprunts).
 - Storing your cards in binders or boxes: [My storage](#/aide/mes-rangements).
 - Using your cards in a deck: [My decks](#/aide/mes-decks).

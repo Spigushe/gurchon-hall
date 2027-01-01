@@ -5,6 +5,7 @@ list of languages, open by decision (`docs/lots/00-02-socle/decisions.md`), acce
 additions.
 """
 
+import hashlib
 from collections.abc import Sequence
 from datetime import date
 
@@ -19,6 +20,7 @@ from app.models import (
     CardPrinting,
     CardPrintingOccurrence,
     CardSet,
+    CatalogVersion,
     Language,
     PrintOccurrence,
 )
@@ -263,6 +265,33 @@ def list_cards(
     stmt = stmt.order_by(*folded_order(Card.name), Card.group_code, Card.id)
     stmt = stmt.limit(limit).offset(offset)
     return [_card_read(card, CardSearchItem) for card in db.scalars(stmt)]
+
+
+VERSION_ROW_ID = 1
+VERSION_PAGE = 500
+
+
+def read_version(db: Session) -> str | None:
+    """Version written by the last import; `None` if there was none since R26."""
+    row = db.get(CatalogVersion, VERSION_ROW_ID)
+    return None if row is None else row.version
+
+
+def record_version(db: Session) -> str:
+    """Fingerprint of every line of `GET /cartes`, kept for `read_version`.
+
+    Taken on what a device downloads, identifiers included: an import that changes
+    nothing keeps the version, a new field of the contract changes it. Does not commit.
+    """
+    digest = hashlib.sha256()
+    offset = 0
+    while page := list_cards(db, limit=VERSION_PAGE, offset=offset):
+        for card in page:
+            digest.update(card.model_dump_json().encode())
+        offset += VERSION_PAGE
+    version = digest.hexdigest()
+    db.merge(CatalogVersion(id=VERSION_ROW_ID, version=version))
+    return version
 
 
 def get_card(db: Session, card_id: int) -> CardRead:

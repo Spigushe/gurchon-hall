@@ -293,17 +293,17 @@ changing with it; the following lots give v2.x versions.
     refusals sent as codes and translated on the device; back end, documentation and
     release notes in English. Decisions in
     [lots/21-langues/](lots/21-langues/decisions.md).
-31. **Lot 22: card scan (v2.9)**, *opened on 2026-12-31 at the user's request; in
-    progress.* Photograph cards one after the other, then validate or correct each
-    reading; the reading is done on the device.
+31. **Lot 22: card scan (v2.9)**, *opened on 2026-12-31 at the user's request; delivery
+    in v2.9.0, in preparation (PR #121).* Photograph cards one after the other, then validate or correct each
+    reading; the reading is done on the device. Accepted on staging and on a phone on 2027-01-01. Decisions in
+    [lots/22-card-scan/](lots/22-card-scan/decisions.md).
 
-    **Automatic download of the catalogue**, *added on 2027-01-01, to be done in this
-    lot.* Today a device only downloads the catalogue by itself when its copy is
-    empty or incomplete: after an import on the server, new sets and promos stay
-    invisible until the user forces the update. Planned: a version of the catalogue,
-    computed at import from its content; the device compares it at each refresh and,
-    if it differs, downloads the whole catalogue again in the background, the old copy
-    staying usable until the end. A device without a version updates once.
+    **Automatic download of the catalogue**, *added and written on 2027-01-01.* The import
+    computes a version of the catalogue from its content (R26); the device compares it at
+    each refresh and, if it differs, downloads the whole catalogue again in the
+    background, the old copy staying usable until the end. A device without a version
+    updates once. Before that, new sets and promos stayed invisible until the user forced
+    the update.
 
 ## Decisions of v2
 

@@ -39,6 +39,7 @@ export default {
   logoutTitle: "Saída",
   logoutExplain: "Apaga os dados deste dispositivo. Eles são recarregados na próxima vez que você entrar.",
   administrator: "Administração",
+  tester: "Testes",
   reportsKicker: "Relatórios",
   displayNameLabel: "Nome exibido nos relatórios",
   usernameFallback: "nome de conta",

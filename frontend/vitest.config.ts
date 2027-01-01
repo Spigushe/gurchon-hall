@@ -10,13 +10,14 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   // Même constante que `vite.config.ts` (Lot 12, D1), figée pour les tests.
-  define: { __APP_VERSION__: JSON.stringify("0.0.0-test") },
+  define: { __APP_VERSION__: JSON.stringify("0.0.0-test"), __OCR_BASE__: JSON.stringify("/assets/ocr/test") },
   // `virtual:pwa-register` n'existe que sous le plugin PWA : sans ce
   // remplaçant, `src/offline/registerServiceWorker.ts` ne se transforme pas, et
   // la couverture v8 l'écartait (« Failed to parse … Excluding it from
   // coverage »), hors du score CRAP.
   resolve: {
     alias: {
+      "gurchon-card-scan": fileURLToPath(new URL("../card-scan/src/index.ts", import.meta.url)),
       "virtual:pwa-register": fileURLToPath(new URL("./tests/stubs/virtualPwaRegister.ts", import.meta.url)),
     },
   },

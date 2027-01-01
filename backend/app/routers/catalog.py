@@ -28,7 +28,12 @@ from app.routers.common import (
     QueryId,
     require_role,
 )
-from app.schemas.catalog import BundleContentRead, CardRead, CardSearchItem
+from app.schemas.catalog import (
+    BundleContentRead,
+    CardRead,
+    CardSearchItem,
+    CatalogVersionRead,
+)
 from app.schemas.collection import BundleDeposit, CardCopyRead
 from app.schemas.reference import (
     BundleRead,
@@ -94,6 +99,23 @@ def list_cards(
         limit=limit,
         offset=offset,
     )
+
+
+# Before `/cartes/{card_id}`, which would take “version” for an identifier.
+@router.get(
+    "/cartes/version",
+    response_model=CatalogVersionRead,
+    operation_id="getCatalogVersion",
+    summary="Version of the catalogue",
+    description=(
+        "Fingerprint of everything `GET /cartes` returns, written by the catalogue "
+        "import. It changes if, and only if, a card, a printing or a field of the list "
+        "changes: a device whose copy carries another version downloads the catalogue "
+        "again. Null as long as no import has written it (Lot 22)."
+    ),
+)
+def get_catalog_version(db: DbSession):
+    return CatalogVersionRead(version=catalog.read_version(db))
 
 
 @router.get(

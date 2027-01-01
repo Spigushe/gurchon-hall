@@ -3,7 +3,7 @@
   "info": {
     "title": "VtES Tracker API",
     "description": "VtES play tracking API (EN/FR collection, decks, games, tournaments). Pilot of an offline-first PWA meant to be carried over to barrins-project.",
-    "version": "2.8.0"
+    "version": "2.9.0"
   },
   "paths": {
     "/health": {
@@ -978,6 +978,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cartes/version": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Version of the catalogue",
+        "description": "Fingerprint of everything `GET /cartes` returns, written by the catalogue import. It changes if, and only if, a card, a printing or a field of the list changes: a device whose copy carries another version downloads the catalogue again. Null as long as no import has written it (Lot 22).",
+        "operationId": "getCatalogVersion",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogVersionRead"
                 }
               }
             }
@@ -10014,6 +10036,28 @@
         ],
         "title": "CardTypeRead",
         "description": "Card type."
+      },
+      "CatalogVersionRead": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Opaque; null as long as no import has written it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "CatalogVersionRead",
+        "description": "`GET /cartes/version` (Lot 22): compared, never interpreted."
       },
       "ClanRead": {
         "properties": {

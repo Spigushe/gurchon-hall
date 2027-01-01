@@ -29,6 +29,7 @@ from app.models.catalog import (
     CardPrintingOccurrence,
     CardTranslation,
     CardTypeLink,
+    CatalogVersion,
 )
 from app.models.collection import (
     CardCopy,
@@ -106,6 +107,7 @@ __all__ = [
     "CardTranslation",
     "CardType",
     "CardTypeLink",
+    "CatalogVersion",
     "Clan",
     "CostType",
     "Deck",

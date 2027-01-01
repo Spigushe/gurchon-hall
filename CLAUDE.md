@@ -31,8 +31,9 @@ remains to be delivered, Lot 15b moving to v3 (V26 of
 37 tables and twenty-four Alembic revisions, all applied in production (the
 last one, R24 `a7d3c1e94b60`, carries the account languages and the details of
 refusals); the contract, 88 operations on 56 paths, and `/sync`, 32 types.
-In progress, not in production: Lot 22 (v2.9.0), card scan, with R25 `c4e8b2f71a35`, 39 tables,
-102 operations on 67 paths and 35 `/sync` types.
+v2.9.0, in preparation on the branch `feat/lot-22-card-scan` (Lot 22, PR #121): card scan in beta, with R25 `c4e8b2f71a35` and R26 `f1d6a93b7c28`,
+40 tables, 103 operations on 68 paths and 35 `/sync` types
+([`docs/lots/22-card-scan/decisions.md`](docs/lots/22-card-scan/decisions.md)).
 
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
 documentation; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) says what each version
@@ -45,7 +46,7 @@ Actual commands: a single script per platform, `scripts/run.ps1 <install|test|cr
 (equivalent `scripts/run.sh`); `preview` rebuilds then starts the back end and
 `vite preview` (port 4173, service worker included), with CORS and the cookie set up
 for a phone on the local network, like `dev`. Back end (from `backend/`, via uv): `uv sync --extra dev`,
-`uv run pytest` (4142 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (4293 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (imports or updates the krcg catalogue and
 the requirements from `vteslibmeta.csv`;
@@ -69,10 +70,10 @@ read-only, on the VPS or on a copy),
 `PROMO_IMAGE_DIR` the images of the promos krcg does not illustrate, slowly; to be run before
 `import_catalog.py`, which links them).
 Front end (from `frontend/`): `npm run lint`, `npm run typecheck:tests` (type
-check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3739 tests in 228 files, to be run from PowerShell in
+check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3912 tests in 242 files, to be run from PowerShell in
 `C:\…` and not from Git Bash in `/c/…`, where every file fails),
-`npm run test:e2e` (Playwright, 206 tests over four projects: at 390 × 844, 10 in
-`chromium` and 106 against a real back end on a throwaway database (project `real-backend`, see
+`npm run test:e2e` (Playwright, 212 tests over four projects: at 390 × 844, 10 in
+`chromium` and 112 against a real back end on a throwaway database (project `real-backend`, see
 `frontend/tests/e2e-real/`); at 1440 × 900, 5 in `desktop` and 85 in
 `desktop-real-backend`; if a development back end is running and
 `frontend/.env.local` points at it, as after `run.ps1 preview`, three tests of the
@@ -89,7 +90,7 @@ if the code has changed since),
 the CSS of the `VB_REF` commit, mandatory, against that of the tree; outside `run.ps1`), all
 since v2.5.1 and in the "Style et débordement" CI job (D38,
 `docs/lots/14d-suites-prets/decisions.md`),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.8.0.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.9.0.txt`
 (census of `data-testid`, fails if an identifier has disappeared),
 `npx tsc --noEmit -p tsconfig.app.json` (the root `tsconfig.json` lists no
 file: a `tsc --noEmit` without `-p` checks nothing),
@@ -134,7 +135,7 @@ same time: the code on `main` reads `card_set.is_placeholder` (added by
 `scripts/import_catalog.py`. Remedy: empty the three tables (or start again from a new
 database), then `upgrade head` before rerunning the import.
 
-**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0), 102 on 67 with Lot 22,
+**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0), 103 on 68 with Lot 22,
 tracked one by one in
 [`docs/reference/routes.md`](docs/reference/routes.md). A business UI
 for viewing and entering data exists for the collection and its storage places
@@ -144,7 +145,7 @@ loans, under the fictitious storage place “My loans”
 loans and `&tri=<key>` for sorting, read by `features/loans/loansHash.ts` and
 ignored by the router, since Lot 14b, which also adds “Borrow” and
 “Lend” on a card's sheet and the “Lend a card” or
-“Track my loans” button on the home page), decks, games,
+“Track my loans” button on the home page), the scanned cards to review (`#/collection?rangement=a-valider`, Lot 22), decks, games,
 tournaments, the address book of opponents and venues, the catalogue search
 (`#/chercher`, since the Search lot), the statistics (`#/bilan`) and the list of a
 played version (`#/decks/<key>/versions/<n>`, since Lot 8), VDB import
@@ -157,7 +158,8 @@ default), the comparison of a shared list with a deck
 since v1.2.1), the version log (`#/compte/versions`, since v2.5.1),
 the help centre (`#/aide` and `#/aide/<article>`, since v2.6.0),
 the assembly checklist of a deck
-(`#/decks/<key>/checklist`, since Lot 17) (`frontend/src/features/`, hash
+(`#/decks/<key>/checklist`, since Lot 17), the study set of the card scan
+(`#/etude`, roles `tester` and `admin`, Lot 22) (`frontend/src/features/`, hash
 router `/#/...`), as well as the Lot 6 account screens (sign in, registration,
 account, sign out) and the Lot 12 Account screen (`#/compte`: password,
 sessions, export, access to Sync, versions, and “Shared lists” since
@@ -300,8 +302,8 @@ These rules fall to the **architecte-contrat** agent (`regles-vtes` skill).
 ## 6. Data model (relational)
 
 Tables, invariants and revisions: [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-In short: SQLAlchemy 2.0 (`backend/app/models/`), 39 tables, twenty-five
-Alembic revisions from `a59a3613de12` to `c4e8b2f71a35` (R25, Lot 22, not yet in
+In short: SQLAlchemy 2.0 (`backend/app/models/`), 40 tables, twenty-six
+Alembic revisions from `a59a3613de12` to `f1d6a93b7c28` (R26, Lot 22, not yet in
 production, where the head is R24 `a7d3c1e94b60`), SQLite with `PRAGMA foreign_keys = ON`
 on each connection. Each private piece of data carries a `user_id`; the catalogue and the
 reference tables (except `venue`) are shared. Dates in UTC, closed enums as named
@@ -322,7 +324,7 @@ through the **architecte-contrat** agent before implementation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md): role of each
   route, authentication, errors, contract conventions;
 - [`docs/reference/routes.md`](docs/reference/routes.md): access, codes and lot of
-  origin of each of the 102 operations;
+  origin of each of the 103 operations;
 - [`docs/reference/sync.md`](docs/reference/sync.md): `POST /sync`, maintained at each
   release.
 

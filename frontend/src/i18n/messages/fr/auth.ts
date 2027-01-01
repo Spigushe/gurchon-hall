@@ -39,6 +39,7 @@ export default {
   logoutTitle: "Déconnexion",
   logoutExplain: "Vide les données de cet appareil. Elles se rechargent à la prochaine connexion.",
   administrator: "Administration",
+  tester: "Tests",
   reportsKicker: "Comptes-rendus",
   displayNameLabel: "Nom à afficher dans les comptes-rendus",
   usernameFallback: "identifiant",

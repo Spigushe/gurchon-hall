@@ -10,6 +10,7 @@ export default {
   topicStart: "Primeiros passos",
   topicCollection: "Minha coleção",
   topicLoans: "Empréstimos",
+  topicScan: "Escanear cartas",
   topicDecks: "Meus decks",
   topicSync: "Sincronização e modo offline",
   linkLabel: "Ajuda: {title}",

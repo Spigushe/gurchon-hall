@@ -26,6 +26,7 @@ Votre nom, en haut de l'écran, ouvre la page **Compte**. Elle permet de :
 - voir les **sessions** ouvertes sur vos appareils et en fermer une ;
 - ouvrir la **Synchronisation** ;
 - gérer vos **listes partagées** ;
+- choisir si une partie de vos **scans** aide l'étude ;
 - **exporter vos données** dans un fichier ;
 - vous **déconnecter**.
 

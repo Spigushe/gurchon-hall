@@ -61,7 +61,7 @@ is today in `reference/`.
 | [`roadmap-v1.md`](roadmap-v1.md) | v1 roadmap (v1.0.0 to v1.2.2), closed: Lots 0 to 13, points 1 to 16 |
 | [`roadmap-v2.md`](roadmap-v2.md) | v2 roadmap, in progress, authoritative: points 17 to 28, Lot 16 to be delivered before v3; decisions V1 to V22 |
 | [`roadmap-v3.md`](roadmap-v3.md) | v3 roadmap, in preparation: Lot 19, i18n, PostgreSQL, dedicated domain, GDPR, comments, conditional Archon; decisions from V23 |
-| [`CHANGELOG.md`](CHANGELOG.md) | version log, from v1.0.0 to v2.8.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | version log, from v1.0.0 to v2.9.0 |
 | [`releases/`](releases/) | English release notes, one file per version, published with `scripts/publish-release-notes.mjs` |
 
 ## Lots, in delivery order
@@ -95,6 +95,7 @@ is today in `reference/`.
 | 19: Help centre and tutorials (first delivery) | v2.6.0 | [plan](lots/19-aide-utilisateur/plan.md), [acceptance](lots/19-aide-utilisateur/recette.md), [decisions](lots/19-aide-utilisateur/decisions.md) | delivered on 2026-12-30 (in production, PR #97); the rest of the lot is in v3 |
 | 20: Link with Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [decisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | delivered on 2026-12-31 (in production, PR #110); acceptance of the link on devices still to be done |
 | 21: Interface languages | v2.8.0 | [decisions](lots/21-langues/decisions.md) | delivered on 2026-12-31 (in production, PR #112) |
+| 22: Card scan (beta) | v2.9.0 | [decisions](lots/22-card-scan/decisions.md), [study](lots/a-venir/card-scan-etude.md) | in progress (PR #121), not in production |
 
 Lots 0 to 2 have no plan of their own; their decisions are in
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Lot 10 was
@@ -113,7 +114,7 @@ out-of-lot fixes).
 | Archon sync (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposal, not started |
 | Help centre and dedicated domain (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | first thoughts, taken up by Lot 19 (V23) |
 | Lot 19, continuation: dedicated domain and PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | proposed scoping, to be approved; help centre and two tutorials delivered in v2.6.0 (V24, V25); Identity and SSO delayed (V23) |
-| Entering a card from a photo (Lot 22) | [`card-scan-etude.md`](lots/a-venir/card-scan-etude.md) | study in progress in the [`card-scan/`](../card-scan/README.md) library |
+| Accuracy of the card scan (Lot 22) | [`card-scan-etude.md`](lots/a-venir/card-scan-etude.md) | study in progress in the [`card-scan/`](../card-scan/README.md) library; rules in force in the [decisions](lots/22-card-scan/decisions.md) |
 | Open a deck from another site | [`liens-et-partage.md`](lots/a-venir/liens-et-partage.md) | proposal: `registerProtocolHandler` to be ruled out, `share_target` as a lead |
 
 ## Incidents

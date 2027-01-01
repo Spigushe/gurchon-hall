@@ -675,6 +675,17 @@ borrowed card never is. In v2.5.1, in production since 2026-12-29 (D24), the fir
 additionally offer, separately, the borrowed cards without a deck, with the
 “Borrow” icon and “Borrowed from {person}”.
 
+### Card scan (Lot 22, D1 to D15)
+
+Not in production before v2.9.0. A card read from a photo is a proposal: it enters the collection only once
+validated or corrected, and each scan adds one copy to the entry of its card, set and language. When the
+language is not found, English is proposed, whatever the default card language. The set comes from
+the symbol and the copyright line; without them, the most recent printing is proposed, a “Promo”
+set only if the card has no other. Two scans of the same card count for two copies, and one scan answered on
+two devices counts for one.
+
+Decisions: [lots/22-card-scan/decisions.md](../lots/22-card-scan/decisions.md).
+
 ### Assembly checklist (Lot 17, P1 to P6)
 
 The missing-cards page and its two exports, set up at step A2, were removed on

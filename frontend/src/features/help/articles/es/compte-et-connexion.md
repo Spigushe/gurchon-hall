@@ -26,6 +26,7 @@ Tu nombre, en la parte superior de la pantalla, abre la página **Cuenta**. Desd
 - ver las **sesiones** abiertas en tus dispositivos y cerrar una;
 - abrir la **Sincronización**;
 - gestionar tus **listas compartidas**;
+- elegir si parte de tus **escaneos** ayuda al estudio;
 - **exportar tus datos** a un archivo;
 - **cerrar sesión**.
 

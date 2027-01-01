@@ -34,6 +34,7 @@ Mit **Auswählen** hakst du mehrere Zeilen an und löschst sie nach einer Bestä
 
 ## Weiterführendes
 
+- Karten über Fotos hinzufügen: [Karten scannen](#/aide/scanner-des-cartes).
 - Verliehene oder ausgeliehene Karten verfolgen: [Verleihen und Ausleihen](#/aide/prets-et-emprunts).
 - Karten in Ordnern oder Boxen aufbewahren: [Meine Ablagen](#/aide/mes-rangements).
 - Karten in einem Deck verwenden: [Meine Decks](#/aide/mes-decks).

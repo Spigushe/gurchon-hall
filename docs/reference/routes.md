@@ -31,9 +31,9 @@ With the interface languages (Lot 21, v2.8.0, R24, in production since 2026-12-3
 paths**, 75 behind a session, with `setAccountLocale` and `setAccountCardLanguage`
 on two new paths under `/moi`.
 
-With the card scan (Lot 22, v2.9.0, R25, not yet in production): **102 operations on 67
+With the card scan (Lot 22, v2.9.0, R25 and R26, not yet in production): **103 operations on 68
 paths**, 88 behind a session, with `/scans`, `/etude`, `PUT /moi/partage-scans` and, public,
-`GET /cartes/promos/{file_name}`. There is no
+`GET /cartes/promos/{file_name}` and `GET /cartes/version`. There is no
 scan without an account.
 
 Columns:
@@ -84,6 +84,7 @@ Changes: `POST /connexion` accepts `identifier` (email address or username) sinc
 | Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/cartes` | `listCards` | public | 200, 422 | Lot 2 |
+| GET | `/cartes/version` | `getCatalogVersion` | public | 200 | Lot 22 |
 | GET | `/cartes/{card_id}` | `getCard` | public | 200, 404, 422 | Lot 2 |
 | GET | `/cartes/promos/{file_name}` | `getPromoImage` | public | 200, 404, 422 | Lot 22 |
 | GET | `/extensions` | `listCardSets` | public | 200 | Lot 4 |

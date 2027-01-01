@@ -20,3 +20,6 @@ interface ImportMeta {
 
 /** Version de la coquille, injectée au build depuis `package.json` (`vite.config.ts`, Lot 12). */
 declare const __APP_VERSION__: string;
+
+/** Folder serving the files that read cards, hash included (`ocrAssets.ts`, Lot 22). */
+declare const __OCR_BASE__: string;

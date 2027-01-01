@@ -9,6 +9,35 @@ release; the GitHub release carries its own publication date, sometimes the
 next day (v1.2.0 published on 2026-11-23, v1.2.1 on 2026-11-27). The detail of each
 version is in the notes of its release and in the lot's `decisions.md`.
 
+## v2.9.0, in preparation
+
+Lot 22, card scan in beta, on the branch `feat/lot-22-card-scan` (PR #121), with the review of the
+translations (PR #122). Two revisions: R25 (`c4e8b2f71a35`), `scan` and `study_photo`, `scan_sharing`
+and the `tester` role on `user_account`, the `sync_operation` CHECKs widened; R26 (`f1d6a93b7c28`),
+`catalog_version`. 40 tables, 103 operations on 68 paths. Three `/sync` types, `scan.confirm`,
+`scan.delete` and `account.set_scan_sharing` (35 types, 13 resource kinds). No new version of the
+Dexie mirror: scans have a database of their own on the device.
+
+- Scan of cards in a burst or from photos, read on the device by the `card-scan/` library, offline
+  after a first download of about 10 MB. Each reading waits in “Scans to review” for a validation, a
+  correction or a deletion; photos wait on the server for 7 days at most.
+- Study set: one correction in two and one validation in three, once the person has answered about
+  sharing. Screen `#/etude` for the roles `tester` and `admin`.
+- Promos krcg does not have, or does not illustrate: they are in the catalogue, their images
+  downloaded and cropped on the server. A “Promo” set is no longer proposed by default, unless it is
+  the card's only one.
+- A device downloads the catalogue again by itself when an import has changed it.
+- Help article and guided tour “Scan cards”; “Discover the app” shows the scan, opens the screen of
+  each step and keeps its card above the tab bar.
+- Translations reviewed in the five languages, one glossary in `frontend/src/i18n/README.md`, no
+  gendered word for a person (PR #122). Refusals of the account forms and the manifest are translated.
+- Language choice above the sign-in button; counters of the tournament form kept inside the sheet on
+  phones.
+- A queue written by v2.8.0 replays as is. A v2.8 server refuses the three new types with 422: the
+  back end is deployed before the front end, or with it.
+
+Decisions: [lots/22-card-scan/decisions.md](lots/22-card-scan/decisions.md).
+
 ## v2.8.0, 2026-12-31
 
 Lot 21, interface languages, on the branch `feat/i18n` (PR #112 merged as `4352677`). One revision, R24

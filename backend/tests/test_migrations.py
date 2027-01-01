@@ -62,7 +62,8 @@ LOANS_REVISION = "d4b7e2a9c615"  # card loans (Lot 14b, R22)
 TUTORIALS_REVISION = "e5c9a1f37b24"  # tutorial progress (Lot 19, R23)
 LOCALE_REVISION = "a7d3c1e94b60"  # account language, error details (R24)
 SCAN_REVISION = "c4e8b2f71a35"  # card scan, sharing choice, tester role (Lot 22, R25)
-HEAD_REVISION = SCAN_REVISION
+CATALOG_VERSION_REVISION = "f1d6a93b7c28"  # version of the catalogue (Lot 22, R26)
+HEAD_REVISION = CATALOG_VERSION_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -89,6 +90,7 @@ REVISIONS = [
     TUTORIALS_REVISION,
     LOCALE_REVISION,
     SCAN_REVISION,
+    CATALOG_VERSION_REVISION,
 ]
 
 # Legacy account created by `ACCOUNTS_REVISION` (Lot 6, D6): owner of every row inserted
@@ -108,6 +110,7 @@ EXPECTED_TABLES = {
     "card_translation",
     "card_type",
     "card_type_link",
+    "catalog_version",
     "clan",
     "deck",
     "deck_card",
@@ -148,7 +151,8 @@ REPORT_TABLES = {"tournament_report", "tournament_report_version"}
 LOT14B_TABLES = {"loan", "loan_line", "loan_return"}
 # The two Lot 22 tables (R25).
 LOT22_TABLES = {"scan", "study_photo"}
-TABLES_AT_R24 = EXPECTED_TABLES - LOT22_TABLES
+TABLES_AT_R25 = EXPECTED_TABLES - {"catalog_version"}
+TABLES_AT_R24 = TABLES_AT_R25 - LOT22_TABLES
 TABLES_AT_R22 = TABLES_AT_R24 - {"tutorial_progress"}
 TABLES_AT_R21 = TABLES_AT_R22 - LOT14B_TABLES
 LOT14_TABLES = {"inventory"}
@@ -314,11 +318,11 @@ def test_history_has_a_single_head_and_a_single_root():
 # --------------------------------------------------------------------------
 
 
-def test_upgrade_head_creates_the_thirty_nine_tables(empty_db):
+def test_upgrade_head_creates_the_forty_tables(empty_db):
     assert not empty_db.exists()
     alembic(empty_db, "upgrade", "head")
     assert table_names(empty_db) == EXPECTED_TABLES
-    assert len(table_names(empty_db) - {"alembic_version"}) == 39
+    assert len(table_names(empty_db) - {"alembic_version"}) == 40
 
 
 def test_upgrade_head_stamps_the_revision(migrated):
@@ -442,7 +446,7 @@ def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
     assert [fk[0] for fk in accounts["fks"]] == [None]
     accounts["fks"] = [(name, *fk[1:]) for fk in accounts["fks"]]
 
-    assert len(from_models) == 39
+    assert len(from_models) == 40
     assert set(from_migration) == set(from_models)
     for table in from_models:
         assert from_migration[table] == from_models[table], table
@@ -6260,7 +6264,7 @@ def test_the_scan_revision_keeps_every_row_and_restores_r24(empty_db):
     alembic(empty_db, "upgrade", SCAN_REVISION)
     ddl_r25 = schema_text(empty_db)
     rows_r25 = every_row(empty_db)
-    assert table_names(empty_db) == EXPECTED_TABLES
+    assert table_names(empty_db) == TABLES_AT_R25
     accounts = rows_r25.pop("user_account")
     assert sorted((row[:-1] for row in accounts), key=repr) == rows_r24["user_account"]
     assert {row[-1] for row in accounts} == {None}
@@ -6289,6 +6293,7 @@ def test_the_scan_revision_keeps_every_row_and_restores_r24(empty_db):
     ],
 )
 def test_the_scan_revision_downgrade_refuses_to_lose_data(migrated, seed, label):
+    alembic(migrated, "downgrade", SCAN_REVISION)
     seed(migrated)
     ddl_before = schema_text(migrated)
     data_before = every_row(migrated)
@@ -6314,4 +6319,41 @@ def test_the_scan_revision_renders_offline_upwards_only(empty_db):
         check=False,
     )
     assert "does not render offline" in down.stdout + down.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R26: version of the catalogue (Lot 22)
+# --------------------------------------------------------------------------
+
+
+def test_the_catalogue_version_is_a_single_row(migrated):
+    assert rows(migrated, "SELECT * FROM catalog_version") == []
+    execute(migrated, "INSERT INTO catalog_version (id, version) VALUES (1, 'a')")
+    statement = "INSERT INTO catalog_version (id, version) VALUES (2, 'b')"
+    assert "ck_catalog_version_single_row" in refusal(migrated, statement)
+
+
+def test_the_catalogue_version_revision_changes_nothing_else(empty_db):
+    alembic(empty_db, "upgrade", SCAN_REVISION)
+    execute(empty_db, SCAN_INSERT.format(closed="NULL", draw=0.5, size=10))
+    ddl_r25 = schema_text(empty_db)
+    rows_r25 = every_row(empty_db)
+
+    alembic(empty_db, "upgrade", CATALOG_VERSION_REVISION)
+    assert every_row(empty_db) == rows_r25 | {"catalog_version": []}
+    execute(empty_db, "INSERT INTO catalog_version (id, version) VALUES (1, 'a')")
+
+    # The downgrade loses nothing that the next import does not write again.
+    alembic(empty_db, "downgrade", SCAN_REVISION)
+    assert schema_text(empty_db) == ddl_r25
+    assert every_row(empty_db) == rows_r25
+
+
+def test_the_catalogue_version_revision_renders_offline_both_ways(empty_db):
+    span = (SCAN_REVISION, CATALOG_VERSION_REVISION)
+    up = alembic(empty_db, "upgrade", ":".join(span), "--sql")
+    assert "CREATE TABLE catalog_version" in up.stdout
+    down = alembic(empty_db, "downgrade", ":".join(span[::-1]), "--sql")
+    assert "DROP TABLE catalog_version" in down.stdout
     assert not empty_db.exists()

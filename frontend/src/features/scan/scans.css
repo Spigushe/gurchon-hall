@@ -1,0 +1,232 @@
+/*
+ * Card scan and “Scans to review” (Lot 22, beta): the entry in the Collection,
+ * the list of scanned cards, the camera and the correction.
+ */
+
+.beta-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--color-accent-600);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-accent-300);
+  vertical-align: middle;
+}
+
+.scans-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.scans-link:hover {
+  color: var(--color-accent-300);
+}
+
+.scans-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.scans-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.scans-view__import {
+  position: relative;
+  cursor: pointer;
+}
+
+.scans-view__import:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Where “Confirm” puts the cards: framed, and in sight all along the list. */
+.scans-destination {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  padding: 12px 14px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.scans-destination label {
+  font-size: 15px;
+  color: var(--color-text);
+}
+
+/* The arrow says that the storage can be changed. */
+.scans-destination select {
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23d2cefd' stroke-width='1.6'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+  background-size: 16px;
+}
+
+@media (min-width: 1024px) {
+  .scans-destination {
+    top: calc(var(--topbar-height) + 8px);
+  }
+}
+
+.scans-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.scan-item {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.scan-item__photo {
+  flex: none;
+  width: 84px;
+  height: 118px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--color-surface);
+}
+
+.scan-photo--gone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--color-neutral-400);
+}
+
+.scan-item__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.scan-item__name {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.scan-item__meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.scan-item__doubt {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-inventory-yellow);
+}
+
+.scan-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.scan-correction__photo {
+  align-self: center;
+  max-width: 100%;
+  max-height: 46vh;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+
+.scan-sharing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scan-sharing p {
+  margin: 0;
+}
+
+.scan-camera__hint {
+  min-height: 2.8em;
+  margin: 0;
+}
+
+.scan-camera__view {
+  position: relative;
+  align-self: center;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.scan-camera__video {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  border-radius: var(--radius-md);
+  background: #000000;
+}
+
+.scan-camera__guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scan-camera__guide rect {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-dasharray: 8 6;
+  stroke-width: 2;
+}
+
+.scan-camera__guide rect[data-found] {
+  stroke: var(--color-inventory-green);
+  stroke-dasharray: none;
+  stroke-width: 4;
+}
+
+.scan-camera__flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  animation: scan-flash 300ms ease-out;
+}
+
+@keyframes scan-flash {
+  from {
+    opacity: 0.9;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+.scan-camera__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}

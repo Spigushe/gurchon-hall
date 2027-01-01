@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { consumeIntent, type StockInventoryParam, type StockIntent } from "../../app/routes";
+import { consumeIntent, navigate, type StockInventoryParam, type StockIntent } from "../../app/routes";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
 import type { InventoryKey, LocalStockLine } from "../../offline/vtes";
 import { t } from "../../i18n";
@@ -76,6 +76,9 @@ export function useStockSheets(
       { keys: ["n"], onTrigger: openCreate, legend: t("stock.addCard") },
       { keys: ["v"], onTrigger: () => setBundleOpen(true), legend: t("stock.addProduct") },
       { keys: ["f"], onTrigger: () => setFiltersOpen(true), legend: t("stock.filters") },
+      { keys: ["s"], onTrigger: () => navigate({ name: "stock", inventory: "scans" }), legend: t("scan.linkScan") },
+      // `G S` opens Sync (`App.tsx`): its `S` must not open the scan as well.
+      { keys: ["g", "s"], onTrigger: () => {} },
     ],
     { enabled: shortcuts && mode === "closed" && !bundleOpen && !filtersOpen && !inventoriesOpen },
   );

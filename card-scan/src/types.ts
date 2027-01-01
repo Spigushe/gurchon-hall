@@ -53,7 +53,8 @@ export type ImageInput = string | Uint8Array | Blob;
 
 /** Contract of an OCR engine: Tesseract.js today, another one tomorrow. */
 export interface OcrEngine {
-  recognize(image: ImageInput): Promise<OcrLine[]>;
+  /** `line`: the image holds a single line, which most engines read better when told. */
+  recognize(image: ImageInput, options?: { line?: boolean }): Promise<OcrLine[]>;
   terminate(): Promise<void>;
 }
 

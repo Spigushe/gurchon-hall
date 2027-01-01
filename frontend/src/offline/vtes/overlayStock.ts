@@ -49,6 +49,8 @@ export interface StockProjector extends StockMover {
     pending: boolean,
   ): void;
   transfer(operation: OperationOf<"stock.transfer">, pending: boolean): void;
+  /** A validated scan (Lot 22): one more copy. */
+  confirmScan(operation: OperationOf<"scan.confirm">, pending: boolean): void;
   entries(): LocalStockEntry[];
 }
 
@@ -169,6 +171,12 @@ export function createStockProjector(
       if (emptied) entries.delete(entryKey(source, line.cardId, line.languageCode, line.cardSetId));
       else put(source, line, { quantityOwned: from.quantityOwned - moved, notes: from.notes, pending: pending || from.pending }, from);
       add(destination, line, moved, emptied ? from.notes : null, pending);
+    },
+
+    confirmScan(operation, pending) {
+      const { card_id: cardId, language_code: languageCode, card_set_id: cardSetId, inventory } = operation.data;
+      const key = designated(inventory);
+      if (key !== undefined) add(key, { cardId, languageCode, cardSetId }, 1, null, pending);
     },
 
     // Suppression d'un rangement (P6) : chaque entrée est versée dans la
