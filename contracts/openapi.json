@@ -3,7 +3,7 @@
   "info": {
     "title": "VtES Tracker API",
     "description": "VtES play tracking API (EN/FR collection, decks, games, tournaments). Pilot of an offline-first PWA meant to be carried over to barrins-project.",
-    "version": "2.8.0"
+    "version": "2.9.0"
   },
   "paths": {
     "/health": {

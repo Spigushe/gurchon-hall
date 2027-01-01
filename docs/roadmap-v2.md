@@ -293,10 +293,9 @@ changing with it; the following lots give v2.x versions.
     refusals sent as codes and translated on the device; back end, documentation and
     release notes in English. Decisions in
     [lots/21-langues/](lots/21-langues/decisions.md).
-31. **Lot 22: card scan (v2.9)**, *opened on 2026-12-31 at the user's request; in
-    progress (PR #121).* Photograph cards one after the other, then validate or correct each
-    reading; the reading is done on the device. The screens, the sharing with the study and the
-    help are written; acceptance on staging and on a phone remains to be done. Decisions in
+31. **Lot 22: card scan (v2.9)**, *opened on 2026-12-31 at the user's request; delivery
+    in v2.9.0, in preparation (PR #121).* Photograph cards one after the other, then validate or correct each
+    reading; the reading is done on the device. Accepted on staging and on a phone on 2027-01-01. Decisions in
     [lots/22-card-scan/](lots/22-card-scan/decisions.md).
 
     **Automatic download of the catalogue**, *added and written on 2027-01-01.* The import

@@ -1,6 +1,6 @@
 # Decisions: Lot 22, card scan in beta
 
-> Status: in progress, opened on 31 December 2026 at the user's request; planned for v2.9.0, not in production
+> Status: opened on 31 December 2026 at the user's request; delivery in v2.9.0, in preparation
 > Lot: 22, on branch `feat/lot-22-card-scan` (PR #121, draft)
 > See also: [study of the recognition](../a-venir/card-scan-etude.md), [card-scan/README.md](../../../card-scan/README.md), [offline layer](../../../frontend/src/offline/README.md), [../../reference/sync.md](../../reference/sync.md), "Card scan"
 

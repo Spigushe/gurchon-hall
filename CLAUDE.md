@@ -31,7 +31,7 @@ remains to be delivered, Lot 15b moving to v3 (V26 of
 37 tables and twenty-four Alembic revisions, all applied in production (the
 last one, R24 `a7d3c1e94b60`, carries the account languages and the details of
 refusals); the contract, 88 operations on 56 paths, and `/sync`, 32 types.
-In progress, not in production: Lot 22 (v2.9.0), card scan, with R25 `c4e8b2f71a35` and R26 `f1d6a93b7c28`,
+v2.9.0, in preparation on the branch `feat/lot-22-card-scan` (Lot 22, PR #121): card scan in beta, with R25 `c4e8b2f71a35` and R26 `f1d6a93b7c28`,
 40 tables, 103 operations on 68 paths and 35 `/sync` types
 ([`docs/lots/22-card-scan/decisions.md`](docs/lots/22-card-scan/decisions.md)).
 
@@ -46,7 +46,7 @@ Actual commands: a single script per platform, `scripts/run.ps1 <install|test|cr
 (equivalent `scripts/run.sh`); `preview` rebuilds then starts the back end and
 `vite preview` (port 4173, service worker included), with CORS and the cookie set up
 for a phone on the local network, like `dev`. Back end (from `backend/`, via uv): `uv sync --extra dev`,
-`uv run pytest` (4142 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (4293 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (imports or updates the krcg catalogue and
 the requirements from `vteslibmeta.csv`;
@@ -70,10 +70,10 @@ read-only, on the VPS or on a copy),
 `PROMO_IMAGE_DIR` the images of the promos krcg does not illustrate, slowly; to be run before
 `import_catalog.py`, which links them).
 Front end (from `frontend/`): `npm run lint`, `npm run typecheck:tests` (type
-check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3739 tests in 228 files, to be run from PowerShell in
+check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3912 tests in 242 files, to be run from PowerShell in
 `C:\…` and not from Git Bash in `/c/…`, where every file fails),
-`npm run test:e2e` (Playwright, 206 tests over four projects: at 390 × 844, 10 in
-`chromium` and 106 against a real back end on a throwaway database (project `real-backend`, see
+`npm run test:e2e` (Playwright, 212 tests over four projects: at 390 × 844, 10 in
+`chromium` and 112 against a real back end on a throwaway database (project `real-backend`, see
 `frontend/tests/e2e-real/`); at 1440 × 900, 5 in `desktop` and 85 in
 `desktop-real-backend`; if a development back end is running and
 `frontend/.env.local` points at it, as after `run.ps1 preview`, three tests of the
@@ -90,7 +90,7 @@ if the code has changed since),
 the CSS of the `VB_REF` commit, mandatory, against that of the tree; outside `run.ps1`), all
 since v2.5.1 and in the "Style et débordement" CI job (D38,
 `docs/lots/14d-suites-prets/decisions.md`),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.8.0.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.9.0.txt`
 (census of `data-testid`, fails if an identifier has disappeared),
 `npx tsc --noEmit -p tsconfig.app.json` (the root `tsconfig.json` lists no
 file: a `tsc --noEmit` without `-p` checks nothing),

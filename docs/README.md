@@ -61,7 +61,7 @@ is today in `reference/`.
 | [`roadmap-v1.md`](roadmap-v1.md) | v1 roadmap (v1.0.0 to v1.2.2), closed: Lots 0 to 13, points 1 to 16 |
 | [`roadmap-v2.md`](roadmap-v2.md) | v2 roadmap, in progress, authoritative: points 17 to 28, Lot 16 to be delivered before v3; decisions V1 to V22 |
 | [`roadmap-v3.md`](roadmap-v3.md) | v3 roadmap, in preparation: Lot 19, i18n, PostgreSQL, dedicated domain, GDPR, comments, conditional Archon; decisions from V23 |
-| [`CHANGELOG.md`](CHANGELOG.md) | version log, from v1.0.0 to v2.8.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | version log, from v1.0.0 to v2.9.0 |
 | [`releases/`](releases/) | English release notes, one file per version, published with `scripts/publish-release-notes.mjs` |
 
 ## Lots, in delivery order
