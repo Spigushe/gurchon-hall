@@ -65,10 +65,13 @@ const CREATE_TEST_ACCOUNT = [
   "from app.models.enums import UserRole",
   "from app.services import auth",
   "with SessionLocal() as db:",
-  "    auth.create_account(",
+  "    account = auth.create_account(",
   `        db, email=${JSON.stringify(TEST_ACCOUNT.email)}, username=${JSON.stringify(TEST_ACCOUNT.username)},`,
   `        password=${JSON.stringify(TEST_ACCOUNT.password)}, role=UserRole.USER,`,
   "    )",
+  // Already answered: the message about sharing the scans would cover every screen.
+  "    account.scan_sharing = False",
+  "    db.commit()",
   "print('compte de test créé', flush=True)",
 ].join("\n");
 
@@ -126,6 +129,9 @@ export interface Api {
   get<T = unknown>(route: string): Promise<T>;
   post<T = unknown>(route: string, body: unknown, expectedStatus?: number): Promise<T>;
   patch<T = unknown>(route: string, body: unknown, expectedStatus?: number): Promise<T>;
+  put<T = unknown>(route: string, body: unknown, expectedStatus?: number): Promise<T>;
+  /** Changes the role of the test account: no route does it. */
+  setRole(role: "user" | "tester" | "admin"): Promise<void>;
   /** `DELETE` sous la session du compte de test ; `expectedStatus` vaut 200 par défaut (204 : réponse vide). */
   delete<T = unknown>(route: string, expectedStatus?: number): Promise<T>;
   /**
@@ -340,6 +346,14 @@ export const test = base.extend<{ api: Api }, { templateDb: string }>({
         get: (route) => call("GET", route),
         post: (route, body, expected) => call("POST", route, body, expected),
         patch: (route, body, expected) => call("PATCH", route, body, expected),
+        put: (route, body, expected) => call("PUT", route, body, expected),
+        async setRole(role) {
+          const script = path.join("scripts", "manage_accounts.py");
+          await execFileAsync(python, [script, "set-role", "--email", TEST_ACCOUNT.email, "--role", role], {
+            cwd: BACKEND_DIR,
+            env: { ...process.env, DATABASE_URL: sqliteUrl(dbFile), PYTHONIOENCODING: "utf-8" },
+          });
+        },
         delete: (route, expected) => call("DELETE", route, undefined, expected),
         setVdbState: writeVdbStub,
         async importVdbCatalog() {

@@ -15,6 +15,7 @@ import catalog from "./catalog";
 import help from "./help";
 import offline from "./offline";
 import scan from "./scan";
+import study from "./study";
 import errors from "./errors";
 
 export default {
@@ -35,5 +36,6 @@ export default {
   help,
   offline,
   scan,
+  study,
   errors,
 };

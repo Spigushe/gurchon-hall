@@ -5,7 +5,9 @@ import {
   createVtesOffline,
   deleteExpiredScans,
   listScans,
+  readLocalAccount,
   readStock,
+  saveLocalAccount,
   saveReading,
   scansDbOf,
   takeNextPhoto,
@@ -112,6 +114,37 @@ describe("the next photo to read", () => {
     for (let i = 0; i < 3; i += 1) expect((await takeNextPhoto(runtime.db, scans))?.id).toBe(first);
     expect((await takeNextPhoto(runtime.db, scans))?.id).toBe(second);
     expect((await list())[0]).toMatchObject({ id: first, status: "read", reading: null });
+  });
+});
+
+describe("the study set", () => {
+  it("a scan knows, once sent, whether its photo would be kept; the answer says if the person can be contacted", async () => {
+    const { server, runtime, list, read, send } = await setup();
+    server.state.scanKept = true;
+    const id = await read();
+    expect((await list())[0].keptIfCorrected).toBeUndefined();
+    await send();
+    expect((await list())[0].keptIfCorrected).toBe(true);
+    await runtime.actions.confirmScan(id, { ...ANSWER, contact: true });
+    await runtime.actions.confirmScan(id, ANSWER);
+    const [first, second] = (await runtime.outbox.list()).map(({ operation }) => (operation as { data: object }).data);
+    expect(first).toMatchObject({ contact: true });
+    expect(second).not.toHaveProperty("contact");
+  });
+
+  it("a choice about sharing applies here at once, and wins over an older answer", async () => {
+    const { runtime } = await setup();
+    const account = { id: 1, email: "a@example.com", username: "a", role: "user" as const, scan_sharing: null };
+    await saveLocalAccount(runtime.db, account);
+    await runtime.actions.setScanSharing(true);
+    await runtime.actions.setScanSharing(false);
+    expect((await readLocalAccount(runtime.db))?.scan_sharing).toBe(false);
+    await saveLocalAccount(runtime.db, account);
+    expect((await readLocalAccount(runtime.db))?.scan_sharing).toBe(false);
+    expect((await runtime.outbox.list()).map(({ operation }) => operation)).toMatchObject([
+      { type: "account.set_scan_sharing", data: { enabled: true } },
+      { type: "account.set_scan_sharing", data: { enabled: false } },
+    ]);
   });
 });
 

@@ -37,6 +37,7 @@ import { knownLanguageCodes, resolveLanguageCode } from "./languages";
 import {
   accountSetCardLanguage,
   accountSetLocale,
+  accountSetScanSharing,
   bundleDeposit,
   deckCardDelete,
   deckCardReprint,
@@ -408,6 +409,11 @@ export interface VtesActions {
    * the local account copy, in one transaction: forms follow at once, offline too.
    */
   setAccountCardLanguage(languageCode: string): Promise<Entry>;
+  /**
+   * Queues whether the scanned photos may join the study set (`account.set_scan_sharing`),
+   * written in the local account copy like the card language.
+   */
+  setScanSharing(enabled: boolean): Promise<Entry>;
 
   // --- Card scan (Lot 22) ---------------------------------------------------
 
@@ -795,6 +801,15 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
 
   const enqueue = (operation: VtesOperation, enqueueOptions?: EnqueueOptions) =>
     outbox.enqueue(operation, enqueueOptions);
+
+  /** A setting of the account: queued and written in its local copy at once, in one transaction. */
+  const enqueueSetting = (operation: VtesOperation): Promise<Entry> =>
+    db.transaction("rw", [db.meta, db.outbox, db.refs, db.settled], async () => {
+      const account = await readLocalAccount(db);
+      const entry = await enqueue(operation);
+      if (account) await saveLocalAccount(db, account);
+      return entry;
+    });
 
   const enqueueAll = (items: EnqueueItem<VtesOperation>[]) => outbox.enqueueAll(items);
 
@@ -1296,14 +1311,8 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     setAccountLocale(locale) {
       return enqueue(accountSetLocale(clock, locale));
     },
-    setAccountCardLanguage(languageCode) {
-      return db.transaction("rw", [db.meta, db.outbox, db.refs, db.settled], async () => {
-        const account = await readLocalAccount(db);
-        const entry = await enqueue(accountSetCardLanguage(clock, languageCode));
-        if (account) await saveLocalAccount(db, account);
-        return entry;
-      });
-    },
+    setAccountCardLanguage: (languageCode) => enqueueSetting(accountSetCardLanguage(clock, languageCode)),
+    setScanSharing: (enabled) => enqueueSetting(accountSetScanSharing(clock, enabled)),
     async confirmScan(scanId, answer) {
       return enqueue(scanConfirm(clock, scanId, { ...answer, languageCode: await language(answer.languageCode) }));
     },

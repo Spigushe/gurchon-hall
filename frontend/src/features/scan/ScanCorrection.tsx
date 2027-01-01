@@ -10,13 +10,16 @@ import { InventoryField } from "../stock/InventoryField";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import type { InventoryChoice } from "../stock/useInventoryChoice";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
+import { ContactQuestion } from "./ContactQuestion";
 import { ScanPhoto } from "./ScanPhoto";
-import { DEFAULT_SCAN_LANGUAGE, draftFor, type ScanDraft } from "./scanDraft";
+import { DEFAULT_SCAN_LANGUAGE, allWrong, draftFor, type ScanDraft } from "./scanDraft";
 import { useScanCards } from "./useScans";
+import { useScanSharing } from "./useScanSharing";
 
 /**
  * Corrects a scan with the photo in sight: card, language, set. Saving confirms the scan, one
- * copy joins the collection.
+ * copy joins the collection. If nothing of the reading was right and the photo joins the study, the
+ * person is first asked whether they can be contacted about it.
  */
 export function ScanCorrection({
   scan,
@@ -36,6 +39,8 @@ export function ScanCorrection({
   const action = useGuardedAction();
   const [edited, setEdited] = useState<ScanDraft | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const sharing = useScanSharing().answer === true;
 
   const codes = languages.map((language) => language.code);
   const first = proposed?.at(0);
@@ -50,10 +55,12 @@ export function ScanCorrection({
     setEdited({ ...fresh, languageCode: edited?.languageCode ?? fresh.languageCode });
   };
 
-  const save = async () => {
+  const save = async (contact?: boolean) => {
     if (!card || cardSetId === null) return setInvalid(t("scan.chooseACard"));
     setInvalid(null);
-    const answer = { cardId: card.id, languageCode: draft.languageCode, cardSetId, inventory: destination.arg };
+    if (contact === undefined && sharing && scan.keptIfCorrected && allWrong(shown, draft)) return setAsking(true);
+    setAsking(false);
+    const answer = { cardId: card.id, languageCode: draft.languageCode, cardSetId, inventory: destination.arg, contact };
     if (await action.run(() => actions.confirmScan(scan.id, answer))) onClose();
   };
 
@@ -140,6 +147,7 @@ export function ScanCorrection({
           primaryTestId="scan-correction-save"
         />
       </form>
+      {asking && <ContactQuestion onAnswer={(contact) => void save(contact)} onClose={() => setAsking(false)} />}
     </Sheet>
   );
 }

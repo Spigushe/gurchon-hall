@@ -544,6 +544,8 @@ export interface ScanAnswer {
   languageCode: string;
   cardSetId: number;
   inventory?: ResourceTarget | null;
+  /** The person agrees to be contacted about this photo, if it joins the study set. */
+  contact?: boolean;
 }
 
 /** Adds one copy to the collection and closes the scan. */
@@ -558,6 +560,7 @@ export function scanConfirm(clock: OperationClock, scanId: string, answer: ScanA
       card_set_id: answer.cardSetId,
       language_code: answer.languageCode,
       inventory: inventoryField(answer.inventory),
+      contact: answer.contact,
     }),
   };
 }
@@ -608,6 +611,19 @@ export function accountSetCardLanguage(
     operation_id: clock.newId(),
     recorded_at: clock.now(),
     data: { language_code: languageCode },
+  };
+}
+
+/** Whether the scanned photos may join the study set: a state, like the two above. */
+export function accountSetScanSharing(
+  clock: OperationClock,
+  enabled: boolean,
+): OperationOf<"account.set_scan_sharing"> {
+  return {
+    type: "account.set_scan_sharing",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    data: { enabled },
   };
 }
 

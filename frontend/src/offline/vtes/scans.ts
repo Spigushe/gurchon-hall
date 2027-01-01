@@ -59,14 +59,26 @@ export interface ScanRow {
   sentAt: number | null;
   /** The server will never take it: it stays here until an answer. */
   refused?: boolean;
+  /** The server would keep the photo for the study if the reading is corrected; unknown until sent. */
+  keptIfCorrected?: boolean;
+}
+
+/** A photo taken for the study, waiting for its label on this device only. */
+export interface StudyDraft {
+  id: string;
+  takenAt: number;
+  photo: Blob;
+  shot: ScanShot;
 }
 
 export class ScansDb extends Dexie {
   declare scans: Table<ScanRow, string>;
+  declare studyDrafts: Table<StudyDraft, string>;
 
   constructor(accountDbName: string) {
     super(`${accountDbName}-scans`);
     this.version(1).stores({ scans: "id, takenAt" });
+    this.version(2).stores({ studyDrafts: "id, takenAt" });
   }
 }
 
@@ -91,6 +103,10 @@ export async function addScan(
   const id = newUuid();
   await scans.scans.add({ id, takenAt, photo, status: "queued", reading: null, shot, sentAt: null });
   return id;
+}
+
+export async function addStudyDraft(scans: ScansDb, photo: Blob, shot: ScanShot): Promise<void> {
+  await scans.studyDrafts.add({ id: newUuid(), takenAt: Date.now(), photo, shot });
 }
 
 const scanIdOf = ({ operation }: { operation: unknown }): string | undefined =>
@@ -161,7 +177,7 @@ export interface DeviceInfo {
   browser: string | null;
 }
 
-async function toBase64(blob: Blob): Promise<string> {
+export async function toBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let text = "";
   // By pieces: one argument per byte would overflow the stack.
@@ -197,7 +213,12 @@ export async function sendScans(client: ApiClient, db: VtesOfflineDb, scans: Sca
       },
     });
     if (data) {
-      await scans.scans.update(row.id, { sentAt: Date.now(), photo: row.preview ?? row.photo, preview: null });
+      await scans.scans.update(row.id, {
+        sentAt: Date.now(),
+        photo: row.preview ?? row.photo,
+        preview: null,
+        keptIfCorrected: data.kept_if_corrected,
+      });
     } else if (OVER.has((error as { code?: string } | undefined)?.code ?? "")) {
       await scans.scans.delete(row.id);
     } else if ([409, 413, 422].includes(response.status)) {
@@ -235,6 +256,7 @@ function fromServer(scan: ServerScan, known: ScanRow | undefined, now: number): 
             languageCode: scan.language_code,
           },
     sentAt: known?.sentAt ?? now,
+    keptIfCorrected: scan.kept_if_corrected,
   };
 }
 

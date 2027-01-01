@@ -1,0 +1,72 @@
+/* Scan study (`#/etude`, Lot 22); the photo rows come from `scans.css`. */
+
+.study-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.study-page .scan-item__meta {
+  overflow-wrap: anywhere;
+}
+
+.study-drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.study-drafts__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.study-drafts__list li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.study-drafts__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.study-benches summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.study-benches ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.study-benches li {
+  display: flex;
+  flex-direction: column;
+}
+
+.study-benches__name {
+  font-weight: 600;
+}
+
+.study-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

@@ -118,6 +118,8 @@ describe("routes clientes", () => {
     expect(parseHash("#/carnet")).toEqual({ name: "notebook" });
     expect(hrefFor({ name: "tournament", key: "ref:3f2a-9c" })).toBe("#/tournois/ref:3f2a-9c");
     expect(hrefFor({ name: "notebook" })).toBe("#/carnet");
+    expect(parseHash("#/etude")).toEqual({ name: "study" });
+    expect(hrefFor({ name: "study" })).toBe("#/etude");
     // Deux-points en clair dans l'adresse ; un ancien lien encodé s'ouvre encore.
     expect(hrefFor({ name: "deck", key: "id:1" })).toBe("#/decks/id:1");
     expect(hrefFor({ name: "game", key: "id:2" })).toBe("#/parties/id:2");

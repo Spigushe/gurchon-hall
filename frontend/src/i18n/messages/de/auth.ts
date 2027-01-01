@@ -36,6 +36,7 @@ export default {
   logoutTitle: "Abmelden",
   logoutExplain: "Löscht die Daten auf diesem Gerät. Bei der nächsten Anmeldung werden sie wieder geladen.",
   administrator: "Administrator",
+  tester: "Tester",
   reportsKicker: "Turnierberichte",
   displayNameLabel: "Name in Turnierberichten",
   usernameFallback: "benutzername",

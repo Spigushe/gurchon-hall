@@ -155,6 +155,16 @@
   object-fit: contain;
 }
 
+.scan-sharing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scan-sharing p {
+  margin: 0;
+}
+
 .scan-camera__hint {
   min-height: 2.8em;
   margin: 0;

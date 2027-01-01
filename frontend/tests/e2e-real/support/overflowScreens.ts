@@ -9,6 +9,7 @@ import { backendPython, sqliteUrl, type Api } from "./backend";
 import { BACKEND_DIR } from "./env";
 import { expectNoHorizontalOverflow } from "./overflow";
 import { deckAction } from "./deckMenu";
+import { DRAWN, drawnPhoto } from "./scan";
 
 /**
  * Les écrans contrôlés contre le débordement et le chevauchement de colonnes (recette v2.5.1, T21),
@@ -207,6 +208,22 @@ export async function walkScreens(
     await expect(page.getByTestId(testId)).toHaveCount(0);
   };
 
+  // A tester's account opens the study of the scan, with a photo to show.
+  await api.setRole("tester");
+  const photo = (await drawnPhoto(page, DRAWN.aura)).buffer.toString("base64");
+  await api.put("/etude/photos/0f8f8b8e-1111-4222-8333-444444444444", {
+    photo,
+    card_id: long.id,
+    card_set_id: long.latest_card_set_id,
+    conditions: ["angle", "set-not-listed"],
+    note: data.notes.slice(0, 200),
+    capture: "auto",
+    zoom: 2.5,
+    straightened: -12.5,
+    device: "SM-S918B",
+    browser: "Chrome 143",
+  });
+
   await openAppAt(page, desktop);
   await expectCatalogDownloaded(page, data.catalogSize);
   await expectSynced(page);
@@ -275,7 +292,15 @@ export async function walkScreens(
     await expect(page.getByTestId("notebook-venue").first()).toBeVisible();
     await check("Carnet, lieux");
   }
-  await visit("#/compte", "account-page", "Compte");
+  await visit("#/compte", "account-study-row", "Compte");
+
+  await visit("#/etude", "study-photo", "étude du scan");
+  await page.getByTestId("study-benches").locator("..").locator("summary").click();
+  await check("étude du scan, bancs de mesure");
+  await page.getByTestId("study-edit").click();
+  await expect(page.getByTestId("study-card")).toContainText(/\w+ : \w|\w+: \w/);
+  await check("étiquette d'une photo de l'étude");
+  await closeSheet("study-label");
 
   // Un refus au motif long : hors ligne, un prêt depuis le classeur ; entre-temps, un autre
   // appareil a prêté les exemplaires restants. Le motif nomme la carte, l'extension et le rangement.

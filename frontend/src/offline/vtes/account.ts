@@ -11,7 +11,7 @@ type Schemas = components["schemas"];
  * jamais et n'en a pas besoin pour savoir qui est connecté hors ligne.
  */
 export type LocalAccount = Pick<Schemas["UserRead"], "id" | "email" | "username" | "role"> &
-  Partial<Pick<Schemas["UserRead"], "display_name" | "card_language">>;
+  Partial<Pick<Schemas["UserRead"], "display_name" | "card_language" | "scan_sharing">>;
 
 /** Nom de la base IndexedDB d'un compte : un compte, une base (P3, Lot 6). */
 export function dbNameForAccount(userId: number): string {
@@ -26,23 +26,22 @@ const ACCOUNT_META_KEY = "account";
  * `UserRead` (inscription, connexion, `GET /moi`) une fois la base du bon
  * compte ouverte.
  *
- * A default card language still queued wins over the one received: the answer
- * predates it.
+ * A setting still queued (card language, sharing of the scans) wins over the one
+ * received: the answer predates it.
  */
 export async function saveLocalAccount(db: VtesOfflineDb, account: LocalAccount): Promise<void> {
   await db.transaction("rw", [db.meta, db.outbox], async () => {
-    const queued = await pendingCardLanguage(db);
-    const value = queued === undefined ? account : { ...account, card_language: queued };
-    await db.meta.put({ key: ACCOUNT_META_KEY, value });
+    await db.meta.put({ key: ACCOUNT_META_KEY, value: { ...account, ...(await pendingSettings(db)) } });
   });
 }
 
-async function pendingCardLanguage(db: VtesOfflineDb): Promise<string | undefined> {
-  const entries = await db.outbox.orderBy("rank").toArray();
-  let queued: string | undefined;
-  for (const { state, operation } of entries) {
+async function pendingSettings(db: VtesOfflineDb): Promise<Partial<LocalAccount>> {
+  const queued: Partial<LocalAccount> = {};
+  for (const { state, operation } of await db.outbox.orderBy("rank").toArray()) {
+    if (state === "rejected") continue;
     const sent = operation as VtesOperation;
-    if (state !== "rejected" && sent.type === "account.set_card_language") queued = sent.data.language_code;
+    if (sent.type === "account.set_card_language") queued.card_language = sent.data.language_code;
+    if (sent.type === "account.set_scan_sharing") queued.scan_sharing = sent.data.enabled;
   }
   return queued;
 }

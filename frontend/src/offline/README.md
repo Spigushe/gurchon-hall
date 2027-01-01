@@ -118,6 +118,12 @@ builders, transport, reads). `vtes/runtime.ts` serves as a model.
   the device.
 - `purge()` does not touch that database: photos not sent yet leave at the next sign-in of the
   same account. Every scan goes 7 days after the photo, on the device as on the server.
+- Sharing with the study set is a setting of the account (`actions.setScanSharing`, queued as
+  `account.set_scan_sharing` and written at once in the local copy of `GET /moi`). Null as long as
+  nobody answered the message of `features/scan/ScanSharingNotice.tsx`: nothing is shared. The
+  server draws the photos it keeps; `keptIfCorrected` tells the device when to ask `contact`.
+- The photos of the study screen (`#/etude`) wait for their label in `studyDrafts`, in the same
+  database, without the 7-day limit, and never enter the queue nor the collection.
 - The files that read cards (`ocrAssets.ts`, about 10 MB per device) stay out of the precache; the
   service worker keeps them at first use.
 

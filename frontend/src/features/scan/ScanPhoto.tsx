@@ -4,7 +4,7 @@ import { t } from "../../i18n";
 import type { ScanRow } from "../../offline/vtes";
 
 /** The photo of a scan: the one of this device, else the server's, which needs the network. */
-export function ScanPhoto({ scan, className }: { scan: ScanRow; className: string }) {
+export function ScanPhoto({ scan, className }: { scan: Pick<ScanRow, "id" | "photo">; className: string }) {
   const { id, photo } = scan;
   const ref = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState(false);

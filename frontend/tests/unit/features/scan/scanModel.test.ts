@@ -2,7 +2,7 @@ import { Blob as NodeBlob } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import type { CardReader } from "../../../../src/features/scan/scanClient";
 import { scanCardsFrom, withTranslatedTexts } from "../../../../src/features/scan/scanCatalog";
-import { daysLeft, doubtsOf, draftFor } from "../../../../src/features/scan/scanDraft";
+import { allWrong, daysLeft, doubtsOf, draftFor } from "../../../../src/features/scan/scanDraft";
 import { ScanQueue } from "../../../../src/features/scan/scanQueue";
 import { readingOf } from "../../../../src/features/scan/scanReading";
 import {
@@ -38,6 +38,22 @@ const row = (reading: ScanReading | null): ScanRow => ({
   reading,
   shot: { capture: "auto" },
   sentAt: null,
+});
+
+describe("allWrong", () => {
+  const proposed = { card: card(), languageCode: "EN", cardSetId: 5 };
+  const other = { card: card({ id: 2 }), languageCode: "FR", cardSetId: 6 };
+
+  it("card, language and set must all differ", () => {
+    expect(allWrong(proposed, other)).toBe(true);
+    for (const same of [{ card: proposed.card }, { languageCode: "EN" }, { cardSetId: 5 }]) {
+      expect(allWrong(proposed, { ...other, ...same })).toBe(false);
+    }
+  });
+
+  it("a card not recognised proposed nothing right", () => {
+    expect(allWrong(null, proposed)).toBe(true);
+  });
 });
 
 describe("scanCardsFrom", () => {

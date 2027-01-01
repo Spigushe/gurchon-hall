@@ -26,6 +26,15 @@ export function draftFor(card: CardRow, row: ScanRow, languages: readonly string
   };
 }
 
+/** True if nothing of the proposal was right: neither the card, nor the language, nor the set. */
+export function allWrong(proposed: ScanDraft | null, chosen: ScanDraft): boolean {
+  return (
+    proposed?.card?.id !== chosen.card?.id &&
+    proposed?.languageCode !== chosen.languageCode &&
+    proposed?.cardSetId !== chosen.cardSetId
+  );
+}
+
 /** What the reading leaves uncertain, to check before confirming. */
 export function doubtsOf(row: ScanRow, card: CardRow, languages: readonly string[]): "set" | "language" | "both" | null {
   const set = !row.reading?.setSure && card.cardSetIds.length > 1;

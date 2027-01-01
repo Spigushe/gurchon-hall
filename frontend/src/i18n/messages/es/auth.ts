@@ -36,6 +36,7 @@ export default {
   logoutTitle: "Cierre de sesión",
   logoutExplain: "Borra los datos de este dispositivo. Se vuelven a cargar la próxima vez que inicies sesión.",
   administrator: "Administrador",
+  tester: "Probador",
   reportsKicker: "Crónicas",
   displayNameLabel: "Nombre que se muestra en las crónicas",
   usernameFallback: "usuario",

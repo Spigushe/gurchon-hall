@@ -145,6 +145,7 @@ const SCREEN_TITLES: Record<Route["name"], string> = {
   notebook: t("common.screenNotebook"),
   sync: t("common.navSync"),
   account: t("common.screenAccount"),
+  study: t("study.title"),
   help: t("common.help"),
   releases: t("common.screenReleases"),
   search: t("common.navSearch"),

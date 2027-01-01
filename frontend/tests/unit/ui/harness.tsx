@@ -83,6 +83,8 @@ export interface UiServer {
     failures: Map<string, { status: number; body: unknown } | "network">;
     nextId: number;
   };
+  /** The `/etude` routes (Lot 22): the body of the answer, or a whole `Response`. */
+  study: (request: Request, url: URL) => Promise<unknown>;
   requests: Array<{ method: string; path: string; search: string }>;
   client: ReturnType<typeof createClient<paths>>;
 }
@@ -105,6 +107,7 @@ function createUiServer(): UiServer {
       profileBodies: [],
     },
     shares: { list: [], bodies: [], failures: new Map(), nextId: 100 },
+    study: async () => new Response(null, { status: 404 }),
     requests: [],
     client: null as unknown as UiServer["client"],
   };
@@ -131,6 +134,10 @@ function createUiServer(): UiServer {
       if (url.pathname === "/health" || url.pathname.startsWith("/moi")) return accountResponse(ui, request, url);
       const vdb = /^\/vdb\/decks\/([^/]+)$/.exec(url.pathname);
       if (vdb) return vdbResponse(ui.vdbDecks.get(decodeURIComponent(vdb[1])));
+      if (url.pathname.startsWith("/etude")) {
+        const answer = await ui.study(request, url);
+        return answer instanceof Response ? answer : json(answer);
+      }
       const list = /^\/listes\/([^/]+)$/.exec(url.pathname);
       if (list) return vdbResponse(ui.lists.get(decodeURIComponent(list[1])));
       const card = /^\/cartes\/(\d+)$/.exec(url.pathname);
@@ -271,7 +278,7 @@ export interface AppOptions {
   catalog?: boolean;
   server?: FakeServer;
   /** Compte connu localement (copie du dernier `GET /moi`), écrit avant le premier rendu (Lot 12). */
-  account?: { id: number; email: string; username: string; role: "user" | "admin"; display_name?: string | null };
+  account?: { id: number; email: string; username: string; role: "user" | "tester" | "admin"; display_name?: string | null; scan_sharing?: boolean | null };
   /** Réglage du serveur simulé des lectures en ligne avant le premier rendu (sessions du compte…). */
   configure?: (ui: UiServer) => void;
   /** Default card language of the account; English when omitted. */

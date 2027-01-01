@@ -32,8 +32,8 @@ export const DRAWN = {
   },
 } satisfies Record<string, DrawnCard>;
 
-/** In the page, a function that draws a card on a table, at the centre of a canvas. */
-const DRAW = `(canvas, card, shake = 0) => {
+/** In the page, a function that draws a card on a table, at the centre of a canvas, `tilt` in degrees. */
+const DRAW = `(canvas, card, tilt = 0) => {
   const context = canvas.getContext("2d");
   const { width, height } = canvas;
   context.fillStyle = "#d9d4c8";
@@ -43,7 +43,9 @@ const DRAW = `(canvas, card, shake = 0) => {
   const cardWidth = (cardHeight * 63) / 88;
   const unit = cardWidth / 630;
   context.save();
-  context.translate((width - cardWidth) / 2 + shake, (height - cardHeight) / 2);
+  context.translate(width / 2, height / 2);
+  context.rotate((tilt * Math.PI) / 180);
+  context.translate(-cardWidth / 2, -cardHeight / 2);
   context.scale(unit, unit);
   context.fillStyle = "#101010";
   context.fillRect(0, 0, 630, 880);
@@ -69,16 +71,20 @@ const DRAW = `(canvas, card, shake = 0) => {
 }`;
 
 /** The JPEG photo of a drawn card. */
-export async function drawnPhoto(page: Page, card: DrawnCard): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
+export async function drawnPhoto(
+  page: Page,
+  card: DrawnCard,
+  tilt = 0,
+): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
   const base64 = await page.evaluate(
-    ([draw, drawn]) => {
+    ([draw, drawn, angle]) => {
       const canvas = document.createElement("canvas");
       canvas.width = 1500;
       canvas.height = 2000;
-      (0, eval)(draw as string)(canvas, drawn);
+      (0, eval)(draw as string)(canvas, drawn, angle);
       return canvas.toDataURL("image/jpeg", 0.92).split(",")[1];
     },
-    [DRAW, card] as const,
+    [DRAW, card, tilt] as const,
   );
   return { name: `${card.title}.jpg`, mimeType: "image/jpeg", buffer: Buffer.from(base64, "base64") };
 }

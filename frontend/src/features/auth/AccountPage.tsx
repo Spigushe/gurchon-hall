@@ -17,6 +17,8 @@ import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { LogoutControl } from "./LogoutControl";
 import "../sync/releaseNotes.css";
 import { InlineEditorHold } from "../games/InlineEditorHold";
+import { ScanSharingSection } from "../scan/ScanSharingSection";
+import { canStudy } from "../study/studyModel";
 import { AccountReports } from "../report/AccountReports";
 import { AccountShares } from "../share/AccountShares";
 import { t } from "../../i18n";
@@ -72,6 +74,10 @@ export function AccountPage() {
           <DisplayNameSection account={account ?? null} online={status.online} />
 
           <LanguageSection />
+
+          <ScanSharingSection />
+
+          {canStudy(account?.role) && <StudySection />}
 
           <section className="account-section" aria-labelledby="account-password-title">
             <h3 id="account-password-title" className="kicker">
@@ -178,9 +184,9 @@ function AccountHeader({ account }: { account: LocalAccount | null }) {
           {account.email}
         </p>
       )}
-      {account?.role === "admin" && (
+      {account && account.role !== "user" && (
         <span className="legality-tag legality-tag--legal account-header__role" data-testid="account-role">
-          {t("auth.administrator")}
+          {account.role === "admin" ? t("auth.administrator") : t("auth.tester")}
         </span>
       )}
     </header>
@@ -197,6 +203,24 @@ function LanguageSection() {
       </h3>
       <LocaleSelect persist={actions.setAccountLocale} />
       <CardLanguageSelect />
+    </section>
+  );
+}
+
+/** Entry to the study set of the card scan, for testers and administrators. */
+function StudySection() {
+  return (
+    <section className="account-section" aria-labelledby="account-study-title">
+      <h3 id="account-study-title" className="kicker">
+        {t("study.title")}
+      </h3>
+      <Link to={{ name: "study" }} className="account-row" data-testid="account-study-row">
+        <span className="account-row__text">
+          <span className="row__name">{t("study.open")}</span>
+          <span className="row__meta">{t("study.openHint")}</span>
+        </span>
+        <CaretRightIcon size={18} className="row__arrow" aria-hidden="true" />
+      </Link>
     </section>
   );
 }

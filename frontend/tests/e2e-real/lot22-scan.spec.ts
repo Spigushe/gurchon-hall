@@ -95,3 +95,61 @@ test("in a burst: each card laid down is photographed by itself, once, and waits
   await expect(page.getByTestId("scan-camera")).toHaveCount(0);
   await expect(page.getByTestId("scan-name")).toHaveText([CARDS.operation419, CARDS.aura], READING);
 });
+
+test("a new account is told about the study before anything is shared, and its choice reaches the server", async ({ page, api }) => {
+  await page.goto("/");
+  await page.locator("label.tab-option").filter({ hasText: "Inscription" }).click();
+  const form = page.getByTestId("signup-form");
+  await form.getByTestId("signup-email").fill("scan@example.com");
+  await form.getByTestId("signup-username").fill("scan-test");
+  await form.getByTestId("signup-password").fill("Sup3r-Secret-2!");
+  await form.getByTestId("signup-submit").click();
+  const notice = page.getByTestId("scan-sharing-notice");
+  await expect(notice).toBeVisible();
+  const sharing = async () => (await (await page.request.get(`${api.url}/moi`)).json()).scan_sharing as boolean | null;
+  expect(await sharing()).toBeNull();
+
+  // Closed without an answer: asked again at the next start.
+  await page.keyboard.press("Escape");
+  await expect(notice).toHaveCount(0);
+  await page.reload();
+  await notice.getByTestId("scan-sharing-accept").click();
+  await expect(notice).toHaveCount(0);
+  await expect.poll(sharing).toBe(true);
+
+  await page.goto("/#/compte");
+  await expect(page.getByTestId("account-scan-sharing")).toBeChecked();
+  await page.reload();
+  await expect(page.getByTestId("account-scan-sharing")).toBeChecked();
+  await expect(notice).toHaveCount(0);
+});
+
+test("a tester adds a tilted photo to the study: it leaves straightened, and the collection does not change", async ({ page, api }) => {
+  await api.setRole("tester");
+  await openApp(page);
+  await expectCatalogDownloaded(page);
+  await page.goto("/#/compte");
+  await page.getByTestId("account-study-row").click();
+  await page.getByTestId("study-import").setInputFiles(await drawnPhoto(page, DRAWN.aura, 9));
+  await page.getByTestId("study-draft").click();
+  const sheet = page.getByTestId("study-label");
+  await expect(sheet.getByTestId("study-straighten")).toBeChecked(READING);
+  await sheet.getByRole("searchbox").fill("aura");
+  await sheet.getByTestId("card-picker-option").filter({ hasText: CARDS.aura }).first().click();
+  await sheet.getByTestId("study-language").selectOption("EN");
+  await sheet.getByTestId("study-label-save").click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId("study-draft")).toHaveCount(0);
+
+  const photo = page.getByTestId("study-photo");
+  await expect(photo).toContainText(CARDS.aura);
+  await expect(photo.getByRole("img")).toHaveJSProperty("complete", true);
+  const { items } = await api.get<{ items: Array<{ straightened: number; capture: string }> }>("/etude/photos");
+  expect(items).toEqual([expect.objectContaining({ capture: "gallery", card_name: CARDS.aura })]);
+  expect(Math.abs(items[0].straightened + 9)).toBeLessThan(1.5);
+  expect(await api.get("/stock")).toEqual([]);
+
+  await photo.getByTestId("study-delete").click();
+  await photo.getByTestId("study-delete").click();
+  await expect(photo).toHaveCount(0);
+});

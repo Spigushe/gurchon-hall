@@ -27,10 +27,13 @@ export {
   createBurstMemory,
   createShutterGate,
   guideRect,
+  isSureCard,
   looksLikeCard,
   measure,
   sharpnessOf,
   sideCoverages,
+  straightenAngle,
   toGray,
+  turnedSize,
 } from "./aim/detect.ts";
 export type { AimSample, AimWaiting, CardPrint, Rect } from "./aim/detect.ts";

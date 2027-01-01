@@ -294,6 +294,61 @@ describe("the correction", () => {
   });
 });
 
+describe("may the person be contacted", () => {
+  const account = { id: 1, email: "lea@example.org", username: "lea-v", role: "user" as const, scan_sharing: true };
+
+  /** A scan kept by the study if corrected, its correction sheet open. */
+  async function correcting(over: { scan_sharing?: boolean; kept?: boolean } = {}) {
+    const { kept = true, ...sharing } = over;
+    const app = await open({ account: { ...account, ...sharing } });
+    await act(async () => {
+      await app.db.scans.put({
+        id: "a",
+        takenAt: Date.now(),
+        photo: photo(),
+        status: "read",
+        reading: null,
+        shot: { capture: "auto" },
+        sentAt: 1,
+        keptIfCorrected: kept,
+      });
+    });
+    fireEvent.click(await screen.findByTestId("scan-correct"));
+    const sheet = await screen.findByTestId("scan-correction");
+    fireEvent.change(within(sheet).getByRole("searchbox"), { target: { value: "theo" } });
+    fireEvent.click(await within(sheet).findByRole("button", { name: /Theo Bell/ }));
+    fireEvent.click(within(sheet).getByTestId("scan-correction-save"));
+    const sent = async () =>
+      (await app.runtime.outbox.list()).map(({ operation }) => (operation as { data: { contact?: boolean } }).data.contact);
+    return { ...app, sent };
+  }
+
+  it.each([
+    ["scan-contact-yes", true],
+    ["scan-contact-no", false],
+  ])("nothing read was right and the photo is kept: asks, then sends the answer (%s)", async (button, contact) => {
+    const { sent } = await correcting();
+    fireEvent.click(await screen.findByTestId(button));
+    await screen.findByTestId("scans-empty");
+    expect(await sent()).toEqual([contact]);
+  });
+
+  it("closing the question goes back to the correction, nothing sent", async () => {
+    const { sent } = await correcting();
+    await screen.findByTestId("scan-contact");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("scan-contact")).toBeNull());
+    expect(await sent()).toEqual([]);
+  });
+
+  it.each([{ kept: false }, { scan_sharing: false }])("asks nothing when the photo does not join the study (%o)", async (over) => {
+    const { sent } = await correcting(over);
+    await screen.findByTestId("scans-empty");
+    expect(screen.queryByTestId("scan-contact")).toBeNull();
+    expect(await sent()).toEqual([undefined]);
+  });
+});
+
 describe("the camera", () => {
   beforeEach(() => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);

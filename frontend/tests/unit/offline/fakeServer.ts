@@ -178,6 +178,8 @@ export interface FakeServer {
     scans: Json[];
     /** Answer to the next `PUT /scans/{id}`, once; empty: accepted. */
     scanAnswers: Array<{ status: number; code?: string }>;
+    /** `kept_if_corrected` of the scans received from now on. */
+    scanKept: boolean;
     players: FakePlayer[];
     venues: FakeVenue[];
     tournaments: FakeTournament[];
@@ -279,6 +281,7 @@ export function createFakeServer(): FakeServer {
     loans: [],
     scans: [],
     scanAnswers: [],
+    scanKept: false,
     players: [{ id: 1, name: "Moi", is_me: true }],
     venues: [],
     tournaments: [],
@@ -1138,7 +1141,7 @@ export function createFakeServer(): FakeServer {
       const refused = state.scanAnswers.shift();
       if (refused) return json({ detail: "refused", code: refused.code }, refused.status);
       const { taken_at, card_ids = [], card_set_id = null, set_sure = false, language_code = null } = body as Json;
-      const scan = { id: sentScan[1], taken_at, expires_at: taken_at, card_ids, card_set_id, set_sure, language_code, kept_if_corrected: false };
+      const scan = { id: sentScan[1], taken_at, expires_at: taken_at, card_ids, card_set_id, set_sure, language_code, kept_if_corrected: state.scanKept };
       state.scans = [...state.scans.filter((other) => other.id !== scan.id), scan];
       return json(scan);
     }

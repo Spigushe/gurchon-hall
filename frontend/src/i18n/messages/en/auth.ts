@@ -35,6 +35,7 @@ export default {
   logoutTitle: "Sign out",
   logoutExplain: "Clears this device's data. It is loaded again the next time you sign in.",
   administrator: "Administrator",
+  tester: "Tester",
   reportsKicker: "Tournament reports",
   displayNameLabel: "Name to show in tournament reports",
   usernameFallback: "username",

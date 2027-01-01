@@ -24,6 +24,7 @@ import { CopiedVdbLinkIntake } from "./features/decks/vdb/CopiedVdbLinkIntake";
 import { GameLinkIntake } from "./features/games/GameLinkIntake";
 import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
+import { ScanSharingNotice } from "./features/scan/ScanSharingNotice";
 import { ScansProvider } from "./features/scan/ScansProvider";
 import { TourProvider } from "./features/tour/TourProvider";
 import { useTour } from "./features/tour/TourContext";
@@ -70,6 +71,7 @@ const NotebookPage = lazy(() => import("./features/games/NotebookPage").then((m)
 const SyncPage = lazy(() => import("./features/sync/SyncPage").then((m) => ({ default: m.SyncPage })));
 const SearchPage = lazy(() => import("./features/search/SearchPage").then((m) => ({ default: m.SearchPage })));
 const AccountPage = lazy(() => import("./features/auth/AccountPage").then((m) => ({ default: m.AccountPage })));
+const StudyPage = lazy(() => import("./features/study/StudyPage").then((m) => ({ default: m.StudyPage })));
 const HelpPage = lazy(() => import("./features/help/HelpPage").then((m) => ({ default: m.HelpPage })));
 
 const ReleaseJournalPage = lazy(() =>
@@ -117,6 +119,7 @@ for (const importRoute of [
   () => import("./features/search/SearchPage"),
   () => import("./features/auth/AccountPage"),
   () => import("./features/help/HelpPage"),
+  () => import("./features/study/StudyPage"),
   () => import("./features/sync/ReleaseJournalPage"),
 ]) {
   importRoute().catch(() => {});
@@ -250,6 +253,8 @@ function Page({ route }: { route: Route }) {
       return <SyncPage />;
     case "account":
       return <AccountPage />;
+    case "study":
+      return <StudyPage />;
     case "help":
       return <HelpPage article={route.article} />;
     case "releases":
@@ -621,6 +626,7 @@ function AppShell() {
       {/* Popup « nouvelle version » (Lot 12, P5) : les notes de la release qui
           attend, puis « Mettre à jour ». */}
       <AppUpdateDialog />
+      <ScanSharingNotice />
     </CatalogProvider>
   );
 }
