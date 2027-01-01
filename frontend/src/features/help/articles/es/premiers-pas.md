@@ -26,7 +26,7 @@ El inicio propone cuatro pasos mientras no estén hechos: llenar tu colección, 
 
 1. Añade algunas cartas a tu colección.
 2. Crea un mazo, o impórtalo desde VDB.
-3. Anota una partida: mazo, número de jugadores, tus VP.
+3. Anota una partida: mazo, número de personas, tus VP.
 4. Anota un préstamo. Consulta [Préstamos](#/aide/prets-et-emprunts).
 
 ## La visita guiada

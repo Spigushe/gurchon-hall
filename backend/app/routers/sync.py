@@ -25,7 +25,7 @@ from app.routers.common import (
     DbSession,
 )
 from app.schemas.sync import SyncRequest, SyncResult
-from app.services import sync
+from app.services import scans, sync
 from app.services.errors import UnavailableError
 
 router = APIRouter(tags=["sync"])
@@ -65,7 +65,7 @@ def sync_operations(
     # resolved (and the session checked) before the write lock is taken, never during
     # the batch (Lot 6, `docs/lots/06-comptes/decisions.md`).
     try:
-        return sync.apply_batch(db.get_bind(), payload, user.id)
+        result = sync.apply_batch(db.get_bind(), payload, user.id)
     except WriteLockTimeout as error:
         # A concurrent write that lasts too long is not a verdict on the batch: nothing
         # was applied, the client sends the same batch again, keys included.
@@ -74,3 +74,7 @@ def sync_operations(
             code="write_in_progress",
             headers={"Retry-After": str(RETRY_AFTER_SECONDS)},
         ) from error
+    if any(operation.type.startswith("scan.") for operation in payload.operations):
+        # After the batch is committed: a photo is only deleted once its scan is closed.
+        scans.sweep(db, user.id)
+    return result

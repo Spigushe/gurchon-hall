@@ -1,7 +1,8 @@
 import type { components } from "../../api-client/schema.d.ts";
 import type { ApiClient } from "../../offline/vtes";
-import { describeErrorBody, parseRetryAfter } from "../../offline/vtes/transport";
+import { parseRetryAfter } from "../../offline/vtes/transport";
 import { t } from "../../i18n";
+import { describeAccountRefusal, LOG_IN_RULES, SIGN_UP_RULES, type FieldRules } from "./accountRefusal";
 
 export type UserRead = components["schemas"]["UserRead"];
 type UserSignUp = components["schemas"]["UserSignUp"];
@@ -33,7 +34,7 @@ export type AuthResult = AuthOk | AuthError | AuthNetworkError;
  * Un seul message par statut, sans détail qui distinguerait une adresse
  * inconnue d'un mauvais mot de passe (P1 : « pas d'oracle sur la connexion »,
  * déjà garanti côté serveur — on ne réinvente pas de distinction ici).
- * `describeErrorBody` (contrat) prime quand le serveur en fournit un, sinon ce
+ * `describeAccountRefusal` (contrat) prime quand le serveur en fournit un, sinon ce
  * repli générique s'applique.
  */
 const FALLBACK_MESSAGES: Record<number, string> = {
@@ -44,12 +45,12 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   429: t("auth.error429"),
 };
 
-function errorFrom(status: number, error: unknown, headers: Headers): AuthError {
+function errorFrom({ status, headers }: Response, error: unknown, rules: FieldRules): AuthError {
   const retryAfterMs = status === 429 ? parseRetryAfter(headers.get("Retry-After")) : undefined;
   return {
     kind: "error",
     status,
-    message: describeErrorBody(error) || FALLBACK_MESSAGES[status] || t("auth.unexpectedError", { status }),
+    message: describeAccountRefusal(error, rules) || FALLBACK_MESSAGES[status] || t("auth.unexpectedError", { status }),
     ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
   };
 }
@@ -66,7 +67,7 @@ export async function signUp(client: ApiClient, input: UserSignUp): Promise<Auth
   try {
     const { data, error, response } = await client.POST("/inscription", { body: input });
     if (data) return { kind: "ok", user: data };
-    return errorFrom(response.status, error, response.headers);
+    return errorFrom(response, error, SIGN_UP_RULES);
   } catch (failure) {
     return networkError(failure);
   }
@@ -77,7 +78,7 @@ export async function logIn(client: ApiClient, input: UserLogIn): Promise<AuthRe
   try {
     const { data, error, response } = await client.POST("/connexion", { body: input });
     if (data) return { kind: "ok", user: data };
-    return errorFrom(response.status, error, response.headers);
+    return errorFrom(response, error, LOG_IN_RULES);
   } catch (failure) {
     return networkError(failure);
   }

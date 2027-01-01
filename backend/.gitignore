@@ -17,3 +17,9 @@ coverage.json
 
 # simulated VDB reads (scripts/vdb_stub.py, Lot 9)
 .vdb-stub/
+
+# photos of the card scan, next to the development database (Lot 22)
+*-photos/
+
+# images of the promos, downloaded by scripts/promo_images.py (Lot 22)
+promo-images/

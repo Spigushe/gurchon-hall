@@ -101,6 +101,13 @@ class ExportedAccount(ReadModel):
             "`format_version`."
         ),
     )
+    scan_sharing: bool | None = Field(
+        default=None,
+        description=(
+            "Whether scanned photos may join the study set, null if never answered; "
+            "added without changing `format_version`."
+        ),
+    )
 
 
 class ExportedInventory(ReadModel):

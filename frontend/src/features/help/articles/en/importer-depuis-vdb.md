@@ -27,7 +27,7 @@ In every case, the deck is created only after you confirm it in the preview.
 
 ## Taking cards from your collection
 
-In the preview, a form shows, card by card, the available copies in your collection, storage by storage. Nothing is ticked for you: you choose what the deck takes, or take in one go everything available in “Non rangé” (the unsorted storage). Cards not taken stay as proxies, in the chosen language. If everything is taken from the collection, the proxy permission is removed.
+In the preview, a form shows, card by card, the available copies in your collection, storage by storage. Nothing is ticked for you: you choose what the deck takes, or take in one go everything available in “Unsorted”. Cards not taken stay as proxies, in the chosen language. If everything is taken from the collection, the proxy permission is removed.
 
 ## Updating a linked deck
 

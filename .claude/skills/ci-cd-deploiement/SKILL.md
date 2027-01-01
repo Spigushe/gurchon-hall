@@ -6,7 +6,7 @@ description: Monorepo pipeline: lint + tests + build for back end and front end,
 # CI/CD & deployment
 
 ## Pipeline (at each change)
-`.github/workflows/ci.yml`, on push to `main` and on every PR, four jobs
+`.github/workflows/ci.yml`, on push to `main` and on every PR, five jobs
 in parallel:
 1. **docs**: `node scripts/check-docs-links.mjs` (relative links and `docs/…`
    paths).
@@ -25,15 +25,18 @@ in parallel:
    compares the screenshots of the base CSS with those of the head: table in the
    job summary, warning and `comparaison-css` artefact, without blocking
    (`VB_BLOCKING`). The job fails if a build or the walkthrough breaks.
+5. **card-scan** (Node 24): `npm ci`, `npm run typecheck`, `npm test` in
+   `card-scan/`. The measurement bench stays local, its photos being kept out of
+   the repository.
 The CRAP score (`docs/reference/qa-crap.md`, owner `qa-tests`) fails on a
 new function above 30 or on a score that has risen compared with the
 `docs/qa-baselines/crap/` baselines; never rewrite a baseline to
 unblock a pipeline.
 Argon2 costs lowered at the workflow level (`ARGON2_MEMORY_COST_KIB=8192`,
-`ARGON2_TIME_COST=1`), never in production. Merge gate: all four jobs
+`ARGON2_TIME_COST=1`), never in production. Merge gate: all five jobs
 green.
 Locally, the same sequence goes through `scripts/run.ps1 test` / `run.sh test`
-and `build`.
+and `build`, except for `card-scan/`, whose commands run from its folder.
 
 ## PWA constraints
 - **HTTPS mandatory** outside `localhost`: without it, no service
@@ -45,8 +48,9 @@ and `build`.
   scripted check of the criteria above.
 
 ## Reproducibility
-- **Lockfiles** committed: `backend/uv.lock`, `frontend/package-lock.json`.
-  Dependabot follows `uv`, `npm` and `github-actions`.
+- **Lockfiles** committed: `backend/uv.lock`, `frontend/package-lock.json`,
+  `card-scan/package-lock.json`.
+  Dependabot follows `uv`, `npm` (both folders) and `github-actions`.
 - Pinned versions; environment variables documented in
   `backend/.env.example` (the backend loads no `.env` by itself).
 

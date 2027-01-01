@@ -9,7 +9,7 @@ import { renderApp, setOnline, deckAction } from "./harness";
 /**
  * Lot Import VDB, A3 : le formulaire commun de service des cartes par la
  * collection, dans ses trois entrées (aperçu de l'import, mise à jour depuis
- * VDB, « Prendre au stock »), et le bouton « Ajouter à ma collection » du
+ * VDB, « Prendre dans la collection »), et le bouton « Ajouter à ma collection » du
  * détail d'une carte (P6). Tout se joue hors ligne : la collection se lit sur
  * le miroir local.
  */
@@ -200,7 +200,7 @@ describe("import : le formulaire de service", () => {
   });
 });
 
-// --- « Prendre au stock » ------------------------------------------------------
+// --- « Prendre dans la collection » ------------------------------------------------------
 
 async function deckWithProxies(options: { lines?: DeckCardInput[]; archived?: boolean; proxyAllowed?: boolean } = {}) {
   const app = await renderApp({ server: serveServer(), catalog: true, online: false });
@@ -217,7 +217,7 @@ async function openDeck(key: DeckKey) {
   return screen.findByTestId("deck-page");
 }
 
-describe("« Prendre au stock »", () => {
+describe("« Prendre dans la collection »", () => {
   it("le bouton est absent d'un deck sans proxy ou archivé", async () => {
     const noProxy = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 0 }] });
     await openDeck(noProxy.key);
@@ -421,7 +421,7 @@ describe("détail d'une carte : « Remplacer des proxies » (P6, D15)", () => {
     expect(option).toHaveAttribute("data-replaces", "true");
     const convert = within(section).getByTestId("deck-card-convert");
     expect(await within(convert).findByTestId("deck-card-convert-guard")).toHaveTextContent(
-      "Vous avez 2 exemplaires disponibles en collection, prenez-en au stock directement",
+      "Vous avez 2 exemplaires disponibles dans la collection : prenez-les directement",
     );
     expect(option.compareDocumentPosition(convert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -627,9 +627,9 @@ describe("détail d'une carte : possédés et proxies sur deux rangées", () => 
   });
 });
 
-// --- P10 : « Prendre au stock » pour une seule carte ---------------------------
+// --- P10 : « Prendre dans la collection » pour une seule carte ---------------------------
 
-describe("détail d'une carte : « Prendre au stock » pour elle seule (P10)", () => {
+describe("détail d'une carte : « Prendre dans la collection » pour elle seule (P10)", () => {
   async function openDetail(app: Awaited<ReturnType<typeof deckWithProxies>>, cardId = 20) {
     await openDeck(app.key);
     const row = () =>
@@ -724,7 +724,7 @@ describe("détail d'une carte : un exemplaire du stock remplace un proxy", () =>
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 4 });
     const detail = await openDetail(app);
     await unfold(detail);
-    expect(await within(detail).findByTestId("deck-card-stock-kicker")).toHaveTextContent("Remplacer un proxy par un exemplaire du stock");
+    expect(await within(detail).findByTestId("deck-card-stock-kicker")).toHaveTextContent("Remplacer un proxy par un exemplaire de la collection");
     const option = await within(detail).findByTestId("deck-card-stock-option");
     expect(option).toHaveAttribute("data-replaces", "true");
     fireEvent.click(option);
@@ -756,7 +756,7 @@ describe("détail d'une carte : un exemplaire du stock remplace un proxy", () =>
     const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 1, proxyQuantity: 0 }] });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 3 });
     const detail = await openDetail(app);
-    expect(await within(detail).findByTestId("deck-card-stock-kicker")).toHaveTextContent("Ajouter un exemplaire du stock");
+    expect(await within(detail).findByTestId("deck-card-stock-kicker")).toHaveTextContent("Ajouter un exemplaire de la collection");
     const option = await within(detail).findByTestId("deck-card-stock-option");
     expect(option).toHaveAttribute("data-replaces", "false");
     fireEvent.click(option);

@@ -1,7 +1,9 @@
+import { t } from "../i18n";
+
 /** Squelettes de chargement (handoff Nocturne) : lecture du miroir local, aucun appel réseau. */
 export function LoadingState({
   groups = 3,
-  caption = "Chargement…",
+  caption = t("common.loading"),
   variant = "list",
 }: {
   groups?: number;
@@ -11,7 +13,7 @@ export function LoadingState({
 }) {
   if (variant === "table") {
     return (
-      <div className="loading-state" aria-busy="true" aria-label="Chargement en cours">
+      <div className="loading-state" aria-busy="true" aria-label={t("common.loadingLabel")}>
         {Array.from({ length: groups }, (_, index) => (
           <div className="skeleton-row" key={index} aria-hidden="true">
             <span className="skeleton skeleton--col-wide" />
@@ -27,7 +29,7 @@ export function LoadingState({
   }
 
   return (
-    <div className="loading-state" aria-busy="true" aria-label="Chargement en cours">
+    <div className="loading-state" aria-busy="true" aria-label={t("common.loadingLabel")}>
       {Array.from({ length: groups }, (_, index) => (
         <div className="skeleton-group" key={index} aria-hidden="true">
           <span className="skeleton skeleton--title" />

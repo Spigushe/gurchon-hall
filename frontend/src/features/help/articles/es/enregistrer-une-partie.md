@@ -1,11 +1,11 @@
 ---
 title: Anotar una partida
-summary: Anota una partida: mazo, jugadores, posición, VP y Game Win.
+summary: Anota una partida: mazo, personas en la mesa, posición, VP y Game Win.
 category: play
 order: 6
 ---
 
-La aplicación sigue **tus** resultados: tus VP, tu Game Win, tu posición y tu clasificación final. No guarda las puntuaciones de los demás jugadores.
+La aplicación sigue **tus** resultados: tus VP, tu Game Win, tu posición y tu clasificación final. No guarda las puntuaciones de las demás personas.
 
 ## Anotar una partida
 
@@ -13,20 +13,20 @@ En **Partidas**, toca **Nueva partida**. En el ordenador, la tecla `N` también 
 
 - la fecha y el **lugar** (un lugar nuevo se crea al momento);
 - el **torneo**, o «Amistosa» para una partida fuera de torneo;
-- el número de **jugadores en la mesa**, de 2 a 6;
+- el número de **personas en la mesa**, de 2 a 6;
 - **Mi mazo**;
 - **Mi posición**;
 - **Mis VP**, en pasos de medio punto;
 - **Game Win**.
 
-Puedes nombrar a cada oponente, con su posición y el clan y el arquetipo de su mazo. Estos datos alimentan el balance. La **Agenda**, en la página Partidas, guarda los oponentes y lugares ya anotados.
+Puedes nombrar a cada oponente, con su posición y el clan y el arquetipo de su mazo. Estos datos alimentan el balance. La **Agenda**, en la página Partidas, guarda las personas y los lugares ya anotados.
 
 ## VP y Game Win
 
-- Un jugador gana 1 VP cada vez que su presa es expulsada, 1 VP si es el último superviviente y 0,5 VP si sigue en juego cuando acaba el tiempo o si se retira.
-- El **Game Win** es para el jugador que tiene al menos 2 VP y estrictamente más que cada uno de los demás.
+- Una persona gana 1 VP cada vez que su presa es eliminada, 1 VP si es la última superviviente y 0,5 VP si sigue en juego cuando acaba el tiempo o si se retira.
+- El **Game Win** es para la persona que tiene al menos 2 VP y estrictamente más que cada una de las demás.
 
-La aplicación no conoce los VP de los demás. Cuando los tuyos bastan para probar el Game Win, lo marca y lo bloquea. No admite un Game Win con menos de 2 VP, salvo en la final: con empate a VP, la victoria es para el mejor clasificado tras las rondas, y entonces puedes marcarlo.
+La aplicación no conoce los VP de las demás personas. Cuando los tuyos bastan para probar el Game Win, lo marca y lo bloquea. No admite un Game Win con menos de 2 VP, salvo en la final: con empate a VP, la victoria es para la persona mejor clasificada tras las rondas, y entonces puedes marcarlo.
 
 ## La lista jugada
 

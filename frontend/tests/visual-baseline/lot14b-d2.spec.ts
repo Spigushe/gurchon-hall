@@ -243,7 +243,7 @@ for (const width of [
       await go("#/decks");
       await nav.openDeck(page, "Banu Princes");
       await page.getByTestId("deck-card").first().getByTestId("deck-card-open").click();
-      await page.getByRole("button", { name: /^Remplacer par un proxy une carte empruntée de/ }).first().click();
+      await page.getByRole("button", { name: /^Remplacer par un proxy un exemplaire emprunté de/ }).first().click();
       await expect(page.getByTestId("deck-card-borrowed-leaving")).toBeVisible();
       await page.waitForTimeout(300);
       // Capture du viewport, la ligne en haut : en pleine page, la barre fixe du téléphone masquerait ses rangées.

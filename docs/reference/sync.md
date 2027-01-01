@@ -40,6 +40,8 @@ does not touch `/sync` adds nothing.
   online settings of the report, `PATCH /moi` (v1.2.2) and all
   reads.
 
+With Lot 22 (v2.9.0, not yet in production): 35 types over 13 kinds, section "Card scan".
+
 ## Change log
 
 | Version | Lot | Change to `/sync` | Section |
@@ -64,6 +66,7 @@ does not touch `/sync` adds nothing.
 | v2.6.0, in production since 2026-12-30 | Lot 19 | one more type, `tutorial.record` (outcome of a tutorial, per account), thirty in all, and one kind, `tutorial`; no existing shape changed; journal CHECKs widened by R23 | “Lot 19” |
 | v2.7.0, in production since 2026-12-31 | Lot 20 | no type changed; an optional field, `played_decklist`, in `game.create`: the list played with the deck of my row | “Lot 20” |
 | v2.8.0, in production since 2026-12-31 | Lot 21 | two more types, `account.set_locale` and `account.set_card_language`, thirty-two in all, and one kind, `account`; a refusal gains `reason`, `params` and `causes`, all optional and stored in the journal (R24); no existing form changed | "Account language", "Details of a refusal" |
+| v2.9.0, not yet in production | Lot 22 | three more types, `scan.confirm`, `scan.delete` and `account.set_scan_sharing`, thirty-five in all, and one kind, `scan`; no existing form changed; journal CHECKs widened by R25 | "Card scan" |
 
 Lots 3 to 8 were delivered before the first release (v1.0.0, 2026-11-17).
 
@@ -1621,6 +1624,36 @@ table, so a code it does not hold is refused alone, `not_found` with the reason
 `language_not_found`. On the client the choice is also written, in the same
 transaction, in the local account copy (`meta`, `card_language`), which entry forms
 read; an answer of `GET /moi` never overwrites a choice still queued.
+
+## Card scan
+
+Three types, thirty-five in all, and one kind, `scan`, added to the CHECKs of the journal by
+R25 (`c4e8b2f71a35`).
+
+| Type | Payload | Online equivalent |
+| --- | --- | --- |
+| `scan.confirm` | `scan_id`, `data: ScanValidation` (card, set, language, optional storage place, `contact`) | `POST /scans/{scan_id}/validation` (`confirmScan`) |
+| `scan.delete` | `scan_id` | `DELETE /scans/{scan_id}` (`deleteScan`) |
+| `account.set_scan_sharing` | `data: ScanSharingWrite` (`enabled`) | `PUT /moi/partage-scans` (`setAccountScanSharing`) |
+
+**`scan.confirm` adds one copy**, where `stock.upsert` sets a quantity. A scan is handled only once,
+which makes the addition safe: a second device that answers the same scan is refused, `conflict`
+with the reason `scan_already_handled`, and nothing is added. A scan that expired on the server, or
+whose photo never left the phone, still adds its card. An unknown card, set, language or storage
+place gives `not_found`, and the scan stays open.
+
+**`scan.delete` and `account.set_scan_sharing` are never rejected.** The sharing choice is a state:
+the last write wins, and it applies to the `scan.confirm` that follow it in the queue.
+
+**The verdict.** `resource.kind` is `scan` or `account`, all identifiers null. The journal names
+neither the scan nor the card: next to a date, they would link the photos of the study set to the
+account. The photos of the handled scans are deleted once the batch is committed.
+
+**Outside the queue**: the photos themselves, sent by `PUT /scans/{scan_id}`.
+
+**Deployment.** An older server answers 422 to the batch: deploy the backend first, or both together.
+
+Tests: `backend/tests/test_lot22_scans.py`, `backend/tests/test_migrations.py` (R25).
 
 ## Details of a refusal
 

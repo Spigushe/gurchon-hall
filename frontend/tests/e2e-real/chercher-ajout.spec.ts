@@ -63,7 +63,7 @@ test("ajout hors ligne à un deck, puis aux deux : rechargé hors ligne, rejoué
   await sheet.getByTestId("search-add-target-deck").click();
   await expect(sheet.getByTestId("search-add-deck")).toHaveValue(`id:${deck.id}`);
   await sheet.getByTestId("search-add-copies").getByRole("spinbutton").fill("2");
-  await expect(sheet.getByTestId("search-add-possessed")).toContainText("0 disponible au stock");
+  await expect(sheet.getByTestId("search-add-possessed")).toContainText("0 disponible dans la collection");
   await expect(sheet.getByTestId("search-add-effect")).toContainText("2 en proxy");
   await sheet.getByTestId("search-add-submit").click();
   await expect(sheet).toHaveCount(0);

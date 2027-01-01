@@ -15,7 +15,7 @@ No celular, uma barra no rodapé dá acesso às cinco seções. No computador, e
 - **Início**: o resumo do momento, o que falta fazer, seus decks jogados e últimas partidas.
 - **Coleção**: as cartas que você possui, com idioma e expansão. Veja [Minha coleção](#/aide/ma-collection).
 - **Decks**: seus decks e a composição deles. Veja [Meus decks](#/aide/mes-decks).
-- **Partidas**: suas partidas, torneios, a agenda de adversários e locais e o balanço. Veja [Registrar uma partida](#/aide/enregistrer-une-partie).
+- **Partidas**: suas partidas, torneios, a agenda de oponentes e locais e o balanço. Veja [Registrar uma partida](#/aide/enregistrer-une-partie).
 - **Buscar**: uma busca no catálogo de cartas. No computador, o campo da barra superior abre a mesma busca.
 
 Seu nome, no alto da tela, abre a conta (no computador, um menu leva até ela): senha, sessões, exportação dos dados. A sincronização abre a partir da conta.
@@ -26,7 +26,7 @@ O início propõe quatro passos enquanto não forem feitos: preencher a coleçã
 
 1. Adicione algumas cartas à sua coleção.
 2. Crie um deck ou importe um do VDB.
-3. Registre uma partida: deck, número de jogadores, seus VP.
+3. Registre uma partida: deck, número de pessoas, seus VP.
 4. Registre um empréstimo. Veja [Empréstimos](#/aide/prets-et-emprunts).
 
 ## O tour guiado

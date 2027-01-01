@@ -154,7 +154,7 @@ function NameCell({ row, renderName }: { row: DeckTableRow; renderName?: DeckTab
       <BorrowedMark count={borrowedQuantityOf(row.lines)} />
       {row.facts?.card.advanced && (
         <span className="deck-table__advanced" data-testid="deck-card-advanced">
-          <GlyphIcon glyph={ADVANCED_GLYPH} label="Advanced" />
+          <GlyphIcon glyph={ADVANCED_GLYPH} label={t("common.glyphAdvanced")} />
         </span>
       )}
       {row.pending && (
@@ -325,7 +325,7 @@ function LibraryGroupBlock({
           })}
           <span className="deck-table__group-label">{group.label}</span>
           <span className="deck-table__group-total">{group.total}</span>
-          {group.trifles > 0 && <span className="deck-table__group-note">{t("decks.trifleCount", { total: group.trifles })}</span>}
+          {group.trifles > 0 && <span className="deck-table__group-note">{t("decks.trifleCount", { count: group.trifles })}</span>}
         </span>
       </div>
       {group.rows.map((row, index) => {

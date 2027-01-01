@@ -87,7 +87,7 @@ export function importEffectText(
   const parts = [
     serve.taken > 0 ? t("decks.takenFromCollection", { count: serve.taken }) : null,
     borrowed > 0 ? t("decks.borrowedAdjective", { count: borrowed }) : null,
-    t("decks.asProxy", { total: total - served }),
+    t("decks.asProxy", { count: total - served }),
   ].filter(Boolean);
   return `${t("decks.importSummary", { count: total, parts: parts.join(", ") })} ${proxies} ${t("decks.completeIfLegal")}`;
 }

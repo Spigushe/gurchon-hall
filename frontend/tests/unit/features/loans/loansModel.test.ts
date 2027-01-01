@@ -179,17 +179,17 @@ describe("decks : icône et mention des cartes prêtées (D2, D12)", () => {
 describe("Carnet : la suppression d'une personne qui a des prêts (C13)", () => {
   it("garde les messages existants sans prêt et ne refuse rien à qui n'a rien", () => {
     expect(playerDeleteRefusal("Yann B.", 0, 0)).toBeNull();
-    expect(playerDeleteRefusal("Marc F.", 1)).toBe("Marc F. figure à 1 table : retirez-le d'abord de cette partie pour le supprimer.");
+    expect(playerDeleteRefusal("Marc F.", 1)).toBe("Marc F. figure à 1 table : retirez d'abord cette personne de cette partie pour la supprimer.");
   });
 
   it("refuse une personne qui a un prêt, en cours ou rendu, et dit quoi faire", () => {
-    expect(playerDeleteRefusal("Léa", 0, 1)).toBe("Léa a 1 prêt, en cours ou rendu : supprimez d'abord son prêt dans « Mes prêts » pour le supprimer.");
+    expect(playerDeleteRefusal("Léa", 0, 1)).toBe("Léa a 1 prêt, en cours ou rendu : supprimez d'abord son prêt dans « Mes prêts » pour supprimer cette personne.");
     expect(playerDeleteRefusal("Léa", 0, 2)).toContain("supprimez d'abord ses prêts dans « Mes prêts »");
   });
 
   it("dit les deux obstacles ensemble", () => {
     expect(playerDeleteRefusal("Léa", 2, 1)).toBe(
-      "Léa figure à 2 tables et a 1 prêt : retirez-le de ces parties, puis supprimez d'abord son prêt dans « Mes prêts », pour le supprimer.",
+      "Léa figure à 2 tables et a 1 prêt : retirez cette personne de ces parties, puis supprimez d'abord son prêt dans « Mes prêts », pour la supprimer.",
     );
   });
 

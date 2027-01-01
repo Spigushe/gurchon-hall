@@ -92,7 +92,7 @@ describe("import d'une liste, hors ligne", () => {
     const preview = await screen.findByTestId("deck-import-preview");
     expect(within(preview).getByTestId("deck-import-name")).toHaveValue("Trophy Hunter");
     expect((within(preview).getByTestId("deck-import-notes") as HTMLTextAreaElement).value).toMatch(
-      /^Auteur : Guillermo\n\nUn deck de test\n\nImporté de VDB le \d+ \S+ \d{4}$/,
+      /^Liste de : Guillermo\n\nUn deck de test\n\nImporté de VDB le \d+ \S+ \d{4}$/,
     );
     expect(within(preview).getByTestId("deck-import-effect")).toHaveTextContent(
       "9 cartes en proxy : le deck autorisera les proxies.",
@@ -227,7 +227,7 @@ describe("import par l'adresse d'un deck VDB", () => {
     expect(within(preview).getByTestId("deck-import-source")).toHaveTextContent("lié à VDB (4fc0ee5e9)");
     expect(within(preview).getByTestId("deck-import-name")).toHaveValue("Guns and shit");
     // Deck lié : pas de date d'import dans les notes, le détail montre le lien.
-    expect(within(preview).getByTestId("deck-import-notes")).toHaveValue("Auteur : Édouard\n\nDate: 2026-01-25");
+    expect(within(preview).getByTestId("deck-import-notes")).toHaveValue("Liste de : Édouard\n\nDate: 2026-01-25");
     expect(within(preview).getByTestId("deck-import-report-empty")).toBeInTheDocument();
 
     setOnline(false);

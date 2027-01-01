@@ -437,7 +437,7 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
 
   it("D23 : « − » sur une ligne (2, 0) toute empruntée la garde à 2 avec un proxy, l'avis dit l'échange, sans avis de tête", async () => {
     const { app } = await deckBorrowing(2);
-    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy une carte empruntée de Élan vital (FR)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy un exemplaire emprunté de Élan vital (FR)" }));
     const notice = await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
     expect(notice).toHaveTextContent(
       "1 carte empruntée quitte le deck, remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour.",
@@ -454,7 +454,7 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
 
   it("D23 : « − » suivant, la ligne (2, 1) passe toute en proxy, et « − » encore la baisse sans carte empruntée", async () => {
     const { app } = await deckBorrowing(2);
-    const swap = "Remplacer par un proxy une carte empruntée de Élan vital (FR)";
+    const swap = "Remplacer par un proxy un exemplaire emprunté de Élan vital (FR)";
     fireEvent.click(screen.getByRole("button", { name: swap }));
     await waitFor(() => expect(screen.getAllByTestId("deck-card-borrowed")[0]).toHaveAttribute("data-count", "1"), LOADED);
     fireEvent.click(await screen.findByRole("button", { name: swap }));
@@ -471,7 +471,7 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
 
   it("D23, Q6 : « − » à 1 sur (1, 0) empruntée échange, puis « − » retire la ligne sans avis", async () => {
     const { app } = await deckBorrowing(1);
-    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy une carte empruntée de Élan vital (FR)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy un exemplaire emprunté de Élan vital (FR)" }));
     const notice = await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
     expect(notice).toHaveTextContent("1 carte empruntée quitte le deck, remplacée par un proxy");
     expect(screen.queryByTestId("deck-removed-borrowed-notice")).not.toBeInTheDocument();
@@ -495,7 +495,7 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
     await app.runtime.actions.updateDeck(deck.key, { proxyAllowed: false });
     await go({ name: "deck", key: deck.key });
     await screen.findByTestId("deck-page");
-    fireEvent.click(await screen.findByRole("button", { name: "Remplacer par un proxy une carte empruntée de Élan vital (FR)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remplacer par un proxy un exemplaire emprunté de Élan vital (FR)" }));
     const notice = await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
     expect(notice).toHaveTextContent("remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour. Le deck autorise de nouveau les proxies.");
     const sent = await written(app);
@@ -595,7 +595,7 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
   it("les steppers d'une ligne mixte gardent D23 : échange, puis baisse sans emprunt, puis retrait de la ligne", async () => {
     const { app } = await mixedLine();
     // « − » du stepper : la carte empruntée est échangée, la ligne reste à 2 et passe toute en proxy.
-    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy une carte empruntée de Élan vital (FR)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy un exemplaire emprunté de Élan vital (FR)" }));
     await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
     await waitFor(() => expect(screen.queryAllByTestId("deck-card-borrowed")).toHaveLength(0), LOADED);
     expect(await written(app)).toContain("2,2");

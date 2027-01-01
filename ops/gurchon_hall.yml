@@ -23,6 +23,10 @@
     backend_work_dir: "/home/{{ username }}/projects/{{ backend_domain }}/backend"
     database_path: "{{ backend_work_dir }}/vtes.db"
     backup_dir: "/home/{{ username }}/backups/gurchon-hall{{ env_suffix }}"
+    # Photos of the card scan: outside the clone, and outside the backups.
+    scan_photo_dir: "/home/{{ username }}/data/gurchon-scans{{ env_suffix }}"
+    # Images of the promos krcg does not illustrate, downloaded again if lost.
+    promo_image_dir: "/home/{{ username }}/data/gurchon-promos{{ env_suffix }}"
 
   pre_tasks:
     - name: Check the requested environment
@@ -56,6 +60,14 @@
         path: "{{ backup_dir }}"
         state: directory
         owner: "{{ username }}"
+        mode: "0700"
+      tags: [backend, deploy]
+
+    - name: Prepare the photo directory of the card scan
+      become: false
+      ansible.builtin.file:
+        path: "{{ scan_photo_dir }}"
+        state: directory
         mode: "0700"
       tags: [backend, deploy]
 
@@ -108,6 +120,8 @@
         FORWARDED_ALLOW_IPS: "127.0.0.1"
         UVICORN_ACCESS_LOG: "false"
         LOG_LEVEL: "{{ gurchon_log_level }}"
+        SCAN_PHOTO_DIR: "{{ scan_photo_dir }}"
+        PROMO_IMAGE_DIR: "{{ promo_image_dir }}"
 
     - role: backend_website
       tags: [backend]
@@ -159,6 +173,27 @@
         mode: "0600"
       tags: [backend, deploy]
 
+    # Before the import, which only links the images that are there. About five minutes
+    # the first time; a failure leaves the usual image of the card.
+    - name: Download the missing images of promos
+      become: false
+      ansible.builtin.command:
+        argv:
+          - "/home/{{ username }}/.local/bin/uv"
+          - run
+          - --extra
+          - images
+          - python
+          - scripts/promo_images.py
+        chdir: "{{ backend_work_dir }}"
+      environment:
+        PROMO_IMAGE_DIR: "{{ promo_image_dir }}"
+      when: gurchon_import_catalog | bool
+      register: promo_images
+      changed_when: "'0 image(s) added' not in promo_images.stdout"
+      failed_when: false
+      tags: [backend, deploy, catalog]
+
     - name: Import or update the krcg catalogue
       become: false
       ansible.builtin.command:
@@ -168,6 +203,8 @@
           - python
           - scripts/import_catalog.py
         chdir: "{{ backend_work_dir }}"
+      environment:
+        PROMO_IMAGE_DIR: "{{ promo_image_dir }}"
       when: gurchon_import_catalog | bool
       changed_when: true
       tags: [backend, deploy, catalog]

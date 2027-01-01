@@ -266,7 +266,7 @@ export async function addDeckCard(page: Page, input: DeckCardInput): Promise<voi
   const possessed = input.quantity - proxyQuantity;
 
   // Les copies d'abord : le compteur « déjà possédées » est plafonné dessus.
-  await form.getByRole("spinbutton", { name: "Copies dans le deck" }).fill(String(input.quantity));
+  await form.getByRole("spinbutton", { name: "Exemplaires dans le deck" }).fill(String(input.quantity));
 
   const ownedStepper = form.getByRole("spinbutton", { name: "Dont déjà possédées" });
   if (await ownedStepper.isVisible()) await ownedStepper.fill(String(possessed));

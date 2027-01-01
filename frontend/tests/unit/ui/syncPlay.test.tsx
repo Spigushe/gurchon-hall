@@ -43,11 +43,11 @@ describe("Synchronisation : opérations de la pratique de jeu", () => {
 
     const items = within(panel).getAllByTestId("rejected-operation");
     expect(items.map((item) => item.getAttribute("data-operation-type"))).toEqual(["player.create", "game.create"]);
-    expect(within(items[0]).getByTestId("rejected-description")).toHaveTextContent("Création du joueur « Moi »");
+    expect(within(items[0]).getByTestId("rejected-description")).toHaveTextContent("Ajout de la personne « Moi » au carnet");
     expect(within(items[1]).getByTestId("rejected-description")).toHaveTextContent(/^Partie du \d{2}\/\d{2}, ronde 1$/);
     // Seule la partie est une suite de refus, et elle nomme sa racine.
     expect(within(items[0]).queryByTestId("rejected-cascade")).not.toBeInTheDocument();
-    expect(within(items[1]).getByTestId("rejected-cascade")).toHaveTextContent("Création du joueur « Moi »");
+    expect(within(items[1]).getByTestId("rejected-cascade")).toHaveTextContent("Ajout de la personne « Moi » au carnet");
     expect(within(items[1]).getByTestId("rejection-reason")).toHaveTextContent("Création d'origine introuvable ou refusée");
   });
 
@@ -73,7 +73,7 @@ describe("Synchronisation : opérations de la pratique de jeu", () => {
     fireEvent.click(screen.getByTestId("correct-button"));
     const form = await screen.findByTestId("correction-form");
     fireEvent.change(within(form).getByLabelText("Numéro de ronde"), { target: { value: "2" } });
-    fireEvent.change(within(form).getByLabelText("Mes Victory Points"), { target: { value: "2.5" } });
+    fireEvent.change(within(form).getByLabelText("Mes points de victoire"), { target: { value: "2.5" } });
     fireEvent.click(within(form).getByTestId("correction-submit"));
 
     await waitFor(() => expect(screen.queryByTestId("rejected-operation")).not.toBeInTheDocument());

@@ -5,7 +5,7 @@ category: play
 order: 7
 ---
 
-Master of the Night lets you play VtES online. You take a deck from Gurchon Hall there, and the result of the game comes back here, already filled in.
+Master of the Night lets you play V:TES online. You take a deck from Gurchon Hall there, and the result of the game comes back here, already filled in.
 
 ## Sending a deck to the game
 

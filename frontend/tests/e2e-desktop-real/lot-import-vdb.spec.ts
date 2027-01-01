@@ -14,7 +14,7 @@ test("import hors ligne d'une liste collée : rien n'est pris par défaut, puis 
   await importServedByCollection({ page, context, api }, DESKTOP_LOT14);
 });
 
-test("« Prendre au stock » sur un deck tout en proxy convertit tout et retire l'autorisation de proxy", async ({ page, context, api }) => {
+test("« Prendre dans la collection » sur un deck tout en proxy convertit tout et retire l'autorisation de proxy", async ({ page, context, api }) => {
   await takeFromStockDropsProxyPermission({ page, context, api }, DESKTOP_LOT14);
 });
 

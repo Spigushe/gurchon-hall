@@ -9,7 +9,7 @@ Chaque compte a ses propres données : collection, decks, parties et tournois ne
 
 ## Créer un compte et se connecter
 
-Au premier lancement, l'écran de bienvenue propose **Connexion** ou **Inscription**. Vous vous connectez avec votre adresse e-mail ou votre nom d'utilisateur, et votre mot de passe. L'inscription demande une adresse e-mail, un nom d'utilisateur et un mot de passe qui respecte les règles affichées.
+Au premier lancement, l'écran de bienvenue propose **Connexion** ou **Inscription**. Vous vous connectez avec votre adresse e-mail ou votre identifiant, et votre mot de passe. L'inscription demande une adresse e-mail, un identifiant et un mot de passe qui respecte les règles affichées.
 
 La connexion garde une **session** sur l'appareil. L'application reste utilisable hors ligne, même si la session expire entre-temps.
 

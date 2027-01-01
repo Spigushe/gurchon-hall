@@ -40,7 +40,7 @@ test("ajoute une carte depuis le picker toujours visible, sans passer par une fe
   await picker.getByTestId("card-picker-option").filter({ hasText: CARDS.aura }).first().click();
   await expect(picker.getByTestId("deck-card-form-selected")).toBeVisible();
 
-  await picker.getByRole("spinbutton", { name: "Copies dans le deck" }).fill("2");
+  await picker.getByRole("spinbutton", { name: "Exemplaires dans le deck" }).fill("2");
   await picker.getByTestId("deck-card-form-submit").click();
 
   await expect(picker.getByTestId("deck-card-form-feedback")).toContainText("au deck");

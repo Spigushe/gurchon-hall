@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { API_BASE_URL } from "../../../src/api-client/client";
 import { CardImage } from "../../../src/components/CardImage";
 import { OfflineProvider, type OfflineRuntime } from "../../../src/offline/react";
 import type { SyncStatus } from "../../../src/offline/core/syncEngine";
@@ -53,6 +54,11 @@ describe("<CardImage />", () => {
     expect(img.tagName).toBe("IMG");
     expect(img).toHaveAttribute("src", "https://static.krcg.org/card/elanvital.jpg");
     expect(img).toHaveAttribute("loading", "lazy");
+  });
+
+  it("reads an image served by the API at the address of the API", () => {
+    renderWithConnectivity(<CardImage src="/cartes/promos/100194-0a1b2c3d.jpg" alt="Blood Bond" />, true);
+    expect(screen.getByRole("img")).toHaveAttribute("src", `${API_BASE_URL}/cartes/promos/100194-0a1b2c3d.jpg`);
   });
 
   it("sans URL, affiche un repli neutre plutôt qu'une image cassée, avec le même nom accessible", () => {

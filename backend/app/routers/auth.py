@@ -55,6 +55,7 @@ from app.schemas.account import (
     CardLanguageWrite,
     LocaleWrite,
     PasswordChange,
+    ScanSharingWrite,
     SessionRead,
     UserLogIn,
     UserRead,
@@ -268,6 +269,25 @@ def set_account_card_language(
     payload: CardLanguageWrite, current_user: CurrentUser, db: DbSession
 ) -> UserRead:
     return auth_service.set_card_language(db, current_user, payload.language_code)
+
+
+@router.put(
+    "/moi/partage-scans",
+    response_model=UserRead,
+    operation_id="setAccountScanSharing",
+    summary="Share, or not, the photos of one's scans",
+    description=(
+        "Stores whether the photos of the scans of the session's account may join the "
+        "study set of the card scan, and returns the account. Nothing is shared until "
+        "a first answer. Applies to the scans validated from then on. Offline "
+        "equivalent: `account.set_scan_sharing`."
+    ),
+    responses={**UNAUTHENTICATED, **FORBIDDEN_ORIGIN},
+)
+def set_account_scan_sharing(
+    payload: ScanSharingWrite, current_user: CurrentUser, db: DbSession
+) -> UserRead:
+    return auth_service.set_scan_sharing(db, current_user, payload.enabled)
 
 
 # ---------------------------------------------------------------------------

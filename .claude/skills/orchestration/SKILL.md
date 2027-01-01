@@ -15,6 +15,8 @@ Any request that touches several layers (contract, back end, front end, PWA, tes
    **priority on the PWA pilot**.
 3. Order them by the **contract-first** dependencies:
    `architecte-contrat` → `backend-fastapi` / `frontend-react` → `pwa-offline` → `qa-tests` → `devops-deploiement`.
+   The `card-scan` agent keeps the `card-scan/` library (skills `card-scan`, `etude-ocr`);
+   what the library returns is settled before the front end that uses it.
 4. Delegate each task through `Task` to the competent agent, with a clear goal
    and the input artefacts (contract, schemas, offline layer).
 5. Track progress with `TodoWrite`.

@@ -25,7 +25,7 @@ While a tournament is under way, the home page shows a card with the latest roun
 
 ## Final standing
 
-A tournament stays “under way” until your standing is recorded. Once the rounds are played, **Enter the standing**, at the top of the tournament page, leads to **Final standing**, where you give your place and the number of players. It is checked: 1 to 5 if you played the final, and 1 if you won it.
+A tournament stays “ongoing” until your standings are recorded. Once the rounds are played, **Enter the standings**, at the top of the tournament page, leads to **Final standing**, where you give your place and the number of players. It is checked: 1 to 5 if you played the final, and 1 if you won it.
 
 ## Statistics
 

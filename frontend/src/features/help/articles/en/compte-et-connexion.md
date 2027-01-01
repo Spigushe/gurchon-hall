@@ -9,7 +9,7 @@ Each account has its own data: collection, decks, games and tournaments are neve
 
 ## Creating an account and signing in
 
-On first launch, the welcome screen offers **Sign in** or **Sign up**. You sign in with your email address or your user name, and your password. Signing up asks for an email address, a user name and a password that follows the rules shown.
+On first launch, the welcome screen offers **Sign in** or **Sign up**. You sign in with your email address or your username, and your password. Signing up asks for an email address, a username and a password that follows the rules shown.
 
 Signing in keeps a **session** on the device. The app stays usable offline, even if the session expires in the meantime.
 

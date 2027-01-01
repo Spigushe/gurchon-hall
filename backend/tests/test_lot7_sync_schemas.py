@@ -188,6 +188,10 @@ def test_twelve_operations_one_per_new_type():
         "inventory.update",
         "inventory.delete",
         "stock.transfer",
+        # Lot 22: covered by `test_lot22_scans`.
+        "scan.confirm",
+        "scan.delete",
+        "account.set_scan_sharing",
         # Lot 18 (A1): covered by `test_lot18_reprint`.
         "deck_card.reprint",
         # Lot 14b (A1): covered by `test_lot14b_loans`.

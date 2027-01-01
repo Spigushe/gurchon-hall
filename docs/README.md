@@ -113,6 +113,7 @@ out-of-lot fixes).
 | Archon sync (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposal, not started |
 | Help centre and dedicated domain (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | first thoughts, taken up by Lot 19 (V23) |
 | Lot 19, continuation: dedicated domain and PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | proposed scoping, to be approved; help centre and two tutorials delivered in v2.6.0 (V24, V25); Identity and SSO delayed (V23) |
+| Entering a card from a photo (Lot 22) | [`card-scan-etude.md`](lots/a-venir/card-scan-etude.md) | study in progress in the [`card-scan/`](../card-scan/README.md) library |
 | Open a deck from another site | [`liens-et-partage.md`](lots/a-venir/liens-et-partage.md) | proposal: `registerProtocolHandler` to be ruled out, `share_target` as a lead |
 
 ## Incidents

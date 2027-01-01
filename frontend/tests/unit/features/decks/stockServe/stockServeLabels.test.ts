@@ -35,8 +35,8 @@ describe("libellés du formulaire de service", () => {
     expect(convertHelp(0)).toContain("Réglez le nombre de proxies");
     expect(replaceToggleLabel(3)).toBe("Remplacer des proxies · 3");
     expect(confirmConvertLabel(2)).toBe("Confirmer · 2");
-    expect(convertGuard(1)).toBe("Vous avez 1 exemplaire disponible en collection, prenez-en au stock directement");
-    expect(convertGuard(2)).toBe("Vous avez 2 exemplaires disponibles en collection, prenez-en au stock directement");
+    expect(convertGuard(1)).toBe("Vous avez 1 exemplaire disponible dans la collection : prenez-le directement");
+    expect(convertGuard(2)).toBe("Vous avez 2 exemplaires disponibles dans la collection : prenez-les directement");
   });
 
   it("le texte d'effet de l'import garde l'ancien libellé sans prise, et dit la prise sinon", () => {

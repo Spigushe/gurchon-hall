@@ -147,7 +147,7 @@ export async function twoPrintingsFromDetail(
   const option = page
     .getByTestId("deck-card-stock-option")
     .and(page.locator(`[data-card-set-id="${secondSetId}"]`));
-  await expect(option).toContainText("1 disponible");
+  await expect(option).toContainText("1 libre");
   await option.click();
   await expect(detailLine(page, awe.id, secondLabel)).toHaveAttribute("data-quantity", "1");
   await expect(merged).toHaveAttribute("data-quantity", "3");

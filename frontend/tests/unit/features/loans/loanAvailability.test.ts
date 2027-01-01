@@ -9,7 +9,7 @@ import { freshDbName, manualTimers, restoreNavigatorOnLine } from "../../offline
 /**
  * Lot 14b, D13 : une carte en prêt ne se prend pas au stock. Une carte prêtée n'est
  * plus libre ; une carte empruntée n'est jamais proposée à un deck. Les lectures que
- * le picker et le `+` des tableaux (`availableStock`), « Prendre au stock » et
+ * le picker et le `+` des tableaux (`availableStock`), « Prendre dans la collection » et
  * l'import VDB (`readStockSnapshot`) et la checklist (`freeCover`) font de la collection
  * en héritent de la projection.
  */
@@ -40,7 +40,7 @@ function boot() {
 const impression = (cardId: number) => ({ cardId, languageCode: "FR", cardSetId: CARD_SET_ID });
 
 describe("une carte prêtée n'est plus libre (D13, C5)", () => {
-  it("le `+` d'un deck, « Prendre au stock » et l'import VDB ne la voient plus", async () => {
+  it("le `+` d'un deck, « Prendre dans la collection » et l'import VDB ne la voient plus", async () => {
     const runtime = boot();
     await runtime.actions.saveStock({ ...impression(1), quantityOwned: 3 });
     const before = await readProjection(runtime.db);
@@ -89,7 +89,7 @@ describe("une carte prêtée n'est plus libre (D13, C5)", () => {
 });
 
 describe("une carte empruntée n'est jamais proposée (D13, D5)", () => {
-  it("elle n'est dans aucun rangement : ni libre, ni dans « Prendre au stock »", async () => {
+  it("elle n'est dans aucun rangement : ni libre, ni dans « Prendre dans la collection »", async () => {
     const runtime = boot();
     await runtime.actions.createLoan({
       direction: "in",

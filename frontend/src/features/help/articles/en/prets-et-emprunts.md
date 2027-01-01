@@ -11,7 +11,7 @@ order: 4
 
 In **My loans**, tap **Lend cards** or **Borrow cards**, then give the person, the cards and the date. The person comes from your address book: a new name is added to it. The due date and the notes are optional.
 
-You can also start from a card: its sheet in the Collection offers **Borrow** and, if you have available copies left, **Lend**.
+You can also start from a card: its details in the Collection offer **Borrow** and, if you have available copies left, **Lend**.
 
 This works without a network.
 

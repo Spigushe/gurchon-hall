@@ -8,7 +8,7 @@ import type { BorrowedStockSource, StockImpression, StockServePlan, StockSnapsho
  * Un exemplaire du stock à la place d'un proxy (lot Import VDB, 2026-12-10) :
  * le bouton « + EN · NB · 4 disponibles » du détail d'une carte qui joue des
  * proxies remplace un proxy au lieu d'ajouter une carte au deck. C'est
- * « Prendre au stock » limité à la carte, avec un seul exemplaire choisi dans
+ * « Prendre dans la collection » limité à la carte, avec un seul exemplaire choisi dans
  * le rangement du deck : mêmes écritures en deux temps (proxy d'abord, prise
  * ensuite), si bien qu'une prise refusée au rejeu laisse la ligne en proxy.
  *

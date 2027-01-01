@@ -120,7 +120,7 @@ describe("règles de la saisie (fonctions pures)", () => {
     expect(gameWinAdvice(5, 3, false)).toMatchObject({
       locked: true,
       checked: true,
-      help: "Coché d'office : 3 VP à 5 joueurs, vous êtes seul en tête.",
+      help: "Coché d'office : 3 VP à 5 personnes, vous êtes en tête sans égalité.",
       error: null,
     });
     expect(gameWinAdvice(5, 3, false, true).help).toBe(
@@ -131,7 +131,7 @@ describe("règles de la saisie (fonctions pures)", () => {
     expect(gameWinAdvice(5, 2.5, false)).toMatchObject({
       locked: true,
       checked: true,
-      help: "Coché d'office : 2,5 VP à 5 joueurs, vous êtes seul en tête.",
+      help: "Coché d'office : 2,5 VP à 5 personnes, vous êtes en tête sans égalité.",
     });
     expect(gameWinAdvice(6, 2.5, false).locked).toBe(false);
     expect(gameWinAdvice(5, 2, false)).toMatchObject({
@@ -147,7 +147,7 @@ describe("règles de la saisie (fonctions pures)", () => {
     expect(gameWinAdvice(5, 1.5, true, false, true)).toEqual({
       locked: false,
       checked: true,
-      help: "En finale, à égalité de VP, la victoire va au mieux classé à l'issue des rondes.",
+      help: "En finale, à égalité de VP, la victoire va à la personne la mieux classée à l'issue des rondes.",
       error: null,
     });
     expect(gameWinAdvice(5, 0, true, false, true).error).toBe("Un Game Win demande au moins 0,5 VP.");
@@ -155,8 +155,8 @@ describe("règles de la saisie (fonctions pures)", () => {
 
   it("signale des VP au-delà de la table, avec le nombre en lettres", () => {
     expect(vpOverTable(4, 4)).toBeNull();
-    expect(vpOverTable(4, 4.5)).toBe("Au plus 4 VP à quatre joueurs.");
-    expect(vpOverTable(5, 6)).toBe("Au plus 5 VP à cinq joueurs.");
+    expect(vpOverTable(4, 4.5)).toBe("Au plus 4 VP à quatre personnes.");
+    expect(vpOverTable(5, 6)).toBe("Au plus 5 VP à cinq personnes.");
   });
 
   it("met en forme VP, rondes et dates locales", () => {
@@ -372,7 +372,7 @@ describe("saisie d'une partie", () => {
     expect(screen.getByTestId("game-form-vp-value")).toHaveTextContent("3 VP");
     expect(screen.getByTestId("game-form-gw")).toBeChecked();
     expect(screen.getByTestId("game-form-gw-help")).toHaveTextContent(
-      "Coché d'office : 3 VP à 5 joueurs, vous êtes seul en tête.",
+      "Coché d'office : 3 VP à 5 personnes, vous êtes en tête sans égalité.",
     );
     expect(screen.getByTestId("game-form-gw-lock")).toBeInTheDocument();
 
@@ -452,16 +452,16 @@ describe("saisie d'une partie", () => {
     expect(screen.getByTestId("game-form-vp-value")).toHaveTextContent("5 VP");
     expect(screen.queryByTestId("game-form-vp-error")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("game-form-count-4"));
-    expect(screen.getByTestId("game-form-vp-error")).toHaveTextContent("Au plus 4 VP à quatre joueurs.");
+    expect(screen.getByTestId("game-form-vp-error")).toHaveTextContent("Au plus 4 VP à quatre personnes.");
   });
 
   it("propose « Autre » de 2 à 6 joueurs", async () => {
     await renderApp({ online: false, hash: "#/parties?action=nouvelle" });
     await screen.findByTestId("game-form");
     fireEvent.click(screen.getByTestId("game-form-count-other"));
-    pick("game-count-picker", "6 joueurs");
+    pick("game-count-picker", "6 personnes");
     expect(await screen.findByTestId("game-form-count-other")).toBeChecked();
-    expect(screen.getByTestId("game-form-count-other").closest("label")).toHaveTextContent("6 joueurs");
+    expect(screen.getByTestId("game-form-count-other").closest("label")).toHaveTextContent("6 personnes");
     expect(screen.getByTestId("game-form-seat-6")).toBeInTheDocument();
   });
 
@@ -745,7 +745,7 @@ describe("focus entre la saisie et ses sélecteurs", () => {
       ["game-form-venue", "Lieu", "game-form-venue"],
       ["game-form-tournament", "Tournoi", "game-form-tournament"],
       ["game-form-deck-change", "Mon deck", "game-form-deck-change"],
-      ["game-form-count-other", "Joueurs à la table", "game-form-count-other"],
+      ["game-form-count-other", "Personnes à la table", "game-form-count-other"],
     ];
     for (const [trigger, title, back] of cases) {
       fireEvent.click(screen.getByTestId(trigger));
@@ -782,7 +782,7 @@ describe("saisies invalides : l'envoi est refusé", () => {
     for (let i = 0; i < 10; i += 1) fireEvent.click(screen.getByLabelText("Ajouter un demi-point de VP"));
     fireEvent.click(screen.getByTestId("game-form-count-4"));
     fireEvent.click(submitButton());
-    expect(await screen.findByTestId("game-form-vp-error")).toHaveTextContent("Au plus 4 VP à quatre joueurs.");
+    expect(await screen.findByTestId("game-form-vp-error")).toHaveTextContent("Au plus 4 VP à quatre personnes.");
     expect(await app.runtime.outbox.list()).toHaveLength(0);
   });
 
@@ -804,7 +804,7 @@ describe("saisies invalides : l'envoi est refusé", () => {
 
     fireEvent.click(screen.getByTestId("game-form-count-4"));
     expect(screen.queryByTestId("game-form-opponents")).not.toBeInTheDocument();
-    expect(screen.getByTestId("game-form-table-error")).toHaveTextContent("La table compte au plus 4 joueurs");
+    expect(screen.getByTestId("game-form-table-error")).toHaveTextContent("La table compte au plus 4 personnes");
     expect(screen.getByTestId("game-form-seat-notice")).toHaveTextContent("le siège 5 de David");
 
     fireEvent.click(submitButton());

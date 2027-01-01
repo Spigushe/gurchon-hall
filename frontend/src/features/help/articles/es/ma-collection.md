@@ -24,7 +24,7 @@ Se permite un número de copias de **0**: la carta se guarda entonces con su úl
 
 El campo **Buscar en mi colección** filtra la lista. Las pestañas separan todas las cartas, la cripta y la biblioteca, y los filtros ofrecen el idioma, la expansión y si las cartas son tuyas o no. Toca una línea para cambiar su número de copias o sus notas, guardarla en otro sitio o eliminarla.
 
-## Ingresar un producto
+## Añadir un producto
 
 **Añadir un producto** suma de una vez el contenido de un producto del catálogo: eliges el producto y el número de productos.
 

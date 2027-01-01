@@ -120,6 +120,9 @@ class UserAccount(Base, TimestampMixin):
     # R24: card language preselected when nothing the account owns decides. NULL
     # until chosen; clients then propose English.
     card_language: Mapped[str | None] = mapped_column(ForeignKey("language.code"))
+    # Lot 22, R25: whether scanned photos may join the study set. NULL until the
+    # account has answered the message that asks, and NULL shares nothing.
+    scan_sharing: Mapped[bool | None] = mapped_column()
 
     sessions: Mapped[list[AuthSession]] = relationship(
         back_populates="user",

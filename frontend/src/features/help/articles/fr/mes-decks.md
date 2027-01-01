@@ -13,7 +13,7 @@ La rubrique **Decks** liste vos decks. Un onglet affiche les decks joués (par d
 
 ## Ajouter des cartes
 
-Dans la page du deck, **Ajouter des cartes** (en bas de l'écran au téléphone, dans la page au bureau) cherche une carte du catalogue. Vous choisissez sa langue, le nombre de copies et, parmi elles, combien vous en possédez déjà.
+Dans la page du deck, **Ajouter des cartes** (en bas de l'écran au téléphone, dans la page au bureau) cherche une carte du catalogue. Vous choisissez sa langue, le nombre d'exemplaires et, parmi eux, combien vous en possédez déjà.
 
 Les cartes que vous possédez se prennent dans la collection, qui sait ce qu'un autre deck utilise déjà : un même exemplaire ne sert jamais à deux decks.
 
@@ -25,15 +25,15 @@ Les actions d'un deck sont rangées dans trois menus, **Éditer**, **Collection*
 
 Pour remplacer des proxies par de vrais exemplaires, la page du deck propose :
 
-- **Collection, puis Prendre au stock** : prend dans la collection les exemplaires libres qui remplacent des proxies ;
-- **Remplacer des proxies**, dans le détail d'une carte : prend au stock ou convertit les proxies en cartes nouvellement acquises ;
+- **Collection, puis Prendre dans la collection** : prend les exemplaires libres qui remplacent des proxies ;
+- **Remplacer des proxies**, dans le détail d'une carte : prend dans la collection ou convertit les proxies en cartes nouvellement acquises ;
 - **Collection, puis Checklist d'assemblage** : une case par exemplaire, pour préparer le deck carte en main. Elle distingue les exemplaires déjà dans le deck, les proxies qu'un exemplaire libre pourrait remplacer et les autres.
 
 Le menu **Collection** n'apparaît que si le deck joue au moins un proxy et n'est pas archivé.
 
 ## La légalité
 
-Un badge **Légal** ou **Illégal** résume la légalité du deck. Son détail dit pourquoi : crypte de moins de douze cartes, plus de deux groupes ou groupes non adjacents, bibliothèque hors de 60 à 90 cartes, carte bannie, carte pas encore légale. Les proxies comptent dans les effectifs. L'outil signale : il n'empêche jamais de construire ou de modifier un deck illégal.
+Un badge **Légal** ou **Illégal** résume la légalité du deck. Son détail dit pourquoi : crypte de moins de douze cartes, plus de deux groupes ou groupes non consécutifs, bibliothèque hors de 60 à 90 cartes, carte bannie, carte pas encore légale. Les proxies comptent dans les effectifs. L'outil signale : il n'empêche jamais de construire ou de modifier un deck illégal.
 
 ## Le statut
 

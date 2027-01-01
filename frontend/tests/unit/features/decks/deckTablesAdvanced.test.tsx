@@ -33,7 +33,7 @@ describe("icône ADV dans les tableaux de deck", () => {
     const rows = screen.getAllByTestId("deck-card");
     const advanced = rows.find((row) => row.textContent?.includes("Nefertiti")) as HTMLElement;
     const normal = rows.find((row) => row.textContent?.includes("Theo Bell")) as HTMLElement;
-    expect(within(advanced).getByRole("img", { name: "Advanced" })).toBeInTheDocument();
-    expect(within(normal).queryByRole("img", { name: "Advanced" })).not.toBeInTheDocument();
+    expect(within(advanced).getByRole("img", { name: "Avancé" })).toBeInTheDocument();
+    expect(within(normal).queryByRole("img", { name: "Avancé" })).not.toBeInTheDocument();
   });
 });

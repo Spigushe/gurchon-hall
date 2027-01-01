@@ -10,7 +10,8 @@ reserved to the `admin` role because the table is common to all accounts (P4).
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
+from fastapi.responses import FileResponse
 from pydantic import Field
 
 from app.models import CardCategory, UserRole
@@ -35,7 +36,8 @@ from app.schemas.reference import (
     LanguageCreate,
     LanguageRead,
 )
-from app.services import catalog, inventories, stock
+from app.services import catalog, inventories, promo_images, stock
+from app.services.errors import NotFoundError
 
 router = APIRouter(tags=["catalogue"])
 
@@ -103,6 +105,33 @@ def list_cards(
 )
 def get_card(card_id: PathId, db: DbSession):
     return catalog.get_card(db, card_id)
+
+
+@router.get(
+    "/cartes/promos/{file_name}",
+    response_class=FileResponse,
+    operation_id="getPromoImage",
+    summary="Image of a promo that krcg does not illustrate",
+    description=(
+        "JPEG of the card alone. The path comes from the `image_url` of a printing; a "
+        "file never changes under the same name."
+    ),
+    responses={
+        200: {"content": {"image/jpeg": {}}, "description": "JPEG image."},
+        **NOT_FOUND,
+    },
+)
+def get_promo_image(
+    file_name: Annotated[str, Path(pattern=promo_images.FILE_NAME_PATTERN)],
+):
+    path = promo_images.promo_image_dir() / file_name
+    if not path.is_file():
+        raise NotFoundError("Image not found.")
+    return FileResponse(
+        path,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @router.get(

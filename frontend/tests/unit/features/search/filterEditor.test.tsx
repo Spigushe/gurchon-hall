@@ -105,7 +105,7 @@ describe("filtres communs", () => {
   it("deck : choisir un deck pose « pas dans ce deck », « Aucun deck » efface tout", () => {
     mount("deck");
     expect(screen.queryByTestId("search-filter-deck-state")).not.toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Banu#0002 (rangé)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Banu#0002 (archivé)" })).toBeInTheDocument();
     fireEvent.change(screen.getByTestId("search-filter-deck"), { target: { value: "id:1" } });
     expect(stateOf().deckKey).toBe("id:1");
     expect(stateOf().common.inDeck).toBe("not_in");
@@ -213,7 +213,7 @@ describe("filtres de crypte", () => {
     const group = within(screen.getByTestId("search-filter-votes"));
     fireEvent.click(group.getByLabelText("2 et plus"));
     expect(stateOf().crypt.votes).toBe(2);
-    fireEvent.click(group.getByLabelText("aucun"));
+    fireEvent.click(group.getByLabelText("aucune"));
     expect(stateOf().crypt.votes).toBe("none");
     fireEvent.click(group.getByLabelText("indifférent"));
     expect(stateOf().crypt.votes).toBeUndefined();
@@ -268,7 +268,7 @@ describe("filtres de bibliothèque", () => {
 
   it.each([
     ["bloodCost", "Coût en sang", 4],
-    ["poolCost", "Coût en pool", 6],
+    ["poolCost", "Coût en réserve", 6],
   ] as const)("%s : une condition ajoutée, bornée à 0 et %i, puis retirée", (key, label, max) => {
     mount(key);
     fireEvent.click(screen.getByTestId(`search-filter-${key}-add`));

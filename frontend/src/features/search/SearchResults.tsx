@@ -67,6 +67,13 @@ function RowMeta({ item }: { item: SearchableCard }) {
   );
 }
 
+function costTypeLabel(costType: string): string {
+  if (costType === "blood") return t("search.costBlood");
+  if (costType === "pool") return t("search.costPool");
+  if (costType === "conviction") return t("search.costConviction");
+  return costType;
+}
+
 function RowEnd({ item }: { item: SearchableCard }) {
   const { card, details } = item;
   if (card.category === "crypt") {
@@ -81,7 +88,7 @@ function RowEnd({ item }: { item: SearchableCard }) {
   return (
     <span className="search-row__end">
       <CostGlyph costType={details.costType} value={details.costValue} />
-      <small aria-hidden="true">{details.costType === "blood" ? t("search.costBlood") : details.costType}</small>
+      <small aria-hidden="true">{costTypeLabel(details.costType)}</small>
     </span>
   );
 }

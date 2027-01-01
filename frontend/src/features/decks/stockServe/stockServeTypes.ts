@@ -10,7 +10,7 @@ import type {
 
 /**
  * Types du service des cartes par la collection (lot Import VDB, A3) : ce que
- * l'import, la mise à jour depuis VDB et « Prendre au stock » ont en commun.
+ * l'import, la mise à jour depuis VDB et « Prendre dans la collection » ont en commun.
  * Le planificateur (`stockServePlan.ts`) est une fonction pure de ces types.
  */
 

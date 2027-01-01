@@ -145,6 +145,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/moi/partage-scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share, or not, the photos of one's scans
+         * @description Stores whether the photos of the scans of the session's account may join the study set of the card scan, and returns the account. Nothing is shared until a first answer. Applies to the scans validated from then on. Offline equivalent: `account.set_scan_sharing`.
+         */
+        put: operations["setAccountScanSharing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/moi/mot-de-passe": {
         parameters: {
             query?: never;
@@ -258,6 +278,26 @@ export interface paths {
         };
         /** Full sheet of a card */
         get: operations["getCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cartes/promos/{file_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Image of a promo that krcg does not illustrate
+         * @description JPEG of the card alone. The path comes from the `image_url` of a printing; a file never changes under the same name.
+         */
+        get: operations["getPromoImage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1225,6 +1265,183 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scans waiting for validation
+         * @description The scans of the account that nobody has validated or discarded, whatever the device that sent them, the oldest first. A scan is deleted 7 days after the photo was taken.
+         */
+        get: operations["listScans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scans/{scan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send a scan
+         * @description Files a photo and what the device read on it. Sending the same scan again changes nothing. 409 if the scan was already handled, if it is more than 7 days old or if the identifier designates another photo: sending it again is pointless. 507 if 200 scans are waiting or if the server has no room left: the device keeps the photo and sends it later.
+         */
+        put: operations["sendScan"];
+        post?: never;
+        /**
+         * Discard a scan
+         * @description Closes the scan and deletes its photo, which never joins the study set. Idempotent. Offline equivalent: `scan.delete`.
+         */
+        delete: operations["deleteScan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scans/{scan_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The photo of a scan, as JPEG */
+        get: operations["readScanImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scans/{scan_id}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate or correct a scan
+         * @description Adds one copy of the card to the collection, closes the scan and deletes its photo; returns the collection entry. The server compares the answer with the reading and, if the account shares its scans and the draw says so, gives the photo to the study set, without a link to the account unless `contact`. A scan that expired or was never sent still adds its card. 409 if it was already handled, from another device for example: nothing is added twice. Offline equivalent: `scan.confirm`.
+         */
+        post: operations["confirmScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etude/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photos of the study set
+         * @description The tester's own photos, or all of them for an administrator, the most recent first.
+         */
+        get: operations["listStudyPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etude/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a photo to the study set
+         * @description Never touches the collection. Sending the same photo again returns the one already filed.
+         */
+        put: operations["addStudyPhoto"];
+        post?: never;
+        /** Delete a photo and its label */
+        delete: operations["deleteStudyPhoto"];
+        options?: never;
+        head?: never;
+        /** Correct the label of a photo */
+        patch: operations["updateStudyPhoto"];
+        trace?: never;
+    };
+    "/etude/photos/{photo_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The image of a photo, as JPEG */
+        get: operations["readStudyPhotoImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etude/bancs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Measurement benches and their progress */
+        get: operations["listStudyBenches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etude/bancs/{name}/etiquettes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Labels of a bench
+         * @description Read by `npm run corpus:pull` of `card-scan/`. Administrators only.
+         */
+        get: operations["listStudyBenchLabels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1361,6 +1578,34 @@ export interface components {
             data: components["schemas"]["LocaleWrite"];
         };
         /**
+         * AccountSetScanSharingOperation
+         * @description Stores whether the scanned photos of the account may join the study set.
+         *
+         *     Offline equivalent of `PUT /moi/partage-scans` (`setAccountScanSharing`), same body
+         *     in `data`. A state, not a delta. Applies to the `scan.confirm` that follow it in the
+         *     queue. Never rejected.
+         */
+        AccountSetScanSharingOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "account.set_scan_sharing";
+            data: components["schemas"]["ScanSharingWrite"];
+        };
+        /**
          * BundleCardRead
          * @description One line of a product's content: a card, in n copies.
          */
@@ -1481,6 +1726,12 @@ export interface components {
             /** Release Date */
             release_date: string | null;
         };
+        /**
+         * CaptureMode
+         * @description How a photo was taken (Lot 22, same codes as `card-scan`).
+         * @enum {string}
+         */
+        CaptureMode: "auto" | "shutter" | "camera" | "gallery";
         /**
          * CardCategory
          * @description The two halves of a VtES deck (CLAUDE.md §5).
@@ -1615,7 +1866,7 @@ export interface components {
             card_set: components["schemas"]["CardSetRead"];
             /**
              * Image Url
-             * @description Scan of the card as printed in this set.
+             * @description Scan of the card as printed in this set: an absolute URL, or a path of this API (`/cartes/promos/...`) for a promo krcg does not illustrate.
              */
             image_url: string | null;
             /**
@@ -1659,7 +1910,7 @@ export interface components {
             card_set_ids: number[];
             /**
              * Latest Card Set Id
-             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. The placeholder set only counts if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
+             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. A promo set (full name starting with “Promo”) only counts if the card has no other real set, and the placeholder set if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
              */
             latest_card_set_id: number;
             /** @description Sect of a crypt card, derived from its text at import (first word, or second after "Advanced"; "Imbued" for an imbued). Empty for a library card, and for a vampire whose text does not start with a known sect. */
@@ -1811,7 +2062,7 @@ export interface components {
             card_set_ids: number[];
             /**
              * Latest Card Set Id
-             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. The placeholder set only counts if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
+             * @description Set of the latest version of the card, computed by the server: most recent date among the occurrences of the printing (failing that, the date of the set); at equal date, a dated set comes before a set without a date, then the first abbreviation in alphabetical order. A promo set (full name starting with “Promo”) only counts if the card has no other real set, and the placeholder set if it is the only one. Default printing when nothing designates which to play, a card as proxy for example.
              */
             latest_card_set_id: number;
             /** @description Sect of a crypt card, derived from its text at import (first word, or second after "Advanced"; "Imbued" for an imbued). Empty for a library card, and for a vampire whose text does not start with a known sect. */
@@ -3007,6 +3258,11 @@ export interface components {
              * @description Default card language, null if never chosen; added without changing `format_version`.
              */
             card_language: string | null;
+            /**
+             * Scan Sharing
+             * @description Whether scanned photos may join the study set, null if never answered; added without changing `format_version`.
+             */
+            scan_sharing: boolean | null;
         };
         /**
          * ExportedCollectionEntry
@@ -5184,6 +5440,198 @@ export interface components {
          */
         RoundType: "casual" | "preliminary" | "final";
         /**
+         * ScanConfirmOperation
+         * @description Validates or corrects a scan: one more copy in the collection.
+         *
+         *     Equivalent of `POST /scans/{scan_id}/validation` (`confirmScan`), body taken as is
+         *     in `data`; the storage may be designated by client reference. A delta, unlike
+         *     `stock.upsert`: what makes it safe is that a scan is only handled once. `conflict`
+         *     with the reason `scan_already_handled` if another device did it: nothing is added,
+         *     and the device forgets the scan. A scan that expired or was never sent still adds
+         *     its card. The journal keeps the kind `scan` only, never the card.
+         */
+        ScanConfirmOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "scan.confirm";
+            /**
+             * Scan Id
+             * Format: uuid
+             */
+            scan_id: string;
+            data: components["schemas"]["ScanValidation"];
+        };
+        /**
+         * ScanDeleteOperation
+         * @description Discards a scan. Equivalent of `DELETE /scans/{scan_id}` (`deleteScan`); never
+         *     rejected.
+         */
+        ScanDeleteOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "scan.delete";
+            /**
+             * Scan Id
+             * Format: uuid
+             */
+            scan_id: string;
+        };
+        /**
+         * ScanOutcome
+         * @description What the user did with the reading the scan proposed (Lot 22).
+         * @enum {string}
+         */
+        ScanOutcome: "validated" | "corrected";
+        /**
+         * ScanRead
+         * @description A scan waiting for validation.
+         */
+        ScanRead: {
+            /** Id */
+            id: string;
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description When the scan is deleted if nobody handled it.
+             */
+            expires_at: string;
+            /** Card Ids */
+            card_ids: number[];
+            /** Card Set Id */
+            card_set_id: number | null;
+            /** Set Sure */
+            set_sure: boolean;
+            /** Language Code */
+            language_code: string | null;
+            /**
+             * Kept If Corrected
+             * @description True if the photo joins the study set in case of a correction: the only case where asking for `contact` makes sense.
+             */
+            kept_if_corrected: boolean;
+        };
+        /**
+         * ScanSharingWrite
+         * @description Body of `PUT /moi/partage-scans`, and `data` of the `account.set_scan_sharing`
+         *     sync operation.
+         */
+        ScanSharingWrite: {
+            /**
+             * Enabled
+             * @description True if photos of scans, validated from now on, may join the study set. Photos already given carry no link to the account and stay.
+             */
+            enabled: boolean;
+        };
+        /**
+         * ScanValidation
+         * @description The card the person recognises on a scan: one copy joins their collection.
+         */
+        ScanValidation: {
+            /** Card Id */
+            card_id: number;
+            /** Card Set Id */
+            card_set_id: number;
+            /** Language Code */
+            language_code: string;
+            /** @description Storage that receives the copy; null: "Non rangé". */
+            inventory?: components["schemas"]["InventoryRef"] | null;
+            /**
+             * Contact
+             * @description True if the person agrees to be contacted about this photo. Their account is linked to it only in that case, and only if the answer corrects the reading and the photo joins the study set.
+             * @default false
+             */
+            contact?: boolean;
+        };
+        /**
+         * ScanWrite
+         * @description A scan and what the device read on it.
+         */
+        ScanWrite: {
+            /**
+             * Photo
+             * Format: base64
+             * @description JPEG photo in base64. The server removes all its metadata, GPS position included, before saving it.
+             */
+            photo: string;
+            capture?: components["schemas"]["CaptureMode"] | null;
+            /** Zoom */
+            zoom?: number | null;
+            /**
+             * Straightened
+             * @description Angle by which the photo was turned, in degrees.
+             */
+            straightened?: number | null;
+            /**
+             * Device
+             * @description Model of the phone, if known.
+             */
+            device?: string | null;
+            /** Browser */
+            browser?: string | null;
+            /**
+             * Taken At
+             * Format: date-time
+             * @description When the photo was taken; a future instant counts as now.
+             */
+            taken_at: string;
+            /**
+             * Card Ids
+             * @description Cards proposed, the most likely first; empty if nothing was recognised. As for the set and the language, a reference the catalogue does not know is dropped, not refused.
+             * @default []
+             */
+            card_ids?: number[];
+            /** Card Set Id */
+            card_set_id?: number | null;
+            /**
+             * Set Sure
+             * @description False if the set is only the most likely one.
+             * @default false
+             */
+            set_sure?: boolean;
+            /**
+             * Language Code
+             * @description Null if it was not recognised; shown as English.
+             */
+            language_code?: string | null;
+            /**
+             * Read Ms
+             * @description Duration of the reading on the device, in ms.
+             */
+            read_ms?: number | null;
+        };
+        /**
          * SectRead
          * @description Sect.
          */
@@ -5489,6 +5937,213 @@ export interface components {
             data: components["schemas"]["CardCopyCreate"];
         };
         /**
+         * StudyBenchLabelRead
+         * @description A photo of a bench, described by codes that are stable outside the database.
+         */
+        StudyBenchLabelRead: {
+            /** Read Ms */
+            read_ms: number | null;
+            capture: components["schemas"]["CaptureMode"] | null;
+            /** Zoom */
+            zoom: number | null;
+            /** Straightened */
+            straightened: number | null;
+            /** Device */
+            device: string | null;
+            /** Browser */
+            browser: string | null;
+            /** Photo Id */
+            photo_id: string;
+            /** Vekn Id */
+            vekn_id: number;
+            /** Set Code */
+            set_code: string | null;
+            /**
+             * Language
+             * @description Lower-case code; null for an unknown or "other" language.
+             */
+            language: string | null;
+            /** Note */
+            note: string;
+            source: components["schemas"]["StudyPhotoSource"];
+            /** Beta */
+            beta: boolean;
+            outcome: components["schemas"]["ScanOutcome"] | null;
+            reading: components["schemas"]["StudyBenchReading"] | null;
+        };
+        /**
+         * StudyBenchRead
+         * @description A bench and its progress: numbers, never a photo.
+         */
+        StudyBenchRead: {
+            /** Name */
+            name: string;
+            /** Target */
+            target: number;
+            /** Count */
+            count: number;
+            /**
+             * User Submitted
+             * @description Users' photos among them.
+             */
+            user_submitted: number;
+        };
+        /** StudyBenchReading */
+        StudyBenchReading: {
+            /** Vekn Id */
+            vekn_id: number | null;
+            /** Set Code */
+            set_code: string | null;
+            /** Language */
+            language: string | null;
+        };
+        /**
+         * StudyCondition
+         * @description What makes a photo difficult (same codes as `card-scan`).
+         * @enum {string}
+         */
+        StudyCondition: "angle" | "glare" | "sleeve" | "low-light" | "blur" | "set-not-listed";
+        /**
+         * StudyPersonRead
+         * @description Who took the photo, or agrees to be contacted.
+         */
+        StudyPersonRead: {
+            /** Username */
+            username: string;
+            /** Email */
+            email: string;
+        };
+        /**
+         * StudyPhotoCreate
+         * @description A photo taken for the study, with its label.
+         */
+        StudyPhotoCreate: {
+            /**
+             * Photo
+             * Format: base64
+             * @description JPEG photo in base64. The server removes all its metadata, GPS position included, before saving it.
+             */
+            photo: string;
+            capture?: components["schemas"]["CaptureMode"] | null;
+            /** Zoom */
+            zoom?: number | null;
+            /**
+             * Straightened
+             * @description Angle by which the photo was turned, in degrees.
+             */
+            straightened?: number | null;
+            /**
+             * Device
+             * @description Model of the phone, if known.
+             */
+            device?: string | null;
+            /** Browser */
+            browser?: string | null;
+            /** Card Id */
+            card_id: number;
+            /** Card Set Id */
+            card_set_id?: number | null;
+            /** Language Code */
+            language_code?: string | null;
+            /**
+             * Conditions
+             * @default []
+             */
+            conditions?: components["schemas"]["StudyCondition"][];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** StudyPhotoPage */
+        StudyPhotoPage: {
+            /** Items */
+            items: components["schemas"]["StudyPhotoRead"][];
+            /** Total */
+            total: number;
+        };
+        /** StudyPhotoRead */
+        StudyPhotoRead: {
+            /** Read Ms */
+            read_ms: number | null;
+            capture: components["schemas"]["CaptureMode"] | null;
+            /** Zoom */
+            zoom: number | null;
+            /** Straightened */
+            straightened: number | null;
+            /** Device */
+            device: string | null;
+            /** Browser */
+            browser: string | null;
+            /** Id */
+            id: string;
+            source: components["schemas"]["StudyPhotoSource"];
+            /** Beta */
+            beta: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Reception, in UTC; brought back to the day for a user's photo.
+             */
+            created_at: string;
+            /** @description Author of a study photo, or person to contact for a user's photo; null otherwise. */
+            person: components["schemas"]["StudyPersonRead"] | null;
+            /** Card Id */
+            card_id: number;
+            /** Card Name */
+            card_name: string;
+            /** Card Set Id */
+            card_set_id: number | null;
+            /** Language Code */
+            language_code: string | null;
+            /** Conditions */
+            conditions: components["schemas"]["StudyCondition"][];
+            /** Note */
+            note: string;
+            outcome: components["schemas"]["ScanOutcome"] | null;
+            reading: components["schemas"]["StudyReadingRead"] | null;
+        };
+        /**
+         * StudyPhotoSource
+         * @description Where a photo of the study set comes from (Lot 22).
+         *
+         *     `study`: taken and labelled on purpose, by a tester or an administrator.
+         *     `user-submitted`: a user's scan, labelled by their answer.
+         * @enum {string}
+         */
+        StudyPhotoSource: "study" | "user-submitted";
+        /**
+         * StudyPhotoUpdate
+         * @description Correction of a label; the conditions of the shot do not change.
+         */
+        StudyPhotoUpdate: {
+            /** Card Id */
+            card_id?: number;
+            /** Card Set Id */
+            card_set_id?: number | null;
+            /** Language Code */
+            language_code?: string | null;
+            /** Conditions */
+            conditions?: components["schemas"]["StudyCondition"][];
+            /** Note */
+            note?: string;
+        };
+        /**
+         * StudyReadingRead
+         * @description What the device had proposed.
+         */
+        StudyReadingRead: {
+            /** Card Id */
+            card_id: number | null;
+            /** Card Name */
+            card_name: string | null;
+            /** Card Set Id */
+            card_set_id: number | null;
+            /** Language Code */
+            language_code: string | null;
+        };
+        /**
          * SyncErrorCode
          * @description Reason an operation was refused, machine-readable.
          *
@@ -5591,7 +6246,7 @@ export interface components {
          *       exactly like `PATCH /decks/{id}`.
          * @enum {string}
          */
-        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint" | "loan.create" | "loan.update" | "loan.return" | "loan.delete" | "tutorial.record" | "account.set_locale" | "account.set_card_language";
+        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint" | "loan.create" | "loan.update" | "loan.return" | "loan.delete" | "tutorial.record" | "account.set_locale" | "account.set_card_language" | "scan.confirm" | "scan.delete" | "account.set_scan_sharing";
         /**
          * SyncOutcome
          * @description Outcome of an operation, from the client's point of view.
@@ -5612,14 +6267,14 @@ export interface components {
              * Operations
              * @description Operations to apply in the given order. Order matters: a card is only added to a deck already created.
              */
-            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"] | components["schemas"]["LoanCreateOperation"] | components["schemas"]["LoanUpdateOperation"] | components["schemas"]["LoanReturnOperation"] | components["schemas"]["LoanDeleteOperation"] | components["schemas"]["TutorialRecordOperation"] | components["schemas"]["AccountSetLocaleOperation"] | components["schemas"]["AccountSetCardLanguageOperation"])[];
+            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"] | components["schemas"]["LoanCreateOperation"] | components["schemas"]["LoanUpdateOperation"] | components["schemas"]["LoanReturnOperation"] | components["schemas"]["LoanDeleteOperation"] | components["schemas"]["TutorialRecordOperation"] | components["schemas"]["AccountSetLocaleOperation"] | components["schemas"]["AccountSetCardLanguageOperation"] | components["schemas"]["ScanConfirmOperation"] | components["schemas"]["ScanDeleteOperation"] | components["schemas"]["AccountSetScanSharingOperation"])[];
         };
         /**
          * SyncResourceKind
          * @description Nature of the resource touched by a sync operation.
          * @enum {string}
          */
-        SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game" | "inventory" | "loan" | "tutorial" | "account";
+        SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game" | "inventory" | "loan" | "tutorial" | "account" | "scan";
         /**
          * SyncResourceRef
          * @description Identity of the resource touched by an operation.
@@ -6281,7 +6936,7 @@ export interface components {
             email: string;
             /** Username */
             username: string;
-            /** @description Account role. `admin` opens `POST /langues`; no route changes it. */
+            /** @description Account role. `tester` opens `/etude` for one's own photos, `admin` all of it and `POST /langues`; no route changes it. */
             role: components["schemas"]["UserRole"];
             /**
              * Created At
@@ -6301,6 +6956,11 @@ export interface components {
              * @description Card language proposed first when a card is entered, a code of `GET /langues`; null if never chosen, which clients read as `EN`. Set by `PUT /moi/langue-cartes` or, offline, `account.set_card_language`.
              */
             card_language: string | null;
+            /**
+             * Scan Sharing
+             * @description Whether scanned photos may join the study set of the card scan; null until the account has answered, which shares nothing. Set by `PUT /moi/partage-scans` or, offline, `account.set_scan_sharing`.
+             */
+            scan_sharing: boolean | null;
         };
         /**
          * UserRole
@@ -6308,17 +6968,17 @@ export interface components {
          *
          *     Pattern taken from barrins-project (`apps/barrins_api/app/core/roles.py`): a
          *     `StrEnum` whose members each have a **level**, and every authorisation is decided
-         *     by comparing levels (`role.level >= minimum.level`), never names. Only two levels
-         *     here (Barrin's intermediate ones, `moderator` and `ml_developer`, have no use in
-         *     the pilot), but an intermediate role can be inserted later by renumbering
-         *     `level`, without touching the dependencies that compare.
+         *     by comparing levels (`role.level >= minimum.level`), never names. An
+         *     intermediate role is inserted by renumbering `level`, without touching the
+         *     dependencies that compare: that is how `tester` arrived (Lot 22, R25).
          *
-         *     In this lot, `admin` only serves `POST /langues`. The role is never supplied by
+         *     `tester` opens the study set of the card scan (`/etude`, own photos only);
+         *     `admin` sees all of it, and opens `POST /langues`. The role is never supplied by
          *     the client: the server sets `user` at sign-up, and only the script
          *     `manage_accounts.py set-role` changes it.
          * @enum {string}
          */
-        UserRole: "user" | "admin";
+        UserRole: "user" | "tester" | "admin";
         /**
          * UserSignUp
          * @description Body of `POST /inscription`.
@@ -6964,6 +7624,57 @@ export interface operations {
             };
         };
     };
+    setAccountScanSharing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanSharingWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     changePassword: {
         parameters: {
             query?: never;
@@ -7262,6 +7973,46 @@ export interface operations {
             };
         };
     };
+    getPromoImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listCardSets: {
         parameters: {
             query?: never;
@@ -7476,7 +8227,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Insufficient rights (`admin` role required), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
+            /** @description Insufficient rights (the role the route requires), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11408,6 +12159,684 @@ export interface operations {
             };
             /** @description Conflict with the state of the data (duplicate, stock, rule). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listScans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanRead"][];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sendScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier chosen by the client (UUID). */
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanRead"];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description No room left for a photo, for this account or for the whole server. Nothing was saved; the request can be sent again later. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier chosen by the client (UUID). */
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readScanImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier chosen by the client (UUID). */
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirmScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier chosen by the client (UUID). */
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanValidation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardCopyRead"];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listStudyPhotos: {
+        parameters: {
+            query?: {
+                source?: components["schemas"]["StudyPhotoSource"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPhotoPage"];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient rights (the role the route requires), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addStudyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier chosen by the client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPhotoCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPhotoRead"];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient rights (the role the route requires), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the state of the data (duplicate, stock, rule). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description No room left for a photo, for this account or for the whole server. Nothing was saved; the request can be sent again later. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteStudyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier chosen by the client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient rights (the role the route requires), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateStudyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier chosen by the client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPhotoUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPhotoRead"];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient rights (the role the route requires), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readStudyPhotoImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier chosen by the client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient rights (the role the route requires), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listStudyBenches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyBenchRead"][];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient rights (the role the route requires), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listStudyBenchLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyBenchLabelRead"][];
+                };
+            };
+            /** @description Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient rights (the role the route requires), or an `Origin` header foreign to the allowed origins. Concerns the route, never a resource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

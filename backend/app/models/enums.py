@@ -321,29 +321,58 @@ class UserRole(StrEnum):
 
     Pattern taken from barrins-project (`apps/barrins_api/app/core/roles.py`): a
     `StrEnum` whose members each have a **level**, and every authorisation is decided
-    by comparing levels (`role.level >= minimum.level`), never names. Only two levels
-    here (Barrin's intermediate ones, `moderator` and `ml_developer`, have no use in
-    the pilot), but an intermediate role can be inserted later by renumbering
-    `level`, without touching the dependencies that compare.
+    by comparing levels (`role.level >= minimum.level`), never names. An
+    intermediate role is inserted by renumbering `level`, without touching the
+    dependencies that compare: that is how `tester` arrived (Lot 22, R25).
 
-    In this lot, `admin` only serves `POST /langues`. The role is never supplied by
+    `tester` opens the study set of the card scan (`/etude`, own photos only);
+    `admin` sees all of it, and opens `POST /langues`. The role is never supplied by
     the client: the server sets `user` at sign-up, and only the script
     `manage_accounts.py set-role` changes it.
     """
 
     USER = "user"
+    TESTER = "tester"
     ADMIN = "admin"
 
     @property
     def level(self) -> int:
-        """Access level of the role: 1 for `user`, 2 for `admin`."""
+        """Access level of the role: 1 `user`, 2 `tester`, 3 `admin`."""
         return _ROLE_LEVELS[self]
 
 
 _ROLE_LEVELS: dict[UserRole, int] = {
     UserRole.USER: 1,
-    UserRole.ADMIN: 2,
+    UserRole.TESTER: 2,
+    UserRole.ADMIN: 3,
 }
+
+
+class StudyPhotoSource(StrEnum):
+    """Where a photo of the study set comes from (Lot 22).
+
+    `study`: taken and labelled on purpose, by a tester or an administrator.
+    `user-submitted`: a user's scan, labelled by their answer.
+    """
+
+    STUDY = "study"
+    USER_SUBMITTED = "user-submitted"
+
+
+class ScanOutcome(StrEnum):
+    """What the user did with the reading the scan proposed (Lot 22)."""
+
+    VALIDATED = "validated"
+    CORRECTED = "corrected"
+
+
+class CaptureMode(StrEnum):
+    """How a photo was taken (Lot 22, same codes as `card-scan`)."""
+
+    AUTO = "auto"
+    SHUTTER = "shutter"
+    CAMERA = "camera"
+    GALLERY = "gallery"
 
 
 class Locale(StrEnum):
@@ -432,6 +461,11 @@ class SyncOperationType(StrEnum):
     # of the account, with the `account` kind.
     ACCOUNT_SET_LOCALE = "account.set_locale"
     ACCOUNT_SET_CARD_LANGUAGE = "account.set_card_language"
+    # Lot 22 (R25, `c4e8b2f71a35`): scans waiting for validation, and whether the
+    # account shares its photos with the study.
+    SCAN_CONFIRM = "scan.confirm"
+    SCAN_DELETE = "scan.delete"
+    ACCOUNT_SET_SCAN_SHARING = "account.set_scan_sharing"
 
 
 class SyncOperationStatus(StrEnum):
@@ -482,3 +516,6 @@ class SyncResourceKind(StrEnum):
     TUTORIAL = "tutorial"
     # R24: `account.*`. No identifier column either: the account is `user_id`.
     ACCOUNT = "account"
+    # Lot 22 (R25): `scan.*`. No identifier column: the client sent it, and the
+    # journal does not say which card the scan became.
+    SCAN = "scan"

@@ -16,6 +16,7 @@ Layout:
 * `share`     — public links to a decklist (Lot 13);
 * `report`    — tournament reports and their versions (tournament report lot);
 * `tutorial`  — tutorial progress, per account (Lot 19);
+* `scan`      — scans waiting for validation and study set (Lot 22);
 * `account`   — accounts and sessions (Lot 6), owners of everything else.
 """
 
@@ -38,6 +39,7 @@ from app.models.collection import (
     DeletedDeckCard,
 )
 from app.models.enums import (
+    CaptureMode,
     CardCategory,
     CostType,
     DeckArchetype,
@@ -54,6 +56,8 @@ from app.models.enums import (
     Locale,
     PrintOccurrence,
     RoundType,
+    ScanOutcome,
+    StudyPhotoSource,
     SyncErrorCode,
     SyncOperationStatus,
     SyncOperationType,
@@ -82,6 +86,7 @@ from app.models.reference import (
     Venue,
 )
 from app.models.report import TournamentReport, TournamentReportVersion
+from app.models.scan import Scan, StudyPhoto
 from app.models.share import DeckShare, DeckShareCard
 from app.models.sync import SyncOperation
 from app.models.tutorial import TutorialProgress
@@ -90,6 +95,7 @@ __all__ = [
     "AuthSession",
     "Base",
     "Bundle",
+    "CaptureMode",
     "Card",
     "CardCategory",
     "CardCopy",
@@ -125,23 +131,27 @@ __all__ = [
     "Language",
     "Loan",
     "LoanDirection",
-    "Locale",
     "LoanLine",
     "LoanReturn",
+    "Locale",
     "Participation",
     "Player",
     "PrintOccurrence",
     "RoundType",
+    "Scan",
+    "ScanOutcome",
     "Sect",
+    "StudyPhoto",
+    "StudyPhotoSource",
     "SyncErrorCode",
     "SyncOperation",
     "SyncOperationStatus",
     "SyncOperationType",
     "SyncResourceKind",
     "TimestampMixin",
-    "TournamentFormat",
     "Tournament",
     "TournamentDeckVersion",
+    "TournamentFormat",
     "TournamentReport",
     "TournamentReportVersion",
     "TutorialProgress",

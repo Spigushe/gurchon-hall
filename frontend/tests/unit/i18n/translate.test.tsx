@@ -90,6 +90,19 @@ describe("device language", () => {
     expect(document.documentElement.lang).toBe("de");
   });
 
+  it("translates the page title, except on staging, which keeps its own", async () => {
+    await loadLocale("de");
+    expect(document.title).toBe("Gurchon Hall: VTES-Sammlung, Decks und Ergebnisse");
+    document.title = "STAGING Gurchon Hall";
+    vi.stubEnv("VITE_APP_ENV", "staging");
+    try {
+      await loadLocale("es");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(document.title).toBe("STAGING Gurchon Hall");
+  });
+
   it("reloads only when the displayed language changes", async () => {
     await loadLocale("en");
     const reload = vi.fn();

@@ -112,12 +112,13 @@ describe("notes de VDB (v2.7.1)", () => {
   const header = { name: "Brujah", author: "Martin", description: "Plan A\nPlan B" };
 
   it.each<[string, string | null, Partial<typeof header> | { description: null }, string | null]>([
-    ["deck sans notes", null, {}, "Auteur : Martin\n\nPlan A\nPlan B"],
-    ["notes différentes", "Mes notes", {}, "Auteur : Martin\n\nPlan A\nPlan B"],
-    ["notes de l'import", "Auteur : Martin\n\nPlan A\nPlan B", {}, null],
+    ["deck sans notes", null, {}, "Liste de : Martin\n\nPlan A\nPlan B"],
+    ["notes différentes", "Mes notes", {}, "Liste de : Martin\n\nPlan A\nPlan B"],
+    ["notes de l'import", "Liste de : Martin\n\nPlan A\nPlan B", {}, null],
     ["notes importées dans une autre langue", "Author: Martin\n\nPlan A\nPlan B", {}, null],
-    ["autre auteur", "Auteur : Jean-Martin\n\nPlan A\nPlan B", {}, "Auteur : Martin\n\nPlan A\nPlan B"],
-    ["ligne ajoutée au-dessus", "À revoir\n\nAuteur : Martin\n\nPlan A\nPlan B", {}, "Auteur : Martin\n\nPlan A\nPlan B"],
+    ["notes importées avec l’ancien libellé", "Auteur : Martin\n\nPlan A\nPlan B", {}, null],
+    ["autre auteur", "Liste de : Jean-Martin\n\nPlan A\nPlan B", {}, "Liste de : Martin\n\nPlan A\nPlan B"],
+    ["ligne ajoutée au-dessus", "À revoir\n\nListe de : Martin\n\nPlan A\nPlan B", {}, "Liste de : Martin\n\nPlan A\nPlan B"],
     ["description seule, sans la ligne d'auteur", "Plan A\nPlan B", {}, null],
     ["fins de ligne et espaces de bord ignorés", " Plan A\r\nPlan B\n", {}, null],
     ["description vide chez VDB : rien à proposer", "Mes notes", { description: null }, null],

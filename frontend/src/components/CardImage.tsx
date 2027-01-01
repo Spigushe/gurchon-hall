@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CardsIcon, ImageIcon, WifiSlashIcon } from "@phosphor-icons/react";
+import { API_BASE_URL } from "../api-client/client";
 import { useConnectivity } from "../offline/react";
 import { t } from "../i18n";
 
@@ -11,6 +12,9 @@ import { t } from "../i18n";
  * CSS des variantes le sont.
  */
 export type CardImageSize = "sm" | "lg" | "picker";
+
+/** The API serves the images of some promos itself, and gives their path without its address. */
+const absolute = (url: string) => (url.startsWith("/") ? `${API_BASE_URL}${url}` : url);
 
 const PLACEHOLDER_ICON_SIZE: Record<CardImageSize, number> = { sm: 26, lg: 38, picker: 22 };
 
@@ -72,7 +76,7 @@ export function CardImageView({
   online,
   "data-testid": testId,
 }: CardImageProps & { online: boolean }) {
-  const sources = [src, fallbackSrc].filter((value): value is string => Boolean(value));
+  const sources = [src, fallbackSrc].filter((value): value is string => Boolean(value)).map(absolute);
   const [failed, setFailed] = useState(0);
   // Une nouvelle URL mérite un nouvel essai (ex. carte différente choisie dans
   // le picker) : ajustement d'état pendant le rendu plutôt qu'un effet, motif
