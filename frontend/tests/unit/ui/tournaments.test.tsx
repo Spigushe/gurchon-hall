@@ -786,12 +786,15 @@ describe("détail d'un tournoi", () => {
       participations: [{ player: "me", deck: "id:1", victoryPoints: 3, gameWin: true }],
     });
     await waitFor(() => expect(screen.queryByTestId("tournament-add-round")).not.toBeInTheDocument());
-    expect(screen.getByTestId("tournament-provisional")).toHaveTextContent(
-      "Bilan provisoire : la ronde 3 attend le réseau",
-    );
-    expect(screen.getByTestId("tournament-stat-gw")).toHaveTextContent("2");
-    expect(screen.getByTestId("tournament-stat-vp")).toHaveTextContent("7,5");
-    expect(screen.getAllByTestId("tournament-round")).toHaveLength(3);
+    // The summary and the rounds come from other local reads than the menu: wait for them too.
+    await waitFor(() => {
+      expect(screen.getByTestId("tournament-provisional")).toHaveTextContent(
+        "Bilan provisoire : la ronde 3 attend le réseau",
+      );
+      expect(screen.getByTestId("tournament-stat-gw")).toHaveTextContent("2");
+      expect(screen.getByTestId("tournament-stat-vp")).toHaveTextContent("7,5");
+      expect(screen.getAllByTestId("tournament-round")).toHaveLength(3);
+    });
 
     // « Saisir la finale » ouvre la saisie en finale ; une fois la finale saisie, le bouton disparaît.
     fireEvent.click(screen.getByTestId("tournament-add-final"));
