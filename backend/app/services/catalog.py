@@ -100,6 +100,11 @@ def _printing_effective_date(printing: CardPrinting) -> date | None:
     return printing.card_set.release_date
 
 
+def _is_promo_set(card_set: CardSet) -> bool:
+    """“Promo” and the promo packs, recognised by the start of their full name."""
+    return (card_set.full_name or "").casefold().startswith("promo")
+
+
 def latest_card_set_id(card: Card) -> int:
     """Set of the latest version of a card (decision D2a).
 
@@ -110,7 +115,8 @@ def latest_card_set_id(card: Card) -> int:
     Rule, in order: the most recent date (rule 1, above); on a tie, a dated set
     (commercial product) comes before a set without a date (Promo, POD), rule 2; then
     the set abbreviation in alphabetical order, rule 3, stable from one database to
-    another. The placeholder set (D2b) only counts if it is the card's only printing.
+    another. A promo set (“Promo”, “Promo Pack 1”…) only counts if the card has no other
+    real printing (Lot 22), and the placeholder set (D2b) if it is the only printing.
     """
     printings = card.printings
     if not printings:
@@ -124,6 +130,7 @@ def latest_card_set_id(card: Card) -> int:
     if not candidates:
         # Only remaining printing(s): the placeholder one(s).
         candidates = printings
+    candidates = [p for p in candidates if not _is_promo_set(p.card_set)] or candidates
 
     def sort_key(printing: CardPrinting) -> tuple[int, bool, str]:
         effective = _printing_effective_date(printing) or date.min

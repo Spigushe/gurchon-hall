@@ -74,9 +74,12 @@ export function AuthScreen({
               </label>
             </fieldset>
 
-            {tab === "login" ? <LoginForm onSuccess={onSuccess} /> : <SignUpForm onSuccess={onSuccess} />}
-            {/* Signed out: the device only. */}
-            <LocaleSelect />
+            {/* `LocaleSelect` without `persist`: signed out, the choice stays on the device. */}
+            {tab === "login" ? (
+              <LoginForm onSuccess={onSuccess} beforeSubmit={<LocaleSelect />} />
+            ) : (
+              <SignUpForm onSuccess={onSuccess} beforeSubmit={<LocaleSelect />} />
+            )}
           </>
         )}
       </div>

@@ -463,6 +463,49 @@ def deposit_bundle(
     return copies
 
 
+def add_copies(
+    db: Session,
+    user_id: int,
+    inventory_id: int,
+    card_id: int,
+    language_code: str,
+    card_set_id: int,
+    quantity: int,
+) -> CardCopy:
+    """Adds copies to an entry of this storage location, created if needed, **without
+    committing**: the caller does it with the rest of its work (`scans.confirm`).
+
+    A delta, not a state: two devices that each add a copy give two.
+    """
+    inventories.load(db, user_id, inventory_id)
+    code = catalog.get_language(db, language_code).code
+    catalog.get_printing(db, card_id, card_set_id)
+    key = (user_id, inventory_id, card_id, code, card_set_id)
+    copy = db.get(CardCopy, key, populate_existing=True)
+    if copy is None:
+        copy = CardCopy(
+            user_id=user_id,
+            inventory_id=inventory_id,
+            card_id=card_id,
+            language_code=code,
+            card_set_id=card_set_id,
+            quantity_owned=0,
+            notes=None,
+        )
+        db.add(copy)
+    total = copy.quantity_owned + quantity
+    if total > MAX_DB_INT:
+        raise ConflictError(
+            f"This would bring the entry to {total} copies, beyond the limit of "
+            f"{MAX_DB_INT}.",
+            code="card_copy_overflow",
+            total=total,
+            maximum=MAX_DB_INT,
+        )
+    copy.quantity_owned = total
+    return copy
+
+
 def _transfer_destination(
     db: Session, source: CardCopy, destination_id: int, quantity: int
 ) -> CardCopy:

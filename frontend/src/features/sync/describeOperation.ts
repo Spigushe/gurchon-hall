@@ -208,6 +208,16 @@ const DESCRIBERS: Describers = {
     const name = `stock.language${data.language_code}`;
     return t("sync.cardLanguageChange", { language: hasMessage(name) ? t(name) : data.language_code });
   },
+  "account.set_scan_sharing": ({ data }) => t(data.enabled ? "sync.scanSharingOn" : "sync.scanSharingOff"),
+  "scan.confirm": ({ data }, ctx) => {
+    const line = t("sync.scanConfirm", {
+      card: ctx.card(data.card_id),
+      language: data.language_code,
+      set: ctx.set(data.card_set_id),
+    });
+    return withStorage(line, data.inventory, ctx);
+  },
+  "scan.delete": () => t("sync.scanDelete"),
   "stock.upsert": (op, ctx) => {
     const { card_id, language_code, card_set_id, quantity_owned = 0 } = op.data;
     const line = t("sync.stockUpsert", {

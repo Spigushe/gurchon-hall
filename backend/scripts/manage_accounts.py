@@ -7,7 +7,7 @@ Usage, from `backend/`:
     ...]
     uv run python scripts/manage_accounts.py check-me [--fix]
     uv run python scripts/manage_accounts.py set-password --email E
-    uv run python scripts/manage_accounts.py set-role --email E --role user|admin
+    uv run python scripts/manage_accounts.py set-role --email E --role R
     uv run python scripts/manage_accounts.py revoke-sessions --email E
     uv run python scripts/manage_accounts.py purge-sessions
 

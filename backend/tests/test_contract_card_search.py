@@ -139,9 +139,10 @@ def test_the_contract_has_seventy_eight_operations_on_forty_nine_paths():
     paths for storages and transfer (Lot 14, A1), plus changing the printing of a
     deck line on a new path (Lot 18, A1), plus six operations on three paths for
     loans (Lot 14b, A1), and the reading and writing of tutorial progress on two new
-    paths (Lot 19, A7 and A8).
+    paths (Lot 19, A7 and A8), two languages (R24), and thirteen operations on ten
+    paths for the card scan (Lot 22).
     """
     paths = app.openapi()["paths"]
     verbs = {"get", "post", "put", "patch", "delete"}
-    assert len(paths) == 56
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 88
+    assert len(paths) == 67
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 102

@@ -163,6 +163,24 @@ export interface Projection {
   tutorials: Map<string, LocalTutorial>;
 }
 
+/** Operations without effect on the local reading. */
+const UNPROJECTED = [
+  // The content of a product is not mirrored, see `project`.
+  "bundle.deposit",
+  // The local account copy (`account.ts`) is written with the entry.
+  "account.set_locale",
+  "account.set_card_language",
+  "account.set_scan_sharing",
+  // Nothing queues them yet: projected with the scan screen.
+  "scan.confirm",
+  "scan.delete",
+] as const satisfies readonly VtesOperation["type"][];
+
+type UnprojectedOp = Extract<VtesOperation, { type: (typeof UNPROJECTED)[number] }>;
+
+const isUnprojectedOp = (operation: VtesOperation): operation is UnprojectedOp =>
+  (UNPROJECTED as readonly string[]).includes(operation.type);
+
 /**
  * Lecture locale = instantané du serveur **plus** opérations tranchées dont le
  * miroir n'est pas à jour **plus** opérations en file.
@@ -507,6 +525,7 @@ export function project(
   };
 
   const apply = (operation: VtesOperation, pending: boolean) => {
+    if (isUnprojectedOp(operation)) return;
     if (isTutorialOp(operation)) return tutorials.apply(operation, pending);
     if (isInventoryOp(operation)) return inventories.apply(operation, pending, stockAndLoans);
     if (isLoanOp(operation)) return loanProjector.apply(operation, pending);
@@ -527,11 +546,6 @@ export function project(
       case "deck_card.delete":
       case "deck_card.reprint":
         return applyDeckLine(operation, pending);
-      case "bundle.deposit":
-        return; // non projeté, cf. la documentation de la fonction
-      case "account.set_locale":
-      case "account.set_card_language":
-        return; // the local account copy (`account.ts`) is written with the entry
       case "player.create":
       case "player.update":
       case "player.delete":

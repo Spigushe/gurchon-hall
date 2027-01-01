@@ -31,6 +31,8 @@ remains to be delivered, Lot 15b moving to v3 (V26 of
 37 tables and twenty-four Alembic revisions, all applied in production (the
 last one, R24 `a7d3c1e94b60`, carries the account languages and the details of
 refusals); the contract, 88 operations on 56 paths, and `/sync`, 32 types.
+In progress, not in production: Lot 22 (v2.9.0), card scan, with R25 `c4e8b2f71a35`, 39 tables,
+102 operations on 67 paths and 35 `/sync` types.
 
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
 documentation; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) says what each version
@@ -59,7 +61,13 @@ a directory with VDB responses taken from the fixtures; with `VDB_STUB_DIR` poin
 the back end reads that directory instead of reaching vdb.im, which is what the e2e tests do),
 `uv run python scripts/sync_report.py <database> [--since YYYY-MM-DD] [--until …] [--user N] [--json]`
 (Lot 12: `/sync` refusals counted by reason, by type and by day, database opened
-read-only, on the VPS or on a copy).
+read-only, on the VPS or on a copy),
+`uv run python scripts/study_photos.py <import <folder>|purge --before YYYY-MM-DD [--yes]>`
+(Lot 22: photos of the study set of the card scan, never in a collection; on a server,
+`SCAN_PHOTO_DIR` must be that of the service),
+`uv run --extra images python scripts/promo_images.py` (Lot 22: downloads and crops into
+`PROMO_IMAGE_DIR` the images of the promos krcg does not illustrate, slowly; to be run before
+`import_catalog.py`, which links them).
 Front end (from `frontend/`): `npm run lint`, `npm run typecheck:tests` (type
 check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3739 tests in 228 files, to be run from PowerShell in
 `C:\…` and not from Git Bash in `/c/…`, where every file fails),
@@ -126,7 +134,7 @@ same time: the code on `main` reads `card_set.is_placeholder` (added by
 `scripts/import_catalog.py`. Remedy: empty the three tables (or start again from a new
 database), then `upgrade head` before rerunning the import.
 
-**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0),
+**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0), 102 on 67 with Lot 22,
 tracked one by one in
 [`docs/reference/routes.md`](docs/reference/routes.md). A business UI
 for viewing and entering data exists for the collection and its storage places
@@ -251,6 +259,8 @@ without loss after an update.
 │                               (incidents/) and QA baselines (qa-baselines/)
 ├─ scripts/                   ← unified commands (install/test/build/dev, .ps1 + .sh)
 │                               and check-pwa-installability.mjs
+├─ card-scan/                 ← gurchon-card-scan library: recognises a card in a photo,
+│                               on the device (own npm commands, outside `run.ps1`)
 ├─ ops/                       ← Ansible go-live playbook (Lot 11), self-contained:
 │                               roles, inventory, GitHub token (ignored by git),
 │                               fetch_backups.sh and sauvegardes/ (ignored, Lot 12)
@@ -290,9 +300,9 @@ These rules fall to the **architecte-contrat** agent (`regles-vtes` skill).
 ## 6. Data model (relational)
 
 Tables, invariants and revisions: [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-In short: SQLAlchemy 2.0 (`backend/app/models/`), 37 tables, twenty-four
-Alembic revisions from `a59a3613de12` to `a7d3c1e94b60` (R24, Lot 21, in production
-since 2026-12-31), SQLite with `PRAGMA foreign_keys = ON`
+In short: SQLAlchemy 2.0 (`backend/app/models/`), 39 tables, twenty-five
+Alembic revisions from `a59a3613de12` to `c4e8b2f71a35` (R25, Lot 22, not yet in
+production, where the head is R24 `a7d3c1e94b60`), SQLite with `PRAGMA foreign_keys = ON`
 on each connection. Each private piece of data carries a `user_id`; the catalogue and the
 reference tables (except `venue`) are shared. Dates in UTC, closed enums as named
 CHECKs. Rules that span several rows (per-account stock accounting,
@@ -312,7 +322,7 @@ through the **architecte-contrat** agent before implementation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md): role of each
   route, authentication, errors, contract conventions;
 - [`docs/reference/routes.md`](docs/reference/routes.md): access, codes and lot of
-  origin of each of the 88 operations;
+  origin of each of the 102 operations;
 - [`docs/reference/sync.md`](docs/reference/sync.md): `POST /sync`, maintained at each
   release.
 
@@ -341,8 +351,9 @@ Each agent is defined in `.claude/agents/<name>.md` (YAML front matter
 | **PWA & Offline** | `pwa-offline.md` | manifest, service worker, IndexedDB, sync, installability | sonnet |
 | **QA & Tests** | `qa-tests.md` | test strategy, pytest, vitest, Playwright e2e (offline) | sonnet |
 | **DevOps & Deployment** | `devops-deploiement.md` | monorepo, CI/CD, HTTPS, installability, deployment playbook (`ops/`) | sonnet |
+| **Card scan** | `card-scan.md` | `card-scan/` library, study set, bench and journal of card recognition by photo | sonnet |
 
-Total: 1 conductor + 6 specialised agents.
+Total: 1 conductor + 7 specialised agents.
 
 ---
 
@@ -365,6 +376,8 @@ skill has an **owner agent** and **consumer agents**.
 | `tests-backend` | pytest: units, services, contract | QA | Backend |
 | `tests-frontend` | vitest + Testing Library; Playwright e2e (including offline) | QA | Frontend |
 | `ci-cd-deploiement` | build, HTTPS, Lighthouse PWA gate, deployment | DevOps | — |
+| `card-scan` | gurchon-card-scan library: structure, OCR engines, conventions, pitfalls | Card scan | Frontend, PWA |
+| `etude-ocr` | study set, measurement bench, journal, order of the leads | Card scan | QA |
 | `ecriture-naturelle` *(existing)* | readable docs / README, without AI markers | Orchestrator | all (docs) |
 
 View by agent:
@@ -376,6 +389,7 @@ View by agent:
 - **PWA & Offline**: `pwa-offline`, `react-feature`.
 - **QA & Tests**: `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes`.
 - **DevOps**: `ci-cd-deploiement`, `pwa-offline`.
+- **Card scan**: `card-scan`, `etude-ocr`, `regles-vtes`, `ecriture-naturelle`.
 
 ---
 
@@ -456,6 +470,11 @@ convention of §10 or a pitfall to know before coding, such as these:
   That of `a7d3c1e94b60` (R24) refuses likewise as soon as an account has chosen a
   language (interface or cards), an `account.*` operation is in the log or a refusal
   carries its reason: in production, consider it impossible.
+  That of `c4e8b2f71a35` (R25, Lot 22) refuses likewise as soon as a scan, a study photo, a
+  `tester` account, an answer about sharing or a scan operation in the log exists.
+- Photos of the card scan: the API deletes the files its database does not know
+  (`scans.sweep`). Two databases never share a `SCAN_PHOTO_DIR`; by default, the folder
+  sits next to the SQLite file and carries its name.
 
 ---
 

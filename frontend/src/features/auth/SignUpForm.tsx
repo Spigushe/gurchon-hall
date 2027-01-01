@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useApiClient } from "../../app/apiClientContext";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { signUp, type UserRead } from "./authApi";
@@ -19,7 +19,14 @@ import { readChosenLocale } from "../../i18n/storage";
  * (`passwordRules.ts`, dont un test relit le motif du contrat pour que les deux
  * ne divergent pas). Le serveur reste juge : un 422 s'affiche tel quel.
  */
-export function SignUpForm({ onSuccess }: { onSuccess: (user: UserRead) => void | Promise<void> }) {
+export function SignUpForm({
+  onSuccess,
+  beforeSubmit,
+}: {
+  onSuccess: (user: UserRead) => void | Promise<void>;
+  /** Extra field, after the password and above the button. */
+  beforeSubmit?: ReactNode;
+}) {
   const client = useApiClient();
   const online = useBrowserOnline();
   const action = useGuardedAction();
@@ -110,6 +117,8 @@ export function SignUpForm({ onSuccess }: { onSuccess: (user: UserRead) => void 
         />
         <PasswordRulesList id={`${formId}-password-rules`} value={password} data-testid="signup-password-rules" />
       </div>
+
+      {beforeSubmit}
 
       {!online && (
         <p className="hint" data-testid="signup-offline-hint">

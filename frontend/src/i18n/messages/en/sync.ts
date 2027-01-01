@@ -208,6 +208,10 @@ export default {
   inventoryRef: "storage {name}",
   inventoryDeleted: "deleted storage",
   inventoryMissing: "storage not found locally (deleted?)",
+  scanConfirm: "Scan validated: {card} ({language}, {set}), +1 copy",
+  scanDelete: "Scan discarded",
+  scanSharingOn: "Scan photos shared with the study",
+  scanSharingOff: "Scan photos not shared with the study",
   cardLanguageChange: "Default card language: {language}",
   localeChange: "Interface language: {language}",
 } satisfies Catalog;

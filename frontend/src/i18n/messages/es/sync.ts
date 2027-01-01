@@ -209,6 +209,10 @@ export default {
   inventoryRef: "ubicación {name}",
   inventoryDeleted: "ubicación eliminada",
   inventoryMissing: "ubicación no encontrada en el dispositivo (¿eliminada?)",
+  scanConfirm: "Lectura validada: {card} ({language}, {set}), +1 copia",
+  scanDelete: "Lectura descartada",
+  scanSharingOn: "Fotos de los escaneos compartidas con el estudio",
+  scanSharingOff: "Fotos de los escaneos no compartidas con el estudio",
   cardLanguageChange: "Idioma de las cartas por defecto: {language}",
   localeChange: "Idioma de la interfaz: {language}",
 } satisfies Translation<typeof en>;

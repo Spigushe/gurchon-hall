@@ -69,7 +69,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
@@ -90,9 +90,11 @@ from app.models import (
     Discipline,
     DisciplineRequirement,
     Language,
+    LoanLine,
     PrintOccurrence,
     Sect,
 )
+from app.services.catalog_promos import PROMO_SET_CODE
 from app.services.vtes_rules import crypt_sect
 
 KRCG_SOURCES: dict[str, str] = {
@@ -606,6 +608,22 @@ def _placeholder_card_set(db: Session, card_sets: dict[str, CardSet]) -> CardSet
     return card_set
 
 
+def _still_used(db: Session, printing: CardPrinting) -> bool:
+    """True if a collection entry, a deck line or a loan line references the
+    printing: the database would refuse its deletion."""
+    return any(
+        db.scalar(
+            select(model.card_id)
+            .where(
+                model.card_id == printing.card_id,
+                model.card_set_id == printing.card_set_id,
+            )
+            .limit(1)
+        )
+        for model in (CardCopy, DeckCard, LoanLine)
+    )
+
+
 def _sync_printings(
     db: Session,
     card: Card,
@@ -640,30 +658,23 @@ def _sync_printings(
             # entry (all-proxy line, `card_copy` absent): count it too, otherwise the
             # import would delete a placeholder printing still used by a deck and would
             # fail with an `IntegrityError`.
-            still_used_copies = db.scalar(
-                select(func.count())
-                .select_from(CardCopy)
-                .where(
-                    CardCopy.card_id == card.id,
-                    CardCopy.card_set_id == placeholder.card_set_id,
-                )
-            )
-            still_used_deck_cards = db.scalar(
-                select(func.count())
-                .select_from(DeckCard)
-                .where(
-                    DeckCard.card_id == card.id,
-                    DeckCard.card_set_id == placeholder.card_set_id,
-                )
-            )
-            still_used = still_used_copies + still_used_deck_cards
-            if still_used:
+            if _still_used(db, placeholder):
                 kept.append(placeholder)
                 report.reassign_cards.append(
                     PlaceholderCard(vekn_id=card.vekn_id, name=card.name)
                 )
             # otherwise: not adding it to `kept` is enough to make it disappear at the
             # assignment `card.printings = kept` below (delete-orphan).
+
+        # Same care for a promo added by our own list (`catalog_promos`) that krcg now
+        # publishes under another set: an account may own it.
+        kept += [
+            printing
+            for printing in card.printings
+            if printing.card_set.abbrev == PROMO_SET_CODE
+            and printing not in kept
+            and _still_used(db, printing)
+        ]
     else:
         # No printing known from the source (D2b): placeholder set, created if needed,
         # with a placeholder printing for this card.

@@ -213,6 +213,7 @@ REGISTRY: tuple[ErrorCode, ...] = (
     _entry("card_copy_concurrent_creation"),
     _entry("card_copy_exists", "card_id", "language_code"),
     _entry("card_copy_not_found", "card_id", "language_code", "card_set_id"),
+    _entry("card_copy_overflow", "total", "maximum"),
     _entry("card_copy_used_by_deck"),
     _entry(
         "transfer_copies_insufficient",
@@ -237,6 +238,18 @@ REGISTRY: tuple[ErrorCode, ...] = (
     _entry("tournament_has_report"),
     _entry("tournament_round_count_too_low", "round_number"),
     _entry("tournament_write_conflict"),
+    # app.services.scans
+    _entry("scan_already_handled"),
+    _entry("scan_expired", "days_count"),
+    _entry("scan_id_taken"),
+    _entry("scan_limit_reached", "maximum"),
+    _entry("scan_not_found", "scan_id"),
+    # app.services.study
+    _entry("photo_invalid"),
+    _entry("photo_storage_full"),
+    _entry("study_bench_not_found", "name"),
+    _entry("study_photo_id_taken"),
+    _entry("study_photo_not_found", "photo_id"),
     # app.services.tutorials
     _entry("tutorials_limit_reached", "maximum"),
     # app.services.vdb_client

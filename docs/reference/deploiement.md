@@ -43,10 +43,11 @@ ignored by git, and the role updates the clone with `git reset` without ever
 cleaning it: the database survives deployments. The front end is cloned separately, into
 `~/projects/gurchon.spigushe.com`, and built on the spot with Node 22.
 
-The API receives four variables, written into the systemd unit:
+The API receives six variables, written into the systemd unit:
 `BACKEND_CORS_ORIGINS` (the PWA's origin), `FORWARDED_ALLOW_IPS`
 (`127.0.0.1`), `LOG_LEVEL` (`INFO`, `-e gurchon_log_level=<level>` to
-change it) and `UVICORN_ACCESS_LOG=false` (see “Logs”). No `.env`
+change it), `UVICORN_ACCESS_LOG=false` (see “Logs”) and, from v2.9.0, `SCAN_PHOTO_DIR`
+(see "Photos of the card scan") and `PROMO_IMAGE_DIR` (see "Images of the promos"). No `.env`
 file: the application reads its environment with `os.getenv` and has no
 secret to receive, sessions being randomly drawn tokens of which only
 the digest is in the database. Everything else keeps its default value, in
@@ -316,6 +317,40 @@ It also works on a backup brought back to the workstation (below), from
 the repository's `backend/`:
 `uv run python scripts/sync_report.py ../ops/sauvegardes/vtes-<date>.db`.
 
+## Photos of the card scan
+
+From v2.9.0, the photos live in `~/data/gurchon-scans` (`~/data/gurchon-scans-staging` on staging),
+in mode `0700`: `pending/` holds the scans waiting for validation, `study/` the study set. The
+playbook creates the folder, outside the clone. Every hour, the API deletes the scans more than 7
+days old and the files its database does not know. **Two databases must therefore never share a
+folder**, and a script run by hand must receive the one of the service.
+
+**They are not backed up**: waiting scans last 7 days at most, and a copy would keep a photo its
+owner has discarded. `npm run corpus:pull`, in `card-scan/`, brings the study set back to the
+workstation, for an administrator account.
+
+To import the 180 photos of the study, once per environment: copy the `card-scan-corpus` folder to
+the VPS, then, from the `backend/` of the environment (here, production):
+
+```bash
+SCAN_PHOTO_DIR=~/data/gurchon-scans uv run python scripts/study_photos.py import ~/card-scan-corpus
+```
+
+Running it again only adds what is missing. It writes to no collection. `study_photos.py purge
+--before <date>` counts the photos received before a date, and deletes them with `--yes`.
+
+## Images of the promos
+
+krcg has no image for some Black Chantry promos. `card-scan/data/promo-images.json` gives, for 71 of
+them, the address of an image on Black Chantry's promo page. Before importing the catalogue, the
+playbook downloads the ones that are missing into `~/data/gurchon-promos` (`-staging` on staging) and
+crops them to the edge of the card; the API serves them. The site refuses quick requests: one image
+every 4 seconds, so about five minutes the first time. A refusal stops the downloads, not the
+deployment: the next one goes on, and until then the usual image of the card is shown.
+
+The folder is not backed up: it can be downloaded again. These images are copies, where those of krcg
+are only linked: **check that Black Chantry agrees before the first release to production.**
+
 ## Backups and restore
 
 Two sources of copies, both made through SQLite's backup API
@@ -391,6 +426,11 @@ sudo systemctl start gurchon-api
 A copy older than the deployed release will be refused at startup if
 a migration separates them: upgrade the database (`uv run alembic upgrade head`)
 or go back to the release of that time.
+
+The photos of the card scan do not come back with the database: within an hour, the API deletes
+the ones the restored copy does not know. To keep those of the study set, copy
+`~/data/gurchon-scans/study` elsewhere before starting the service. A scan whose photo is gone can
+still be validated.
 
 ## After each release to production
 
@@ -643,3 +683,11 @@ copy `vtes-avant-deploiement-20261231T212745Z.db` (everything entered since
 is lost, see “Restoring a copy”), then redeploy `-e gurchon_release_tag=v2.7.1`. An
 `account.*` operation still queued on a device is refused with 422 by v2.7 and isolated by
 the bisection: choose the language again after upgrading.
+
+Rollback from v2.9.0: v2.9 brings R25 (`c4e8b2f71a35`), which v2.8 does not know. First downgrade, on
+the VPS, from the v2.9 code: `uv run alembic downgrade a7d3c1e94b60`. The downgrade is refused,
+before any change, as soon as a scan, a study photo, a `tester` account, an answer about sharing or a
+scan operation in the journal exists: in practice, from the first sign-in, and from the import of the
+study set. After that, restore the copy taken before the deployment, then redeploy
+`-e gurchon_release_tag=v2.8.0`. v2.8 does not know the photo folder and deletes nothing there: empty
+`~/data/gurchon-scans/pending` by hand.

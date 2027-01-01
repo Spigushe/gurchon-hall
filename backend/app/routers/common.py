@@ -205,7 +205,7 @@ FORBIDDEN_ROLE_OR_ORIGIN = {
     403: {
         "model": ErrorResponse,
         "description": (
-            "Insufficient rights (`admin` role required), or an `Origin` header "
+            "Insufficient rights (the role the route requires), or an `Origin` header "
             "foreign to the allowed origins. Concerns the route, never a resource."
         ),
     }
@@ -225,6 +225,16 @@ TOO_MANY_REQUESTS = {
                 "schema": {"type": "integer", "minimum": 0},
             }
         },
+    }
+}
+
+INSUFFICIENT_STORAGE = {
+    507: {
+        "model": ErrorResponse,
+        "description": (
+            "No room left for a photo, for this account or for the whole server. "
+            "Nothing was saved; the request can be sent again later."
+        ),
     }
 }
 

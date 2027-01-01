@@ -2,7 +2,8 @@
 
 The three rules, in order: most recent effective date, then a dated set before an
 undated one at a tie, then the abbreviation in alphabetical order. The placeholder
-set (D2b) only counts if it is the only printing of the card.
+set (D2b) only counts if it is the only printing of the card, a promo set if the card
+has no other real set (Lot 22).
 
 The lot plan (`docs/lots/04-inventaire/plan.md`) quotes four real ties of the full
 catalogue (*Ashur Tablets*, *Emerald Legionnaire*, *Carlton Van Wyk*, *The
@@ -145,6 +146,37 @@ def test_the_placeholder_extension_only_counts_when_it_is_the_only_printing(db):
     make_printing(db, only_placeholder, placeholder)
     db.commit()
     assert latest_card_set_id(loaded_card(db, only_placeholder.id)) == placeholder.id
+
+
+def test_a_promo_set_only_counts_without_another_real_set(db):
+    """Lot 22: “Promo” and the promo packs are never the default printing of a card
+    that has another set, however recent they are.
+    """
+    booster = make_card_set(db, "BOOSTER", release_date=date(2000, 1, 1))
+    promo = make_card_set(db, "Promo", release_date=None)
+    promo.full_name = "Promo"
+    pack = make_card_set(db, "PP3", release_date=date(2025, 9, 20))
+    pack.full_name = "Promo Pack 3 – Icons"
+    placeholder = CardSet(abbrev="TAMPON", is_placeholder=True)
+    db.add(placeholder)
+    db.flush()
+
+    reprinted = make_card(db, "Reprinted as a promo")
+    make_printing(db, reprinted, booster)
+    make_printing(db, reprinted, pack)
+    occurrence(db, make_printing(db, reprinted, promo), released_on=date(2025, 12, 1))
+    promo_only = make_card(db, "Only ever a promo")
+    make_printing(db, promo_only, promo)
+    make_printing(db, promo_only, placeholder)
+    both_promos = make_card(db, "Promo and promo pack")
+    make_printing(db, both_promos, promo)
+    make_printing(db, both_promos, pack)
+    db.commit()
+
+    assert latest_card_set_id(loaded_card(db, reprinted.id)) == booster.id
+    assert latest_card_set_id(loaded_card(db, promo_only.id)) == promo.id
+    # Between promo sets, the ordinary rules decide: here the most recent date.
+    assert latest_card_set_id(loaded_card(db, both_promos.id)) == pack.id
 
 
 def test_a_card_without_any_printing_is_a_programming_error(db):

@@ -70,6 +70,10 @@ EXCLUDED_TABLES = {
     # Lot 19: tutorial progress, without restore value; excluded from the export by user
     # decision, on 2026-12-19 (`docs/lots/19-aide-utilisateur/decisions.md`, D6).
     "tutorial_progress",
+    # Lot 22: photos are files, and a scan only waits a few days. A photo given to the
+    # study set has no account (`docs/reference/modele-donnees.md`).
+    "scan",
+    "study_photo",
 }
 # Private tables without `user_id`, read through their deck (or their link, Lot 13).
 EXPORTED_THROUGH_DECK = {
@@ -246,6 +250,7 @@ def test_an_empty_account_exports_its_account_and_its_me(me_api, account):
         "display_name": None,
         "locale": None,
         "card_language": None,
+        "scan_sharing": None,
     }
     assert body["players"] == [
         {"id": body["players"][0]["id"], "name": "exporteur", "is_me": True}

@@ -66,7 +66,10 @@ class CardPrintingRead(ReadModel):
     card_set: CardSetRead
     image_url: str | None = Field(
         default=None,
-        description="Scan of the card as printed in this set.",
+        description=(
+            "Scan of the card as printed in this set: an absolute URL, or a path of "
+            "this API (`/cartes/promos/...`) for a promo krcg does not illustrate."
+        ),
     )
     occurrences: list[CardPrintingOccurrenceRead] = []
 
@@ -138,9 +141,11 @@ class CardListItem(CardSummary):
             "server: most recent date among the occurrences of "
             "the printing (failing that, the date of the set); at equal date, "
             "a dated set comes before a set without a date, then the "
-            "first abbreviation in alphabetical order. The placeholder set "
-            "only counts if it is the only one. Default printing when "
-            "nothing designates which to play, a card as proxy for example."
+            "first abbreviation in alphabetical order. A promo set (full name "
+            "starting with “Promo”) only counts if the card has no other "
+            "real set, and the placeholder set if it is the only one. Default "
+            "printing when nothing designates which to play, a card as proxy "
+            "for example."
         ),
     )
 

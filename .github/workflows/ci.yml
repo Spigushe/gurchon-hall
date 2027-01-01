@@ -55,6 +55,36 @@ jobs:
       - name: Relative links and docs/… paths present
         run: node scripts/check-docs-links.mjs
 
+  # The card recognition library (card-scan/). Node 24 and not 22: its scripts
+  # run TypeScript without compiling it. The measurement bench does not run here,
+  # its photos being kept out of the repository.
+  card-scan:
+    name: Card scan (TypeScript / vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: card-scan
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: card-scan/package-lock.json
+
+      - name: Install card-scan
+        run: npm ci
+
+      - name: Types (tsc)
+        run: npm run typecheck
+
+      - name: Tests (vitest)
+        run: npm test
+
   backend:
     name: Backend (FastAPI / pytest / contrat OpenAPI)
     runs-on: ubuntu-latest

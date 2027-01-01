@@ -6,6 +6,9 @@ synchronisation queue (see `app.routers.sync` and `app.services.sync`). Games an
 tournaments (CLAUDE.md §7) come in Lot 4.
 """
 
+import asyncio
+import contextlib
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -30,6 +33,8 @@ from app.routers.inventories import router as inventories_router
 from app.routers.loans import router as loans_router
 from app.routers.players import router as players_router
 from app.routers.reports import router as reports_router
+from app.routers.scans import router as scans_router
+from app.routers.scans import study_router
 from app.routers.shares import router as shares_router
 from app.routers.stock import router as stock_router
 from app.routers.sync import router as sync_router
@@ -37,6 +42,7 @@ from app.routers.tournaments import router as tournaments_router
 from app.routers.tutorials import router as tutorials_router
 from app.routers.vdb import router as vdb_router
 from app.routers.venues import router as venues_router
+from app.services import scans
 from app.services.auth import check_session_settings
 from app.services.errors import DomainError, ForbiddenError, TooManyRequestsError
 from app.services.rate_limit import limiter
@@ -83,16 +89,48 @@ GZIP_LEVEL = 6
 configure_logging()
 
 
+SCAN_HOUSEKEEPING_SECONDS = 3600
+
+
+def _clean_scans() -> None:
+    with db_session.SessionLocal() as db:
+        scans.housekeeping(db)
+
+
+async def _clean_scans_every_hour() -> None:
+    """Expired scans and orphan photos (Lot 22). A failure is logged and the next round
+    tries again: it never stops the API."""
+    while True:
+        try:
+            await asyncio.to_thread(_clean_scans)
+        except Exception:
+            logging.getLogger("app.scans").exception("scan.housekeeping_failed")
+        await asyncio.sleep(SCAN_HOUSEKEEPING_SECONDS)
+
+
+def _housekeeping_enabled() -> bool:
+    """`SCAN_HOUSEKEEPING=false` is reserved for the tests, like
+    `SCHEMA_REVISION_CHECK`."""
+    return os.getenv("SCAN_HOUSEKEEPING", "true").strip().lower() != "false"
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Refuses to start if the database is not at the Alembic revision of the code
     (`app.db.schema_check`): a clean stop is better than a 500 per route. Also
     refuses inconsistent session durations (Lot 12, A10: `SESSION_IDLE_DAYS` beyond
-    `SESSION_MAX_DAYS`, or unreadable).
+    `SESSION_MAX_DAYS`, or unreadable). While the API runs, cleans the scans every hour.
     """
     check_session_settings()
     enforce_schema_revision(db_session.engine)
+    if not _housekeeping_enabled():
+        yield
+        return
+    cleaning = asyncio.create_task(_clean_scans_every_hour())
     yield
+    cleaning.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await cleaning
 
 
 app = FastAPI(
@@ -212,6 +250,8 @@ app.include_router(vdb_router)
 app.include_router(shares_router)
 app.include_router(reports_router)
 app.include_router(tutorials_router)
+app.include_router(scans_router)
+app.include_router(study_router)
 
 
 @app.exception_handler(DomainError)

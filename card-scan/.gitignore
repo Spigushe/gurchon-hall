@@ -1,0 +1,9 @@
+# Study photos and measurement reports: kept out of the repository.
+corpus/
+reports/
+# Catalogue converted from krcg.
+scan-catalog.json
+# Set symbol templates, pieces of krcg scans.
+symbols.json
+# Language models downloaded by Tesseract.js in Node.
+*.traineddata

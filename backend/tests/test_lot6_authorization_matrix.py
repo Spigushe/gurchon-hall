@@ -90,6 +90,7 @@ def _deck_create_operation(name: str) -> dict:
 # authentication must be decided before any validation of body or path
 # (`docs/lots/06-comptes/decisions.md`, the order of checks), so a 401 must come out
 # even of an otherwise admissible request.
+_SCAN_ID = "0f8f8b8e-1111-4222-8333-444444444444"
 _PROTECTED_ROUTES = [
     ("GET", "/stock", None),
     (
@@ -246,6 +247,20 @@ _PROTECTED_ROUTES = [
     # R24: interface language of the account.
     ("PUT", "/moi/langue", {"locale": "fr"}),
     ("PUT", "/moi/langue-cartes", {"language_code": "FR"}),
+    # Lot 22: card scan. There is no scan without an account.
+    ("PUT", "/moi/partage-scans", {"enabled": True}),
+    ("GET", "/scans", None),
+    ("PUT", f"/scans/{_SCAN_ID}", {}),
+    ("DELETE", f"/scans/{_SCAN_ID}", None),
+    ("GET", f"/scans/{_SCAN_ID}/image", None),
+    ("POST", f"/scans/{_SCAN_ID}/validation", {}),
+    ("GET", "/etude/photos", None),
+    ("PUT", f"/etude/photos/{_SCAN_ID}", {}),
+    ("PATCH", f"/etude/photos/{_SCAN_ID}", {}),
+    ("DELETE", f"/etude/photos/{_SCAN_ID}", None),
+    ("GET", f"/etude/photos/{_SCAN_ID}/image", None),
+    ("GET", "/etude/bancs", None),
+    ("GET", "/etude/bancs/all/etiquettes", None),
 ]
 
 
