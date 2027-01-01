@@ -286,7 +286,7 @@ function TabBar({ route }: { route: Route }) {
   const rejectedLabel = t("common.rejectedOperations", { count: status.rejected });
 
   return (
-    <nav aria-label={t("common.mainNavigation")} className="tabbar">
+    <nav aria-label={t("common.mainNavigation")} className="tabbar" data-tour-bar="">
       <Link
         to={{ name: "home" }}
         current={active.home}
