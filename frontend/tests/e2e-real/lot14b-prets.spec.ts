@@ -83,7 +83,7 @@ test("hors ligne : prêt et emprunt pour un deck, rechargement, rejeu sans refus
   await offlineLoans({ page, context, api }, MOBILE_LOT14);
 });
 
-test("carte empruntée dans un deck par le picker, puis par « Prendre au stock » (D24)", async ({ page, context, api }) => {
+test("carte empruntée dans un deck par le picker, puis par « Prendre dans la collection » (D24)", async ({ page, context, api }) => {
   await borrowedByPickerThenStock({ page, context, api }, MOBILE_LOT14);
 });
 

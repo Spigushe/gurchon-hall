@@ -35,7 +35,7 @@ import { deckAction } from "./deckMenu";
  * - `borrowedServesDeck` : emprunt sans deck (D7, D13), mis dans un deck, phrase « le deck … retrouve
  *   N proxy(s) » au retour et à la suppression ;
  * - `borrowedByPickerThenStock` : v2.5.1, D24, une carte empruntée entre dans un deck par le picker,
- *   puis une seconde par « Prendre au stock » ;
+ *   puis une seconde par « Prendre dans la collection » ;
  * - `borrowedIntoCompleteDeck` : D30 et D31, le `+` d'un deck « Complet » fait choisir, la carte
  *   empruntée y entre et le deck reste sans autorisation de proxy ;
  * - `borrowedLeavesDeck` : « − » d'une ligne toute empruntée qui échange une carte contre un proxy (D23),
@@ -489,7 +489,7 @@ export async function borrowedServesDeck(f: Fixtures, nav: Lot14Nav): Promise<vo
   await page.keyboard.press("Escape");
   await expect(loanForm(page)).toHaveCount(0);
 
-  // Dans le deck, aucun libre : la carte empruntée est proposée (D24), par « Prendre au stock » comme ici, et il en entre une partie.
+  // Dans le deck, aucun libre : la carte empruntée est proposée (D24), par « Prendre dans la collection » comme ici, et il en entre une partie.
   await nav.openDeck(page, "Gangrel Proxies");
   const toggle = page.getByTestId("deck-card-proxies-toggle");
   await expect(async () => {
@@ -1099,7 +1099,7 @@ export async function borrowedByPickerThenStock(f: Fixtures, nav: Lot14Nav): Pro
   await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
   expect(await lineOf()).toMatchObject({ quantity: 1, proxy_quantity: 0 });
 
-  // Un proxy de plus, puis « Prendre au stock » propose l'exemplaire emprunté qui reste.
+  // Un proxy de plus, puis « Prendre dans la collection » propose l'exemplaire emprunté qui reste.
   await openDeckCardDetail(page, aura.id);
   await expect(page.getByTestId("deck-card-borrowed-option")).toBeVisible(); // sans proxy : la puce nomme le prêteur
   await page.getByTestId("deck-card-add-proxy").click();

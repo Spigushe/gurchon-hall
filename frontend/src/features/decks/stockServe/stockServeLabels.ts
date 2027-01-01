@@ -49,8 +49,8 @@ export function summaryLines(summary: StockServeSummary, unsortedName: string): 
   return lines;
 }
 
-/** Ce que « Prendre au stock » dit quand rien n'est libre, pour ne pas laisser l'utilisateur sans explication. */
-/** L'aide du bouton « Prendre au stock » du détail d'une carte (P10). */
+/** Ce que « Prendre dans la collection » dit quand rien n'est libre, pour ne pas laisser l'utilisateur sans explication. */
+/** L'aide du bouton « Prendre dans la collection » du détail d'une carte (P10). */
 export function takeCardHint(free: number, borrowed = 0): string {
   if (free === 0) return t("decks.takeHintBorrowed", { count: borrowed });
   return t("decks.takeHintFree", { count: free });

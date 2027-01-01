@@ -460,7 +460,7 @@ describe("feuille d'ajout (D2), mobile", () => {
     await waitFor(() => expect(within(sheet).getByTestId("search-add-deck")).toHaveValue("id:4"));
     fireEvent.click(within(within(sheet).getByTestId("search-add-copies")).getByRole("button", { name: /Ajouter/ }));
     expect(await within(sheet).findByTestId("search-add-effect")).toHaveTextContent("2 en proxy");
-    expect(within(sheet).getByTestId("search-add-possessed")).toHaveTextContent("0 disponible au stock");
+    expect(within(sheet).getByTestId("search-add-possessed")).toHaveTextContent("0 disponible dans la collection");
     fireEvent.click(within(sheet).getByTestId("search-add-submit"));
 
     await waitFor(() => expect(screen.queryByTestId("search-add-sheet")).not.toBeInTheDocument());
@@ -528,7 +528,7 @@ describe("feuille d'ajout (D2), mobile", () => {
     fireEvent.click(within(await screen.findByTestId("search-row")).getByRole("button"));
     fireEvent.click(within(await screen.findByTestId("search-detail-sheet")).getByTestId("search-detail-add"));
     const sheet = await screen.findByTestId("search-add-sheet");
-    expect(await within(sheet).findByTestId("search-add-error")).toHaveTextContent("Ce deck n'autorise pas les proxies : il manque 1 exemplaire au stock.");
+    expect(await within(sheet).findByTestId("search-add-error")).toHaveTextContent("Ce deck n'autorise pas les proxies : il manque 1 exemplaire dans la collection.");
     expect(within(sheet).queryByTestId("search-add-possessed")).not.toBeInTheDocument();
     expect(within(sheet).getByTestId("search-add-submit")).toBeDisabled();
     expect(await app.runtime.outbox.list()).toEqual([]);

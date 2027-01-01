@@ -5,7 +5,7 @@ import { t } from "../../../i18n/translate";
 /**
  * Les besoins du formulaire de service, un par carte, pour chacune des trois
  * entrées (lot Import VDB, A3) : l'aperçu de l'import, la mise à jour depuis VDB
- * (`deckRefreshPlan.ts` les construit pour ses cas), « Prendre au stock ».
+ * (`deckRefreshPlan.ts` les construit pour ses cas), « Prendre dans la collection ».
  */
 
 const labelFallback = (cardId: number) => t("decks.unknownCard", { id: cardId });
@@ -33,7 +33,7 @@ export function needsFromImport(
   }));
 }
 
-/** Le deck a au moins un proxy : « Prendre au stock » a quelque chose à faire. */
+/** Le deck a au moins un proxy : « Prendre dans la collection » a quelque chose à faire. */
 export const hasProxies = (lines: readonly LocalDeckCard[] | undefined) =>
   (lines ?? []).some((line) => line.proxyQuantity > 0);
 
@@ -46,7 +46,7 @@ const needLineOf = (line: LocalDeckCard): NeedLine => ({
   before: { quantity: line.quantity, proxyQuantity: line.proxyQuantity },
 });
 
-/** « Prendre au stock » : chaque carte du deck qui joue des proxies, avec toutes ses lignes. */
+/** « Prendre dans la collection » : chaque carte du deck qui joue des proxies, avec toutes ses lignes. */
 export function needsFromDeck(
   lines: readonly LocalDeckCard[],
   labelOf: (cardId: number) => string | undefined,
@@ -65,7 +65,7 @@ export function needsFromDeck(
 }
 
 /**
- * « Prendre au stock » limité à une carte (P10) : ses lignes, et les proxies des
+ * « Prendre dans la collection » limité à une carte (P10) : ses lignes, et les proxies des
  * autres cartes, qui gardent l'autorisation de proxy du deck. Sans `cardId`, le
  * deck entier, sans autre proxy à compter.
  */

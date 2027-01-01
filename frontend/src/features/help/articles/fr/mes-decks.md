@@ -25,8 +25,8 @@ Les actions d'un deck sont rangées dans trois menus, **Éditer**, **Collection*
 
 Pour remplacer des proxies par de vrais exemplaires, la page du deck propose :
 
-- **Collection, puis Prendre au stock** : prend dans la collection les exemplaires libres qui remplacent des proxies ;
-- **Remplacer des proxies**, dans le détail d'une carte : prend au stock ou convertit les proxies en cartes nouvellement acquises ;
+- **Collection, puis Prendre dans la collection** : prend les exemplaires libres qui remplacent des proxies ;
+- **Remplacer des proxies**, dans le détail d'une carte : prend dans la collection ou convertit les proxies en cartes nouvellement acquises ;
 - **Collection, puis Checklist d'assemblage** : une case par exemplaire, pour préparer le deck carte en main. Elle distingue les exemplaires déjà dans le deck, les proxies qu'un exemplaire libre pourrait remplacer et les autres.
 
 Le menu **Collection** n'apparaît que si le deck joue au moins un proxy et n'est pas archivé.

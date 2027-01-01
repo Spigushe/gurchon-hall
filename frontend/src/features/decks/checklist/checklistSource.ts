@@ -6,7 +6,7 @@ import type { DeckKey, InventoryKey } from "../../../offline/vtes/types";
 /**
  * Ce que la checklist lit en plus des lignes du deck (Lot 17, P6) : les
  * exemplaires libres de la collection qui couvrent des proxies (invite
- * « Prendre au stock »), et la disponibilité en impression à la demande.
+ * « Prendre dans la collection »), et la disponibilité en impression à la demande.
  * Fonctions pures sur la projection hors ligne (instantané du serveur plus
  * file en attente, donc une saisie encore en file compte) et sur le miroir des
  * extensions ; ni route, ni contrat. Aucun appel réseau.
@@ -147,7 +147,7 @@ function shareOut(free: ReadonlyMap<InventoryKey, number>, limit: number, ordere
  * Pour chaque carte que le deck joue en proxy : où dorment les exemplaires libres
  * qui peuvent la remplacer, rangement par rangement (ordre de la collection),
  * plafonnés au nombre de proxies au total (impressions et langues confondues,
- * comme « Prendre au stock »). Un exemplaire que le stock compte mais qu'un deck
+ * comme « Prendre dans la collection »). Un exemplaire que le stock compte mais qu'un deck
  * réserve n'est pas libre. Rien pour un deck archivé.
  */
 export function freeCoverByInventory(source: ChecklistSource, deckKey: DeckKey): Map<number, FreeShare[]> {

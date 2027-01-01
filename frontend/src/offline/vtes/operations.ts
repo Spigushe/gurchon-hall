@@ -442,7 +442,7 @@ export function deckCardReprint(
 export type StockTransferLine = Omit<StockTransferInput, "destination">;
 
 /**
- * Ce que l'import, la mise à jour et « Prendre au stock » ajoutent pour puiser
+ * Ce que l'import, la mise à jour et « Prendre dans la collection » ajoutent pour puiser
  * dans la collection (lot Import VDB, A2). Tous les champs sont facultatifs :
  * sans eux, les opérations rangées sont exactement celles d'avant le lot.
  *
@@ -510,7 +510,7 @@ export interface DeckImportInput extends DeckStockServe {
  * brouillon), des lignes retirées, puis des lignes écrites, en une seule
  * transaction de la file. Un patch vide n'envoie pas de `deck.update`. Même
  * extension que l'import pour puiser dans la collection (`DeckStockServe`).
- * Sert aussi « Prendre au stock » (`serveDeckFromStock`), sans `removed` ni
+ * Sert aussi « Prendre dans la collection » (`serveDeckFromStock`), sans `removed` ni
  * `saved` si les lignes à prendre existent déjà dans le deck.
  */
 export interface DeckRefreshInput extends DeckStockServe {

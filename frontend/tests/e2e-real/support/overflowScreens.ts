@@ -150,7 +150,7 @@ export async function seedScreens(api: Api, data: ScreenData) {
   await loan("out", phrase.id, lines);
   await loan("in", word.id, [{ ...printing(long), quantity: 1, deck: { deck_id: deck.id } }]);
   await loan("in", phrase.id, [{ ...printing(awe), quantity: 2 }]);
-  // Empruntée sans deck : proposée « Empruntée à … » par « Prendre au stock ».
+  // Empruntée sans deck : proposée « Empruntée à … » par « Prendre dans la collection ».
   await loan("in", phrase.id, [{ ...printing(long), quantity: 1 }]);
   // Deux prêts clos pour le journal.
   for (const player of [word, phrase]) {
@@ -231,11 +231,11 @@ export async function walkScreens(
   await page.getByTestId("deck-card-take-stock").click();
   await expect(page.getByTestId("stock-serve-card").first()).toBeVisible();
   await expect(page.getByTestId("stock-serve-borrowed-source").first()).toContainText(data.people[1]);
-  await check("« Prendre au stock » d'une carte");
+  await check("« Prendre dans la collection » d'une carte");
   await closeSheet("stock-serve-card");
   await (await deckAction(page, "deck-take-stock")).click();
   await expect(page.getByTestId("stock-serve-card").first()).toBeVisible();
-  await check("« Prendre au stock » du deck");
+  await check("« Prendre dans la collection » du deck");
   await closeSheet("stock-serve-card");
 
   await visit("#/carnet", "notebook-player", "Carnet, adversaires");

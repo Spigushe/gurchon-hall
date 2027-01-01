@@ -1370,7 +1370,7 @@ describe("decks : picker, symétrie mobile / bureau (Lot 5c, étape 4)", () => {
     fireEvent.click(within(form).getByTestId("deck-card-form-submit"));
 
     await waitFor(() => expect(screen.getByTestId("deck-card")).toHaveAttribute("data-quantity", "4"));
-    // P11 : 1 acquis et 1 pris au stock, ce dernier en proxy d'abord.
+    // P11 : 1 acquis et 1 pris à la collection, ce dernier en proxy d'abord.
     const [first, take] = (await runtime.outbox.list()).slice(-2).map((entry) => entry.operation);
     expect(first).toMatchObject({ type: "deck_card.upsert", data: { quantity: 4, proxy_quantity: 1, acquired_quantity: 1 } });
     expect(take).toMatchObject({ type: "deck_card.upsert", data: { quantity: 4, proxy_quantity: 0 } });

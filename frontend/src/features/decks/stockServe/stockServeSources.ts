@@ -11,7 +11,7 @@ import type {
  * Les exemplaires libres proposés pour une carte, dans l'ordre où le formulaire
  * les montre et où le raccourci « Tout prendre dans Non rangé » les prend :
  * langue de la ligne d'abord, puis langue la plus fournie, puis extension la
- * plus récente (P1 de « Prendre au stock », repris par le plan du lot Import
+ * plus récente (P1 de « Prendre dans la collection », repris par le plan du lot Import
  * VDB). Fonctions pures.
  */
 
