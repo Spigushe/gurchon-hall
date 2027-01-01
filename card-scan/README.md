@@ -68,7 +68,8 @@ await scanCard(toBmp(photoImage(image)), engine, scanner.index, flat ? { card: t
    the languages krcg has; rare words count more. A long text reads better than a title, so it
    leads. The title confirms it, and decides alone when no text stands out: each line is
    folded (lower case, no accents or punctuation), then compared by edit distance with the
-   English names and their translations.
+   English names and their translations. When no card stands out, the band of the title is cut
+   out at two sizes, its contrast raised, and read again (`titleBands`).
 4. **Set.** A legible copyright line (“© 2022 Paradox Interactive AB”) gives a year and a
    holder, checked against krcg's printing dates. Each printing gets a reason:
    `only-printing`, `copyright-year`, `copyright-holder` or `fallback`. The set symbol, when
@@ -134,7 +135,8 @@ which must never enter a git repository, even a private one.
 The report gives the rates `cardTop1`, `cardTop3`, `setTop1`, `copyrightRead` and
 `languageCorrect`, the reading times (`ocrMs…`) and the matching times (`matchMs…`), then the
 same rates by capture mode, zoom, source and device. With `--baseline`, the bench fails if a
-rate drops. `--photo-only` reads the photo without locating the card.
+rate drops. `--photo-only` reads the photo without locating the card, `--no-titles` without the second
+reading of the title.
 
 Users' scans join the study through a draw that favours corrections, so a set that receives
 some becomes harder without the reading having changed: **to compare with an earlier

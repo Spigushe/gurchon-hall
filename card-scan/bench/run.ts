@@ -3,7 +3,7 @@
 //   node bench/run.ts --corpus <folder> [--catalog scan-catalog.json]
 //                     [--languages eng,fra] [--out reports/<date>.json]
 //                     [--baseline <report.json>] [--photo-only]
-//                     [--symbols symbols.json]
+//                     [--symbols symbols.json] [--no-titles]
 //
 // The study set folder holds the photos and a `labels.json` (format in the README). With
 // --baseline, the bench fails if a rate drops. With --symbols, the set symbol is recognised on
@@ -14,6 +14,7 @@ import { parseArgs } from "node:util";
 import jpeg from "jpeg-js";
 import { createTesseractEngine } from "../src/engines/tesseract.ts";
 import { cardImage, photoImage, toBmp } from "../src/locate/cardImage.ts";
+import { titleBands } from "../src/locate/titleBand.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import type { GrayImage } from "../src/locate/locateCard.ts";
 import { symbolTemplates } from "../src/symbols/templates.ts";
@@ -33,6 +34,8 @@ const { values } = parseArgs({
     // Reads the photo alone, without locating the card: for comparison.
     "photo-only": { type: "boolean", default: false },
     symbols: { type: "string" },
+    // Without the second reading of the title: for comparison.
+    "no-titles": { type: "boolean", default: false },
   },
 });
 
@@ -68,6 +71,7 @@ try {
     const { card, flat, reduced } = values["photo-only"] ? { card: undefined, flat: null, reduced: image } : imagesOf(image);
     const result = await scanCard(reduced, engine, index, {
       ...(card ? { card } : {}),
+      ...(flat && !values["no-titles"] ? { titles: () => titleBands(flat).map(toBmp) } : {}),
       ...(flat && templates ? { symbols: { card: flat, templates } } : {}),
     });
     const outcome = outcomeOf(label, result);

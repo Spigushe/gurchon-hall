@@ -1,4 +1,4 @@
-import { cardImage, photoImage, scanCard, toBmp, toGray } from "gurchon-card-scan";
+import { cardImage, photoImage, scanCard, titleBands, toBmp, toGray } from "gurchon-card-scan";
 import type { CardIndex, OcrEngine, SymbolTemplate } from "gurchon-card-scan";
 import type { ReadResult } from "../../offline/vtes";
 import { readingOf } from "./scanReading";
@@ -33,7 +33,9 @@ export async function recognize(photo: Blob, { engine, index, templates }: Reade
     const { width, height } = canvas;
     const image = { width, height, data: toGray(context.getImageData(0, 0, width, height).data) };
     const flat = cardImage(image);
-    const options = flat ? { card: toBmp(flat), symbols: { card: flat, templates } } : {};
+    const options = flat
+      ? { card: toBmp(flat), titles: () => titleBands(flat).map(toBmp), symbols: { card: flat, templates } }
+      : {};
     const reading = readingOf(await scanCard(toBmp(photoImage(image)), engine, index, options));
     const ms = Math.round(performance.now() - started);
     const scale = PREVIEW_SIDE / Math.min(width, height);

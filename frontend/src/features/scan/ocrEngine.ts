@@ -1,4 +1,4 @@
-import { createWorker, OEM } from "tesseract.js";
+import { createWorker, OEM, PSM } from "tesseract.js";
 import type { OcrEngine } from "gurchon-card-scan";
 
 /**
@@ -15,7 +15,8 @@ export async function createOcrEngine(base: string): Promise<OcrEngine> {
     cacheMethod: "none",
   });
   return {
-    async recognize(image) {
+    async recognize(image, { line = false } = {}) {
+      await worker.setParameters({ tessedit_pageseg_mode: line ? PSM.SINGLE_LINE : PSM.SINGLE_BLOCK });
       const { data } = await worker.recognize(new Blob([image as Uint8Array<ArrayBuffer>]));
       return data.text
         .split(/\r?\n/)

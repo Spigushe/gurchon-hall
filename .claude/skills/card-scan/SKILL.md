@@ -15,7 +15,8 @@ what to know before changing the code.
 - `src/engines/`: one adapter per OCR engine, behind `OcrEngine` (`recognize`,
   `terminate`). Another engine or a trained model is added here without touching
   the core.
-- `src/locate/`: place of the card in the photo, flattening, image to read.
+- `src/locate/`: place of the card in the photo, flattening, image to read, band of the title
+  to read again when no card stands out.
 - `src/aim/`: aiming (card still, sharp, not taken yet).
 - `src/symbols/`: set symbol on the flattened card, by correlation of outlines with
   templates made by `templates.ts` from `data/symbols.json`. `printing/preferSymbol.ts` derives the

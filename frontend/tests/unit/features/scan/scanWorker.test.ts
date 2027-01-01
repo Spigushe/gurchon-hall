@@ -15,7 +15,7 @@ const tesseract = vi.hoisted(() => ({
   createWorker: vi.fn(),
   terminate: vi.fn(async () => {}),
 }));
-vi.mock("tesseract.js", () => ({ createWorker: tesseract.createWorker, OEM: { LSTM_ONLY: 1 } }));
+vi.mock("tesseract.js", () => ({ createWorker: tesseract.createWorker, OEM: { LSTM_ONLY: 1 }, PSM: {} }));
 
 const CARDS: AppScanCard[] = [
   {
@@ -40,6 +40,7 @@ beforeEach(() => {
   bitmapSize = { width: 60, height: 80 };
   tesseract.text = AWE;
   tesseract.createWorker.mockResolvedValue({
+    setParameters: async () => {},
     recognize: async () => ({ data: { text: tesseract.text } }),
     terminate: tesseract.terminate,
   });

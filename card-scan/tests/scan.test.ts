@@ -180,6 +180,32 @@ describe("scanCard with the flattened card", () => {
     expect(result.printings[0]?.printing.setCode).toBe("NB");
   });
 
+  it("reads the title again when no card stands out, and keeps the year already read", async () => {
+    const { engine, seen } = reader({
+      card: lines("~~", "© 2022 Paradox Interactive AB"),
+      photo: lines("~~"),
+      small: lines("Conditionimg 4"),
+      large: [],
+    });
+    const result = await scanCard("photo", engine, index, { card: "card", titles: () => ["small", "large"] });
+    expect(seen).toEqual(["card", "photo", "small", "large"]);
+    expect(result.candidates[0]?.card.name).toBe("Conditioning");
+    expect(result.printings[0]?.printing.setCode).toBe("NB");
+  });
+
+  it("nothing in the title either: the first reading stands", async () => {
+    const { engine } = reader({ card: lines("~~"), photo: lines("~~"), title: [] });
+    expect((await scanCard("photo", engine, index, { card: "card", titles: () => ["title"] })).candidates).toEqual([]);
+  });
+
+  it("leaves the title alone when the text tells the card", async () => {
+    const text = "Only usable during a bleed action.";
+    const { engine, seen } = reader({ card: lines("Conditioning", text, "© 2022 Paradox Interactive AB") });
+    const known = buildCardIndex(sampleCatalog.map((card) => ({ ...card, texts: { en: card.name === "Conditioning" ? text : card.name } })));
+    await scanCard("photo", engine, known, { card: "card", titles: () => ["title"] });
+    expect(seen).toEqual(["card"]);
+  });
+
   it("falls back on the photo when the cut-out card gives nothing", async () => {
     const { engine } = reader({ card: lines("~~"), photo: lines("Conditioning") });
     const result = await scanCard("photo", engine, index, { card: "card" });

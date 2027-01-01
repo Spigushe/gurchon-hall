@@ -12,6 +12,7 @@ export { guessLanguage } from "./language/guessLanguage.ts";
 export { flatten, locateCard, rotateGray, straighten } from "./locate/locateCard.ts";
 export type { CardBox, GrayImage } from "./locate/locateCard.ts";
 export { cardImage, photoImage, shrink, toBmp } from "./locate/cardImage.ts";
+export { titleBands } from "./locate/titleBand.ts";
 export { fitCorners, homography } from "./locate/corners.ts";
 export type { Corners, Point } from "./locate/corners.ts";
 export { createScanner, interpretLines, scanCard } from "./scan.ts";

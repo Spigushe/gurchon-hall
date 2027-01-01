@@ -24,11 +24,19 @@ export interface ScanOptions {
    */
   card?: ImageInput;
   /**
+   * The images of the title alone (`locate/titleBand.ts`), asked for only when no card stands out
+   * after the other readings.
+   */
+  titles?: () => ImageInput[];
+  /**
    * What is needed to recognise the set symbol: the flattened card in grey, as `cardImage` returns
    * it, and the templates.
    */
   symbols?: { card: GrayImage; templates: SymbolTemplate[] };
 }
+
+/** Below this score for the first card, the title is read again. Tuned on the study set. */
+const STANDS_OUT = 0.5;
 
 /** Interprets lines already read. Pure: this is what the tests and the bench measure. */
 export function interpretLines(
@@ -60,6 +68,15 @@ function complete(card: Interpreted, photo: Interpreted, options: ScanOptions): 
   return { ...found, copyright, printings: first ? proposePrintings(first.card, copyright, options.printings) : [] };
 }
 
+/** The same reading with the lines of the title, which may bring another card first. */
+function withTitles(read: Interpreted, titles: OcrLine[], index: CardIndex, options: ScanOptions): Interpreted {
+  const again = interpretLines([...read.lines, ...titles], index, options);
+  // The copyright may come from the other reading, whose lines are not here.
+  const copyright = again.copyright ?? read.copyright;
+  const first = again.candidates[0];
+  return { ...again, copyright, printings: first ? proposePrintings(first.card, copyright, options.printings) : [] };
+}
+
 /** Reads a photo with the engine provided, then interprets it. */
 export async function scanCard(
   image: ImageInput,
@@ -82,6 +99,15 @@ export async function scanCard(
   let interpreted = await read(options.card ?? image);
   if (options.card && (interpreted.candidates.length === 0 || !interpreted.copyright)) {
     interpreted = complete(interpreted, await read(image), options);
+  }
+  if (options.titles && (interpreted.candidates[0]?.score ?? 0) < STANDS_OUT) {
+    const start = now();
+    const titles: OcrLine[] = [];
+    for (const image of options.titles()) titles.push(...(await engine.recognize(image, { line: true })));
+    const done = now();
+    if (titles.length > 0) interpreted = withTitles(interpreted, titles, index, options);
+    ocrMs += done - start;
+    matchMs += now() - done;
   }
   const first = interpreted.candidates[0];
   if (options.symbols && first) {
