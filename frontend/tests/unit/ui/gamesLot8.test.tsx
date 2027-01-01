@@ -371,7 +371,10 @@ describe("détail : version jouée, deck adverse et positions", () => {
     await screen.findByTestId("game-page");
 
     await waitFor(() => expect(screen.getByTestId("game-fact-deck")).toHaveTextContent("Banu Princes#1234 · v2"));
-    expect(screen.getByTestId("game-fact-version-note")).toHaveTextContent("liste du tournoi, figée à cette ronde");
+    // The note comes from another local read than the deck name: wait for it too.
+    await waitFor(() =>
+      expect(screen.getByTestId("game-fact-version-note")).toHaveTextContent("liste du tournoi, figée à cette ronde"),
+    );
 
     const seats = screen.getAllByTestId("game-seat");
     await waitFor(() => expect(seats[0]).toHaveTextContent("Léa"));
