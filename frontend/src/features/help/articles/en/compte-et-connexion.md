@@ -26,6 +26,7 @@ Your name, at the top of the screen, opens the **Account** page. From there you 
 - see the open **sessions** on your devices and close one;
 - open **Sync**;
 - manage your **shared lists**;
+- choose whether some of your **scans** help the study;
 - **export your data** to a file;
 - **sign out**.
 

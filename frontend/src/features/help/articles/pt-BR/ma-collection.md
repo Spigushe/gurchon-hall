@@ -34,6 +34,7 @@ O campo **Buscar na minha coleção** filtra a lista. As abas separam todas as c
 
 ## Para saber mais
 
+- Adicionar cartas a partir de fotos: [Escanear cartas](#/aide/scanner-des-cartes).
 - Acompanhar as cartas emprestadas: [Empréstimos](#/aide/prets-et-emprunts).
 - Guardar cartas em fichários ou caixas: [Meus locais de armazenamento](#/aide/mes-rangements).
 - Usar as cartas em um deck: [Meus decks](#/aide/mes-decks).

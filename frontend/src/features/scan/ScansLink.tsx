@@ -19,6 +19,7 @@ export function ScansLink({ variant }: { variant: "button" | "line" }) {
       className={button ? "btn btn-secondary" : "scans-link"}
       aria-keyshortcuts={button ? "s" : undefined}
       data-testid="scans-link"
+      data-tour="stock-scan"
     >
       <ScanIcon size={button ? 18 : 20} aria-hidden="true" />
       <span>{count > 0 ? t("scan.linkToReview", { count }) : t("scan.linkScan")}</span>

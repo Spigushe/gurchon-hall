@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ADD_CARD_TOUR, DISCOVER_TOUR } from "../../../src/features/tour/tours";
-import { ADD_CARD_TUTORIAL_KEY, DISCOVER_TUTORIAL_KEY, readTutorialProgress } from "../../../src/offline/vtes";
+import { ADD_CARD_TOUR, DISCOVER_TOUR, SCAN_TOUR } from "../../../src/features/tour/tours";
+import { ADD_CARD_TUTORIAL_KEY, DISCOVER_TUTORIAL_KEY, readTutorialProgress, SCAN_TUTORIAL_KEY } from "../../../src/offline/vtes";
 import { stubLayout } from "../features/tour/layout";
 import { renderApp, setOnline } from "./harness";
 
@@ -139,6 +139,41 @@ describe("tutoriel « Découvrir l'application »", () => {
     await waitFor(() => expect(screen.queryByTestId("tour-card")).not.toBeInTheDocument());
     await waitFor(async () => expect(await recordedTypes(app)).toEqual(["tutorial.record"]));
     expect(await app.runtime.db.stock.count()).toBe(0);
+  });
+});
+
+describe("tutorial “Scan cards” (Lot 22)", () => {
+  const highlighted = () => document.querySelector('[data-tour-active="true"]')?.getAttribute("data-tour");
+
+  it("goes from the Collection to the scans, back and to the end, without opening the camera", async () => {
+    stubLayout();
+    const app = await renderApp({ online: false, hash: "#/aide/scanner-des-cartes", account: ACCOUNT, catalog: true });
+    fireEvent.click(await screen.findByTestId("help-article-tour"));
+
+    await waitFor(() => expect(highlighted()).toBe("stock-scan"));
+    expect(window.location.hash).toBe("#/collection");
+    fireEvent.click(screen.getByTestId("tour-next"));
+    await waitFor(() => expect(highlighted()).toBe("scan-burst"));
+    expect(window.location.hash).toBe("#/collection?rangement=a-valider");
+
+    // Back: the first step leaves the scans for the whole Collection.
+    fireEvent.click(screen.getByTestId("tour-previous"));
+    await waitFor(() => expect(highlighted()).toBe("stock-scan"));
+    fireEvent.click(screen.getByTestId("tour-next"));
+    await waitFor(() => expect(highlighted()).toBe("scan-burst"));
+    fireEvent.click(screen.getByTestId("tour-next"));
+    await waitFor(() => expect(highlighted()).toBe("scan-photos"));
+
+    // No scan yet: the step says so and does not block.
+    fireEvent.click(screen.getByTestId("tour-next"));
+    expect(await screen.findByTestId("tour-missing", {}, { timeout: 5000 })).toHaveTextContent("Aucune carte n'attend");
+    fireEvent.click(screen.getByTestId("tour-next"));
+    expect(screen.getByTestId("tour-progress")).toHaveTextContent(`${SCAN_TOUR.steps.length} sur ${SCAN_TOUR.steps.length}`);
+    fireEvent.click(screen.getByTestId("tour-next"));
+
+    await waitFor(() => expect(screen.queryByTestId("tour-card")).not.toBeInTheDocument());
+    await waitFor(async () => expect((await progress(app)).get(SCAN_TUTORIAL_KEY)).toBe("completed"));
+    expect(await recordedTypes(app)).toEqual(["tutorial.record"]);
   });
 });
 

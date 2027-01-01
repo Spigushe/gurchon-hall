@@ -5,6 +5,7 @@ import { t } from "../../i18n";
 import { addScan, useVtesOffline } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
 import { CatalogPanel } from "../catalog/CatalogPanel";
+import { HelpLink } from "../help/HelpLink";
 import { InventoryField } from "../stock/InventoryField";
 import { useInventoryChoice } from "../stock/useInventoryChoice";
 import { BetaTag } from "./BetaTag";
@@ -40,12 +41,13 @@ export function ScansView() {
           {t("scan.title")} <BetaTag />
         </h2>
         <p className="page-meta">{t("scan.intro")}</p>
+        <HelpLink topic="scan" testId="help-link-scans" />
       </div>
 
       {catalog.count === 0 && <CatalogPanel compact />}
 
       <div className="scans-view__actions">
-        <button type="button" className="btn btn-primary" onClick={() => setScanning(true)} data-testid="scan-start">
+        <button type="button" className="btn btn-primary" onClick={() => setScanning(true)} data-testid="scan-start" data-tour="scan-burst">
           <CameraIcon size={18} aria-hidden="true" />
           {t("scan.burst")}
         </button>
@@ -65,7 +67,7 @@ export function ScansView() {
           <div className="scans-destination">
             <InventoryField choice={destination} testId="scan-inventory" label={t("scan.destination")} />
           </div>
-          <ul className="scans-list" data-testid="scans-list">
+          <ul className="scans-list" data-testid="scans-list" data-tour="scan-list">
             {scans.map((scan) => (
               <ScanItem key={scan.id} scan={scan} inventory={destination.arg} onCorrect={() => setCorrectingId(scan.id)} />
             ))}
@@ -108,7 +110,7 @@ function ImportButton() {
 
   return (
     <>
-      <label htmlFor={id} className="btn btn-secondary scans-view__import">
+      <label htmlFor={id} className="btn btn-secondary scans-view__import" data-tour="scan-photos">
         <ImagesIcon size={18} aria-hidden="true" />
         {t("scan.choosePhotos")}
         <input

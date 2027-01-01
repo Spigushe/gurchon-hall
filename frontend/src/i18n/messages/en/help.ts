@@ -9,6 +9,7 @@ export default {
   topicStart: "First steps",
   topicCollection: "My collection",
   topicLoans: "Loans and borrowing",
+  topicScan: "Scanning cards",
   topicDecks: "My decks",
   topicSync: "Sync and offline",
   linkLabel: "Help: {title}",

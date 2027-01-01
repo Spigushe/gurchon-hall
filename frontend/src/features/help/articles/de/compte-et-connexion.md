@@ -26,6 +26,7 @@ Dein Name oben auf dem Bildschirm öffnet die Seite **Konto**. Dort kannst du:
 - die offenen **Sitzungen** auf deinen Geräten ansehen und eine beenden;
 - die **Synchronisierung** öffnen;
 - deine **geteilten Listen** verwalten;
+- wählen, ob ein Teil deiner **Scans** der Studie hilft;
 - **deine Daten exportieren**, in eine Datei;
 - dich **abmelden**.
 

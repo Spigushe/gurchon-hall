@@ -26,6 +26,7 @@ Seu nome, no alto da tela, abre a página **Conta**. Nela você pode:
 - ver as **sessões** abertas nos seus dispositivos e encerrar uma;
 - abrir a **Sincronização**;
 - gerenciar suas **listas compartilhadas**;
+- escolher se parte dos seus **escaneamentos** ajuda o estudo;
 - **exportar seus dados** para um arquivo;
 - **sair**.
 

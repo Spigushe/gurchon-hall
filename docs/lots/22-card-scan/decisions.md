@@ -1,0 +1,127 @@
+# Decisions: Lot 22, card scan in beta
+
+> Status: in progress, opened on 31 December 2026 at the user's request; planned for v2.9.0, not in production
+> Lot: 22, on branch `feat/lot-22-card-scan` (PR #121, draft)
+> See also: [study of the recognition](../a-venir/card-scan-etude.md), [card-scan/README.md](../../../card-scan/README.md), [offline layer](../../../frontend/src/offline/README.md), [../../reference/sync.md](../../reference/sync.md), "Card scan"
+
+Cards are photographed one after the other, read on the device, then validated or corrected one by
+one in the Collection. The recognition had been studied since 12 December 2026 in `card-scan/`, with
+a temporary collection page kept out of this branch. This file states the rules in force; the
+measurements and the trials set aside are in the study.
+
+## Decided by the user
+
+**Scanning**
+
+- **D1, a beta open to every account.** There is no scan without a Gurchon Hall account.
+- **D2, cards are scanned in a burst**, and the reading stays on the device, whatever screen is open.
+- **D3, nothing enters the collection without an answer.** Each reading waits in “Scans to review”,
+  under “My loans”. There is no “validate all”. Validating or correcting adds **one** copy, in the
+  storage place chosen above the list.
+- **D4, English, French and Spanish are read.** When the language is not found, English, always. The
+  Tesseract models are `eng` and `fra`; Spanish cards are recognised by their translated texts.
+  Spanish has not been tested on real photos: it ships anyway, and the help says so.
+- **D5, set symbols are part of the scan**, under the Dark Pack notice.
+- **D6, promos missing from krcg** come from a local complement of `import_catalog.py`, which gives
+  way to krcg once it has them. A “Promo” set is never proposed by default unless it is the card's only
+  one. The images krcg lacks are downloaded and cropped on the server, never put in the repository.
+- **D7, “Scan cards” follows “Add a card”** in the Collection, with the shortcut `S`.
+
+- **D16, a guided tour, “Scan cards”**, started from the help, next to the article of the same name. It takes no
+  photo and saves nothing.
+
+**Photos waiting for an answer**
+
+- **D8, they are on the server, tied to the account**, and visible from its other devices. They are
+  deleted once answered, and after 7 days at most, recognised or not.
+- **D9, signing out erases no scan.** Photos not sent yet stay on the device and leave at the next
+  sign-in of the same account.
+- **D10, limits**: 200 waiting scans per account, 5 GiB for all the photos together.
+
+**Study set**
+
+- **D11, sharing is on by default, after a message.** At the first sign-in, the person answers “Got it” or
+  “Don't share”. Nothing goes to the study before that answer, which is stored on the account and can
+  be changed on the Account screen.
+- **D12, the server draws**: one correction in two, one validation in three. A scan deleted by its
+  owner never joins the study.
+- **D13, no link to the account**, except when the card, the language and the set were all wrong and the
+  photo was drawn: the application then asks whether the person agrees to be contacted, for that
+  photo only.
+- **D14, study photos are kept as long as the study lasts.** Those given by users never go into a git
+  repository. The 180 photos taken for the study are in the private repository `card-scan-corpus`
+  and are imported without touching any collection.
+- **D15, `#/etude` is open to the roles `tester` and `admin`.** A tester sees their own photos, an
+  administrator sees them all. It takes, straightens and labels photos. The lens and straightening
+  data are shown there and nowhere else.
+
+## Set while building
+
+- **A1, a scan has its own operations** (`scan.confirm`, `scan.delete`, `account.set_scan_sharing`).
+  `stock.upsert` sets a quantity, whereas two scans of the same card must count for two. A scan is
+  closed once only: of two devices that answer, one adds the card, the other gets
+  `scan_already_handled`.
+- **A2, photos are sent outside the `/sync` queue**, one at a time. A photo that fails never holds back a
+  game or a deck.
+- **A3, scans have their own IndexedDB database**, `<account's database>-scans`. The mirror keeps its
+  Dexie version.
+- **A4, the files that read cards stay out of the precache**: about 10 MB, served by the application
+  itself and downloaded at first use, then kept for offline use.
+- **A5, the date is not a link either.** In the study, a photo carries a day, not a time, and the sync
+  journal names neither the scan nor the card. The server strips the metadata of every image, GPS
+  position included.
+- **A6, photos are files, outside the database and its backups.** A backup would keep a photo its owner has
+  discarded.
+- **A7, when no card stands out, the title is read again** with more contrast (Mister Schwartz, missed on
+  a sharp photo).
+
+## Measurements
+
+On a PC, with the 180 study photos: the right card comes first 171 times and is among the first three 174
+times. Measured with the previous reading of the title, the right set came first for 145 of the 169
+cards found. On 1 January 2027, the user scanned two bursts, of 8 then 7 cards, on a phone over the local
+network: the camera and the review list worked. The burst feels a little slow and is left as it is for
+the beta.
+
+## Known limits
+
+- Reading time and memory have not been measured on a phone, and nothing has been tried on an iPhone.
+- The end-to-end tests read drawn cards: they prove that the chain works. The success rate is measured
+  by the bench.
+- A photo given without agreeing to be contacted cannot be withdrawn: nothing links it to its author. The
+  application says so next to the setting.
+- No link to the account does not make a photo anonymous for certain. With few users, a rare phone
+  model can point to someone, and a photo can show more than the card. The nginx logs hold the IP
+  address and time of each request; how long the VPS keeps them has not been checked.
+- Sharing on by default has not been reviewed by a lawyer.
+- Labels that come from users are not reread: a validation made too fast becomes a wrong label. An
+  administrator can correct it.
+- A device only sees new sets and promos after a forced update of the catalogue. The automatic
+  download is planned in this lot and not started ([roadmap-v2.md](../../roadmap-v2.md), point 31).
+- The Spanish, German and Brazilian texts have not been read by a native speaker.
+
+## Acceptance, before merging
+
+On `gurchon-staging.spigushe.com` with a phone, never in production:
+
+1. Sign in: the message about the study appears. Answer it, and find the setting on the Account screen.
+2. Scan five cards in a burst, each placed on the previous one: five readings, no duplicate. Note the
+   time of a reading.
+3. Validate one, correct another, delete a third: the collection gets two copies, in the storage place
+   chosen, and the three readings disappear.
+4. Open “Scans to review” on a second device: the remaining readings are there, with their photo.
+   Answer one: it disappears from the first device.
+5. Cut the network, choose a photo: it is read. Validate it, then restore the network: one copy is added.
+6. Refuse the camera: the message points to “Choose photos”.
+7. Sign out with a photo not sent, then sign in again: it is still there and leaves.
+8. As an administrator, open `#/etude`: some of the answered photos are there, without an account name.
+9. Correct a reading whose card, language and set are all wrong until the question comes up, and accept: the
+   name and address show on that photo only.
+10. Turn sharing off, answer several readings: nothing new in `#/etude`.
+11. Start the guided tour from the help, on the phone: each step shows the right button.
+
+Also before production:
+
+- try R25 on a copy of the production database (`scripts/compare_db.py`);
+- get Black Chantry's agreement to host copies of its promo images;
+- run the new tasks of the playbook (photo folder, promo images) on staging.

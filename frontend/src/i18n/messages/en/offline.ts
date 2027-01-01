@@ -137,4 +137,5 @@ export default {
   // Tutorial titles
   tutorialDiscover: "Discover the app",
   tutorialAddCard: "Add a card to your collection",
+  tutorialScan: "Scan cards",
 } satisfies Catalog;

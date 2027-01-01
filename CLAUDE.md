@@ -32,7 +32,8 @@ remains to be delivered, Lot 15b moving to v3 (V26 of
 last one, R24 `a7d3c1e94b60`, carries the account languages and the details of
 refusals); the contract, 88 operations on 56 paths, and `/sync`, 32 types.
 In progress, not in production: Lot 22 (v2.9.0), card scan, with R25 `c4e8b2f71a35`, 39 tables,
-102 operations on 67 paths and 35 `/sync` types.
+102 operations on 67 paths and 35 `/sync` types
+([`docs/lots/22-card-scan/decisions.md`](docs/lots/22-card-scan/decisions.md)).
 
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
 documentation; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) says what each version
@@ -144,7 +145,7 @@ loans, under the fictitious storage place “My loans”
 loans and `&tri=<key>` for sorting, read by `features/loans/loansHash.ts` and
 ignored by the router, since Lot 14b, which also adds “Borrow” and
 “Lend” on a card's sheet and the “Lend a card” or
-“Track my loans” button on the home page), decks, games,
+“Track my loans” button on the home page), the scanned cards to review (`#/collection?rangement=a-valider`, Lot 22), decks, games,
 tournaments, the address book of opponents and venues, the catalogue search
 (`#/chercher`, since the Search lot), the statistics (`#/bilan`) and the list of a
 played version (`#/decks/<key>/versions/<n>`, since Lot 8), VDB import
@@ -157,7 +158,8 @@ default), the comparison of a shared list with a deck
 since v1.2.1), the version log (`#/compte/versions`, since v2.5.1),
 the help centre (`#/aide` and `#/aide/<article>`, since v2.6.0),
 the assembly checklist of a deck
-(`#/decks/<key>/checklist`, since Lot 17) (`frontend/src/features/`, hash
+(`#/decks/<key>/checklist`, since Lot 17), the study set of the card scan
+(`#/etude`, roles `tester` and `admin`, Lot 22) (`frontend/src/features/`, hash
 router `/#/...`), as well as the Lot 6 account screens (sign in, registration,
 account, sign out) and the Lot 12 Account screen (`#/compte`: password,
 sessions, export, access to Sync, versions, and “Shared lists” since

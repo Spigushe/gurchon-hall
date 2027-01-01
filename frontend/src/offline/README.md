@@ -748,6 +748,7 @@ useTutorialProgress(): Map<string, TutorialStatus> | undefined
 useShouldProposeDiscovery(): boolean
 readTutorialProgress(db): Promise<Map<string, TutorialStatus>>
 DISCOVER_TUTORIAL_KEY = "decouvrir-l-application"   ADD_CARD_TUTORIAL_KEY = "ajouter-une-carte"
+SCAN_TUTORIAL_KEY = "scanner-des-cartes"   // Lot 22
 mergeTutorialStatus(current, incoming) · shouldProposeDiscovery(progress) · TUTORIAL_TITLES
 ```
 
