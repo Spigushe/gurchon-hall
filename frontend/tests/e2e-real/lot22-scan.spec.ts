@@ -96,6 +96,27 @@ test("in a burst: each card laid down is photographed by itself, once, and waits
   await expect(page.getByTestId("scan-name")).toHaveText([CARDS.operation419, CARDS.aura], READING);
 });
 
+test("camera refused: the message waits for the person, then the burst gives way to an explanation", async ({ page, api }) => {
+  await cardId(api, CARDS.aura);
+  await page.addInitScript(() => {
+    const status = Object.assign(new EventTarget(), { state: "prompt" });
+    navigator.permissions.query = async () => status as unknown as PermissionStatus;
+    navigator.mediaDevices.getUserMedia = async () => {
+      status.state = "denied";
+      status.dispatchEvent(new Event("change"));
+      throw new DOMException("Permission denied", "NotAllowedError");
+    };
+  });
+  await openScans(page);
+  await page.getByTestId("scan-start").click();
+  await expect(page.getByTestId("scan-camera-error")).toContainText("La caméra ne s'ouvre pas");
+  await page.getByTestId("scan-camera-close").click();
+  await expect(page.getByTestId("scan-camera")).toHaveCount(0);
+  await expect(page.getByTestId("scan-start")).toHaveCount(0);
+  await expect(page.getByTestId("scan-camera-refused")).toBeVisible();
+  await expect(page.getByTestId("scan-import")).toBeAttached();
+});
+
 test("a new account is told about the study before anything is shared, and its choice reaches the server", async ({ page, api }) => {
   await page.goto("/");
   await page.locator("label.tab-option").filter({ hasText: "Inscription" }).click();

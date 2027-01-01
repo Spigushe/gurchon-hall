@@ -196,6 +196,17 @@ describe("relancer à la demande (D5)", () => {
     expect(await recordedTypes(app)).toEqual(["tutorial.record"]);
   });
 
+  it("lancé depuis l'aide, le tour de l'application ramène à l'accueil et passe par le scan", async () => {
+    stubLayout();
+    await renderApp({ online: false, hash: "#/aide", account: ACCOUNT });
+    fireEvent.click(await screen.findByTestId(`help-tour-start-${DISCOVER_TUTORIAL_KEY}`));
+    expect(await screen.findByTestId("home-page")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("tour-next"));
+    fireEvent.click(screen.getByTestId("tour-next"));
+    expect(screen.getByTestId("tour-title")).toHaveTextContent("Scanner vos cartes");
+    await waitFor(() => expect(document.querySelector('[data-tour-active="true"]')).toHaveAttribute("data-tour", "stock-scan"));
+  });
+
   it("se lance depuis l'article correspondant", async () => {
     stubLayout();
     await renderApp({ online: false, hash: "#/aide/premiers-pas", account: ACCOUNT });
@@ -208,7 +219,8 @@ describe("relancer à la demande (D5)", () => {
     const app = await renderApp({ online: false, hash: "#/aide", account: ACCOUNT });
     fireEvent.click(await screen.findByTestId(`help-tour-start-${DISCOVER_TUTORIAL_KEY}`));
     await screen.findByTestId("tour-card");
-    fireEvent.click(screen.getByTestId(`help-tour-start-${ADD_CARD_TUTORIAL_KEY}`));
+    act(() => void (window.location.hash = "#/aide"));
+    fireEvent.click(await screen.findByTestId(`help-tour-start-${ADD_CARD_TUTORIAL_KEY}`));
     await waitFor(() => expect(screen.getByTestId("tour-card")).toHaveAttribute("aria-label", `Tutoriel : ${ADD_CARD_TOUR.title}`));
     await waitFor(async () => expect((await progress(app)).get(DISCOVER_TUTORIAL_KEY)).toBe("dismissed"));
   });

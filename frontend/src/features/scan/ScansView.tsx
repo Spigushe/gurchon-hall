@@ -10,6 +10,7 @@ import { InventoryField } from "../stock/InventoryField";
 import { useInventoryChoice } from "../stock/useInventoryChoice";
 import { BetaTag } from "./BetaTag";
 import { importPhoto } from "./camera";
+import { useCameraRefused } from "./cameraPermission";
 import { ScanCamera } from "./ScanCamera";
 import { ScanCorrection } from "./ScanCorrection";
 import { ScanItem } from "./ScanItem";
@@ -28,6 +29,7 @@ export function ScansView() {
   const catalog = useCatalog();
   const destination = useInventoryChoice();
   const [scanning, setScanning] = useState(false);
+  const camera = useCameraRefused();
   const [correctingId, setCorrectingId] = useState<string | null>(null);
   // Read again at each change: a photo opened before its reading then shows the proposed cards.
   const correcting = scans?.find((scan) => scan.id === correctingId);
@@ -48,12 +50,19 @@ export function ScansView() {
       {catalog.count === 0 && <CatalogPanel compact />}
 
       <div className="scans-view__actions">
-        <button type="button" className="btn btn-primary" onClick={() => setScanning(true)} data-testid="scan-start" data-tour="scan-burst">
-          <CameraIcon size={18} aria-hidden="true" />
-          {t("scan.burst")}
-        </button>
+        {!camera.refused && (
+          <button type="button" className="btn btn-primary" onClick={() => setScanning(true)} data-testid="scan-start" data-tour="scan-burst">
+            <CameraIcon size={18} aria-hidden="true" />
+            {t("scan.burst")}
+          </button>
+        )}
         <ImportButton />
       </div>
+      {camera.refused && (
+        <p className="hint" role="status" data-testid="scan-camera-refused">
+          {t("scan.burstNeedsCamera")}
+        </p>
+      )}
 
       <QueueStatus queued={(scans ?? []).filter((scan) => scan.status === "queued").length} />
 
@@ -81,6 +90,7 @@ export function ScansView() {
           onPhoto={async (photo, shot) => {
             await addScan(db, photo, shot);
           }}
+          onRefused={camera.onRefused}
           onClose={() => setScanning(false)}
         />
       )}

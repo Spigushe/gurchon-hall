@@ -41,6 +41,25 @@ vi.mock("../../../src/features/scan/camera", () => scan.camera);
 
 const READING: ScanReading = { cardIds: [1, 2], cardSetId: 9, setSure: true, languageCode: "EN" };
 const photo = () => new Blob(["photo"]);
+/** An open camera, as the browser gives it; `track` can end by itself. */
+function stream() {
+  const track = new EventTarget();
+  return { track, getTracks: () => [track] };
+}
+const REFUSED = new DOMException("no", "NotAllowedError");
+/** What the browser says of the camera permission; it can change afterwards. */
+function permission(state: PermissionState) {
+  const status = Object.assign(new EventTarget(), { state });
+  Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => status } });
+  return (next: PermissionState) => {
+    status.state = next;
+    act(() => void status.dispatchEvent(new Event("change")));
+  };
+}
+function hide(hidden: boolean) {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+  fireEvent(document, new Event("visibilitychange"));
+}
 /** An empty table: no card in the frame. */
 const EMPTY_TABLE = { gray: new Uint8Array(240 * 320).fill(220), width: 240, height: 320, sharpness: 0 };
 /** A dark card filling the frame, still and sharp. */
@@ -58,7 +77,7 @@ beforeEach(() => {
   URL.revokeObjectURL = vi.fn();
   const read: CardReader["read"] = async () => ({ reading: READING });
   scan.open.mockResolvedValue({ read, close: () => {} });
-  scan.camera.openCamera.mockResolvedValue({});
+  scan.camera.openCamera.mockImplementation(async () => stream());
   scan.camera.tuneCamera.mockResolvedValue(null);
   scan.camera.takePhoto.mockImplementation(async () => photo());
   scan.camera.importPhoto.mockImplementation(async (file: File) => {
@@ -67,7 +86,10 @@ beforeEach(() => {
   });
   scan.camera.createFrameGrabber.mockReturnValue(async () => EMPTY_TABLE);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(navigator, "permissions");
+});
 
 const HASH = "#/collection?rangement=a-valider";
 
@@ -367,14 +389,14 @@ describe("the camera", () => {
     const camera = await screen.findByTestId("scan-camera");
     const zoom = await within(camera).findByRole("slider", { name: "Zoom 2,0×" });
     fireEvent.change(zoom, { target: { value: "1.5" } });
-    expect(scan.camera.setZoom).toHaveBeenCalledWith({}, 1.5);
+    expect(scan.camera.setZoom).toHaveBeenCalledWith(expect.anything(), 1.5);
     await waitFor(() => expect(camera.querySelector("svg rect")).not.toBeNull());
     expect(within(camera).getByTestId("scan-camera-hint")).toHaveTextContent("Placez la carte dans le cadre.");
     expect(within(camera).getByTestId("scan-camera-done")).toHaveTextContent("Terminer");
     fireEvent.click(within(camera).getByTestId("scan-camera-shoot"));
     await waitFor(() => expect(within(camera).getByTestId("scan-camera-done")).toHaveTextContent("Terminer (1 carte)"));
     fireEvent.click(within(camera).getByTestId("scan-camera-done"));
-    expect(scan.camera.closeCamera).toHaveBeenCalledWith({});
+    expect(scan.camera.closeCamera).toHaveBeenCalledOnce();
     expect(await scans()).toHaveLength(1);
   });
 
@@ -393,11 +415,68 @@ describe("the camera", () => {
     expect(scan.camera.takePhoto).toHaveBeenCalledOnce();
   });
 
-  it("camera refused: says so and points to the photos", async () => {
-    scan.camera.openCamera.mockRejectedValue(new DOMException("no", "NotAllowedError"));
+  it("camera refused: says so until the person closes, then the burst gives way to an explanation", async () => {
+    const change = permission("prompt");
+    let answer: (reason: Error) => void = () => {};
+    scan.camera.openCamera.mockReturnValue(new Promise((_, reject) => (answer = reject)));
     await open();
     fireEvent.click(screen.getByTestId("scan-start"));
-    expect(await screen.findByTestId("scan-camera-error")).toHaveTextContent("choisissez des photos");
+    expect(await screen.findByTestId("scan-camera-hint")).toHaveTextContent("Autorisez-la si on vous le demande");
+    // The question of the phone can hide the application: the message must still be there on return.
+    hide(true);
+    change("denied");
+    await act(async () => answer(REFUSED));
+    hide(false);
+    const message = await screen.findByTestId("scan-camera-error");
+    expect(message).toHaveAttribute("role", "alert");
+    expect(message).toHaveTextContent("La caméra ne s'ouvre pas");
+    expect(screen.queryByTestId("scan-camera-shoot")).toBeNull();
+    fireEvent.click(screen.getByTestId("scan-camera-close"));
+    expect(screen.queryByTestId("scan-camera")).toBeNull();
+    expect(screen.queryByTestId("scan-start")).toBeNull();
+    expect(screen.getByTestId("scan-camera-refused")).toHaveTextContent("autorisez la caméra");
+    expect(screen.getByTestId("scan-import")).toBeInTheDocument();
+    change("granted");
+    expect(screen.getByTestId("scan-start")).toBeInTheDocument();
+    expect(screen.queryByTestId("scan-camera-refused")).toBeNull();
+  });
+
+  it("camera already refused: no burst button from the start", async () => {
+    permission("denied");
+    await open();
+    expect(await screen.findByTestId("scan-camera-refused")).toBeInTheDocument();
+    expect(screen.queryByTestId("scan-start")).toBeNull();
+  });
+
+  it.each([
+    ["the browser does not tell the permission", null, REFUSED, true],
+    ["the question was closed without an answer", "prompt", REFUSED, false],
+    ["another application uses the camera", "granted", new DOMException("busy", "NotReadableError"), false],
+  ] as const)("does not open, %s: the burst goes only if it was refused", async (_, state, reason, gone) => {
+    if (state) permission(state);
+    scan.camera.openCamera.mockRejectedValue(reason);
+    await open();
+    fireEvent.click(screen.getByTestId("scan-start"));
+    fireEvent.click(await screen.findByTestId("scan-camera-close"));
+    if (gone) expect(await screen.findByTestId("scan-camera-refused")).toBeInTheDocument();
+    else expect(screen.getByTestId("scan-start")).toBeInTheDocument();
+  });
+
+  it("the camera stops, or shows nothing: says so", async () => {
+    const camera = stream();
+    scan.camera.openCamera.mockResolvedValue(camera);
+    await open();
+    fireEvent.click(screen.getByTestId("scan-start"));
+    await waitFor(() => expect(screen.getByTestId("scan-camera-hint")).toHaveTextContent("Placez la carte"));
+    act(() => void camera.track.dispatchEvent(new Event("ended")));
+    fireEvent.click(await screen.findByTestId("scan-camera-close"));
+    expect(scan.camera.closeCamera).toHaveBeenCalledWith(camera);
+
+    Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", { configurable: true, value: 0 });
+    let now = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => (now += 5_000));
+    fireEvent.click(screen.getByTestId("scan-start"));
+    expect(await screen.findByTestId("scan-camera-error")).toBeInTheDocument();
   });
 
   it("photo that cannot be kept: says so", async () => {
@@ -409,18 +488,32 @@ describe("the camera", () => {
     expect(await screen.findByTestId("scan-camera-error")).toHaveTextContent("n'a pas pu être gardée");
   });
 
-  it("closed before the permission, or application hidden: the camera does not stay on", async () => {
-    let grant: (stream: object) => void = () => {};
-    scan.camera.openCamera.mockReturnValue(new Promise((resolve) => (grant = resolve)));
+  it("application hidden: the camera turns off, the burst stays and opens again on return", async () => {
+    await open();
+    fireEvent.click(screen.getByTestId("scan-start"));
+    await waitFor(() => expect(screen.getByTestId("scan-camera-hint")).toHaveTextContent("Placez la carte"));
+    hide(true);
+    await waitFor(() => expect(scan.camera.closeCamera).toHaveBeenCalledOnce());
+    expect(screen.getByTestId("scan-camera")).toBeInTheDocument();
+    expect(scan.camera.openCamera).toHaveBeenCalledOnce();
+    hide(false);
+    await waitFor(() => expect(scan.camera.openCamera).toHaveBeenCalledTimes(2));
+  });
+
+  it("allowed while hidden, or after closing: the camera does not stay on", async () => {
+    let grant: (camera: object) => void = () => {};
+    scan.camera.openCamera.mockImplementation(() => new Promise((resolve) => (grant = resolve)));
     await open();
     fireEvent.click(screen.getByTestId("scan-start"));
     await screen.findByTestId("scan-camera");
-    fireEvent(document, new Event("visibilitychange"));
-    expect(screen.getByTestId("scan-camera")).toBeInTheDocument();
-    vi.spyOn(document, "hidden", "get").mockReturnValue(true);
-    fireEvent(document, new Event("visibilitychange"));
-    expect(screen.queryByTestId("scan-camera")).toBeNull();
-    const late = {};
+    hide(true);
+    const hidden = stream();
+    await act(async () => grant(hidden));
+    expect(scan.camera.closeCamera).toHaveBeenCalledWith(hidden);
+    hide(false);
+    await waitFor(() => expect(scan.camera.openCamera).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByTestId("scan-camera-done"));
+    const late = stream();
     await act(async () => grant(late));
     expect(scan.camera.closeCamera).toHaveBeenCalledWith(late);
   });

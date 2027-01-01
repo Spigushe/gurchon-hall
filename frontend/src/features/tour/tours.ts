@@ -48,6 +48,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       id: "welcome",
       title: t("tour.welcomeTitle"),
       text: t("tour.welcomeText"),
+      route: { name: "home" },
     },
     {
       id: "stock",
@@ -55,6 +56,14 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.stockText"),
       target: "nav-stock",
       targetLabel: t("tour.stockTarget"),
+    },
+    {
+      id: "scan",
+      title: t("tour.discoverScanTitle"),
+      text: t("tour.discoverScanText"),
+      target: "stock-scan",
+      targetLabel: t("tour.scanOpenTarget"),
+      route: { name: "stock", inventory: undefined },
     },
     {
       id: "loans",

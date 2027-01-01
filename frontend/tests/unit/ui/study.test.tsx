@@ -323,7 +323,7 @@ describe("adding photos", () => {
   it("the camera of the scan serves too, and a failed photo is deleted", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", { configurable: true, value: 1080 });
-    camera.openCamera.mockResolvedValue({});
+    camera.openCamera.mockResolvedValue({ getTracks: () => [] });
     camera.tuneCamera.mockResolvedValue({ min: 1, max: 2, step: 0.1, value: 1.5 });
     camera.takePhoto.mockImplementation(async () => new Blob(["prise"]));
     camera.createFrameGrabber.mockReturnValue(async () => ({

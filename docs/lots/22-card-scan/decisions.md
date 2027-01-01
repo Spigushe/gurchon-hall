@@ -28,7 +28,12 @@ measurements and the trials set aside are in the study.
 - **D7, “Scan cards” follows “Add a card”** in the Collection, with the shortcut `S`.
 
 - **D16, a guided tour, “Scan cards”**, started from the help, next to the article of the same name. It takes no
-  photo and saves nothing.
+  photo and saves nothing. The tour “Discover the app” always starts from the home page and shows the
+  scan too, in nine steps.
+- **D18, a refused camera is said, and only the person closes the burst.** The message stays until it is
+  closed; then the burst button gives way to a line saying that the mode exists once the camera is
+  allowed. The button returns with the permission. The camera turns off when the application is
+  hidden and opens again on return.
 
 **Catalogue**
 
@@ -121,7 +126,8 @@ On `gurchon-staging.spigushe.com` with a phone, never in production:
 4. Open “Scans to review” on a second device: the remaining readings are there, with their photo.
    Answer one: it disappears from the first device.
 5. Cut the network, choose a photo: it is read. Validate it, then restore the network: one copy is added.
-6. Refuse the camera: the message points to “Choose photos”.
+6. Refuse the camera: a message says so until it is closed, then the burst button is replaced by an
+   explanation and “Choose photos” remains. Allow the camera again: the button returns.
 7. Sign out with a photo not sent, then sign in again: it is still there and leaves.
 8. As an administrator, open `#/etude`: some of the answered photos are there, without an account name.
 9. Correct a reading whose card, language and set are all wrong until the question comes up, and accept: the
@@ -129,10 +135,20 @@ On `gurchon-staging.spigushe.com` with a phone, never in production:
 10. Turn sharing off, answer several readings: nothing new in `#/etude`.
 11. Import a catalogue that differs, then reopen the application: the new card appears without pressing
     “Update”.
-12. Start the guided tour from the help, on the phone: each step shows the right button.
+12. Start “Discover the app” then “Scan cards” from the help, on the phone: the first starts from the home
+    page, and each step shows the right button.
+
+On 2027-01-01, points 1 to 5, 7 to 9 and 11 passed. Point 10 is covered by the tests of the server
+(`test_nothing_is_shared_without_a_yes`). Points 6 and 12 failed and are to be played again after D18.
 
 Also before production:
 
-- try R25 and R26 on a copy of the production database (`scripts/compare_db.py`);
-- get Black Chantry's agreement to host copies of its promo images;
-- run the new tasks of the playbook (photo folder, promo images) on staging.
+- R25 and R26 on a copy of the production database: tried on 2027-01-01, on the backup of the night
+  before (v2.8.0, R24). Every existing row is unchanged, the downgrade gives R24 back as long as
+  nobody has answered about sharing and is refused afterwards, and the import adds 93 printings and
+  117 occurrences;
+- the promo images: Black Chantry publishes them itself, like those of its recent cards, so no
+  separate agreement is asked for (2027-01-01);
+- the new tasks of the playbook: run on staging on 2027-01-01 (commit `96c8c19`), photo folder created
+  and the 71 promo images downloaded and linked. On the phone, a card took 4.4 to
+  6.7 seconds to read on five photos kept by the study, and 9.5 seconds on a sixth.
