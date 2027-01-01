@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { openAppAt } from "./play";
+import { openAppAt, openTournamentForm } from "./play";
 import { cardInfo, expectCatalogDownloaded, expectPending, expectSynced, openDeckCardDetail, syncStatus, CARDS } from "./app";
 import { backendPython, sqliteUrl, type Api } from "./backend";
 import { BACKEND_DIR } from "./env";
@@ -244,6 +244,14 @@ export async function walkScreens(
     await expect(page.getByTestId("notebook-venue").first()).toBeVisible();
     await check("Carnet, lieux");
   }
+
+  await visit("#/tournois", desktop ? "tournaments-new-desktop" : "tournament-add", "Tournois");
+  await openTournamentForm(page, desktop);
+  if (!desktop) await page.getByTestId("tournament-form-more-toggle").click();
+  await expect(page.getByTestId("tournament-form-player-count")).toBeVisible();
+  await check("nouveau tournoi, compteurs affichés");
+  await closeSheet("tournament-form");
+
   await visit("#/compte", "account-page", "Compte");
 
   // Un refus au motif long : hors ligne, un prêt depuis le classeur ; entre-temps, un autre
