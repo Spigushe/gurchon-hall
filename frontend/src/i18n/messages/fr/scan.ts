@@ -10,7 +10,7 @@ export default {
   importFailed: { one: "{count} photo n'a pas pu être ajoutée.", other: "{count} photos n'ont pas pu être ajoutées." },
   loading: "Chargement des lectures…",
   empty: "Aucune carte à valider.",
-  destinationHelp: "Les cartes validées y sont rangées.",
+  destination: "Ranger les cartes validées dans",
   engineFailedTitle: "La lecture n'a pas pu démarrer",
   engineFailed: "Ses fichiers, une dizaine de Mo, se téléchargent à la première utilisation, puis servent hors ligne. Vos photos sont gardées : la lecture reprendra au retour du réseau.",
   retry: "Réessayer",

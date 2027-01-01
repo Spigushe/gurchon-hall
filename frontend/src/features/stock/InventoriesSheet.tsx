@@ -558,14 +558,26 @@ function InventoriesBody({
       />
     );
   }
-  const loansRow = onShowLoans ? (
-    <LoansRow
-      onShow={() => {
-        onShowLoans();
-        onClose();
-      }}
-    />
-  ) : null;
+  const virtualRows = (
+    <>
+      {onShowLoans && (
+        <LoansRow
+          onShow={() => {
+            onShowLoans();
+            onClose();
+          }}
+        />
+      )}
+      {onShowScans && (
+        <ScansRow
+          onShow={() => {
+            onShowScans();
+            onClose();
+          }}
+        />
+      )}
+    </>
+  );
   return (
     <>
       <ul className="inventory-list" data-testid="inventory-list">
@@ -580,19 +592,11 @@ function InventoriesBody({
                 onClose();
               }}
             />
-            {/* « Mes prêts » vient juste sous « Non rangé » (décision de l'utilisateur du 2026-12-23). */}
-            {loansRow && inventory.kind === "unsorted" && loansRow}
+            {/* “My loans” comes right under “Unsorted” (user's decision of 2026-12-23), then the scans. */}
+            {inventory.kind === "unsorted" && virtualRows}
           </Fragment>
         ))}
-        {loansRow && !inventories.some((inventory) => inventory.kind === "unsorted") && loansRow}
-        {onShowScans && (
-          <ScansRow
-            onShow={() => {
-              onShowScans();
-              onClose();
-            }}
-          />
-        )}
+        {!inventories.some((inventory) => inventory.kind === "unsorted") && virtualRows}
       </ul>
       <div className="sheet-form__footer">
         <button

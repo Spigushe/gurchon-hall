@@ -10,7 +10,7 @@ export default {
   importFailed: { one: "{count} Foto konnte nicht hinzugefügt werden.", other: "{count} Fotos konnten nicht hinzugefügt werden." },
   loading: "Scans werden geladen…",
   empty: "Keine Karte zu prüfen.",
-  destinationHelp: "Bestätigte Karten kommen dorthin.",
+  destination: "Bestätigte Karten ablegen in",
   engineFailedTitle: "Das Lesen konnte nicht starten",
   engineFailed: "Die Dateien dafür, etwa 10 MB, werden beim ersten Mal heruntergeladen und funktionieren danach offline. Deine Fotos bleiben erhalten: Das Lesen geht weiter, sobald das Netz zurück ist.",
   retry: "Erneut versuchen",

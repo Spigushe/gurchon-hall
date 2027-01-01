@@ -10,7 +10,7 @@ export default {
   importFailed: { one: "No se pudo añadir {count} foto.", other: "No se pudieron añadir {count} fotos." },
   loading: "Cargando lecturas…",
   empty: "Ninguna carta por validar.",
-  destinationHelp: "Las cartas validadas se guardan ahí.",
+  destination: "Guardar las cartas validadas en",
   engineFailedTitle: "La lectura no pudo empezar",
   engineFailed: "Sus archivos, unos 10 MB, se descargan la primera vez y después funcionan sin conexión. Tus fotos se conservan: la lectura seguirá cuando vuelva la red.",
   retry: "Reintentar",

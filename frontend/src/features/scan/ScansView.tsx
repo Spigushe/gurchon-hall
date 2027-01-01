@@ -62,7 +62,9 @@ export function ScansView() {
       )}
       {scans !== undefined && scans.length > 0 && (
         <>
-          <InventoryField choice={destination} testId="scan-inventory" help={t("scan.destinationHelp")} />
+          <div className="scans-destination">
+            <InventoryField choice={destination} testId="scan-inventory" label={t("scan.destination")} />
+          </div>
           <ul className="scans-list" data-testid="scans-list">
             {scans.map((scan) => (
               <ScanItem key={scan.id} scan={scan} inventory={destination.arg} onCorrect={() => setCorrectingId(scan.id)} />

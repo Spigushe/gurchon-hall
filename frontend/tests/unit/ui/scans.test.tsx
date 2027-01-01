@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { guideRect } from "gurchon-card-scan";
 import type { CardReader } from "../../../src/features/scan/scanClient";
 import {
   SCAN_RETENTION_MS,
@@ -42,6 +43,15 @@ const READING: ScanReading = { cardIds: [1, 2], cardSetId: 9, setSure: true, lan
 const photo = () => new Blob(["photo"]);
 /** An empty table: no card in the frame. */
 const EMPTY_TABLE = { gray: new Uint8Array(240 * 320).fill(220), width: 240, height: 320, sharpness: 0 };
+/** A dark card filling the frame, still and sharp. */
+function cardFrame() {
+  const gray = EMPTY_TABLE.gray.slice();
+  const rect = guideRect(240, 320);
+  for (let y = Math.round(rect.y); y < rect.y + rect.height; y += 1) {
+    gray.fill(20, y * 240 + Math.round(rect.x), y * 240 + Math.round(rect.x + rect.width));
+  }
+  return { ...EMPTY_TABLE, gray, sharpness: 1000 };
+}
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => "blob:photo");
@@ -90,6 +100,7 @@ describe("the entry in the Collection", () => {
     await waitFor(() =>
       expect(screen.getByTestId("inventory-scans-row")).toHaveTextContent("Rangement fictif · 1 carte scannée"),
     );
+    expect(screen.getByTestId("inventory-loans-row").nextElementSibling).toBe(screen.getByTestId("inventory-scans-row"));
     fireEvent.click(screen.getByTestId("inventory-scans-name"));
     expect(await screen.findByTestId("scans-view")).toBeInTheDocument();
     expect(window.location.hash).toBe(HASH);
@@ -143,6 +154,20 @@ describe("the list to review", () => {
     expect(await stock()).toEqual([
       expect.objectContaining({ cardId: 1, languageCode: "EN", cardSetId: 9, quantityOwned: 1 }),
     ]);
+  });
+
+  it("confirms straight into the storage chosen above the list", async () => {
+    const { db, runtime } = await open();
+    const { key } = await act(() =>
+      runtime.actions.createInventory({ name: "Classeur", kind: "binder" }),
+    );
+    await seedRead(db);
+    const storage = await screen.findByRole("combobox", { name: "Ranger les cartes validées dans" });
+    await within(storage).findByRole("option", { name: "Classeur" });
+    fireEvent.change(storage, { target: { value: key } });
+    fireEvent.click(await screen.findByTestId("scan-confirm"));
+    await screen.findByTestId("scans-empty");
+    expect(await readStock(runtime.db, { inventory: key })).toEqual([expect.objectContaining({ cardId: 1, quantityOwned: 1 })]);
   });
 
   it("points out what is uncertain and the number of refused photos", async () => {
@@ -291,6 +316,21 @@ describe("the camera", () => {
     fireEvent.click(within(camera).getByTestId("scan-camera-done"));
     expect(scan.camera.closeCamera).toHaveBeenCalledWith({});
     expect(await scans()).toHaveLength(1);
+  });
+
+  it("burst: a photo being saved holds back neither the flash nor the next card", async () => {
+    scan.camera.createFrameGrabber.mockReturnValue(async () => cardFrame());
+    let saved: (photo: Blob) => void = () => {};
+    scan.camera.takePhoto.mockReturnValue(new Promise((resolve) => (saved = resolve)));
+    await open();
+    fireEvent.click(screen.getByTestId("scan-start"));
+    const camera = await screen.findByTestId("scan-camera");
+    await waitFor(() => expect(camera.querySelector(".scan-camera__flash")).not.toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(within(camera).getByTestId("scan-camera-hint")).toHaveTextContent("Posez la carte suivante"));
+    expect(within(camera).getByTestId("scan-camera-done")).toHaveTextContent(/^Terminer$/);
+    await act(async () => saved(photo()));
+    await waitFor(() => expect(within(camera).getByTestId("scan-camera-done")).toHaveTextContent("Terminer (1 carte)"));
+    expect(scan.camera.takePhoto).toHaveBeenCalledOnce();
   });
 
   it("camera refused: says so and points to the photos", async () => {

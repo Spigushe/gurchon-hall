@@ -58,6 +58,7 @@ export function ScanCamera({
   const onPhotoRef = useRef(onPhoto);
   const zoomRef = useRef<number | undefined>(undefined);
   const [aiming, setAiming] = useState(START);
+  const [flashes, setFlashes] = useState(0);
   const [shots, setShots] = useState(0);
   const [zoom, setZoomRange] = useState<ZoomRange | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,9 +78,11 @@ export function ScanCamera({
       if (!video.videoWidth) return;
       aim.taken();
       try {
-        const photo = await takePhoto(video);
-        await onPhotoRef.current(photo, { capture, zoom: zoomRef.current });
+        const taken = takePhoto(video);
+        // The card can go as soon as its image is taken, before it is saved.
+        setFlashes((count) => count + 1);
         navigator.vibrate?.(60);
+        await onPhotoRef.current(await taken, { capture, zoom: zoomRef.current });
         if (active) setShots((count) => count + 1);
       } catch {
         if (active) setError(t("scan.photoNotKept"));
@@ -96,7 +99,8 @@ export function ScanCamera({
         const { fire, hint, found } = aim.push(frame);
         const next = { hint, found, width: frame.width, height: frame.height };
         setAiming((current) => (same(current, next) ? current : next));
-        if (fire) await shoot("auto");
+        // Not waited for: the next card is aimed at while this one is saved.
+        if (fire) void shoot("auto");
       }
       if (active) timer = window.setTimeout(() => void analyse(), Math.max(30, INTERVAL_MS - (performance.now() - started)));
     };
@@ -160,7 +164,7 @@ export function ScanCamera({
           </svg>
         )}
         {/* A new key plays the flash again at each shot. */}
-        {shots > 0 && <span key={shots} className="scan-camera__flash" aria-hidden="true" />}
+        {flashes > 0 && <span key={flashes} className="scan-camera__flash" aria-hidden="true" />}
       </div>
       {zoom && (
         <div className="field">

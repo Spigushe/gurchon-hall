@@ -104,10 +104,13 @@ describe("the images", () => {
 
   it("the aim reads a shrunk image, and falls back on the video if shrinking fails", async () => {
     const close = vi.fn();
-    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValueOnce({ close }).mockRejectedValueOnce(new Error("no")));
+    const bitmap = vi.fn().mockRejectedValue(new Error("no")).mockResolvedValueOnce({ close }).mockResolvedValueOnce({ close });
+    vi.stubGlobal("createImageBitmap", bitmap);
     const grab = createFrameGrabber(video);
     expect(await grab()).toMatchObject({ width: 240, height: 320, sharpness: 0 });
-    expect(close).toHaveBeenCalledOnce();
+    // The sharpness comes from a piece of the image: reading all of it slows the burst down.
+    expect(bitmap).toHaveBeenLastCalledWith(video, expect.any(Number), expect.any(Number), 480, 320);
+    expect(close).toHaveBeenCalledTimes(2);
     expect((await grab()).gray).toHaveLength(240 * 320);
   });
 

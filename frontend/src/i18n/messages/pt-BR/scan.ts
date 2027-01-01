@@ -10,7 +10,7 @@ export default {
   importFailed: { one: "Não foi possível adicionar {count} foto.", other: "Não foi possível adicionar {count} fotos." },
   loading: "Carregando leituras…",
   empty: "Nenhuma carta para validar.",
-  destinationHelp: "As cartas validadas vão para lá.",
+  destination: "Guardar as cartas validadas em",
   engineFailedTitle: "A leitura não pôde começar",
   engineFailed: "Os arquivos, cerca de 10 MB, são baixados no primeiro uso e depois funcionam offline. Suas fotos são mantidas: a leitura continua quando a rede voltar.",
   retry: "Tentar de novo",

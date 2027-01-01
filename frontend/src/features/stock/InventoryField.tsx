@@ -13,16 +13,18 @@ export function InventoryField({
   choice,
   testId,
   help,
+  label = t("stock.storage"),
 }: {
   choice: InventoryChoice;
   testId: string;
   help?: string;
+  label?: string;
 }) {
   const id = useId();
   const { chosen } = choice;
   return (
     <div className="field">
-      <label htmlFor={id}>{t("stock.storage")}</label>
+      <label htmlFor={id}>{label}</label>
       <div className="inventory-field">
         {chosen?.icon && chosen.color && <InventorySymbol icon={chosen.icon} color={chosen.color} size={20} />}
         <select

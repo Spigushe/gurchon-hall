@@ -7,7 +7,7 @@ export default {
   importFailed: { one: "{count} photo could not be added.", other: "{count} photos could not be added." },
   loading: "Loading scans…",
   empty: "No card to review.",
-  destinationHelp: "Confirmed cards go there.",
+  destination: "Put confirmed cards in",
   engineFailedTitle: "Reading could not start",
   engineFailed: "Its files, about 10 MB, are downloaded on first use and then work offline. Your photos are kept: reading will resume when the network returns.",
   retry: "Try again",
