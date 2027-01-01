@@ -13,7 +13,7 @@ La rubrique **Decks** liste vos decks. Un onglet affiche les decks joués (par d
 
 ## Ajouter des cartes
 
-Dans la page du deck, **Ajouter des cartes** (en bas de l'écran au téléphone, dans la page au bureau) cherche une carte du catalogue. Vous choisissez sa langue, le nombre de copies et, parmi elles, combien vous en possédez déjà.
+Dans la page du deck, **Ajouter des cartes** (en bas de l'écran au téléphone, dans la page au bureau) cherche une carte du catalogue. Vous choisissez sa langue, le nombre d'exemplaires et, parmi eux, combien vous en possédez déjà.
 
 Les cartes que vous possédez se prennent dans la collection, qui sait ce qu'un autre deck utilise déjà : un même exemplaire ne sert jamais à deux decks.
 
@@ -33,7 +33,7 @@ Le menu **Collection** n'apparaît que si le deck joue au moins un proxy et n'es
 
 ## La légalité
 
-Un badge **Légal** ou **Illégal** résume la légalité du deck. Son détail dit pourquoi : crypte de moins de douze cartes, plus de deux groupes ou groupes non adjacents, bibliothèque hors de 60 à 90 cartes, carte bannie, carte pas encore légale. Les proxies comptent dans les effectifs. L'outil signale : il n'empêche jamais de construire ou de modifier un deck illégal.
+Un badge **Légal** ou **Illégal** résume la légalité du deck. Son détail dit pourquoi : crypte de moins de douze cartes, plus de deux groupes ou groupes non consécutifs, bibliothèque hors de 60 à 90 cartes, carte bannie, carte pas encore légale. Les proxies comptent dans les effectifs. L'outil signale : il n'empêche jamais de construire ou de modifier un deck illégal.
 
 ## Le statut
 

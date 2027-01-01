@@ -1,6 +1,6 @@
 ---
 title: Préstamos
-summary: Anota las cartas prestadas o recibidas, devuélvelas y sabe qué cambia en tus mazos.
+summary: Anota las cartas prestadas o recibidas, devuélvelas y descubre qué cambia en tus mazos.
 category: collection
 order: 4
 ---
@@ -18,7 +18,7 @@ Funciona sin red.
 ## Qué pasa con las cartas
 
 - Una carta **prestada** deja de estar disponible hasta que vuelve. Prestada desde un mazo, sigue en la lista del mazo, que lo señala.
-- Una carta **recibida** se guarda en **Mis préstamos**. Puede ocupar en un mazo el lugar de un proxy de la misma impresión: desde la carta del mazo, **Sustituir por una carta prestada**.
+- Una carta **recibida** se guarda en **Mis préstamos**. Puede ocupar en un mazo el lugar de un proxy de la misma impresión: desde la carta del mazo, **Sustituir por una carta tomada prestada**.
 
 ## Devolver cartas
 

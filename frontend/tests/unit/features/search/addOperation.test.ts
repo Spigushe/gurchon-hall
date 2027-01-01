@@ -55,11 +55,11 @@ describe("buildAddOperation : deck", () => {
     expect(fits.ok && fits.effect).toBe("4 pris au stock");
     expect(buildAddOperation("deck", base({ deck: STRICT, quantity: 8, available: 6 }))).toEqual({
       ok: false,
-      error: "Ce deck n'autorise pas les proxies : il manque 2 exemplaires au stock. Baissez les copies à 6 ou ajoutez-les aussi à la collection (Les deux).",
+      error: "Ce deck n'autorise pas les proxies : il manque 2 exemplaires au stock. Baissez les exemplaires à 6 ou ajoutez-les aussi à la collection (Les deux).",
     });
     expect(buildAddOperation("deck", base({ deck: STRICT, quantity: 1, available: 0 }))).toEqual({
       ok: false,
-      error: "Ce deck n'autorise pas les proxies : il manque 1 exemplaire au stock. Ajoutez-les aussi à la collection (Les deux).",
+      error: "Ce deck n'autorise pas les proxies : il manque 1 exemplaire au stock. Ajoutez-le aussi à la collection (Les deux).",
     });
   });
 

@@ -79,7 +79,7 @@ export default {
   groupArchetype: "Arquetipo",
   groupClan: "Clan",
   unseated: { one: "{count} partida sin posición no se cuenta aquí.", other: "{count} partidas sin posición no se cuentan aquí." },
-  withoutGrand: { one: "{count} partida con tres jugadores o menos: las partidas con tres jugadores o menos no tienen posiciones «gran».", other: "{count} partidas con tres jugadores o menos: las partidas con tres jugadores o menos no tienen posiciones «gran»." },
+  withoutGrand: { one: "{count} partida con tres jugadores o menos: las partidas con tres jugadores o menos no tienen gran presa ni gran depredador.", other: "{count} partidas con tres jugadores o menos: las partidas con tres jugadores o menos no tienen gran presa ni gran depredador." },
   noSeat: "Ninguna de estas partidas indica tu posición: anótala al registrar para saber quién era tu presa.",
   furtherAway: "Más lejos en la mesa",
   furtherHint: "· Gran presa, gran depredador",
@@ -95,6 +95,6 @@ export default {
   rowMeta: "{games} · {average} VP por partida",
   versionsOf: "Versiones de {label}",
   panelAria: "Partidas: {label}",
-  viewAllGames: { one: "Ver la {count} partida", other: "Ver las {count} partidas" },
+  viewAllGames: { one: "Ver la partida", other: "Ver las {count} partidas" },
   openDeck: "Abrir el mazo",
 } satisfies Translation<typeof en>;

@@ -568,7 +568,7 @@ describe("decks : composition", () => {
     fireEvent.change(within(form).getByLabelText("Rechercher une carte"), { target: { value: "ELAN" } });
     fireEvent.click(await within(form).findByTestId("card-picker-option"));
     expect(within(form).getByTestId("deck-card-form-chosen")).toHaveTextContent("Élan vital");
-    fireEvent.change(within(form).getByLabelText("Copies dans le deck"), { target: { value: "2" } });
+    fireEvent.change(within(form).getByLabelText("Exemplaires dans le deck"), { target: { value: "2" } });
     // Une seule des deux copies est déclarée possédée : l'autre reste un proxy.
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter : Dont déjà possédées" }));
     expect(within(form).getByTestId("deck-card-form-availability")).toHaveTextContent("1 proxy");
@@ -669,7 +669,7 @@ describe("decks : composition", () => {
     const form = await openAddCardSheet();
     fireEvent.change(within(form).getByLabelText("Rechercher une carte"), { target: { value: "elan" } });
     fireEvent.click(await within(form).findByTestId("card-picker-option"));
-    fireEvent.change(within(form).getByLabelText("Copies dans le deck"), { target: { value: "3" } });
+    fireEvent.change(within(form).getByLabelText("Exemplaires dans le deck"), { target: { value: "3" } });
     // La disponibilité se lit en IndexedDB (asynchrone) : attendre qu'elle soit à
     // jour avant d'enchaîner les clics, pour ne pas incrémenter « possédées » sur
     // une valeur encore obsolète (0) le temps que la lecture locale se résolve.
@@ -848,7 +848,7 @@ describe("decks : composition", () => {
     fireEvent.change(within(form).getByLabelText("Rechercher une carte"), { target: { value: "elan" } });
     fireEvent.click(await within(form).findByTestId("card-picker-option"));
 
-    const copies = within(form).getByLabelText("Copies dans le deck");
+    const copies = within(form).getByLabelText("Exemplaires dans le deck");
     fireEvent.change(copies, { target: { value: "0" } });
     expect(copies).toHaveValue(1);
     fireEvent.change(copies, { target: { value: "-5" } });
@@ -860,7 +860,7 @@ describe("decks : composition", () => {
     const form = await openAddCardSheet();
     fireEvent.change(within(form).getByLabelText("Rechercher une carte"), { target: { value: "elan" } });
     fireEvent.click(await within(form).findByTestId("card-picker-option"));
-    fireEvent.change(within(form).getByLabelText("Copies dans le deck"), { target: { value: "3" } });
+    fireEvent.change(within(form).getByLabelText("Exemplaires dans le deck"), { target: { value: "3" } });
 
     const owned = within(form).getByLabelText("Dont déjà possédées");
     fireEvent.change(owned, { target: { value: "-2" } });
@@ -869,7 +869,7 @@ describe("decks : composition", () => {
     expect(owned).toHaveValue(3); // plafonné au nombre de copies
 
     // Rabaisser les copies re-plafonne ce qui était déjà saisi comme possédé.
-    fireEvent.change(within(form).getByLabelText("Copies dans le deck"), { target: { value: "1" } });
+    fireEvent.change(within(form).getByLabelText("Exemplaires dans le deck"), { target: { value: "1" } });
     expect(owned).toHaveValue(1);
   });
 
@@ -1362,7 +1362,7 @@ describe("decks : picker, symétrie mobile / bureau (Lot 5c, étape 4)", () => {
     await waitFor(() =>
       expect(within(form).getByTestId("deck-card-form-in-deck")).toHaveTextContent("Dans le deck : 2"),
     );
-    fireEvent.change(within(form).getByLabelText("Copies dans le deck"), { target: { value: "2" } });
+    fireEvent.change(within(form).getByLabelText("Exemplaires dans le deck"), { target: { value: "2" } });
     await waitFor(() =>
       expect(within(form).getByTestId("deck-card-form-availability")).toHaveTextContent("Disponible en collection : 3"),
     );
@@ -1409,7 +1409,7 @@ describe("decks : clavier et refus du formulaire d'ajout (bureau)", () => {
 
     fireEvent.click(option);
     await screen.findByTestId("deck-card-form-selected");
-    const copies = () => within(form).getByLabelText("Copies dans le deck");
+    const copies = () => within(form).getByLabelText("Exemplaires dans le deck");
     const before = Number((copies() as HTMLInputElement).value);
     fireEvent.keyDown(document, { key: "+" });
     expect(Number((copies() as HTMLInputElement).value)).toBe(before + 1);

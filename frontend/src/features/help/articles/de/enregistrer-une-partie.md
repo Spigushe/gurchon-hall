@@ -24,7 +24,7 @@ Jeden Gegner kannst du benennen, mit Sitzplatz sowie Clan und Archetyp seines De
 ## VP und Game Win
 
 - Ein Spieler erhält 1 VP, jedes Mal wenn seine Beute ausscheidet, 1 VP als letzter Überlebender und 0,5 VP, wenn er beim Ablauf der Zeit noch im Spiel ist oder sich zurückzieht.
-- Den **Game Win** erhält, wer mindestens 2 VP und echt mehr als jeder andere hat.
+- Den **Game Win** erhält, wer mindestens 2 VP und mehr als jeder andere hat.
 
 Die VP der anderen kennt die App nicht. Reichen deine, um den Game Win zu belegen, hakt sie ihn an und sperrt ihn. Unter 2 VP lehnt sie einen Game Win ab, außer im Finale: Bei VP-Gleichstand gewinnt der nach den Runden besser Platzierte, dann kannst du den Game Win anhaken.
 

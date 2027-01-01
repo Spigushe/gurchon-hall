@@ -60,14 +60,20 @@ space before `:` `?` `!`.
 | printing | impression | impresión | Druck | impressão |
 | crypt | crypte | cripta | Krypta | cripta |
 | library | bibliothèque | biblioteca | Bibliothek | biblioteca |
+| pool | réserve | reserva sanguínea | Pool | recurso |
+| trifle | triviale | nimiedad | Trifle | trivial |
+| basic / superior (discipline) | de base / supérieure | básica / superior | Basis / superior | básica / superior |
+| vote / votes | voix | voto / votos | Stimme / Votes | voto / votos |
+| advanced (vampire) | vampire avancé | vampiro avanzado | Advanced | vampiro avançado |
 | deck | deck | mazo | Deck | deck |
 | decklist | liste | lista | Deckliste | lista |
 | in preparation / complete (deck) | en préparation / complet | en preparación / completo | in Vorbereitung / vollständig | em preparação / completo |
 | legal / legality | légal / légalité | legal / legalidad | legal / Legalität | legal / legalidade |
 | banned | banni | prohibida | verboten | banida |
 | game | partie | partida | Partie | partida |
-| table / seat | table / position | mesa / posición | Tisch / Sitzplatz | mesa / posição |
+| table / seat | table / siège | mesa / posición | Tisch / Sitzplatz | mesa / posição |
 | prey / predator | proie / prédateur | presa / depredador | Beute / Jäger | presa / predador |
+| grand-prey / grand-predator | grande proie / grand prédateur | gran presa / gran depredador | Großbeute / Großjäger | grande presa / grande predador |
 | Game Win (GW) | Game Win (GW) | Game Win (GW) | Game Win (GW) | Game Win (GW) |
 | victory point (VP) | point de victoire (VP) | punto de victoria (VP) | Siegpunkt (VP) | ponto de vitória (VP) |
 | tournament / round / final | tournoi / ronde / finale | torneo / ronda / final | Turnier / Runde / Finale | torneio / rodada / final |

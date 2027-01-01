@@ -73,7 +73,7 @@ describe("Synchronisation : opérations de la pratique de jeu", () => {
     fireEvent.click(screen.getByTestId("correct-button"));
     const form = await screen.findByTestId("correction-form");
     fireEvent.change(within(form).getByLabelText("Numéro de ronde"), { target: { value: "2" } });
-    fireEvent.change(within(form).getByLabelText("Mes Victory Points"), { target: { value: "2.5" } });
+    fireEvent.change(within(form).getByLabelText("Mes points de victoire"), { target: { value: "2.5" } });
     fireEvent.click(within(form).getByTestId("correction-submit"));
 
     await waitFor(() => expect(screen.queryByTestId("rejected-operation")).not.toBeInTheDocument());

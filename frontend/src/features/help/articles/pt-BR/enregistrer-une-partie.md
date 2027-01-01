@@ -23,7 +23,7 @@ Cada adversário pode ser identificado, com a posição e o clã e o arquétipo 
 
 ## VP e Game Win
 
-- Um jogador ganha 1 VP cada vez que sua presa é eliminada, 1 VP se for o último sobrevivente e 0,5 VP se ainda estiver no jogo quando o tempo acabar ou se se retirar.
+- Um jogador ganha 1 VP cada vez que sua presa é eliminada, 1 VP se for o último sobrevivente e 0,5 VP se ainda estiver no jogo quando o tempo acabar ou caso se retire.
 - O **Game Win** vai para o jogador com pelo menos 2 VP e estritamente mais que cada um dos outros.
 
 O aplicativo não conhece os VP dos outros. Quando os seus bastam para provar o Game Win, ele o marca e trava. Ele recusa um Game Win com menos de 2 VP, exceto na final: com empate em VP, a vitória vai para o mais bem classificado após as rodadas, e então você pode marcar o Game Win.

@@ -5,7 +5,7 @@ category: play
 order: 7
 ---
 
-Master of the Night permet de jouer à VtES en ligne. Vous y emmenez un deck de Gurchon Hall, et le résultat de la partie revient ici, déjà rempli.
+Master of the Night permet de jouer à V:TES en ligne. Vous y emmenez un deck de Gurchon Hall, et le résultat de la partie revient ici, déjà rempli.
 
 ## Envoyer un deck vers le jeu
 

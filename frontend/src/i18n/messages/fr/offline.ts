@@ -3,26 +3,26 @@ import type en from "../en/offline";
 
 export default {
   // Deck legality (mirrors deck_issues)
-  cryptGroupsIncompatible: "Groupes de crypt incompatibles : {groups}. Deux groupes adjacents au plus (G1+G2, G2+G3…), « Any » mis à part.",
+  cryptGroupsIncompatible: "Groupes de crypte incompatibles : {groups}. Deux groupes consécutifs au plus (G1+G2, G2+G3…), « Any » mis à part.",
   libraryTooSmall: {
-    one: "Library trop petite : {count} carte(s), {limit} minimum.",
-    other: "Library trop petite : {count} carte(s), {limit} minimum.",
+    one: "Bibliothèque trop petite : {count} carte, {limit} minimum.",
+    other: "Bibliothèque trop petite : {count} cartes, {limit} minimum.",
   },
   libraryTooLarge: {
-    one: "Library trop grande : {count} carte(s), {limit} maximum.",
-    other: "Library trop grande : {count} carte(s), {limit} maximum.",
+    one: "Bibliothèque trop grande : {count} carte, {limit} maximum.",
+    other: "Bibliothèque trop grande : {count} cartes, {limit} maximum.",
   },
   cryptTooSmall: {
-    one: "Crypt trop petite : {count} carte(s), {limit} minimum.",
-    other: "Crypt trop petite : {count} carte(s), {limit} minimum.",
+    one: "Crypte trop petite : {count} carte, {limit} minimum.",
+    other: "Crypte trop petite : {count} cartes, {limit} minimum.",
   },
   bannedCards: {
-    one: "Carte(s) bannie(s) : {cards}.",
-    other: "Carte(s) bannie(s) : {cards}.",
+    one: "Carte bannie : {cards}.",
+    other: "Cartes bannies : {cards}.",
   },
   notYetLegalCards: {
-    one: "Carte(s) pas encore légale(s) : {cards}.",
-    other: "Carte(s) pas encore légale(s) : {cards}.",
+    one: "Carte pas encore légale : {cards}.",
+    other: "Cartes pas encore légales : {cards}.",
   },
 
   // Championship refusals (lent cards, proxies)
@@ -41,32 +41,32 @@ export default {
   // Loans refused locally
   dueBeforeLoan: "La date de retour prévue précède le jour du prêt.",
   returnBeforeLoan: "Un retour précède le jour du prêt.",
-  noLoanToMe: "On ne prête pas à « Moi » : choisir une autre personne du carnet.",
+  noLoanToMe: "On ne prête pas à « Moi » : choisissez une autre personne du carnet.",
   lendingDeckMissing: "Ce deck n'est pas sur cet appareil : il ne peut pas prêter de cartes.",
   notEnoughInDeck: {
-    one: "Le deck n'a que {count} exemplaire(s) réel(s) possédé(s) non prêté(s) de cette carte (une carte empruntée ne se prête pas) : {wanted} demandé(s).",
-    other: "Le deck n'a que {count} exemplaire(s) réel(s) possédé(s) non prêté(s) de cette carte (une carte empruntée ne se prête pas) : {wanted} demandé(s).",
+    one: "Le deck n'a que {count} exemplaire réel possédé non prêté de cette carte (une carte empruntée ne se prête pas) : {wanted} demandés.",
+    other: "Le deck n'a que {count} exemplaires réels possédés non prêtés de cette carte (une carte empruntée ne se prête pas) : {wanted} demandés.",
   },
   storageMissing: "Ce rangement n'existe pas sur cet appareil.",
   notEnoughAvailable: "Exemplaires libres insuffisants : {wanted} à prêter, {free} libre(s) dans ce rangement.",
   borrowedHasNoStorage: "Un emprunt ne se range dans aucun rangement : il peut seulement servir un deck.",
   borrowingDeckGone: "Ce deck n'est pas sur cet appareil (supprimé ?) : il ne peut pas recevoir de carte empruntée.",
-  borrowingDeckArchived: "Le deck {name} est archivé : le désarchiver avant d'y mettre une carte empruntée.",
+  borrowingDeckArchived: "Le deck {name} est archivé : désarchivez-le avant d'y mettre une carte empruntée.",
   notEnoughProxies: {
-    one: "Le deck {name} n'a que {count} proxy(s) de cette impression à remplacer : {wanted} carte(s) empruntée(s) demandée(s).",
-    other: "Le deck {name} n'a que {count} proxy(s) de cette impression à remplacer : {wanted} carte(s) empruntée(s) demandée(s).",
+    one: "Le deck {name} n'a que {count} proxy de cette impression à remplacer (demande : {wanted}).",
+    other: "Le deck {name} n'a que {count} proxies de cette impression à remplacer (demande : {wanted}).",
   },
   loanMissing: "Ce prêt n'est pas sur cet appareil.",
   lineNotInLoan: "Cette ligne n'est pas dans le prêt.",
   returnExceeds: {
-    one: "{count} exemplaire(s) rendu(s) pour {outstanding} encore prêté(s).",
-    other: "{count} exemplaire(s) rendu(s) pour {outstanding} encore prêté(s).",
+    one: "{count} exemplaire rendu pour {outstanding} restant à rendre.",
+    other: "{count} exemplaires rendus pour {outstanding} restant à rendre.",
   },
 
   // Borrowed cards and concurrent loan changes
   staleLoan: {
-    one: "Ce prêt a changé depuis que cette modification a été préparée, par exemple par un retour saisi sur un autre appareil. Ligne qui a changé : {lines}. Rien n'est écrit : relire le prêt dans « Mes prêts » et refaire la modification.",
-    other: "Ce prêt a changé depuis que cette modification a été préparée, par exemple par un retour saisi sur un autre appareil. Lignes qui ont changé : {lines}. Rien n'est écrit : relire le prêt dans « Mes prêts » et refaire la modification.",
+    one: "Ce prêt a changé depuis que cette modification a été préparée, par exemple par un retour saisi sur un autre appareil. Ligne qui a changé : {lines}. Rien n'est écrit : relisez le prêt dans « Mes prêts » et refaites la modification.",
+    other: "Ce prêt a changé depuis que cette modification a été préparée, par exemple par un retour saisi sur un autre appareil. Lignes qui ont changé : {lines}. Rien n'est écrit : relisez le prêt dans « Mes prêts » et refaites la modification.",
   },
   sourceNotFound: "source introuvable",
   sourceDeck: "deck {name}",
@@ -76,8 +76,8 @@ export default {
   borrowMissing: "Cet emprunt n'est pas sur cet appareil.",
   borrowCountInvalid: "Le nombre de cartes empruntées est un entier, 1 ou plus.",
   notEnoughUnserved: {
-    one: "Cet emprunt n'a que {count} exemplaire(s) de cette impression sans deck : {asked} demandé(s).",
-    other: "Cet emprunt n'a que {count} exemplaire(s) de cette impression sans deck : {asked} demandé(s).",
+    one: "Cet emprunt n'a que {count} exemplaire de cette impression sans deck (demande : {asked}).",
+    other: "Cet emprunt n'a que {count} exemplaires de cette impression sans deck (demande : {asked}).",
   },
   borrowingDeckMissing: "Ce deck n'est pas sur cet appareil : il ne peut pas recevoir de carte empruntée.",
   unknownCard: "carte {id}",
@@ -92,8 +92,8 @@ export default {
   printingNotInDeck: "Cette carte n'est pas dans le deck sous cette impression.",
   samePrinting: "La nouvelle impression est celle de la ligne.",
   reprintTooMany: {
-    one: "Impossible de changer {count} exemplaire(s) : la ligne en compte {held} de cette part.",
-    other: "Impossible de changer {count} exemplaire(s) : la ligne en compte {held} de cette part.",
+    one: "Impossible de changer {count} exemplaire : la ligne en compte {held} de cette part.",
+    other: "Impossible de changer {count} exemplaires : la ligne en compte {held} de cette part.",
   },
   proxyNeedsNoTransfer: "Une part en proxy ne demande aucun transfert.",
   printingNotEnough: "Pas assez d'exemplaires libres de cette impression.",
@@ -102,14 +102,14 @@ export default {
   gameTableUnknown: "La table de cette partie n'est pas connue sur cet appareil : elle ne peut pas être modifiée.",
   acquiredNotInteger: "Le nombre d'exemplaires acquis est un entier positif ou nul.",
   acquiredTooMany: {
-    one: "Acquisition de {count} exemplaire(s) au-delà des {added} ajouté(s) réellement à la ligne.",
-    other: "Acquisition de {count} exemplaire(s) au-delà des {added} ajouté(s) réellement à la ligne.",
+    one: "Acquisition de {count} exemplaire au-delà des {added} ajoutés réellement à la ligne.",
+    other: "Acquisition de {count} exemplaires au-delà des {added} ajoutés réellement à la ligne.",
   },
   unarchiveToUpdate: "Désarchivez le deck pour le mettre à jour.",
   cardNotInDeck: "Cette carte n'est pas dans le deck.",
   convertTooMany: {
-    one: "Impossible de convertir {count} proxy(s) : la ligne en compte {held}.",
-    other: "Impossible de convertir {count} proxy(s) : la ligne en compte {held}.",
+    one: "Impossible de convertir {count} proxy : la ligne en compte {held}.",
+    other: "Impossible de convertir {count} proxies : la ligne en compte {held}.",
   },
   storageNumbered: "Rangement n° {id}",
   storageUnnamed: "Rangement",
@@ -125,8 +125,8 @@ export default {
   stockNotFiled: "GET /stock : le serveur ne range pas la collection (rangements absents)",
   operationRefused: "Opération refusée par le serveur.",
   incompleteResponse: {
-    one: "Réponse incomplète : {count} opération(s) sans verdict.",
-    other: "Réponse incomplète : {count} opération(s) sans verdict.",
+    one: "Réponse incomplète : {count} opération sans verdict.",
+    other: "Réponse incomplète : {count} opérations sans verdict.",
   },
   fieldError: "{field} : {error}",
   listSeparator: " ; ",

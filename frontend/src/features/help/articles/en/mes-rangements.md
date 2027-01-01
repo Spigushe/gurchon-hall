@@ -11,18 +11,18 @@ A storage says **where** your cards are: a binder, a box, a drawer. The collecti
 
 The **Storage** button, in the collection, opens the list. There you can create a storage, give it a name, a kind (binder, box, drawer or other), an icon and a colour, add notes, rename it or delete it.
 
-“Non rangé” (the unsorted storage) always exists and cannot be deleted: cards with no precise place go there. You can only add notes to it.
+“Unsorted” always exists and cannot be deleted: cards with no precise place go there. You can only add notes to it.
 
-Deleting a storage asks for two confirmations. Its cards are not lost: they move to “Non rangé”.
+Deleting a storage asks for two confirmations. Its cards are not lost: they move to “Unsorted”.
 
 ## Storing a card
 
-- When adding a card, the **Storage** field chooses where it goes. By default it is “Non rangé”, or the storage the collection is showing at that moment.
+- When adding a card, the **Storage** field chooses where it goes. By default it is “Unsorted”, or the storage the collection is showing at that moment.
 - To move copies, tap the line, then **Move…**.
 
 ## Decks and storage
 
-A card placed in a deck stays in your collection: it appears under “In a deck”. Removed from the deck, it becomes available again in “Non rangé”.
+A card placed in a deck stays in your collection: it appears under “In a deck”. Removed from the deck, it becomes available again in “Unsorted”.
 
 ## Seeing a single storage
 

@@ -509,7 +509,7 @@ describe("Accueil : mise en route en tableau au bureau (D1)", () => {
     const stock = within(table).getByTestId("home-onboarding-stock");
     expect(stock).toHaveAttribute("data-state", "todo");
     expect(stock).toHaveTextContent("À faire");
-    expect(stock).toHaveTextContent("Remplir ta collection");
+    expect(stock).toHaveTextContent("Remplir votre collection");
     await waitFor(() => expect(within(table).getByTestId("home-onboarding-deck")).toHaveTextContent("Faite"));
     expect(within(table).getByTestId("home-onboarding-game")).toHaveTextContent("À faire");
     expect(within(table).queryByText("À venir")).not.toBeInTheDocument();

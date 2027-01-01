@@ -110,7 +110,7 @@ describe("correction d'une partie", () => {
     fireEvent.change(screen.getByLabelText("Numéro de ronde"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter : Joueurs à la table" }));
     fireEvent.change(screen.getByLabelText("Mon siège"), { target: { value: "3" } });
-    fireEvent.change(screen.getByLabelText("Mes Victory Points"), { target: { value: "1.5" } });
+    fireEvent.change(screen.getByLabelText("Mes points de victoire"), { target: { value: "1.5" } });
     fireEvent.change(screen.getByLabelText("Game Win"), { target: { value: "no" } });
     expect(screen.getByLabelText("Mon deck")).toHaveValue("");
     fireEvent.change(screen.getByLabelText("Mon deck"), { target: { value: "" } });

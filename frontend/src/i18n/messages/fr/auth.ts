@@ -93,7 +93,7 @@ export default {
   confirmation: "Confirmation",
   passwordMismatch: "Les deux saisies ne correspondent pas.",
   tooManyTries: "Trop d'essais.",
-  retryInSeconds: "Réessayez dans {count} secondes.",
+  retryInSeconds: { one: "Réessayez dans {count} seconde.", other: "Réessayez dans {count} secondes." },
   otherDevicesReconnect: "Vos autres appareils devront se reconnecter.",
   reconnectRequired: "Reconnexion nécessaire",
   lockedNamed: "La session de {name} a expiré. Reconnectez-vous pour continuer.",

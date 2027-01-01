@@ -47,7 +47,7 @@ export default {
   cardTarget: "das Suchfeld für die Karte",
   panelClosed: "Das Panel „Zur Sammlung hinzufügen“ ist nicht geöffnet. Öffne es mit „Karte hinzufügen“ oder überspringe diesen Schritt.",
   languageTitle: "Die Sprache wählen",
-  languageText: "Der Bestand wird je Sprache getrennt gezählt: Dieselbe Karte auf Französisch und auf Englisch ergibt zwei Zeilen.",
+  languageText: "Die Sammlung wird je Sprache getrennt gezählt: Dieselbe Karte auf Französisch und auf Englisch ergibt zwei Zeilen.",
   languageTarget: "die Sprachauswahl",
   quantityTitle: "Exemplare und Edition",
   quantityText: "Stelle die Anzahl der Exemplare im Besitz ein. Ab einem erscheint nach der Kartenwahl eine Liste „Edition“, um deinen Druck anzugeben.",

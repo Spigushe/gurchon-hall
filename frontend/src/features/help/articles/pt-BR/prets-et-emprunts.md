@@ -18,7 +18,7 @@ Funciona sem rede.
 ## O que acontece com as cartas
 
 - Uma carta **emprestada a alguém** deixa de estar disponível até voltar. Emprestada de um deck, ela continua na lista do deck, que avisa.
-- Uma carta **pega emprestada** fica em **Meus empréstimos**. Ela pode ocupar em um deck o lugar de um proxy da mesma impressão: a partir da carta no deck, **Substituir por uma carta emprestada**.
+- Uma carta **pega emprestada** fica em **Meus empréstimos**. Ela pode ocupar em um deck o lugar de um proxy da mesma impressão: a partir da carta no deck, **Substituir por uma carta pega emprestada**.
 
 ## Devolver cartas
 

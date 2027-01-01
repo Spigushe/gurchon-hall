@@ -31,7 +31,7 @@ export default {
   formatConstructed: "Construído",
   formatOther: "Outro formato",
   multiDeck: "multideck",
-  monoDeck: "monodeck",
+  monoDeck: "deck único",
   factDate: "Data",
   factDates: "Datas",
   factVenue: "Local",

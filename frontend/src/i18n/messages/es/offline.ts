@@ -53,8 +53,8 @@ export default {
   borrowingDeckGone: "Este mazo no está en este dispositivo (¿eliminado?): no puede recibir una carta tomada prestada.",
   borrowingDeckArchived: "El mazo {name} está archivado: desarchívalo antes de meter en él una carta tomada prestada.",
   notEnoughProxies: {
-    one: "El mazo {name} solo tiene {count} proxy de esta impresión por sustituir: {wanted} cartas prestadas solicitadas.",
-    other: "El mazo {name} solo tiene {count} proxies de esta impresión por sustituir: {wanted} cartas prestadas solicitadas.",
+    one: "El mazo {name} solo tiene {count} proxy de esta impresión por sustituir: {wanted} cartas tomadas prestadas solicitadas.",
+    other: "El mazo {name} solo tiene {count} proxies de esta impresión por sustituir: {wanted} cartas tomadas prestadas solicitadas.",
   },
   loanMissing: "Este préstamo no está en este dispositivo.",
   lineNotInLoan: "Esta línea no está en el préstamo.",

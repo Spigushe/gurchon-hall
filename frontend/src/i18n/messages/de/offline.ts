@@ -53,8 +53,8 @@ export default {
   borrowingDeckGone: "Dieses Deck ist nicht auf diesem Gerät (gelöscht?): Es kann keine ausgeliehene Karte aufnehmen.",
   borrowingDeckArchived: "Das Deck {name} ist archiviert: Hole es aus dem Archiv, bevor du eine ausgeliehene Karte hineinlegst.",
   notEnoughProxies: {
-    one: "Das Deck {name} hat nur {count} Proxy dieses Drucks zu ersetzen: {wanted} ausgeliehene Karten angefragt.",
-    other: "Das Deck {name} hat nur {count} Proxies dieses Drucks zu ersetzen: {wanted} ausgeliehene Karten angefragt.",
+    one: "Das Deck {name} hat nur {count} Proxy dieses Drucks zu ersetzen: {wanted} angefragt.",
+    other: "Das Deck {name} hat nur {count} Proxies dieses Drucks zu ersetzen: {wanted} angefragt.",
   },
   loanMissing: "Diese Leihe ist nicht auf diesem Gerät.",
   lineNotInLoan: "Diese Zeile gehört nicht zur Leihe.",

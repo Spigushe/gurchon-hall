@@ -305,7 +305,7 @@ describe("refus avant la file : tout le geste est refusé (C41)", () => {
     const save = (deck: "id:1" | "id:7", proxies: number) =>
       runtime.actions.saveDeckCard(deck, { ...card(1, 1, proxies), borrows: [borrow(4)] });
 
-    await expect(save("id:1", 0)).rejects.toThrow("0 proxy(s)");
+    await expect(save("id:1", 0)).rejects.toThrow("0 proxy");
     await expect(save("id:7", 1)).rejects.toThrow("pas sur cet appareil");
     await runtime.actions.archiveDeck("id:1");
     await expect(save("id:1", 1)).rejects.toThrow("archivé");

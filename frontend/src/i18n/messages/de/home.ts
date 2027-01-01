@@ -11,7 +11,7 @@ export default {
   summaryOne: "{clause}.",
   summaryTwo: "{first}, und {second}.",
   theFinal: "das Finale",
-  theRound: "die Runde {number}",
+  theRound: "Runde {number}",
   roundStep: "Runde {number}",
   finalStep: "Finale",
   onboardingDone: "Erledigt",

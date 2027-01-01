@@ -137,9 +137,9 @@ export default {
   ruleSymbol: "Ein Sonderzeichen",
   ruleMet: ": erfüllt",
   ruleMissing: ": fehlt",
-  reconnectBanner: "Melde dich neu an, um weiter zu senden",
+  reconnectBanner: "Melde dich neu an, um weiterzusenden",
   signInAgainLink: "Neu anmelden →",
   reconnectTitle: "Neu anmelden",
   close: "Schließen",
-  reconnectExplain: "Die Sitzung ist abgelaufen. Ausstehende Eingaben bleiben auf diesem Gerät; melde dich neu an, um sie weiter zu senden.",
+  reconnectExplain: "Die Sitzung ist abgelaufen. Ausstehende Eingaben bleiben auf diesem Gerät; melde dich neu an, um sie weiterzusenden.",
 } satisfies Translation<typeof en>;

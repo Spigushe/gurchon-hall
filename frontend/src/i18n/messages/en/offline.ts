@@ -2,7 +2,7 @@ import type { Catalog } from "../../types";
 
 export default {
   // Deck legality (mirrors deck_issues)
-  cryptGroupsIncompatible: "Incompatible crypt groups: {groups}. At most two adjacent groups (G1+G2, G2+G3…), “Any” aside.",
+  cryptGroupsIncompatible: "Incompatible crypt groups: {groups}. At most two consecutive groups (G1+G2, G2+G3…), “Any” aside.",
   libraryTooSmall: {
     one: "Library too small: {count} card, {limit} minimum.",
     other: "Library too small: {count} cards, {limit} minimum.",
@@ -72,11 +72,11 @@ export default {
   sourceNoDeck: "no deck",
   sourceStorage: "storage {name}",
   unsortedStorage: "Unsorted",
-  borrowMissing: "This borrowed loan is not on this device.",
+  borrowMissing: "This borrowing is not on this device.",
   borrowCountInvalid: "The number of borrowed cards is a whole number, 1 or more.",
   notEnoughUnserved: {
-    one: "This borrowed loan only has {count} copy of this printing without a deck: {asked} requested.",
-    other: "This borrowed loan only has {count} copies of this printing without a deck: {asked} requested.",
+    one: "This borrowing only has {count} copy of this printing without a deck: {asked} requested.",
+    other: "This borrowing only has {count} copies of this printing without a deck: {asked} requested.",
   },
   borrowingDeckMissing: "This deck is not on this device: it cannot receive a borrowed card.",
   unknownCard: "card {id}",
@@ -121,7 +121,7 @@ export default {
   catalogTimeout: "catalogue: no answer after {ms} ms",
   readAuthRequired: "{request}: sign-in required",
   readHttpError: "{request}: HTTP {status}",
-  stockNotFiled: "GET /stock: the server does not file the collection (storages missing)",
+  stockNotFiled: "GET /stock: the server does not file the collection (storage places missing)",
   operationRefused: "Operation refused by the server.",
   incompleteResponse: {
     one: "Incomplete response: {count} operation without a verdict.",

@@ -18,6 +18,8 @@ export default {
   setNumber: "Set no. {id}",
   loadingPage: "Loading the page",
   loading: "Loading…",
+  loadingLabel: "Loading",
+  appTitle: "Gurchon Hall: VTES collection, decks and results",
   pageLoadError: "This page could not be loaded. Check your connection, then try again.",
   reload: "Reload",
   notFoundTitle: "Page not found",
@@ -69,6 +71,7 @@ export default {
   costNone: "none",
   costLabel: "Cost: {cost}",
   glyphMerged: "Merged",
+  glyphAdvanced: "Advanced",
   disciplineSuperior: "{name} (superior)",
-  disciplineInferior: "{name} (inferior)",
+  disciplineInferior: "{name} (basic)",
 } satisfies Catalog;

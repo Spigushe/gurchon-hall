@@ -300,7 +300,7 @@ describe("les refus hors ligne : rien n'est mis en file", () => {
     await runtime.refresh();
     await expect(
       runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(3, { deck: "id:1" })] }),
-    ).rejects.toThrow(/n'a que 2 exemplaire\(s\) réel\(s\) possédé\(s\) non prêté\(s\)/);
+    ).rejects.toThrow(/n'a que 2 exemplaires réels possédés non prêtés/);
     await runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(2, { deck: "id:1" })] });
     await expect(
       runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(1, { deck: "id:1" })] }),
@@ -325,7 +325,7 @@ describe("les refus hors ligne : rien n'est mis en file", () => {
   it("R5 : un retour au-delà de ce qui court, ou d'une ligne absente, ou d'un prêt inconnu", async () => {
     const { runtime } = await ready();
     const { key } = await runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-10", lines: [line(1)] });
-    await expect(runtime.actions.returnLoan(key, { returnedOn: "2026-12-12", lines: [line(2)] })).rejects.toThrow(/2 exemplaire\(s\) rendu\(s\) pour 1/);
+    await expect(runtime.actions.returnLoan(key, { returnedOn: "2026-12-12", lines: [line(2)] })).rejects.toThrow(/2 exemplaires rendus pour 1/);
     await expect(
       runtime.actions.returnLoan(key, { returnedOn: "2026-12-12", lines: [{ ...line(1), cardId: 2 }] }),
     ).rejects.toThrow(/pas dans le prêt/);
@@ -626,11 +626,11 @@ describe("un emprunt pour un deck : refus locaux (C19)", () => {
 
   it("R12 : sans assez de proxies de l'impression, ou une impression absente du deck, rien en file", async () => {
     const { runtime, borrow } = await proxied();
-    await expect(borrow({}, [line(2, { deck: "id:1" })])).rejects.toThrow(/n'a que 1 proxy\(s\) de cette impression à remplacer : 2 carte\(s\) empruntée\(s\) demandée\(s\)/);
+    await expect(borrow({}, [line(2, { deck: "id:1" })])).rejects.toThrow(/n'a que 1 proxy de cette impression à remplacer \(demande : 2\)/);
     await expect(borrow({}, [{ ...line(1, { deck: "id:1" }), cardId: 9 }])).rejects.toBeInstanceOf(LoanRefusedError);
     await borrow();
     // Le proxy est pris par le premier emprunt : un second n'a plus rien à remplacer.
-    await expect(borrow()).rejects.toThrow(/n'a que 0 proxy\(s\)/);
+    await expect(borrow()).rejects.toThrow(/n'a que 0 proxy/);
     expect(await queued(runtime)).toEqual(["loan.create"]);
   });
 

@@ -5,7 +5,7 @@ category: play
 order: 7
 ---
 
-Auf Master of the Night spielst du VtES online. Du nimmst ein Deck aus Gurchon Hall mit, und das Ergebnis der Partie kommt schon ausgefüllt hierher zurück.
+Auf Master of the Night spielst du V:TES online. Du nimmst ein Deck aus Gurchon Hall mit, und das Ergebnis der Partie kommt schon ausgefüllt hierher zurück.
 
 ## Ein Deck an das Spiel senden
 

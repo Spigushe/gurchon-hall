@@ -47,7 +47,7 @@ describe("libellés des opérations de prêt", () => {
     expect(ret).toContain("Prêt du 17/12, joueur « Marc »");
     expect(ret).toContain("20/12");
     expect(ret).toContain("2 exemplaires");
-    expect(describeOperation(ops.loanDelete(clock, "id:4"), ctx)).toContain("Suppression du prêt du 17/12, joueur « Marc »");
+    expect(describeOperation(ops.loanDelete(clock, "id:4"), ctx)).toContain("Suppression : prêt du 17/12, joueur « Marc »");
   });
 
   it("loan.update : chaque changement, dans un ordre stable, ou « modification » sans champ connu", () => {

@@ -53,7 +53,7 @@ describe("table des glyphes krcg", () => {
 
   it("nomme chaque icône pour un lecteur d'écran", () => {
     expect(disciplineLabel("Potence", true, "pot")).toBe("Potence supérieure");
-    expect(disciplineLabel("Potence", false)).toBe("Potence inférieure");
+    expect(disciplineLabel("Potence", false)).toBe("Potence de base");
     expect(disciplineLabel("Defense", false, "def")).toBe("Defense");
     expect(isSingleLevel("fli")).toBe(true);
     expect(isSingleLevel("dom")).toBe(false);
@@ -61,7 +61,7 @@ describe("table des glyphes krcg", () => {
 
   it("lit les jetons du texte de carte", () => {
     expect(textIcon("POT", name)).toEqual({ glyph: { font: "ankha", char: "P" }, label: "Potence supérieure" });
-    expect(textIcon("tem", name)?.label).toBe("Temporis inférieure");
+    expect(textIcon("tem", name)?.label).toBe("Temporis de base");
     expect(textIcon("MERGED", name)?.glyph.char).toBe("µ");
     expect(textIcon("FLIGHT", name)?.label).toBe("Flight");
     expect(textIcon("2 CONVICTION", name)?.label).toBe("2 conviction");

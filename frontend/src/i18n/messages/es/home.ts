@@ -65,7 +65,7 @@ export default {
   syncNow: "Sincronizar ahora",
   lastGames: "Últimas partidas",
   bilanLink: "Balance →",
-  casualGame: "partida libre",
+  casualGame: "partida amistosa",
   contextFinal: "{tournament} · final",
   contextRound: "{tournament} · ronda {number}",
   deckUnknown: "Mazo sin indicar",
@@ -77,5 +77,5 @@ export default {
   outOfGames: { one: "de {count} partida", other: "de {count} partidas" },
   shortcutDeck: "Nuevo mazo",
   shortcutStock: "Añadir una carta",
-  shortcutBundle: "Ingresar un producto",
+  shortcutBundle: "Añadir un producto",
 } satisfies Translation<typeof en>;

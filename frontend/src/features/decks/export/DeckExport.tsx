@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { t } from "../../../i18n";
 import type { DeckVersionRow, LocalDeck, LocalDeckCard } from "../../../offline/vtes";
 import { versionLines } from "../deckVersionModel";
 import { DeckExportSheet } from "./DeckExportSheet";
@@ -40,7 +41,7 @@ export function VersionExport({
   version: DeckVersionRow;
   onClose: () => void;
 }) {
-  const name = deck?.name ?? "Deck";
+  const name = deck?.name ?? t("decks.deckWord");
   const lines = useMemo(() => versionLines(version.cards), [version]);
   const event = useVersionEvent(version.deckId, version.id);
   const texts = useDeckExportTexts(`${name} v${version.number}`, null, lines, event);

@@ -131,7 +131,7 @@ export default {
   freezeCasualManyDecks: "La partida se vinculará a la lista actual de {decks}. Útil si anotaste la partida después de modificar los mazos.",
   freezeTournamentOneDeck: { one: "La partida del torneo «{tournament}» jugada con {decks}{rounds} se vinculará a su lista actual.", other: "Las {count} partidas del torneo «{tournament}» jugadas con {decks}{rounds} se vincularán a su lista actual." },
   freezeTournamentManyDecks: { one: "La partida del torneo «{tournament}» jugada con {decks}{rounds} se vinculará a sus listas actuales.", other: "Las {count} partidas del torneo «{tournament}» jugadas con {decks}{rounds} se vincularán a sus listas actuales." },
-  untouchedOthers: { one: "La otra {count} partida del torneo, jugada con otros mazos, no cambia.", other: "Las otras {count} partidas del torneo, jugadas con otros mazos, no cambian." },
+  untouchedOthers: { one: "La otra partida del torneo, jugada con otro mazo, no cambia.", other: "Las otras {count} partidas del torneo, jugadas con otros mazos, no cambian." },
   untouchedRound: "La ronda {number}, jugada con {deck}, no cambia.",
   untouchedRoundNoDeck: "La ronda {number}, jugada sin mazo, no cambia.",
   untouchedFinal: "La final, jugada con {deck}, no cambia.",

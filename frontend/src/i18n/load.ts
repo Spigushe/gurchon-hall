@@ -1,6 +1,6 @@
 import type { Locale } from "./locales";
 import { readStoredLocale, storeLocale } from "./storage";
-import { currentLocale, installMessages } from "./translate";
+import { currentLocale, installMessages, t } from "./translate";
 import type { MessageSet } from "./types";
 
 /** One chunk per language, all precached by the service worker: switching works offline. */
@@ -15,6 +15,7 @@ const LOADERS: Readonly<Record<Locale, () => Promise<{ default: MessageSet }>>> 
 export async function loadLocale(locale: Locale): Promise<void> {
   installMessages(locale, (await LOADERS[locale]()).default);
   document.documentElement.lang = locale;
+  document.title = t("common.appTitle");
 }
 
 export const loadStoredLocale = (): Promise<void> => loadLocale(readStoredLocale());

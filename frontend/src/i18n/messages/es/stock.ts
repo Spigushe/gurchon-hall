@@ -300,7 +300,7 @@ export default {
   deleteDisplayed: { one: "Eliminar la línea mostrada…", other: "Eliminar las {count} líneas mostradas…" },
   headerLines: "{lines} · una línea por carta, idioma y expansión",
   totalInStorage: "{copies} en {name}",
-  totalInDecks: "{copies} en juego en un mazo",
+  totalInDecks: "{copies} en uso en un mazo",
   totalEverywhere: "{copies} en todas las ubicaciones",
   transferProvisional: "Las ubicaciones se están cargando: mover desde o hacia «{name}» será posible tras la próxima sincronización.",
   moveName: "Mover {name}",

@@ -54,7 +54,7 @@ test("n°14 : la pastille de légalité du Deckbuilder détaille le verdict au s
   await tag.hover();
   await expect(details).toBeVisible();
   const issues = details.getByTestId("legality-issues");
-  await expect(issues).toContainText("Crypt trop petite");
+  await expect(issues).toContainText("Crypte trop petite");
   await expect(issues).toContainText("bannie");
   await expect(details.getByTestId("legality-banned-names")).toContainText(CARDS.tarbaby);
   // Statut calculé (P11) : un deck illégal reste En préparation, et l'explication dit pourquoi.

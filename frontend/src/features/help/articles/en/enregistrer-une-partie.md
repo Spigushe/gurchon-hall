@@ -11,7 +11,7 @@ The app tracks **your** results: your VP, your Game Win, your seat, your final s
 
 In **Games**, tap **New game**. On desktop, the `N` key opens it too. The form asks for:
 
-- the date and the **venue** (a new venue is created on the way);
+- the date and the **venue** (a new venue is created on the fly);
 - the **tournament**, or “Casual” for a game outside a tournament;
 - the number of **players at the table**, from 2 to 6;
 - **My deck**;

@@ -31,7 +31,7 @@ export default {
   formatConstructed: "Construido",
   formatOther: "Otro formato",
   multiDeck: "multimazo",
-  monoDeck: "monomazo",
+  monoDeck: "mazo único",
   factDate: "Fecha",
   factDates: "Fechas",
   factVenue: "Lugar",

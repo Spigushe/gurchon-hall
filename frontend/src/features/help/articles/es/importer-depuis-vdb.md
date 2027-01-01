@@ -13,7 +13,7 @@ En **Mazos**, elige **Importar desde VDB**. En el campo **Lista o dirección de 
 
 - pegar la **dirección de un mazo de VDB**: el servidor lee el mazo, lo que necesita conexión;
 - pegar una **lista de cartas**, por ejemplo en formato de texto de VDB, TWD, JOL, Lackey o «cantidad y nombre»: se lee en el dispositivo, sin red, una vez cargado el catálogo;
-- **elegir un archivo .txt** exportado de VDB (Exportar y después Texto).
+- **elegir un archivo .txt** exportado de VDB (Export y después Text).
 
 La pantalla indica lo que se ha reconocido. **Ver la vista previa** muestra después el mazo que se creará, con el informe de líneas ilegibles o no encontradas, los grupos deducidos de la cripta y las decisiones tomadas por ti.
 
@@ -27,7 +27,7 @@ En todos los casos, el mazo solo se crea después de confirmarlo en la vista pre
 
 ## Tomar cartas de la colección
 
-En la vista previa, un formulario muestra, carta por carta, las copias disponibles de tu colección, ubicación por ubicación. No hay nada marcado de antemano: eliges qué toma el mazo, o tomas de una vez todo lo disponible en «Non rangé» (la ubicación de cartas sin ordenar). Las cartas no tomadas quedan como proxy, en el idioma elegido. Si todo se toma de la colección, se retira el permiso de proxies.
+En la vista previa, un formulario muestra, carta por carta, las copias disponibles de tu colección, ubicación por ubicación. No hay nada marcado de antemano: eliges qué toma el mazo, o tomas de una vez todo lo disponible en «Sin ordenar». Las cartas no tomadas quedan como proxy, en el idioma elegido. Si todo se toma de la colección, se retira el permiso de proxies.
 
 ## Actualizar un mazo enlazado
 

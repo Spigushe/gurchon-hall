@@ -25,7 +25,7 @@ Läuft ein Turnier, zeigt die Startseite eine Karte mit der letzten Runde und de
 
 ## Die Endplatzierung
 
-Ein Turnier bleibt „laufend“, bis deine Platzierung gespeichert ist. Nach den Runden führt **Platzierung eintragen** oben auf der Turnierseite zu **Endplatzierung**, wo du Platz und Spielerzahl angibst. Es wird geprüft: 1 bis 5, wenn du im Finale warst, und 1, wenn du es gewonnen hast.
+Ein Turnier bleibt im Status „Läuft“, bis deine Platzierung gespeichert ist. Nach den Runden führt **Platzierung eintragen** oben auf der Turnierseite zu **Endplatzierung**, wo du Platz und Spielerzahl angibst. Es wird geprüft: 1 bis 5, wenn du im Finale warst, und 1, wenn du es gewonnen hast.
 
 ## Die Bilanz
 

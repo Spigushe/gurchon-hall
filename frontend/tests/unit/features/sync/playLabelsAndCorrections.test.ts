@@ -135,7 +135,7 @@ describe("corrections : quels champs, pour quel refus", () => {
   it("refuse un nombre illisible sans rien produire", () => {
     const op = game();
     expect(applyDraft(op, { ...initialDraft(op), victoryPoints: "beaucoup" })).toEqual({
-      error: "Victory Points : indiquez un nombre.",
+      error: "Points de victoire : indiquez un nombre.",
     });
   });
 

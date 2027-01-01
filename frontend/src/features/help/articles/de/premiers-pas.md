@@ -6,7 +6,7 @@ order: 1
 tutorial: decouvrir-l-application
 ---
 
-Gurchon Hall hilft dir, dein Spiel von *Vampire: The Eternal Struggle* zu verfolgen: Kartensammlung, Decks, Partien und Turniere. Alles lässt sich ohne Netz lesen und erfassen: Was du festhältst, bleibt auf dem Gerät und wird an den Server gesendet, sobald die Verbindung zurück ist.
+Gurchon Hall hilft dir, deine Partien, Decks und Sammlung für *Vampire: The Eternal Struggle* zu verwalten: Kartensammlung, Decks, Partien und Turniere. Alles lässt sich ohne Netz lesen und erfassen: Was du festhältst, bleibt auf dem Gerät und wird an den Server gesendet, sobald die Verbindung zurück ist.
 
 ## Die Bereiche
 

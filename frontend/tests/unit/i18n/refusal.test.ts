@@ -86,7 +86,7 @@ describe("the reasons of a legality verdict", () => {
 
   it("are translated from their code, else shown as the server wrote them", () => {
     expect(legalityReasons({ issues: ["Crypt too small."], issue_details: [detail] })).toEqual([
-      "Crypt trop petite : 11 carte(s), 12 minimum.",
+      "Crypte trop petite : 11 cartes, 12 minimum.",
     ]);
     expect(legalityReasons({ issues: ["Old server."], issue_details: [] })).toEqual(["Old server."]);
   });

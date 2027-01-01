@@ -79,7 +79,7 @@ export default {
   groupArchetype: "Archétype",
   groupClan: "Clan",
   unseated: { one: "{count} partie sans siège n'est pas comptée ici.", other: "{count} parties sans siège ne sont pas comptées ici." },
-  withoutGrand: { one: "{count} partie à trois joueurs ou moins : les parties à trois joueurs ou moins n'ont pas de grande position.", other: "{count} parties à trois joueurs ou moins : les parties à trois joueurs ou moins n'ont pas de grande position." },
+  withoutGrand: { one: "{count} partie à trois joueurs ou moins : les parties à trois joueurs ou moins n'ont ni grande proie ni grand prédateur.", other: "{count} parties à trois joueurs ou moins : les parties à trois joueurs ou moins n'ont ni grande proie ni grand prédateur." },
   noSeat: "Aucune de ces parties ne porte votre siège : notez-le à la saisie pour savoir qui était votre proie.",
   furtherAway: "Plus loin à la table",
   furtherHint: "· Grande proie, grand prédateur",
@@ -95,6 +95,6 @@ export default {
   rowMeta: "{games} · {average} VP par partie",
   versionsOf: "Versions de {label}",
   panelAria: "Parties : {label}",
-  viewAllGames: { one: "Voir les {count} parties", other: "Voir les {count} parties" },
+  viewAllGames: { one: "Voir la partie", other: "Voir les {count} parties" },
   openDeck: "Ouvrir le deck",
 } satisfies Translation<typeof en>;

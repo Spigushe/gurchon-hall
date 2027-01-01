@@ -11,18 +11,18 @@ Um local de armazenamento diz **onde estão** suas cartas: um fichário, uma cai
 
 O botão **Locais de armazenamento**, na coleção, abre a lista. Nela você pode criar um local, dar nome, tipo (fichário, caixa, gaveta ou outro), ícone e cor, adicionar notas, renomear ou excluir.
 
-“Non rangé” (sem lugar definido) sempre existe e não pode ser excluído: é para lá que vão as cartas sem lugar certo. Você só pode adicionar notas.
+“Sem local” sempre existe e não pode ser excluído: é para lá que vão as cartas sem lugar certo. Você só pode adicionar notas.
 
-Excluir um local pede duas confirmações. As cartas não se perdem: passam para “Non rangé”.
+Excluir um local pede duas confirmações. As cartas não se perdem: passam para “Sem local”.
 
 ## Guardar uma carta
 
-- Ao adicionar uma carta, o campo **Local de armazenamento** escolhe para onde ela vai. O padrão é “Non rangé”, ou o local que a coleção está mostrando no momento.
+- Ao adicionar uma carta, o campo **Local de armazenamento** escolhe para onde ela vai. O padrão é “Sem local”, ou o local que a coleção está mostrando no momento.
 - Para mover cópias, toque na linha e depois em **Mover…**.
 
 ## Os decks e os locais
 
-Uma carta colocada em um deck continua na sua coleção: ela aparece em “Em um deck”. Retirada do deck, volta a ficar disponível em “Non rangé”.
+Uma carta colocada em um deck continua na sua coleção: ela aparece em “Em um deck”. Retirada do deck, volta a ficar disponível em “Sem local”.
 
 ## Ver um só local
 

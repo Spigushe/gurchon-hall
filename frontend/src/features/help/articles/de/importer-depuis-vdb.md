@@ -13,7 +13,7 @@ Wähle unter **Decks** **Aus VDB importieren**. Im Feld **Liste oder VDB-Adresse
 
 - die **Adresse eines VDB-Decks** einfügen: Der Server liest das Deck, dafür braucht es eine Verbindung;
 - eine **Kartenliste** einfügen, etwa im Textformat von VDB, TWD, JOL, Lackey oder als „Anzahl, dann Name“: Sie wird auf dem Gerät gelesen, ohne Netz, sobald der Katalog geladen ist;
-- **eine .txt-Datei wählen**, die aus VDB exportiert wurde (Exportieren, dann Text).
+- **eine .txt-Datei wählen**, die aus VDB exportiert wurde (Export, dann Text).
 
 Die Ansicht zeigt, was erkannt wurde. **Vorschau ansehen** zeigt dann das Deck, das angelegt wird, mit einem Bericht über unlesbare oder unbekannte Zeilen, aus der Krypta abgeleitete Gruppen und für dich getroffene Entscheidungen.
 
@@ -27,7 +27,7 @@ In jedem Fall wird das Deck erst angelegt, wenn du es in der Vorschau bestätigt
 
 ## Karten aus der Sammlung nehmen
 
-In der Vorschau zeigt ein Formular Karte für Karte die verfügbaren Exemplare deiner Sammlung, Ablage für Ablage. Nichts ist vorab angehakt: Du wählst, was das Deck nimmt, oder nimmst auf einmal alles, was in „Non rangé“ (der Ablage für nicht Einsortiertes) verfügbar ist. Nicht genommene Karten bleiben Proxies in der gewählten Sprache. Kommt alles aus der Sammlung, wird die Proxy-Erlaubnis entfernt.
+In der Vorschau zeigt ein Formular Karte für Karte die verfügbaren Exemplare deiner Sammlung, Ablage für Ablage. Nichts ist vorab angehakt: Du wählst, was das Deck nimmt, oder nimmst auf einmal alles, was in „Unsortiert“ verfügbar ist. Nicht genommene Karten bleiben Proxies in der gewählten Sprache. Kommt alles aus der Sammlung, wird die Proxy-Erlaubnis entfernt.
 
 ## Ein verknüpftes Deck aktualisieren
 
