@@ -42,11 +42,12 @@ describe("message catalogues", () => {
   });
 
   it.each([
-    ["fr", "{count} joueur ou joueuse", "{count} joueuses et joueurs"],
-    ["es", "{count} jugador o jugadora", "{count} jugadoras y jugadores"],
-    ["de", "{count} Spieler oder Spielerin", "{count} Spielerinnen und Spieler"],
-    ["pt-BR", "{count} jogador ou jogadora", "{count} jogadoras e jogadores"],
-  ])("%s names both genders in the attendance of a report", (locale, one, other) => {
-    expect(SETS[locale]!.report!.attendance).toEqual({ one, other });
+    ["fr", /joueu[rs]/i],
+    ["es", /jugador/i],
+    ["de", /spieler/i],
+    ["pt-BR", /jogador/i],
+  ])("%s says “person” rather than a gendered word for player", (locale, gendered) => {
+    const texts = Object.values(SETS[locale]!).flatMap((catalog) => Object.values(catalog).flatMap(formsOf));
+    expect(texts.filter((text) => gendered.test(text))).toEqual([]);
   });
 });

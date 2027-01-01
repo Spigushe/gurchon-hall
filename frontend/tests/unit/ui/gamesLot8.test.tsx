@@ -172,7 +172,7 @@ describe("saisie : deck des adversaires et ligne sans nom", () => {
 
     const row = await screen.findByTestId("game-form-opponent");
     expect(row).toHaveAttribute("data-unnamed", "true");
-    expect(row).toHaveTextContent("Joueur non nommé");
+    expect(row).toHaveTextContent("Personne non nommée");
     expect(screen.getByTestId("game-form-unnamed-error")).toHaveTextContent(
       "Une ligne sans nom doit porter un siège ou un deck pour être enregistrée.",
     );
@@ -190,7 +190,7 @@ describe("saisie : deck des adversaires et ligne sans nom", () => {
     expect(screen.queryByTestId("game-form-unnamed-error")).not.toBeInTheDocument();
 
     // Un deck prêté efface le deck adverse et retire le sous-bloc.
-    fireEvent.change(within(row).getByLabelText("Deck prêté à Joueur non nommé"), {
+    fireEvent.change(within(row).getByLabelText("Deck prêté à Personne non nommée"), {
       target: { value: within(row).getByText("Joue mon Nosferatu Rush").getAttribute("value") },
     });
     expect(within(row).queryByTestId("game-form-opponent-deck")).not.toBeInTheDocument();
@@ -379,7 +379,7 @@ describe("détail : version jouée, deck adverse et positions", () => {
     expect(within(seats[0]).getByTestId("game-seat-position")).toHaveTextContent("prédateur");
     expect(seats[1]).toHaveTextContent("Moi");
     expect(within(seats[1]).getByTestId("game-seat-deck")).toHaveTextContent("Banu Princes · v2");
-    expect(seats[2]).toHaveTextContent("Joueur non nommé");
+    expect(seats[2]).toHaveTextContent("Personne non nommée");
     expect(within(seats[2]).getByTestId("game-seat-deck")).toHaveTextContent("Ministry · Bleed · Ministry stealth bleed");
     expect(within(seats[2]).getByTestId("game-seat-position")).toHaveTextContent("proie");
     // Sièges 4 et 5, vides : grande proie et grand prédateur ne s'affichent que sur une ligne saisie.

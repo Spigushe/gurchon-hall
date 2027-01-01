@@ -13,7 +13,7 @@ const ctx: DescribeContext = {
   card: (id) => `carte ${id}`,
   set: (id) => `ext. ${id}`,
   deck: () => "deck « Banu »",
-  player: () => "joueur « Marc »",
+  player: () => "personne « Marc »",
   venue: () => "lieu « Club »",
   tournament: () => "tournoi « Coupe »",
   game: () => "partie du 24/10",
@@ -62,8 +62,8 @@ describe("venue.update, inventory.update, player.update", () => {
   });
 
   it("joueur : renommé ou sans détail", () => {
-    expect(describeIt({ type: "player.update", player: {}, data: { name: "Léa" } })).toBe("Joueur « Marc » : renommage en « Léa »");
-    expect(describeIt({ type: "player.update", player: {}, data: {} })).toBe("Joueur « Marc » : modification");
+    expect(describeIt({ type: "player.update", player: {}, data: { name: "Léa" } })).toBe("Personne « Marc » : renommage en « Léa »");
+    expect(describeIt({ type: "player.update", player: {}, data: {} })).toBe("Personne « Marc » : modification");
   });
 });
 
@@ -95,7 +95,7 @@ describe("tournament.update", () => {
         },
       }),
     ).toBe(
-      "Tournoi « Coupe » : renommage en « Open », passage en mono-deck, niveau, nombre de rondes, nombre de joueurs, classement final, dates, lieu, informations",
+      "Tournoi « Coupe » : renommage en « Open », passage en mono-deck, niveau, nombre de rondes, nombre de personnes, classement final, dates, lieu, informations",
     );
     expect(describeIt({ type: "tournament.update", tournament: {}, data: { end_date: "2026-01-02", notes: "n" } })).toBe(
       "Tournoi « Coupe » : dates, informations",
@@ -112,7 +112,7 @@ describe("game.update", () => {
         table: [{}],
         data: { round_type: "final", tournament: null, venue: null, played_at: "x", player_count: 4, notes: "n" },
       }),
-    ).toBe("Partie du 24/10 : table, ronde, tournoi, lieu, date, nombre de joueurs, notes");
+    ).toBe("Partie du 24/10 : table, ronde, tournoi, lieu, date, nombre de personnes, notes");
   });
 
   it("sans données : « modification » ; la table seule se dit « table »", () => {

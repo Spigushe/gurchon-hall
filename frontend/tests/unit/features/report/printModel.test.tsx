@@ -125,7 +125,7 @@ describe("en-tête", () => {
       { label: "Lieu", value: "Le Dé Pipé, Paris" },
       { label: "Niveau", value: "Standard" },
       { label: "Format", value: "Construit · mono-deck · 3R+F" },
-      { label: "Participation", value: "22 joueuses et joueurs" },
+      { label: "Participation", value: "22 personnes" },
       { label: "Auteur", value: "@spigushe" },
     ]);
     const bare = snapshot({
@@ -174,13 +174,13 @@ describe("rondes", () => {
     expect(rows.map((row) => [row.number, row.player, row.deck, row.position, row.noteLabel])).toEqual([
       ["1", "Marc", "Ventrue · Vote · « Princes de Paris »", "mon prédateur", null],
       ["2", "Moi", "Guns and shit (mostly guns)", null, "Ma note ·"],
-      ["3", "Joueur non nommé", null, "ma proie", "Note sur le siège 3 ·"],
+      ["3", "Personne non nommée", null, "ma proie", "Note sur le siège 3 ·"],
     ]);
   });
 
   it("écrit mon nom à ma ligne, sans badge", () => {
     const rows = printSeats(snapshot().rounds[0], "Spig");
-    expect(rows.map((row) => row.player)).toEqual(["Marc", "Spig", "Joueur non nommé"]);
+    expect(rows.map((row) => row.player)).toEqual(["Marc", "Spig", "Personne non nommée"]);
   });
 
   it("met ma ligne sans siège en dernier, « – », sans position", () => {

@@ -92,8 +92,8 @@ describe("résultat et libellés", () => {
   it("nom d'un adversaire : non nommé, inconnu du carnet, ou le nom du carnet", () => {
     const marc = { key: "id:1", id: 1, clientRef: null, aliases: [], name: "Marc" } as unknown as LocalPlayer;
     expect(opponentName([marc], null)).toBe(UNNAMED_OPPONENT);
-    expect(opponentName([marc], "id:2" as ResourceKey)).toBe("Joueur inconnu");
-    expect(opponentName(undefined, "id:1" as ResourceKey)).toBe("Joueur inconnu");
+    expect(opponentName([marc], "id:2" as ResourceKey)).toBe("Personne inconnue");
+    expect(opponentName(undefined, "id:1" as ResourceKey)).toBe("Personne inconnue");
     expect(opponentName([marc], "id:1" as ResourceKey)).toBe("Marc");
   });
 });

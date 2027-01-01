@@ -93,7 +93,7 @@ test("la carte « Tournoi en cours » ouvre la saisie préremplie, puis le class
   await ranking.getByTestId("tournament-ranking-place").fill("9");
   await ranking.getByTestId("tournament-ranking-players").fill("5");
   await ranking.getByTestId("tournament-ranking-submit").click();
-  await expect(ranking.getByTestId("tournament-ranking-error")).toContainText("Au plus 5e sur 5 joueurs.");
+  await expect(ranking.getByTestId("tournament-ranking-error")).toContainText("Au plus 5e sur 5 personnes.");
   expect(rankingOps(), "une place invalide n'est jamais envoyée").toHaveLength(0);
   expect((await api.get<TournamentRow>(`/tournois/${tournament.id}`)).my_ranking).toBeNull();
 

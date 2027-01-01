@@ -40,7 +40,7 @@ describe("translateRefusal", () => {
     const lent = translateRefusal({ code: "deck_has_lent_cards", params: { name: null, cards_count: 2 } });
     expect(lent).toMatch(/^Ce deck a 2 cartes prêtées pendant le tournoi/);
     expect(translateRefusal({ code: "opponent_score_not_tracked", params: { name: null } })).toMatch(
-      /^Joueur non nommé : /,
+      /^Personne non nommée : /,
     );
     const line = { card_name: null, card_id: 12, language_code: "FR", card_set_abbrev: null, card_set_id: 3 };
     expect(translateRefusal({ code: "loan_line_changed_no_deck", params: line })).toBe(

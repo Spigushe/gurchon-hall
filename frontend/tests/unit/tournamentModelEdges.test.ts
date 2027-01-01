@@ -28,9 +28,9 @@ describe("cas limites des règles de tournoi (QA D2)", () => {
   it("rankingProblem : bornes exactes et ordre des contrôles", () => {
     const none = { played: false, gameWin: null };
     expect(rankingProblem(4, 4, none)).toBeNull();
-    expect(rankingProblem(5, 4, none)).toBe("Au plus 4e sur 4 joueurs.");
-    expect(rankingProblem(1.5, 27, none)).toBe("La place va de 1 au nombre de joueurs.");
-    expect(rankingProblem(-1, 27, none)).toBe("La place va de 1 au nombre de joueurs.");
+    expect(rankingProblem(5, 4, none)).toBe("Au plus 4e sur 4 personnes.");
+    expect(rankingProblem(1.5, 27, none)).toBe("La place va de 1 au nombre de personnes.");
+    expect(rankingProblem(-1, 27, none)).toBe("La place va de 1 au nombre de personnes.");
     // Finale jouée sans GW : 1 reste permis, 5 aussi, 6 non.
     expect(rankingProblem(1, 27, { played: true, gameWin: false })).toBeNull();
     expect(rankingProblem(5, 27, { played: true, gameWin: null })).toBeNull();
@@ -78,8 +78,8 @@ describe("cas limites des règles de tournoi (QA D2)", () => {
 
   it("rankingProblem : pas d'ordinal à un seul joueur", () => {
     const none = { played: false, gameWin: null };
-    expect(rankingProblem(2, 1, none)).toBe("Avec un seul joueur, la place ne peut être que la première.");
-    expect(rankingProblem(4, 3, none)).toBe("Au plus 3e sur 3 joueurs.");
+    expect(rankingProblem(2, 1, none)).toBe("Avec une seule personne, la place ne peut être que la première.");
+    expect(rankingProblem(4, 3, none)).toBe("Au plus 3e sur 3 personnes.");
     expect(rankingProblem(1, 1, none)).toBeNull();
   });
 

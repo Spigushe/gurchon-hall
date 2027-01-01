@@ -43,11 +43,11 @@ describe("Synchronisation : opérations de la pratique de jeu", () => {
 
     const items = within(panel).getAllByTestId("rejected-operation");
     expect(items.map((item) => item.getAttribute("data-operation-type"))).toEqual(["player.create", "game.create"]);
-    expect(within(items[0]).getByTestId("rejected-description")).toHaveTextContent("Création du joueur « Moi »");
+    expect(within(items[0]).getByTestId("rejected-description")).toHaveTextContent("Ajout de la personne « Moi » au carnet");
     expect(within(items[1]).getByTestId("rejected-description")).toHaveTextContent(/^Partie du \d{2}\/\d{2}, ronde 1$/);
     // Seule la partie est une suite de refus, et elle nomme sa racine.
     expect(within(items[0]).queryByTestId("rejected-cascade")).not.toBeInTheDocument();
-    expect(within(items[1]).getByTestId("rejected-cascade")).toHaveTextContent("Création du joueur « Moi »");
+    expect(within(items[1]).getByTestId("rejected-cascade")).toHaveTextContent("Ajout de la personne « Moi » au carnet");
     expect(within(items[1]).getByTestId("rejection-reason")).toHaveTextContent("Création d'origine introuvable ou refusée");
   });
 

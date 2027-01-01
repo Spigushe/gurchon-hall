@@ -167,7 +167,7 @@ function RankingSection({
             min={2}
             className="underline-field ranking__input"
             value={players ?? ""}
-            placeholder={t("games.playersPlaceholder")}
+            placeholder="—"
             onChange={(event) => {
               setPlayersDraft(parse(event.target.value));
               setSaved(false);

@@ -47,7 +47,7 @@ export default {
   save: "Guardar",
   nameSaved: "Nombre guardado.",
   myData: "Mis datos",
-  exportExplain: "Un archivo JSON con tu colección, tus mazos (incluidos los eliminados), sus versiones jugadas, tus partidas, torneos, jugadores y lugares.",
+  exportExplain: "Un archivo JSON con tu colección, tus mazos (incluidos los eliminados), sus versiones jugadas, tus partidas, tus torneos y tu agenda (personas y lugares).",
   preparingFile: "Preparando el archivo…",
   exportData: "Exportar mis datos",
   fileDownloaded: "Archivo descargado: {file}",

@@ -367,7 +367,6 @@ export default {
   finalRanking: "Final standing",
   myRank: "My rank",
   outOf: "out of",
-  playersPlaceholder: "players",
   playersSuffix: "players",
   saveRanking: "Save the standings",
   rankingPlayersHelp: "The number of players had not been entered: fill it in at the same time.",

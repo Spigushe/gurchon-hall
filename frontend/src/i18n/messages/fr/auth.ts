@@ -47,7 +47,7 @@ export default {
   save: "Enregistrer",
   nameSaved: "Nom enregistré.",
   myData: "Mes données",
-  exportExplain: "Un fichier JSON avec votre collection, vos decks (supprimés compris), leurs versions jouées, vos parties, tournois, joueurs et lieux.",
+  exportExplain: "Un fichier JSON avec votre collection, vos decks (supprimés compris), leurs versions jouées, vos parties, vos tournois et votre carnet (personnes et lieux).",
   preparingFile: "Préparation du fichier…",
   exportData: "Exporter mes données",
   fileDownloaded: "Fichier téléchargé : {file}",

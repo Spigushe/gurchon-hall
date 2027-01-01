@@ -55,8 +55,8 @@ Short, plain, sentence case. French: *vous*. Spanish: *tú*. German: *du*, lower
 Portuguese: *você*. Quotes: “en”, « fr », «es», „de“, “pt”. In English and Brazilian text no
 space before `:` `?` `!`.
 
-`report.attendance` names both genders, singular and plural, in the languages that mark them. No
-“(s)” endings: use plural forms (`tests/unit/i18n/catalogs.test.ts`).
+“Player” is a neutral “person” in the languages that mark gender, singular and plural: *personne*,
+*persona*, *Person*, *pessoa*. No “(s)” endings: use plural forms. `tests/unit/i18n/catalogs.test.ts` checks both.
 
 ## Glossary
 
@@ -92,6 +92,7 @@ space before `:` `?` `!`.
 | tournament / round / final | tournoi / ronde / finale | torneo / ronda / final | Turnier / Runde / Finale | torneio / rodada / final |
 | standings | classement | clasificación | Rangliste | classificação |
 | tournament report | compte-rendu | crónica | Turnierbericht | relatório |
+| player | personne | persona | Person | pessoa |
 | opponent | adversaire | oponente | Gegner | adversário |
 | venue | lieu | lugar | Ort | local |
 | address book (opponents, venues) | carnet | agenda | Adressbuch | agenda |
