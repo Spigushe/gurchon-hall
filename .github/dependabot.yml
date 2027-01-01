@@ -20,6 +20,19 @@ updates:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
+  - package-ecosystem: "npm"
+    directory: "/card-scan"
+    schedule:
+      interval: "weekly"
+    groups:
+      card-scan:
+        patterns: ["*"]
+    ignore:
+      # Same major version of TypeScript as the frontend, which is to compile
+      # this library: to be removed together with the rule above.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
   # Native "uv" ecosystem (not "pip"): backend/uv.lock is the lock
   # file followed by Dependabot since the pip -> uv migration (Lot 1).
   # Checked in the GitHub documentation (supported-ecosystems-and-repositories) on

@@ -14,5 +14,5 @@
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["src", "bench", "tests"]
+  "include": ["src", "bench", "tests", "vitest.config.ts"]
 }

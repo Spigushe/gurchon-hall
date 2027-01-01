@@ -28,7 +28,8 @@ what to know before changing the code.
   real Tesseract readings.
 
 ## Changing something
-1. Keep `npm run typecheck` and `npm test` green.
+1. Keep `npm run typecheck` and `npm test` green: the `card-scan` job of `ci.yml`
+   runs both, not the bench.
 2. Run the bench again if the reading or the matching changes (`etude-ocr` skill),
    and record the measurement in the journal in the same change.
 3. Propose the commits to the user, each with its `git add` and its message
