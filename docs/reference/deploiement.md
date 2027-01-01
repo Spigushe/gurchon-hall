@@ -351,7 +351,8 @@ every 4 seconds, so about five minutes the first time. A refusal stops the downl
 deployment: the next one goes on, and until then the usual image of the card is shown.
 
 The folder is not backed up: it can be downloaded again. These images are copies, where those of krcg
-are only linked: **check that Black Chantry agrees before the first release to production.**
+are only linked. Black Chantry publishes them itself: no separate agreement is asked for
+(`docs/lots/22-card-scan/decisions.md`).
 
 ## Backups and restore
 
@@ -687,10 +688,12 @@ is lost, see “Restoring a copy”), then redeploy `-e gurchon_release_tag=v2.7
 the bisection: choose the language again after upgrading.
 
 Rollback from v2.9.0: v2.9 brings R25 (`c4e8b2f71a35`) and R26 (`f1d6a93b7c28`), which v2.8 does not know. First downgrade, on
-the VPS, from the v2.9 code: `uv run alembic downgrade a7d3c1e94b60`. R26 comes off without loss.
+the VPS, from the v2.9 code: `uv run alembic downgrade a7d3c1e94b60`. R26 comes off
+without loss of user data: only the version of the catalogue goes.
 That of R25 is refused, as soon as a scan, a study photo, a `tester` account, an answer about sharing or a
 scan operation in the journal exists: in practice, from the first scan, and from the import of the
-study set. The database then stays at R25: run `uv run alembic upgrade head` to start v2.9 again. To go
+study set. The database then stays at R25: run `uv run alembic upgrade head` to start v2.9 again, then
+`uv run python scripts/import_catalog.py`, which writes the version of the catalogue back. To go
 back to v2.8 all the same, restore the copy taken before the deployment, then redeploy
 `-e gurchon_release_tag=v2.8.0`. v2.8 does not know the photo folder and deletes nothing there: empty
 `~/data/gurchon-scans/pending` by hand.
