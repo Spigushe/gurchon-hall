@@ -101,6 +101,37 @@ describe("tutoriel « Découvrir l'application »", () => {
     await waitFor(() => expect(screen.queryByTestId("home-tour-proposal")).not.toBeInTheDocument());
   });
 
+  it("shows behind each step the screen it talks about, and comes back with “Previous”", async () => {
+    await openHome();
+    fireEvent.click(await screen.findByTestId("home-tour-start"));
+    const showing = (id: string, hash: string) =>
+      waitFor(() => {
+        const step = DISCOVER_TOUR.steps.find((candidate) => candidate.id === id);
+        expect(screen.getByTestId("tour-title")).toHaveTextContent(step!.title);
+        expect(window.location.hash).toBe(hash);
+        expect(document.querySelector('[data-tour-active="true"]')).toHaveAttribute("data-tour", step!.target);
+      });
+    const screens = [
+      ["stock", "#/collection"],
+      ["scan", "#/collection"],
+      ["loans", "#/collection"],
+      ["decks", "#/decks"],
+      ["games", "#/parties"],
+      ["search", "#/chercher"],
+      ["account", "#/compte"],
+      ["help", "#/aide"],
+    ] as const;
+    fireEvent.click(screen.getByTestId("tour-next"));
+    for (const [id, hash] of screens) {
+      await showing(id, hash);
+      if (id !== "help") fireEvent.click(screen.getByTestId("tour-next"));
+    }
+    for (const [id, hash] of screens.slice(0, -1).reverse()) {
+      fireEvent.click(screen.getByTestId("tour-previous"));
+      await showing(id, hash);
+    }
+  });
+
   it("Quitter avant la fin écrit « quitté », une fois, et rend la main", async () => {
     const app = await openHome();
     fireEvent.click(await screen.findByTestId("home-tour-start"));

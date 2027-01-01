@@ -56,6 +56,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.stockText"),
       target: "nav-stock",
       targetLabel: t("tour.stockTarget"),
+      route: { name: "stock" },
     },
     {
       id: "scan",
@@ -79,6 +80,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.decksText"),
       target: "nav-decks",
       targetLabel: t("tour.decksTarget"),
+      route: { name: "decks" },
     },
     {
       id: "games",
@@ -86,6 +88,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.gamesText"),
       target: "nav-games",
       targetLabel: t("tour.gamesTarget"),
+      route: { name: "games" },
     },
     {
       id: "search",
@@ -93,6 +96,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.searchText"),
       target: "nav-search",
       targetLabel: t("tour.searchTarget"),
+      route: { name: "search" },
     },
     {
       id: "account",
@@ -100,6 +104,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.accountText"),
       target: "account-menu",
       targetLabel: t("tour.accountTarget"),
+      route: { name: "account" },
     },
     {
       id: "help",
@@ -107,6 +112,7 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: t("tour.helpText"),
       target: "help-link",
       targetLabel: t("tour.helpTarget"),
+      route: { name: "help" },
     },
   ],
 };

@@ -29,7 +29,7 @@ measurements and the trials set aside are in the study.
 
 - **D16, a guided tour, “Scan cards”**, started from the help, next to the article of the same name. It takes no
   photo and saves nothing. The tour “Discover the app” always starts from the home page and shows the
-  scan too, in nine steps.
+  scan too, in nine steps; from the second on, each step opens the screen it talks about.
 - **D18, a refused camera is said, and only the person closes the burst.** The message stays until it is
   closed; then the burst button gives way to a line saying that the mode exists once the camera is
   allowed. The button returns with the permission. The camera turns off when the application is
@@ -136,10 +136,11 @@ On `gurchon-staging.spigushe.com` with a phone, never in production:
 11. Import a catalogue that differs, then reopen the application: the new card appears without pressing
     “Update”.
 12. Start “Discover the app” then “Scan cards” from the help, on the phone: the first starts from the home
-    page, and each step shows the right button.
+    page, and each step shows the right button, over the screen it talks about.
 
-On 2027-01-01, points 1 to 5, 7 to 9 and 11 passed. Point 10 is covered by the tests of the server
-(`test_nothing_is_shared_without_a_yes`). Points 6 and 12 failed and are to be played again after D18.
+On 2027-01-01, points 1 to 9 and 11 passed, point 6 on the second try, after D18. Point 10 is covered
+by the tests of the server (`test_nothing_is_shared_without_a_yes`). Point 12 is to be played again:
+“Discover the app” stayed on the Collection from step 5 on, which is corrected.
 
 Also before production:
 
