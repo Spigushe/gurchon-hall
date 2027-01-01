@@ -104,12 +104,16 @@ test("a new account is told about the study before anything is shared, and its c
   await form.getByTestId("signup-username").fill("scan-test");
   await form.getByTestId("signup-password").fill("Sup3r-Secret-2!");
   await form.getByTestId("signup-submit").click();
+  // Only when the scan is opened: signing up asks nothing.
+  await expect(page.getByTestId("home-page")).toBeVisible();
   const notice = page.getByTestId("scan-sharing-notice");
+  await expect(notice).toHaveCount(0);
+  await page.goto("/#/collection?rangement=a-valider");
   await expect(notice).toBeVisible();
   const sharing = async () => (await (await page.request.get(`${api.url}/moi`)).json()).scan_sharing as boolean | null;
   expect(await sharing()).toBeNull();
 
-  // Closed without an answer: asked again at the next start.
+  // Closed without an answer: asked again at the next opening.
   await page.keyboard.press("Escape");
   await expect(notice).toHaveCount(0);
   await page.reload();

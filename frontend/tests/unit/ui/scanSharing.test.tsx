@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readLocalAccount, saveLocalAccount } from "../../../src/offline/vtes";
 import { renderApp, type AppOptions } from "./harness";
 
-/** Lot 22: sharing the scans with the study, from the message at the first sign-in to the setting. */
+/** Lot 22: sharing the scans with the study, from the message at the first opening of the scan to the setting. */
 
 const account = (scan_sharing?: boolean | null) =>
   ({ id: 1, email: "lea@example.org", username: "lea-v", role: "user", scan_sharing }) as const;
@@ -15,37 +15,51 @@ async function open(sharing: boolean | null | undefined, options: AppOptions = {
   return { ...app, saved, sent };
 }
 
+const SCANS = { hash: "#/collection?rangement=a-valider" };
+
 describe("the message", () => {
+  it("waits for the scan to be opened", async () => {
+    await open(null);
+    await screen.findByTestId("home-page");
+    expect(screen.queryByTestId("scan-sharing-notice")).toBeNull();
+    act(() => void (window.location.hash = SCANS.hash));
+    expect(await screen.findByTestId("scan-sharing-notice")).toBeInTheDocument();
+  });
+
   it.each([
     ["scan-sharing-accept", true],
     ["scan-sharing-refuse", false],
   ])("asked once; %s stores %s, offline too", async (button, enabled) => {
-    const { saved, sent } = await open(null);
+    const { saved, sent } = await open(null, SCANS);
     fireEvent.click(await screen.findByTestId(button));
     await waitFor(() => expect(screen.queryByTestId("scan-sharing-notice")).toBeNull());
     expect(await saved()).toBe(enabled);
     expect(await sent()).toEqual([{ enabled }]);
   });
 
-  it("closed without an answer, it shares nothing and will come back", async () => {
-    const { saved, sent } = await open(null);
+  it("closed without an answer, it shares nothing and comes back at the next opening", async () => {
+    const { saved, sent } = await open(null, SCANS);
     await screen.findByTestId("scan-sharing-notice");
     fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(screen.queryByTestId("scan-sharing-notice")).toBeNull());
     expect(await saved()).toBeNull();
     expect(await sent()).toEqual([]);
+    act(() => void (window.location.hash = "#/"));
+    await screen.findByTestId("home-page");
+    act(() => void (window.location.hash = SCANS.hash));
+    expect(await screen.findByTestId("scan-sharing-notice")).toBeInTheDocument();
   });
 
   it("waits for the server to say that nobody answered", async () => {
-    const { runtime } = await open(undefined);
-    await screen.findByTestId("home-page");
+    const { runtime } = await open(undefined, SCANS);
+    await screen.findByTestId("scans-view");
     expect(screen.queryByTestId("scan-sharing-notice")).toBeNull();
     await act(() => saveLocalAccount(runtime.db, account(null)));
     expect(await screen.findByTestId("scan-sharing-notice")).toBeInTheDocument();
   });
 
   it("a choice that cannot be stored says so", async () => {
-    const { runtime } = await open(null);
+    const { runtime } = await open(null, SCANS);
     vi.spyOn(runtime.actions, "setScanSharing").mockRejectedValueOnce(new Error("quota"));
     fireEvent.click(await screen.findByTestId("scan-sharing-accept"));
     expect(await screen.findByRole("alert")).toHaveTextContent("n'a pas pu être enregistré");

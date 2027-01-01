@@ -46,8 +46,8 @@ measurements and the trials set aside are in the study.
 
 **Study set**
 
-- **D11, sharing is on by default, after a message.** At the first sign-in, the person answers “Got it” or
-  “Don't share”. Nothing goes to the study before that answer, which is stored on the account and can
+- **D11, sharing is on by default, after a message.** The first time the person opens the scan, they answer
+  “Got it” or “Don't share”; closed without an answer, the message returns at the next opening. Nothing goes to the study before that answer, which is stored on the account and can
   be changed on the Account screen.
 - **D12, the server draws**: one correction in two, one validation in three. A scan deleted by its
   owner never joins the study.
@@ -113,7 +113,7 @@ the beta.
 
 On `gurchon-staging.spigushe.com` with a phone, never in production:
 
-1. Sign in: the message about the study appears. Answer it, and find the setting on the Account screen.
+1. Sign in, then open the scan: the message about the study appears there only. Answer it, and find the setting on the Account screen.
 2. Scan five cards in a burst, each placed on the previous one: five readings, no duplicate. Note the
    time of a reading.
 3. Validate one, correct another, delete a third: the collection gets two copies, in the storage place

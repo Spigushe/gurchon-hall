@@ -24,7 +24,6 @@ import { CopiedVdbLinkIntake } from "./features/decks/vdb/CopiedVdbLinkIntake";
 import { GameLinkIntake } from "./features/games/GameLinkIntake";
 import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
-import { ScanSharingNotice } from "./features/scan/ScanSharingNotice";
 import { ScansProvider } from "./features/scan/ScansProvider";
 import { TourProvider } from "./features/tour/TourProvider";
 import { useTour } from "./features/tour/TourContext";
@@ -626,7 +625,6 @@ function AppShell() {
       {/* Popup « nouvelle version » (Lot 12, P5) : les notes de la release qui
           attend, puis « Mettre à jour ». */}
       <AppUpdateDialog />
-      <ScanSharingNotice />
     </CatalogProvider>
   );
 }

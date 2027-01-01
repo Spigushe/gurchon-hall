@@ -13,6 +13,7 @@ import { importPhoto } from "./camera";
 import { ScanCamera } from "./ScanCamera";
 import { ScanCorrection } from "./ScanCorrection";
 import { ScanItem } from "./ScanItem";
+import { ScanSharingNotice } from "./ScanSharingNotice";
 import { useScanQueue, useScans, useScansDb } from "./useScans";
 import "./scans.css";
 
@@ -84,6 +85,7 @@ export function ScansView() {
         />
       )}
       {correcting && <ScanCorrection scan={correcting} destination={destination} onClose={() => setCorrectingId(null)} />}
+      <ScanSharingNotice />
     </div>
   );
 }

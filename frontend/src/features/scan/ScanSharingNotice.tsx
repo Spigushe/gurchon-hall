@@ -7,9 +7,9 @@ import { useScanSharing } from "./useScanSharing";
 import "./scans.css";
 
 /**
- * Says once per account that part of the scans joins the study set (Lot 22). Sharing is the
- * default, but nothing is shared before this message has been answered: closed without an answer,
- * it comes back at the next start.
+ * Says once per account, when the scan is first opened, that part of the scans joins the study set
+ * (Lot 22). Sharing is the default, but nothing is shared before this message has been answered:
+ * closed without an answer, it comes back the next time the scan is opened.
  */
 export function ScanSharingNotice() {
   const { answer, choose, failed } = useScanSharing();

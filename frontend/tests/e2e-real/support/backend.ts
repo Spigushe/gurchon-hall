@@ -69,7 +69,7 @@ const CREATE_TEST_ACCOUNT = [
   `        db, email=${JSON.stringify(TEST_ACCOUNT.email)}, username=${JSON.stringify(TEST_ACCOUNT.username)},`,
   `        password=${JSON.stringify(TEST_ACCOUNT.password)}, role=UserRole.USER,`,
   "    )",
-  // Already answered: the message about sharing the scans would cover every screen.
+  // Already answered: the message about sharing the scans would cover the scan screen.
   "    account.scan_sharing = False",
   "    db.commit()",
   "print('compte de test créé', flush=True)",

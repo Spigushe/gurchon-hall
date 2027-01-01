@@ -689,7 +689,7 @@ the bisection: choose the language again after upgrading.
 Rollback from v2.9.0: v2.9 brings R25 (`c4e8b2f71a35`) and R26 (`f1d6a93b7c28`), which v2.8 does not know. First downgrade, on
 the VPS, from the v2.9 code: `uv run alembic downgrade a7d3c1e94b60`. R26 comes off without loss.
 That of R25 is refused, as soon as a scan, a study photo, a `tester` account, an answer about sharing or a
-scan operation in the journal exists: in practice, from the first sign-in, and from the import of the
+scan operation in the journal exists: in practice, from the first scan, and from the import of the
 study set. The database then stays at R25: run `uv run alembic upgrade head` to start v2.9 again. To go
 back to v2.8 all the same, restore the copy taken before the deployment, then redeploy
 `-e gurchon_release_tag=v2.8.0`. v2.8 does not know the photo folder and deletes nothing there: empty
