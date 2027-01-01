@@ -31,13 +31,17 @@ With the interface languages (Lot 21, v2.8.0, R24, in production since 2026-12-3
 paths**, 75 behind a session, with `setAccountLocale` and `setAccountCardLanguage`
 on two new paths under `/moi`.
 
+With the card scan (Lot 22, v2.9.0, R25, not yet in production): **101 operations on 66
+paths**, 88 behind a session, with `/scans`, `/etude` and `PUT /moi/partage-scans`. There is no
+scan without an account.
+
 Columns:
 
 - **Access**: “public” is read without session or cookie; “session” gives 401
   without a valid session, and 404 (never 403) for another account's resource.
 - **Codes**: response codes declared in the contract. A 403 on a write
   comes from the origin check (`Origin` outside `BACKEND_CORS_ORIGINS`), except
-  for `POST /langues`, where it also means an insufficient role.
+  for `POST /langues` and `/etude`, where it also means an insufficient role.
 - **Since**: lot or version that created the route; changes of shape
   are noted under the table of the domain.
 
@@ -62,6 +66,7 @@ shell in its place. A new route under a new prefix must add it there.
 | PATCH | `/moi` | `updateCurrentUser` | session | 200, 401, 403, 422 | v1.2.2 |
 | PUT | `/moi/langue` | `setAccountLocale` | session | 200, 401, 403, 422 | R24 |
 | PUT | `/moi/langue-cartes` | `setAccountCardLanguage` | session | 200, 401, 403, 404, 422 | R24 |
+| PUT | `/moi/partage-scans` | `setAccountScanSharing` | session | 200, 401, 403, 422 | Lot 22 |
 | POST | `/moi/mot-de-passe` | `changePassword` | session | 204, 401, 403, 422, 429 | Lot 12 |
 | GET | `/moi/sessions` | `listSessions` | session | 200, 401 | Lot 12 |
 | DELETE | `/moi/sessions` | `revokeOtherSessions` | session | 204, 401, 403 | Lot 12 |
@@ -178,6 +183,32 @@ is archived, deleted or has not enough proxies of the printing), and
 
 Changes: opposing deck fields, played versions and `refreeze_decklists` since Lot 8; `report` field of `PATCH /tournois/{tournament_id}` since v1.2.1, `include_my_notes` since v1.2.2. At Lot 14b (A1), `PlayerRead.loan_count`, and deleting a person who has a loan gives 409 (step B1); a championship game or tournament that plays a deck with a lent card gives 409 (D12, step B1). At step A2 (served at step B2), a championship game in which the deck of my row plays a proxy, or a tournament that moves to a championship level with such a deck already played, also gives 409 (D20, VEKN 4.5), with no new code, except for a tournament already over (D22: last day strictly before the server's UTC day). At Lot 20, optional `played_decklist` field of `POST /parties`.
 
+## Scans waiting for validation
+
+| Method | Path | `operationId` | Access | Codes | Since |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/scans` | `listScans` | session | 200, 401 | Lot 22 |
+| PUT | `/scans/{scan_id}` | `sendScan` | session | 200, 401, 403, 409, 422, 507 | Lot 22 |
+| DELETE | `/scans/{scan_id}` | `deleteScan` | session | 204, 401, 403, 422 | Lot 22 |
+| GET | `/scans/{scan_id}/image` | `readScanImage` | session | 200, 401, 404, 422 | Lot 22 |
+| POST | `/scans/{scan_id}/validation` | `confirmScan` | session | 200, 401, 403, 404, 409, 422 | Lot 22 |
+
+Offline, a scan is validated or discarded by `scan.confirm` and `scan.delete` ([sync.md](sync.md), "Card scan"). The photo itself is sent by `PUT /scans/{scan_id}`, outside the queue.
+
+## Study set of the card scan
+
+| Method | Path | `operationId` | Access | Codes | Since |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/etude/photos` | `listStudyPhotos` | `tester` or `admin` | 200, 401, 403, 422 | Lot 22 |
+| PUT | `/etude/photos/{photo_id}` | `addStudyPhoto` | `tester` or `admin` | 200, 401, 403, 404, 409, 422, 507 | Lot 22 |
+| PATCH | `/etude/photos/{photo_id}` | `updateStudyPhoto` | `tester` or `admin` | 200, 401, 403, 404, 422 | Lot 22 |
+| DELETE | `/etude/photos/{photo_id}` | `deleteStudyPhoto` | `tester` or `admin` | 204, 401, 403, 404, 422 | Lot 22 |
+| GET | `/etude/photos/{photo_id}/image` | `readStudyPhotoImage` | `tester` or `admin` | 200, 401, 403, 404, 422 | Lot 22 |
+| GET | `/etude/bancs` | `listStudyBenches` | `tester` or `admin` | 200, 401, 403 | Lot 22 |
+| GET | `/etude/bancs/{name}/etiquettes` | `listStudyBenchLabels` | `admin` | 200, 401, 403, 404, 422 | Lot 22 |
+
+A tester sees and changes their own photos only; another one's gives 404. An administrator sees them all.
+
 ## Sync
 
 | Method | Path | `operationId` | Access | Codes | Since |
@@ -194,6 +225,7 @@ step A2.
 
 Lot 19: `tutorial.record`, 30 in all ([sync.md](sync.md), “Lot 19”).
 R24: `account.set_locale` and `account.set_card_language`, 32 in all ([sync.md](sync.md), "Account language").
+Lot 22: `scan.confirm`, `scan.delete` and `account.set_scan_sharing`, 35 in all ([sync.md](sync.md), "Card scan").
 
 ## VDB
 

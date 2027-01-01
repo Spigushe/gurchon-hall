@@ -104,7 +104,7 @@ from app.models.enums import (
     SyncOperationType,
     SyncResourceKind,
 )
-from app.schemas.account import CardLanguageWrite, LocaleWrite
+from app.schemas.account import CardLanguageWrite, LocaleWrite, ScanSharingWrite
 from app.schemas.base import (
     MAX_DB_INT,
     AwareDateTime,
@@ -155,6 +155,7 @@ from app.schemas.refs import (
     TournamentRef,
     VenueRef,
 )
+from app.schemas.scan import ScanValidation
 from app.schemas.tutorial import TutorialKey, TutorialProgressWrite
 
 MAX_SYNC_OPERATIONS = 200
@@ -708,6 +709,47 @@ class AccountSetCardLanguageOperation(SyncOperationBase):
     data: CardLanguageWrite
 
 
+# --------------------------------------------------------------------------
+# Lot 22: card scan
+# --------------------------------------------------------------------------
+
+
+class ScanConfirmOperation(SyncOperationBase):
+    """Validates or corrects a scan: one more copy in the collection.
+
+    Equivalent of `POST /scans/{scan_id}/validation` (`confirmScan`), body taken as is
+    in `data`; the storage may be designated by client reference. A delta, unlike
+    `stock.upsert`: what makes it safe is that a scan is only handled once. `conflict`
+    with the reason `scan_already_handled` if another device did it: nothing is added,
+    and the device forgets the scan. A scan that expired or was never sent still adds
+    its card. The journal keeps the kind `scan` only, never the card.
+    """
+
+    type: Literal["scan.confirm"]
+    scan_id: UUID
+    data: ScanValidation
+
+
+class ScanDeleteOperation(SyncOperationBase):
+    """Discards a scan. Equivalent of `DELETE /scans/{scan_id}` (`deleteScan`); never
+    rejected."""
+
+    type: Literal["scan.delete"]
+    scan_id: UUID
+
+
+class AccountSetScanSharingOperation(SyncOperationBase):
+    """Stores whether the scanned photos of the account may join the study set.
+
+    Offline equivalent of `PUT /moi/partage-scans` (`setAccountScanSharing`), same body
+    in `data`. A state, not a delta. Applies to the `scan.confirm` that follow it in the
+    queue. Never rejected.
+    """
+
+    type: Literal["account.set_scan_sharing"]
+    data: ScanSharingWrite
+
+
 LOT14_SYNC_OPERATIONS = (
     InventoryCreateOperation,
     InventoryUpdateOperation,
@@ -766,7 +808,10 @@ AnySyncOperation = Annotated[
     | LoanDeleteOperation
     | TutorialRecordOperation
     | AccountSetLocaleOperation
-    | AccountSetCardLanguageOperation,
+    | AccountSetCardLanguageOperation
+    | ScanConfirmOperation
+    | ScanDeleteOperation
+    | AccountSetScanSharingOperation,
     Field(discriminator="type"),
 ]
 """Union discriminated by `type`.

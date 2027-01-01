@@ -61,7 +61,8 @@ REPRINT_REVISION = "c18e5a7d3f20"  # changing the printing of a line (Lot 18, R2
 LOANS_REVISION = "d4b7e2a9c615"  # card loans (Lot 14b, R22)
 TUTORIALS_REVISION = "e5c9a1f37b24"  # tutorial progress (Lot 19, R23)
 LOCALE_REVISION = "a7d3c1e94b60"  # account language, error details (R24)
-HEAD_REVISION = LOCALE_REVISION
+SCAN_REVISION = "c4e8b2f71a35"  # card scan, sharing choice, tester role (Lot 22, R25)
+HEAD_REVISION = SCAN_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -87,6 +88,7 @@ REVISIONS = [
     LOANS_REVISION,
     TUTORIALS_REVISION,
     LOCALE_REVISION,
+    SCAN_REVISION,
 ]
 
 # Legacy account created by `ACCOUNTS_REVISION` (Lot 6, D6): owner of every row inserted
@@ -123,7 +125,9 @@ EXPECTED_TABLES = {
     "loan_return",
     "participation",
     "player",
+    "scan",
     "sect",
+    "study_photo",
     "sync_operation",
     "tournament",
     "tournament_deck_version",
@@ -142,7 +146,10 @@ REPORT_TABLES = {"tournament_report", "tournament_report_version"}
 # The Lot 14 table (R20): absent from any database migrated to R19 or before. The three
 # Lot 14b tables (R22): absent from any database migrated to R21 or before.
 LOT14B_TABLES = {"loan", "loan_line", "loan_return"}
-TABLES_AT_R22 = EXPECTED_TABLES - {"tutorial_progress"}
+# The two Lot 22 tables (R25).
+LOT22_TABLES = {"scan", "study_photo"}
+TABLES_AT_R24 = EXPECTED_TABLES - LOT22_TABLES
+TABLES_AT_R22 = TABLES_AT_R24 - {"tutorial_progress"}
 TABLES_AT_R21 = TABLES_AT_R22 - LOT14B_TABLES
 LOT14_TABLES = {"inventory"}
 TABLES_AT_R19 = TABLES_AT_R21 - LOT14_TABLES
@@ -307,11 +314,11 @@ def test_history_has_a_single_head_and_a_single_root():
 # --------------------------------------------------------------------------
 
 
-def test_upgrade_head_creates_the_thirty_seven_tables(empty_db):
+def test_upgrade_head_creates_the_thirty_nine_tables(empty_db):
     assert not empty_db.exists()
     alembic(empty_db, "upgrade", "head")
     assert table_names(empty_db) == EXPECTED_TABLES
-    assert len(table_names(empty_db) - {"alembic_version"}) == 37
+    assert len(table_names(empty_db) - {"alembic_version"}) == 39
 
 
 def test_upgrade_head_stamps_the_revision(migrated):
@@ -435,7 +442,7 @@ def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
     assert [fk[0] for fk in accounts["fks"]] == [None]
     accounts["fks"] = [(name, *fk[1:]) for fk in accounts["fks"]]
 
-    assert len(from_models) == 37
+    assert len(from_models) == 39
     assert set(from_migration) == set(from_models)
     for table in from_models:
         assert from_migration[table] == from_models[table], table
@@ -4695,11 +4702,12 @@ def test_head_adds_a_nullable_display_name_to_the_account(migrated):
     }
     # (type, notnull, dflt_value, pk)
     assert columns["display_name"] == ("VARCHAR(64)", 0, None, 0)
-    # `locale` and `card_language` (R24) come after it.
-    assert account_column_names(migrated)[-3:] == [
+    # `locale` and `card_language` (R24), then `scan_sharing` (R25) come after it.
+    assert account_column_names(migrated)[-4:] == [
         "display_name",
         "locale",
         "card_language",
+        "scan_sharing",
     ]
     assert scalar(migrated, "SELECT display_name FROM user_account") is None
 
@@ -5847,7 +5855,7 @@ def test_the_tutorials_revision_copies_the_journal_and_restores_r22_exactly(empt
 
     alembic(empty_db, "upgrade", TUTORIALS_REVISION)
     ddl_head = schema_text(empty_db)
-    assert table_names(empty_db) == EXPECTED_TABLES
+    assert table_names(empty_db) == TABLES_AT_R24
     assert every_row(empty_db) == rows_r22 | {"tutorial_progress": []}
     assert ddl_head != ddl_r22
 
@@ -6114,4 +6122,196 @@ def test_the_locale_revision_downgrade_does_not_render_offline(empty_db):
     )
     assert result.returncode != 0
     assert "does not render offline" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R25: card scan, sharing choice and `tester` role (Lot 22)
+# --------------------------------------------------------------------------
+
+SCAN_INSERT = (
+    "INSERT INTO scan (user_id, id, taken_at, closed_at, draw, card_ids, set_sure,"
+    " bytes) VALUES (1, 's1', '2027-01-01', {closed}, {draw}, '[]', 0, {size})"
+)
+STUDY_PHOTO_INSERT = (
+    "INSERT INTO study_photo (id, source, beta, card_id, conditions, note, outcome,"
+    " sha256, bytes) VALUES ('p1', '{source}', 0, 1, '[]', '', {outcome}, 'x', {size})"
+)
+
+
+def _add_a_card(db_path: Path) -> None:
+    execute(
+        db_path,
+        "INSERT INTO card (id, vekn_id, name, category, advanced, burn_option, trifle)"
+        " VALUES (1, 1, 'X', 'crypt', 0, 0, 0)",
+    )
+
+
+def _add_a_study_photo(db_path: Path) -> None:
+    _add_a_card(db_path)
+    execute(
+        db_path, STUDY_PHOTO_INSERT.format(source="study", outcome="NULL", size=10)
+    )
+
+
+def _handle_a_scan(db_path: Path) -> None:
+    """Emptied or not, a handled scan keeps its card from being added twice."""
+    execute(db_path, SCAN_INSERT.format(closed="'2027-01-02'", draw=0, size=0))
+
+
+def _name_a_tester(db_path: Path) -> None:
+    execute(db_path, f"UPDATE user_account SET role = 'tester' WHERE id = {LEGACY}")
+
+
+def _refuse_sharing(db_path: Path) -> None:
+    execute(db_path, f"UPDATE user_account SET scan_sharing = 0 WHERE id = {LEGACY}")
+
+
+def _journal_a_scan(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-scan",
+            operation_type="scan.confirm",
+            resource_kind="scan",
+            deck_id=None,
+        ),
+    )
+
+
+def test_head_journal_accepts_the_scan_types_and_kind(migrated):
+    _journal_a_scan(migrated)
+    for index, name in enumerate(("scan.delete", "account.set_scan_sharing")):
+        insert_sync_row(
+            migrated,
+            **applied_row(
+                operation_id=f"op-{index}",
+                operation_type=name,
+                resource_kind="scan",
+                deck_id=None,
+            ),
+        )
+    assert scalar(migrated, "SELECT COUNT(*) FROM sync_operation") == 3
+
+
+def test_head_keeps_the_rules_of_the_rebuilt_account(migrated):
+    _name_a_tester(migrated)
+    for assignment, constraint in (
+        ("role = 'owner'", "ck_user_account_user_role"),
+        ("locale = 'it'", "ck_user_account_locale"),
+        ("card_language = 'ZZ'", "FOREIGN KEY"),
+    ):
+        statement = f"UPDATE user_account SET {assignment}"
+        assert constraint in refusal(migrated, statement)
+
+
+@pytest.mark.parametrize(
+    ("closed", "draw", "size", "constraint"),
+    [
+        ("NULL", 0.5, 0, "ck_scan_bytes_iff_open"),
+        ("'2027-01-02'", 0.5, 10, "ck_scan_bytes_iff_open"),
+        ("NULL", 1, 10, "ck_scan_draw_range"),
+    ],
+)
+def test_head_scan_checks_are_named(migrated, closed, draw, size, constraint):
+    statement = SCAN_INSERT.format(closed=closed, draw=draw, size=size)
+    assert constraint in refusal(migrated, statement)
+
+
+@pytest.mark.parametrize(
+    ("source", "outcome", "size", "constraint"),
+    [
+        ("other", "NULL", 10, "ck_study_photo_study_photo_source"),
+        ("study", "'validated'", 10, "ck_study_photo_outcome_iff_user_submitted"),
+        ("user-submitted", "NULL", 10, "ck_study_photo_outcome_iff_user_submitted"),
+        ("user-submitted", "'other'", 10, "ck_study_photo_scan_outcome"),
+        ("study", "NULL", 0, "ck_study_photo_bytes_positive"),
+    ],
+)
+def test_head_study_photo_checks_are_named(migrated, source, outcome, size, constraint):
+    _add_a_card(migrated)
+    statement = STUDY_PHOTO_INSERT.format(source=source, outcome=outcome, size=size)
+    assert constraint in refusal(migrated, statement)
+
+
+def _unquoted(schema: list[tuple]) -> list[tuple]:
+    return [(*row[:-1], (row[-1] or "").replace('"', "")) for row in schema]
+
+
+def test_the_scan_revision_keeps_every_row_and_restores_r24(empty_db):
+    """`user_account` and the journal are rebuilt: their rows, and those that point at
+    them, stay.
+
+    On the way down, the DDL comes back to the character, but for the quotes SQLite puts
+    around a renamed table. The downgrade of R24 depends on it: it drops
+    `card_language`, which needs its foreign key on the column itself.
+    """
+    populated_at_r23(empty_db)
+    alembic(empty_db, "upgrade", LOCALE_REVISION)
+    _choose_a_language(empty_db)
+    _choose_a_card_language(empty_db)
+    insert_sync_row(
+        empty_db,
+        **_refused_row(operation_id="op-reason", error_reason="venue_not_found"),
+    )
+    ddl_r24 = _unquoted(schema_text(empty_db))
+    rows_r24 = every_row(empty_db)
+
+    alembic(empty_db, "upgrade", SCAN_REVISION)
+    ddl_r25 = schema_text(empty_db)
+    rows_r25 = every_row(empty_db)
+    assert table_names(empty_db) == EXPECTED_TABLES
+    accounts = rows_r25.pop("user_account")
+    assert sorted((row[:-1] for row in accounts), key=repr) == rows_r24["user_account"]
+    assert {row[-1] for row in accounts} == {None}
+    expected = {t: r for t, r in rows_r24.items() if t != "user_account"}
+    assert rows_r25 == expected | {"scan": [], "study_photo": []}
+    assert foreign_key_violations(empty_db) == []
+
+    alembic(empty_db, "downgrade", LOCALE_REVISION)
+    assert table_names(empty_db) == TABLES_AT_R24
+    assert _unquoted(schema_text(empty_db)) == ddl_r24
+    assert every_row(empty_db) == rows_r24
+
+    alembic(empty_db, "upgrade", SCAN_REVISION)
+    assert schema_text(empty_db) == ddl_r25
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+@pytest.mark.parametrize(
+    ("seed", "label"),
+    [
+        (_handle_a_scan, "scan(s): 1"),
+        (_add_a_study_photo, "study photo(s): 1"),
+        (_name_a_tester, "tester account(s): 1"),
+        (_refuse_sharing, "answer(s) about sharing: 1"),
+        (_journal_a_scan, "scan operation(s) in the journal: 1"),
+    ],
+)
+def test_the_scan_revision_downgrade_refuses_to_lose_data(migrated, seed, label):
+    seed(migrated)
+    ddl_before = schema_text(migrated)
+    data_before = every_row(migrated)
+
+    result = alembic(migrated, "downgrade", LOCALE_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "stopped before any change" in output
+    assert label in output
+    assert schema_text(migrated) == ddl_before
+    assert every_row(migrated) == data_before
+
+
+def test_the_scan_revision_renders_offline_upwards_only(empty_db):
+    up = alembic(empty_db, "upgrade", f"{LOCALE_REVISION}:{SCAN_REVISION}", "--sql")
+    assert "CREATE TABLE study_photo" in up.stdout
+    down = alembic(
+        empty_db,
+        "downgrade",
+        f"{SCAN_REVISION}:{LOCALE_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert "does not render offline" in down.stdout + down.stderr
     assert not empty_db.exists()

@@ -62,6 +62,7 @@ from app.schemas.refs import InventoryRef
 from app.schemas.sync import (
     AccountSetCardLanguageOperation,
     AccountSetLocaleOperation,
+    AccountSetScanSharingOperation,
     AnySyncOperation,
     BundleDepositOperation,
     DeckCardDeleteOperation,
@@ -84,6 +85,8 @@ from app.schemas.sync import (
     PlayerCreateOperation,
     PlayerDeleteOperation,
     PlayerUpdateOperation,
+    ScanConfirmOperation,
+    ScanDeleteOperation,
     StockDeleteOperation,
     StockTransferOperation,
     StockUpsertOperation,
@@ -111,6 +114,7 @@ from app.services import (
     loans,
     players,
     refs,
+    scans,
     stock,
     tournaments,
     tutorials,
@@ -562,6 +566,29 @@ def _execute_account(db: Session, user_id: int, operation: AnySyncOperation) -> 
             account = db.get_one(UserAccount, user_id)
             auth.set_card_language(db, account, data.language_code)
             return Touched(SyncResourceKind.ACCOUNT)
+
+        case AccountSetScanSharingOperation(data=data):
+            account = db.get_one(UserAccount, user_id)
+            auth.set_scan_sharing(db, account, data.enabled)
+            return Touched(SyncResourceKind.ACCOUNT)
+
+    return _execute_scan(db, user_id, operation)
+
+
+def _execute_scan(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
+    """The two scan operations (Lot 22). The verdict names neither the scan nor the
+    card: kept next to a date, they would link the photos of the study set to the
+    account. The router deletes the photos once the batch is committed.
+    """
+    match operation:
+        case ScanConfirmOperation(scan_id=scan_id, data=data):
+            inventory_id = _inventory_of(db, user_id, data.inventory)
+            scans.confirm(db, user_id, str(scan_id), inventory_id, data)
+            return Touched(SyncResourceKind.SCAN)
+
+        case ScanDeleteOperation(scan_id=scan_id):
+            scans.discard(db, user_id, str(scan_id))
+            return Touched(SyncResourceKind.SCAN)
 
     raise AssertionError(f"Unhandled operation type: {operation.type!r}")
 

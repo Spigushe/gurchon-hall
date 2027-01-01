@@ -63,7 +63,10 @@ from app.models import (
     Player,
     PrintOccurrence,
     RoundType,
+    Scan,
     Sect,
+    StudyPhoto,
+    StudyPhotoSource,
     SyncOperation,
     SyncOperationStatus,
     SyncOperationType,
@@ -378,6 +381,28 @@ def seeded(session):
             user_id=user_id,
             tutorial_key="decouvrir-l-application",
             status=TutorialStatus.COMPLETED,
+        )
+    )
+    # Card scan (Lot 22): the files live outside the database.
+    session.add(
+        Scan(
+            user_id=user_id,
+            id="0f8f8b8e-1111-4222-8333-444444444444",
+            taken_at=datetime(2027, 1, 1, tzinfo=UTC),
+            draw=0.5,
+            sha256="a" * 64,
+            bytes=1,
+        )
+    )
+    session.add(
+        StudyPhoto(
+            id="0f8f8b8e-1111-4222-8333-555555555555",
+            source=StudyPhotoSource.STUDY,
+            beta=False,
+            user_id=user_id,
+            card_id=card.id,
+            sha256="a" * 64,
+            bytes=1,
         )
     )
     session.commit()

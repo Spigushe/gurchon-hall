@@ -32,6 +32,8 @@ os.environ.setdefault("SESSION_COOKIE_SECURE", "false")
 # `backend/vtes.db` (never touched by the tests, and deliberately behind during Lot 7).
 # The tests of this check turn it back on explicitly.
 os.environ.setdefault("SCHEMA_REVISION_CHECK", "false")
+# The hourly cleaning of the scans would write in that same database.
+os.environ.setdefault("SCAN_HOUSEKEEPING", "false")
 
 import shutil  # noqa: E402
 
@@ -79,7 +81,8 @@ def schema_template(tmp_path_factory):
 
 
 @pytest.fixture
-def db_engine(tmp_path, schema_template):
+def db_engine(tmp_path, schema_template, monkeypatch):
+    monkeypatch.setenv("SCAN_PHOTO_DIR", str(tmp_path / "photos"))
     path = tmp_path / "test.db"
     shutil.copyfile(schema_template, path)
     engine = create_app_engine(f"sqlite+pysqlite:///{path.as_posix()}")

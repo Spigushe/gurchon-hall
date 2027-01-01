@@ -13,6 +13,10 @@ fail. With `--from-dir`, `vtes.json` and `expansions.json` are mandatory and
 `vteslibmeta.csv` optional: if absent, the requirements already in the database stay
 as they are, which the error output reports.
 
+The promos of Black Chantry that krcg lacks are added from
+`card-scan/data/promos.json`, in the same repository (`app.services.catalog_promos`);
+with `--from-dir`, from a `promos.json` of that folder, if there is one.
+
 Safe to replay: it is an upsert (see `app.services.catalog_import`). The targeted
 database is that of `DATABASE_URL` (default: `backend/vtes.db`); the schema must
 exist (`uv run alembic upgrade head`).
@@ -30,6 +34,7 @@ import sys
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+PROMOS_FILE = BACKEND_DIR.parent / "card-scan" / "data" / "promos.json"
 
 # Allows running the script directly, without having installed the `app` package.
 sys.path.insert(0, str(BACKEND_DIR))
@@ -44,6 +49,7 @@ from app.services.catalog_import import (  # noqa: E402
     import_catalog,
     parse_library_meta,
 )
+from app.services.catalog_promos import with_promos  # noqa: E402
 
 Sources = tuple[list[dict], list[dict], list[LibraryMetaRow] | None]
 
@@ -65,6 +71,12 @@ def _read_local(directory: Path) -> Sources:
 def _download() -> Sources:
     vtes, expansions = fetch_krcg_sources()
     return vtes, expansions, parse_library_meta(fetch_library_meta())
+
+
+def _read_promos(path: Path) -> list[dict]:
+    if not path.is_file():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))["promos"]
 
 
 def _report_dict(report: ImportReport) -> dict:
@@ -170,6 +182,12 @@ def main() -> int:
     vtes, expansions, library_meta = (
         _read_local(args.from_dir) if args.from_dir else _download()
     )
+    promos = _read_promos(
+        args.from_dir / PROMOS_FILE.name if args.from_dir else PROMOS_FILE
+    )
+    if not promos and not args.from_dir:
+        print(f"Warning: {PROMOS_FILE} missing, promos left to krcg.", file=sys.stderr)
+    vtes = with_promos(vtes, promos)
     with SessionLocal() as session:
         report = import_catalog(session, vtes, expansions, library_meta)
 

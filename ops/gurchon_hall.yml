@@ -23,6 +23,8 @@
     backend_work_dir: "/home/{{ username }}/projects/{{ backend_domain }}/backend"
     database_path: "{{ backend_work_dir }}/vtes.db"
     backup_dir: "/home/{{ username }}/backups/gurchon-hall{{ env_suffix }}"
+    # Photos of the card scan: outside the clone, and outside the backups.
+    scan_photo_dir: "/home/{{ username }}/data/gurchon-scans{{ env_suffix }}"
 
   pre_tasks:
     - name: Check the requested environment
@@ -56,6 +58,14 @@
         path: "{{ backup_dir }}"
         state: directory
         owner: "{{ username }}"
+        mode: "0700"
+      tags: [backend, deploy]
+
+    - name: Prepare the photo directory of the card scan
+      become: false
+      ansible.builtin.file:
+        path: "{{ scan_photo_dir }}"
+        state: directory
         mode: "0700"
       tags: [backend, deploy]
 
@@ -108,6 +118,7 @@
         FORWARDED_ALLOW_IPS: "127.0.0.1"
         UVICORN_ACCESS_LOG: "false"
         LOG_LEVEL: "{{ gurchon_log_level }}"
+        SCAN_PHOTO_DIR: "{{ scan_photo_dir }}"
 
     - role: backend_website
       tags: [backend]

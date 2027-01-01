@@ -19,7 +19,8 @@
     "promos": "node bench/promos-from-blackchantry.ts",
     "texts": "node bench/translated-texts.ts",
     "symbols": "node bench/symbols-from-krcg.ts",
-    "bench": "node bench/run.ts"
+    "bench": "node bench/run.ts",
+    "corpus:pull": "node bench/pull.ts"
   },
   "dependencies": {
     "tesseract.js": "^7.0.0"

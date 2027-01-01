@@ -285,6 +285,7 @@ def test_the_export_carries_no_secret_and_no_account_identifier(schema):
         "display_name",
         "locale",
         "card_language",
+        "scan_sharing",
     }
 
 

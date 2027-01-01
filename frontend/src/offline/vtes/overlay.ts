@@ -531,7 +531,11 @@ export function project(
         return; // non projeté, cf. la documentation de la fonction
       case "account.set_locale":
       case "account.set_card_language":
+      case "account.set_scan_sharing":
         return; // the local account copy (`account.ts`) is written with the entry
+      case "scan.confirm":
+      case "scan.delete":
+        return; // nothing queues them yet: projected with the scan screen
       case "player.create":
       case "player.update":
       case "player.delete":

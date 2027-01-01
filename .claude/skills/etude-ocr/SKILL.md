@@ -11,6 +11,9 @@ An idea is only worth what it measures on the full study set.
 - Out of this repository, which is public. The 180 photos of the study are in the
   private repository `card-scan-corpus`, cloned next to this one (Git LFS), and may
   also be in `card-scan/corpus/`, ignored by git.
+- Gurchon Hall keeps the study set, with the photos given by users. From `card-scan/`,
+  `npm run corpus:pull -- --account <address or username>` brings it back into `corpus/`
+  (administrator account, password typed by the user: never ask for it).
 - Photos shared by users never go into a git repository, not even the private one:
   its history would keep them after a deletion.
 - `photos/` holds each photo once; each bench is a folder whose `labels.json` points

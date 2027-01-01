@@ -349,6 +349,16 @@ def set_card_language(
     return account
 
 
+def set_scan_sharing(db: Session, account: UserAccount, enabled: bool) -> UserAccount:
+    """Stores whether the scanned photos of an account may join the study set, shared
+    like `set_locale`. Applies to the scans validated from then on."""
+    if account.scan_sharing is not enabled:
+        account.scan_sharing = enabled
+        db.commit()
+        db.refresh(account)
+    return account
+
+
 # ---------------------------------------------------------------------------
 # Sessions (D1)
 # ---------------------------------------------------------------------------

@@ -21,6 +21,7 @@ npm run promos        # writes data/promos.json from Black Chantry's page
 npm run texts         # writes data/translated-texts.json from scan-catalog.json
 npm run symbols       # writes symbols.json, the set symbol templates, from the krcg scans
 npm run bench -- --corpus <folder> [--symbols symbols.json] [--out <report.json>] [--baseline <report.json>]
+npm run corpus:pull -- --account <address or username> [--url <API>] [--out <folder>]
 ```
 
 Spanish has not been tested on real photos: it ships anyway, with a higher risk of misreading.
@@ -116,6 +117,11 @@ The study set is a folder kept out of the repository, with one card per photo an
 `cardId` is the card's VEKN identifier, `setCode` the krcg code of the set and `language` the
 language code; the last two may be null. The optional fields are described in
 `bench/metrics.ts` (`CorpusLabel`).
+
+The study set is kept by Gurchon Hall. `npm run corpus:pull` brings its photos and labels back
+into `corpus/`, for an administrator account; the password is typed at the keyboard. Running it
+again only downloads the new photos, and rewrites the labels. It includes photos given by users,
+which must never enter a git repository, even a private one.
 
 The report gives the rates `cardTop1`, `cardTop3`, `setTop1`, `copyrightRead` and
 `languageCorrect`, the reading times (`ocrMs…`) and the matching times (`matchMs…`), then the

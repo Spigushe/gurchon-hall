@@ -59,7 +59,7 @@ jobs:
   # run TypeScript without compiling it. The measurement bench does not run here,
   # its photos being kept out of the repository.
   card-scan:
-    name: card-scan (types and tests)
+    name: Card scan (TypeScript / vitest)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:

@@ -209,6 +209,10 @@ export default {
   inventoryRef: "rangement {name}",
   inventoryDeleted: "rangement supprimé",
   inventoryMissing: "rangement introuvable localement (supprimé ?)",
+  scanConfirm: "Lecture validée : {card} ({language}, {set}), +1 exemplaire",
+  scanDelete: "Lecture refusée",
+  scanSharingOn: "Photos des scans partagées avec l'étude",
+  scanSharingOff: "Photos des scans non partagées avec l'étude",
   cardLanguageChange: "Langue des cartes par défaut : {language}",
   localeChange: "Langue de l'interface : {language}",
 } satisfies Translation<typeof en>;

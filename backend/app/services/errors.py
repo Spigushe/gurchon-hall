@@ -247,6 +247,12 @@ class TooManyRequestsError(DomainError):
     status_code = 429
 
 
+class StorageFullError(DomainError):
+    """No room left for a photo (507). The client keeps it and sends it later."""
+
+    status_code = 507
+
+
 class BadGatewayError(DomainError):
     """A third-party service failed to answer (502)."""
 

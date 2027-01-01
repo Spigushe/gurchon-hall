@@ -295,8 +295,8 @@ class UserRead(ReadModel):
     username: str
     role: UserRole = Field(
         description=(
-            "Account role. `admin` opens `POST /langues`; no route "
-            "changes it."
+            "Account role. `tester` opens `/etude` for one's own photos, `admin` "
+            "all of it and `POST /langues`; no route changes it."
         )
     )
     created_at: datetime = Field(description="Account creation, in UTC.")
@@ -321,6 +321,14 @@ class UserRead(ReadModel):
             "Card language proposed first when a card is entered, a code of "
             "`GET /langues`; null if never chosen, which clients read as `EN`. Set "
             "by `PUT /moi/langue-cartes` or, offline, `account.set_card_language`."
+        ),
+    )
+    scan_sharing: bool | None = Field(
+        default=None,
+        description=(
+            "Whether scanned photos may join the study set of the card scan; null "
+            "until the account has answered, which shares nothing. Set by `PUT "
+            "/moi/partage-scans` or, offline, `account.set_scan_sharing`."
         ),
     )
 
@@ -405,6 +413,18 @@ class CardLanguageWrite(WriteModel):
         description=(
             "Default card language, a code of `GET /langues` (case ignored)."
         ),
+    )
+
+
+class ScanSharingWrite(WriteModel):
+    """Body of `PUT /moi/partage-scans`, and `data` of the `account.set_scan_sharing`
+    sync operation."""
+
+    enabled: bool = Field(
+        description=(
+            "True if photos of scans, validated from now on, may join the study set. "
+            "Photos already given carry no link to the account and stay."
+        )
     )
 
 

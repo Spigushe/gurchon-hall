@@ -209,6 +209,10 @@ export default {
   inventoryRef: "Ablage {name}",
   inventoryDeleted: "gelöschte Ablage",
   inventoryMissing: "Ablage lokal nicht gefunden (gelöscht?)",
+  scanConfirm: "Scan bestätigt: {card} ({language}, {set}), +1 Exemplar",
+  scanDelete: "Scan verworfen",
+  scanSharingOn: "Scanfotos werden mit der Studie geteilt",
+  scanSharingOff: "Scanfotos werden nicht mit der Studie geteilt",
   cardLanguageChange: "Standardsprache der Karten: {language}",
   localeChange: "Sprache der Oberfläche: {language}",
 } satisfies Translation<typeof en>;

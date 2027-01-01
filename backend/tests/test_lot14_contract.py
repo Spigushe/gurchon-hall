@@ -175,15 +175,16 @@ def test_the_bodies_and_answers_of_the_new_routes(schema):
     assert body(*TRANSFER_ROUTE) == ref("StockTransfer")
 
 
-def test_the_contract_counts_eighty_six_operations_on_fifty_four_paths(schema):
+def test_the_contract_counts_its_operations_and_paths(schema):
     """77 over 48 at the close of Lot 14, plus `reprintDeckCard` (Lot 18, A1), six
     operations on three paths for loans (Lot 14b, A1), then `listTutorialProgress`
-    and `recordTutorialProgress` (Lot 19).
+    and `recordTutorialProgress` (Lot 19), two languages (R24) and thirteen operations
+    on ten paths for the card scan (Lot 22).
     """
     verbs = {"get", "post", "put", "patch", "delete"}
     paths = schema["paths"]
-    assert len(paths) == 56
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 88
+    assert len(paths) == 66
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 101
 
 
 # --- The optional storage of the collection routes ---------------------------
@@ -376,8 +377,8 @@ def test_the_four_sync_types_are_in_the_union_and_the_enum(schema):
         assert mapping[value] == f"#/components/schemas/{name}"
         assert value in component(schema, "SyncOperationType")["enum"]
     # 24 at Lot 14, plus `deck_card.reprint` (Lot 18), the four loans (Lot 14b)
-    # `tutorial.record` (Lot 19) and the two `account.*` (R24)
-    assert len(mapping) == 32
+    # `tutorial.record` (Lot 19), the two `account.*` (R24) and the three of Lot 22
+    assert len(mapping) == 35
     assert "inventory" in component(schema, "SyncResourceKind")["enum"]
     assert "inventory_id" in properties(schema, "SyncResourceRef")
     assert properties(schema, "InventoryCreateOperation")["data"] == ref(
@@ -414,7 +415,7 @@ def test_the_journal_accepts_the_lot14_types_and_kind():
     assert {t.value for t in SyncOperationType} >= {
         "inventory.create", "inventory.update", "inventory.delete", "stock.transfer",
     }
-    assert len(SyncOperationType) == 32  # + Lot 18 (1), 14b (4), 19 (1), R24 (2)
+    assert len(SyncOperationType) == 35  # + Lots 18 (1), 14b (4), 19 (1), R24 (2), 22
     assert SyncResourceKind.INVENTORY.value == "inventory"
     assert "inventory_id" in SyncOperation.__table__.c
 

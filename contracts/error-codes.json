@@ -97,6 +97,12 @@
         "card_set_id"
       ]
     },
+    "card_copy_overflow": {
+      "params": [
+        "total",
+        "maximum"
+      ]
+    },
     "card_copy_used_by_deck": {
       "params": []
     },
@@ -524,6 +530,12 @@
     "origin_not_allowed": {
       "params": []
     },
+    "photo_invalid": {
+      "params": []
+    },
+    "photo_storage_full": {
+      "params": []
+    },
     "played_decklist_without_deck": {
       "params": []
     },
@@ -636,6 +648,27 @@
     "round_without_tournament": {
       "params": []
     },
+    "scan_already_handled": {
+      "params": []
+    },
+    "scan_expired": {
+      "params": [
+        "days_count"
+      ]
+    },
+    "scan_id_taken": {
+      "params": []
+    },
+    "scan_limit_reached": {
+      "params": [
+        "maximum"
+      ]
+    },
+    "scan_not_found": {
+      "params": [
+        "scan_id"
+      ]
+    },
     "session_current_not_revocable": {
       "params": []
     },
@@ -681,6 +714,19 @@
     },
     "shared_report_not_found": {
       "params": []
+    },
+    "study_bench_not_found": {
+      "params": [
+        "name"
+      ]
+    },
+    "study_photo_id_taken": {
+      "params": []
+    },
+    "study_photo_not_found": {
+      "params": [
+        "photo_id"
+      ]
     },
     "table_me_repeated": {
       "params": []

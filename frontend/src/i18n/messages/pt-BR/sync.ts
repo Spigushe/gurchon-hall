@@ -209,6 +209,10 @@ export default {
   inventoryRef: "local de armazenamento {name}",
   inventoryDeleted: "local de armazenamento excluído",
   inventoryMissing: "local de armazenamento não encontrado neste dispositivo (excluído?)",
+  scanConfirm: "Leitura validada: {card} ({language}, {set}), +1 cópia",
+  scanDelete: "Leitura descartada",
+  scanSharingOn: "Fotos dos escaneamentos compartilhadas com o estudo",
+  scanSharingOff: "Fotos dos escaneamentos não compartilhadas com o estudo",
   cardLanguageChange: "Idioma padrão das cartas: {language}",
   localeChange: "Idioma da interface: {language}",
 } satisfies Translation<typeof en>;

@@ -194,6 +194,20 @@ EXPECTED_OPERATIONS = {
     ("put", "/moi/tutoriels/{tutorial_key}"): "recordTutorialProgress",
     ("put", "/moi/langue"): "setAccountLocale",
     ("put", "/moi/langue-cartes"): "setAccountCardLanguage",
+    # Lot 22: card scan.
+    ("put", "/moi/partage-scans"): "setAccountScanSharing",
+    ("get", "/scans"): "listScans",
+    ("put", "/scans/{scan_id}"): "sendScan",
+    ("delete", "/scans/{scan_id}"): "deleteScan",
+    ("get", "/scans/{scan_id}/image"): "readScanImage",
+    ("post", "/scans/{scan_id}/validation"): "confirmScan",
+    ("get", "/etude/photos"): "listStudyPhotos",
+    ("put", "/etude/photos/{photo_id}"): "addStudyPhoto",
+    ("patch", "/etude/photos/{photo_id}"): "updateStudyPhoto",
+    ("delete", "/etude/photos/{photo_id}"): "deleteStudyPhoto",
+    ("get", "/etude/photos/{photo_id}/image"): "readStudyPhotoImage",
+    ("get", "/etude/bancs"): "listStudyBenches",
+    ("get", "/etude/bancs/{name}/etiquettes"): "listStudyBenchLabels",
     ("get", "/comptes-rendus/{token}"): "readPublicTournamentReport",
     ("get", "/comptes-rendus/{token}/versions/{number}"): (
         "readPublicTournamentReportVersion"
