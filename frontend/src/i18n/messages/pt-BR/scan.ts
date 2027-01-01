@@ -64,7 +64,7 @@ export default {
   sharingNotSaved: "Não foi possível salvar sua escolha. Nada mudou.",
   contactTitle: "Podemos entrar em contato com você?",
   contactWhy: "A carta, o idioma e a expansão precisaram ser corrigidos. Esta foto vai para o estudo, e um esclarecimento seu pode ajudar a entender o erro.",
-  contactWhat: "Se você concordar, seu nome de usuário e seu e-mail serão anexados a esta foto, e a nenhuma outra.",
+  contactWhat: "Se você concordar, seu nome de conta e seu e-mail serão anexados a esta foto, e a nenhuma outra.",
   contactNo: "Enviar sem a minha conta",
   contactYes: "Anexar a minha conta",
 } satisfies Translation<typeof en>;

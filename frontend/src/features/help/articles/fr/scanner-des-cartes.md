@@ -39,7 +39,7 @@ La lecture, elle, se fait sur votre appareil. Ses fichiers, une dizaine de Mo, s
 
 ## Aider l'étude
 
-Si vous partagez vos scans, une correction sur deux et une validation sur trois rejoignent un jeu d'étude qui sert à améliorer la lecture, sans lien avec votre compte. Une lecture supprimée n'y va jamais. Quand tout était faux dans une lecture, l'application peut demander si votre nom d'utilisateur et votre adresse e-mail peuvent être joints à cette photo, pour vous recontacter. Vous pouvez refuser.
+Si vous partagez vos scans, une correction sur deux et une validation sur trois rejoignent un jeu d'étude qui sert à améliorer la lecture, sans lien avec votre compte. Une lecture supprimée n'y va jamais. Quand tout était faux dans une lecture, l'application peut demander si votre identifiant et votre adresse e-mail peuvent être joints à cette photo, pour vous recontacter. Vous pouvez refuser.
 
 Le réglage est sur la page **Compte**. Les photos déjà données restent à l'étude, puisque rien ne les relie à vous.
 

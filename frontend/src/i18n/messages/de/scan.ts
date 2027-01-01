@@ -64,7 +64,7 @@ export default {
   sharingNotSaved: "Deine Auswahl konnte nicht gespeichert werden. Nichts hat sich geändert.",
   contactTitle: "Dürfen wir dich kontaktieren?",
   contactWhy: "Karte, Sprache und Edition mussten alle korrigiert werden. Dieses Foto geht an die Studie, und ein Hinweis von dir könnte helfen, den Fehler zu verstehen.",
-  contactWhat: "Wenn du zustimmst, werden dein Benutzername und deine E-Mail-Adresse diesem Foto beigefügt, und keinem anderen.",
+  contactWhat: "Wenn du zustimmst, werden dein Kontoname und deine E-Mail-Adresse diesem Foto beigefügt, und keinem anderen.",
   contactNo: "Ohne mein Konto senden",
   contactYes: "Mein Konto beifügen",
 } satisfies Translation<typeof en>;

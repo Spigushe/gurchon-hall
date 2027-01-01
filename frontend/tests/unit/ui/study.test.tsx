@@ -126,7 +126,7 @@ describe("the access", () => {
 
   it("a tester goes there from the Account screen", async () => {
     await renderApp({ hash: "#/compte", account: account("tester") });
-    expect(await screen.findByTestId("account-role")).toHaveTextContent("Testeur");
+    expect(await screen.findByTestId("account-role")).toHaveTextContent("Tests");
     fireEvent.click(await screen.findByTestId("account-study-row"));
     expect(await screen.findByTestId("study-page")).toBeInTheDocument();
     expect(window.location.hash).toBe("#/etude");
@@ -146,8 +146,8 @@ describe("the photos sent", () => {
     }
     expect(screen.queryByTestId("study-source")).toBeNull();
     const benches = screen.getByTestId("study-benches");
-    expect(benches).toHaveTextContent("Langues mêlées12 / 40, dont 3 d'utilisateursAutant d'anglais");
-    expect(benches).toHaveTextContent("Scans d'utilisateurs3 / 100later0 / 100");
+    expect(benches).toHaveTextContent("Langues mêlées12 / 40, dont 3 partagéesAutant d'anglais");
+    expect(benches).toHaveTextContent("Scans partagés3 / 100later0 / 100");
   });
 
   it("an administrator filters by origin, and sees the reading and the person to contact", async () => {

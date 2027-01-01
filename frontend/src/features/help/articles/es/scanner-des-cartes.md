@@ -39,7 +39,7 @@ La lectura se hace en tu dispositivo. Sus archivos, unos 10 MB, se descargan la 
 
 ## Ayudar al estudio
 
-Si compartes tus escaneos, una corrección de cada dos y una validación de cada tres se unen a un conjunto de estudio que sirve para mejorar la lectura, sin relación con tu cuenta. Una lectura eliminada nunca va. Cuando todo era incorrecto en una lectura, la aplicación puede preguntarte si tu nombre de usuario y tu correo electrónico se pueden adjuntar a esa foto, para contactar contigo. Puedes negarte.
+Si compartes tus escaneos, una corrección de cada dos y una validación de cada tres se unen a un conjunto de estudio que sirve para mejorar la lectura, sin relación con tu cuenta. Una lectura eliminada nunca va. Cuando todo era incorrecto en una lectura, la aplicación puede preguntarte si tu nombre de cuenta y tu correo electrónico se pueden adjuntar a esa foto, para contactar contigo. Puedes negarte.
 
 El ajuste está en la página **Cuenta**. Las fotos ya cedidas se quedan en el estudio, porque nada las relaciona contigo.
 

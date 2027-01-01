@@ -39,7 +39,7 @@ A leitura é feita no seu dispositivo. Os arquivos, cerca de 10 MB, são baixado
 
 ## Ajudar o estudo
 
-Se você compartilha seus escaneamentos, uma correção em cada duas e uma validação em cada três entram em um conjunto de estudo usado para melhorar a leitura, sem ligação com a sua conta. Uma leitura excluída nunca entra. Quando tudo estava errado em uma leitura, o aplicativo pode perguntar se o seu nome de usuário e o seu e-mail podem ser anexados a essa foto, para entrar em contato com você. Você pode recusar.
+Se você compartilha seus escaneamentos, uma correção em cada duas e uma validação em cada três entram em um conjunto de estudo usado para melhorar a leitura, sem ligação com a sua conta. Uma leitura excluída nunca entra. Quando tudo estava errado em uma leitura, o aplicativo pode perguntar se o seu nome de conta e o seu e-mail podem ser anexados a essa foto, para entrar em contato com você. Você pode recusar.
 
 O ajuste fica na página **Conta**. As fotos já cedidas ficam no estudo, porque nada as liga a você.
 

@@ -64,7 +64,7 @@ export default {
   sharingNotSaved: "Votre choix n'a pas pu être enregistré. Rien n'a changé.",
   contactTitle: "Peut-on vous recontacter ?",
   contactWhy: "La carte, la langue et l'extension étaient toutes à corriger. Cette photo part à l'étude, et une précision de votre part pourrait aider à comprendre l'erreur.",
-  contactWhat: "Avec votre accord, votre nom d'utilisateur et votre adresse e-mail seront joints à cette photo, et à aucune autre.",
+  contactWhat: "Avec votre accord, votre identifiant et votre adresse e-mail seront joints à cette photo, et à aucune autre.",
   contactNo: "Envoyer sans mon compte",
   contactYes: "Joindre mon compte",
 } satisfies Translation<typeof en>;

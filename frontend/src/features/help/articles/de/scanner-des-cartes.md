@@ -39,7 +39,7 @@ Gelesen wird auf deinem Gerät. Die Dateien dafür, etwa 10 MB, werden beim erst
 
 ## Der Studie helfen
 
-Wenn du deine Scans teilst, kommt jede zweite Korrektur und jede dritte Bestätigung in eine Studie, die das Lesen verbessern soll, ohne Verbindung zu deinem Konto. Ein gelöschter Scan nie. War bei einem Scan alles falsch, kann die App fragen, ob dein Benutzername und deine E-Mail-Adresse diesem Foto beigefügt werden dürfen, um dich zu kontaktieren. Du kannst ablehnen.
+Wenn du deine Scans teilst, kommt jede zweite Korrektur und jede dritte Bestätigung in eine Studie, die das Lesen verbessern soll, ohne Verbindung zu deinem Konto. Ein gelöschter Scan nie. War bei einem Scan alles falsch, kann die App fragen, ob dein Kontoname und deine E-Mail-Adresse diesem Foto beigefügt werden dürfen, um dich zu kontaktieren. Du kannst ablehnen.
 
 Die Einstellung findest du auf der Seite **Konto**. Bereits gegebene Fotos bleiben in der Studie, denn nichts verbindet sie mit dir.
 
