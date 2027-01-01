@@ -251,6 +251,8 @@ without loss after an update.
 │                               (incidents/) and QA baselines (qa-baselines/)
 ├─ scripts/                   ← unified commands (install/test/build/dev, .ps1 + .sh)
 │                               and check-pwa-installability.mjs
+├─ card-scan/                 ← gurchon-card-scan library: recognises a card in a photo,
+│                               on the device (own npm commands, outside `run.ps1`)
 ├─ ops/                       ← Ansible go-live playbook (Lot 11), self-contained:
 │                               roles, inventory, GitHub token (ignored by git),
 │                               fetch_backups.sh and sauvegardes/ (ignored, Lot 12)
@@ -341,8 +343,9 @@ Each agent is defined in `.claude/agents/<name>.md` (YAML front matter
 | **PWA & Offline** | `pwa-offline.md` | manifest, service worker, IndexedDB, sync, installability | sonnet |
 | **QA & Tests** | `qa-tests.md` | test strategy, pytest, vitest, Playwright e2e (offline) | sonnet |
 | **DevOps & Deployment** | `devops-deploiement.md` | monorepo, CI/CD, HTTPS, installability, deployment playbook (`ops/`) | sonnet |
+| **Card scan** | `card-scan.md` | `card-scan/` library, study set, bench and journal of card recognition by photo | sonnet |
 
-Total: 1 conductor + 6 specialised agents.
+Total: 1 conductor + 7 specialised agents.
 
 ---
 
@@ -365,6 +368,8 @@ skill has an **owner agent** and **consumer agents**.
 | `tests-backend` | pytest: units, services, contract | QA | Backend |
 | `tests-frontend` | vitest + Testing Library; Playwright e2e (including offline) | QA | Frontend |
 | `ci-cd-deploiement` | build, HTTPS, Lighthouse PWA gate, deployment | DevOps | — |
+| `card-scan` | gurchon-card-scan library: structure, OCR engines, conventions, pitfalls | Card scan | Frontend, PWA |
+| `etude-ocr` | study set, measurement bench, journal, order of the leads | Card scan | QA |
 | `ecriture-naturelle` *(existing)* | readable docs / README, without AI markers | Orchestrator | all (docs) |
 
 View by agent:
@@ -376,6 +381,7 @@ View by agent:
 - **PWA & Offline**: `pwa-offline`, `react-feature`.
 - **QA & Tests**: `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes`.
 - **DevOps**: `ci-cd-deploiement`, `pwa-offline`.
+- **Card scan**: `card-scan`, `etude-ocr`, `regles-vtes`, `ecriture-naturelle`.
 
 ---
 

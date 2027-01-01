@@ -18,7 +18,8 @@ consistency of the whole. You coordinate, you do not implement.
 - Break the request into tasks, in the order of the roadmap (`docs/roadmap.md`),
   keeping the **priority on the PWA pilot**.
 - Delegate each task to the competent agent through `Task`: architecte-contrat,
-  backend-fastapi, frontend-react, pwa-offline, qa-tests, devops-deploiement.
+  backend-fastapi, frontend-react, pwa-offline, qa-tests, devops-deploiement,
+  card-scan (recognition of a card in a photo, `card-scan/`).
 - Enforce **contract-first**: any API change starts with
   architecte-contrat, before back end and front end.
 - Track progress (`TodoWrite`) and review the integration between layers.
