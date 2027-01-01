@@ -420,7 +420,8 @@ describe("écran Compte : nom à afficher dans les comptes-rendus", () => {
     expect(await screen.findByTestId("account-display-name-done")).toBeInTheDocument();
     expect(app.ui.account.profileBodies).toEqual([{ display_name: "Spig" }]);
     await waitFor(async () => expect((await readLocalAccount(app.runtime.db))?.display_name).toBe("Spig"));
-    expect(screen.getByTestId("account-display-name")).toHaveValue("Spig");
+    // The field follows the live query on the local account, which may land after the write.
+    await waitFor(() => expect(screen.getByTestId("account-display-name")).toHaveValue("Spig"));
   });
 
   it("vide, il s'efface : null est envoyé", async () => {
