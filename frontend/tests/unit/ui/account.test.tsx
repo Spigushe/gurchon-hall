@@ -286,7 +286,7 @@ describe("écran Compte : mot de passe", () => {
     }
   });
 
-  it("un nouveau mot de passe refusé par le serveur montre son message", async () => {
+  it("un nouveau mot de passe refusé par le serveur rappelle la règle", async () => {
     await openSheet({
       configure: (ui) => {
         threeSessions(ui);
@@ -298,7 +298,7 @@ describe("écran Compte : mot de passe", () => {
     });
     fill("ancien-Mot-2passe", "Nuit-de-Lyon7");
     fireEvent.click(screen.getByTestId("change-password-submit"));
-    expect(await screen.findByTestId("change-password-error")).toHaveTextContent("Mot de passe trop faible.");
+    expect(await screen.findByTestId("change-password-error")).toHaveTextContent("Nouveau mot de passe : de 12 à 128 caractères");
   });
 
   it("serveur injoignable : un message, la feuille reste ouverte", async () => {
@@ -440,7 +440,7 @@ describe("écran Compte : nom à afficher dans les comptes-rendus", () => {
     expect(screen.getByTestId("account-display-name-save")).toBeDisabled();
   });
 
-  it("affiche sous le champ l'erreur du serveur", async () => {
+  it("affiche sous le champ la règle du nom refusé par le serveur", async () => {
     await openAccount({
       configure: (ui) => {
         threeSessions(ui);
@@ -451,6 +451,6 @@ describe("écran Compte : nom à afficher dans les comptes-rendus", () => {
     await waitFor(() => expect(input).toBeEnabled());
     fireEvent.change(input, { target: { value: "Spig" } });
     fireEvent.click(screen.getByTestId("account-display-name-save"));
-    expect(await screen.findByTestId("account-display-name-error")).toHaveTextContent("Caractère de contrôle refusé.");
+    expect(await screen.findByTestId("account-display-name-error")).toHaveTextContent("64 caractères au plus, sur une seule ligne.");
   });
 });

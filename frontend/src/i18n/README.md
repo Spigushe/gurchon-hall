@@ -30,6 +30,16 @@ are in `contracts/error-codes.json`; a message may only use the declared params
 are picked by `count`, else by the only `…_count` param. Enumerated params (`tier`, `format`,
 `kind`, `scope`) and `…_on` / `…_at` dates are formatted there.
 
+A 422 raised by Pydantic (length, pattern, email address) has no code. On the account forms,
+`features/auth/accountRefusal.ts` shows the rule of the refused field instead. Elsewhere the
+English sentence is displayed.
+
+## Installed application
+
+`manifestLocales.ts` gives the manifest `name_localized` and `description_localized`, from
+`common.appTitle` and `common.appDescription`. The browser picks the text in its own language,
+not in the one chosen in the application; those without support show the English text.
+
 Decisions: [`docs/lots/21-langues/decisions.md`](../../../docs/lots/21-langues/decisions.md).
 
 ## Never translated

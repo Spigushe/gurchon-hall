@@ -15,7 +15,8 @@ const LOADERS: Readonly<Record<Locale, () => Promise<{ default: MessageSet }>>> 
 export async function loadLocale(locale: Locale): Promise<void> {
   installMessages(locale, (await LOADERS[locale]()).default);
   document.documentElement.lang = locale;
-  document.title = t("common.appTitle");
+  // The staging build has its own title (`stagingBuild.ts`), the same in every language.
+  if (import.meta.env.VITE_APP_ENV !== "staging") document.title = t("common.appTitle");
 }
 
 export const loadStoredLocale = (): Promise<void> => loadLocale(readStoredLocale());

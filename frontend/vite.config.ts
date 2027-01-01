@@ -2,6 +2,8 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { navigateFallbackDenylist } from "./src/offline/apiRoutes.ts";
+import { localizedManifest } from "./manifestLocales.ts";
+import en from "./src/i18n/messages/en/common.ts";
 import { appIdentity, stagingIdentity } from "./stagingBuild.ts";
 import packageJson from "./package.json" with { type: "json" };
 
@@ -79,8 +81,9 @@ export default defineConfig({
       manifest: {
         name: identity.name,
         short_name: identity.shortName,
-        description:
-          "Track your Vampire: The Eternal Struggle collection, decks, games and tournaments. Works offline.",
+        description: en.appDescription,
+        // Not on staging, whose name must stay recognisable in every language.
+        ...(staging ? {} : localizedManifest()),
         lang: "en",
         start_url: "/",
         scope: "/",

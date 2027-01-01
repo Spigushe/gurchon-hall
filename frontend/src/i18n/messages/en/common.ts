@@ -20,6 +20,7 @@ export default {
   loading: "Loading…",
   loadingLabel: "Loading",
   appTitle: "Gurchon Hall: VTES collection, decks and results",
+  appDescription: "Track your Vampire: The Eternal Struggle collection, decks, games and tournaments. Works offline.",
   pageLoadError: "This page could not be loaded. Check your connection, then try again.",
   reload: "Reload",
   notFoundTitle: "Page not found",

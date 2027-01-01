@@ -21,6 +21,7 @@ export default {
   loading: "Cargando…",
   loadingLabel: "Cargando",
   appTitle: "Gurchon Hall: colección, mazos y resultados de VTES",
+  appDescription: "Lleva el registro de tu colección, tus mazos, tus partidas y tus torneos de Vampire: The Eternal Struggle. Funciona sin conexión.",
   pageLoadError: "No se ha podido cargar esta página. Comprueba tu conexión e inténtalo de nuevo.",
   reload: "Recargar",
   notFoundTitle: "Página no encontrada",

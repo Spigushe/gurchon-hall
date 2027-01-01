@@ -194,7 +194,9 @@ client then displays the sentence.
   params.
 
 The 422s that Pydantic raises itself (field bounds, schema validators) are not
-concerned: they keep FastAPI's `type` and `ctx`.
+concerned: they keep FastAPI's `type` and `ctx`. On the account forms (sign-up, sign-in,
+password, display name), the client replaces their English sentence with the rule of the
+field named by `loc`, in the interface language.
 
 ## Contract conventions
 
