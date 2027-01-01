@@ -126,7 +126,7 @@ describe("en-tête", () => {
       { label: "Niveau", value: "Standard" },
       { label: "Format", value: "Construit · mono-deck · 3R+F" },
       { label: "Participation", value: "22 personnes" },
-      { label: "Auteur", value: "@spigushe" },
+      { label: "Écrit par", value: "@spigushe" },
     ]);
     const bare = snapshot({
       tournament: { ...snapshot().tournament, venue: null, player_count: null, end_date: "2026-11-15", deck_policy: "multi", final_deck_rule: "best_performing" },

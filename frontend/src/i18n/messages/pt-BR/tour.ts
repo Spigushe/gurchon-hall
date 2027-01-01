@@ -24,7 +24,7 @@ export default {
   decksText: "Seus decks e a composição deles: legalidade, proxies, importação do VDB.",
   decksTarget: "a aba “Decks”",
   gamesTitle: "Partidas",
-  gamesText: "Suas partidas, seus torneios, a agenda de adversários e locais e o balanço.",
+  gamesText: "Suas partidas, seus torneios, a agenda de oponentes e locais e o balanço.",
   gamesTarget: "a aba “Partidas”",
   searchTitle: "Buscar",
   searchText: "Uma busca no catálogo de cartas: texto, disciplinas, clãs, tipos. No computador, o campo da barra superior abre a mesma busca.",

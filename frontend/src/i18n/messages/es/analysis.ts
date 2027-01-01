@@ -55,7 +55,7 @@ export default {
   gamesTitle: "Partidas",
   statsTitle: "Balance",
   addressBook: "Agenda",
-  readingGames: "Leyendo las partidas…",
+  readingGames: "Cargando las partidas…",
   period: "Periodo",
   from: "Desde",
   to: "Hasta",

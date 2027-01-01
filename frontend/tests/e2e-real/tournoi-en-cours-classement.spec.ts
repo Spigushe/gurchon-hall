@@ -75,7 +75,7 @@ test("la carte « Tournoi en cours » ouvre la saisie préremplie, puis le class
   await card.getByTestId("home-tournament-ranking").click();
   const ranking = page.getByTestId("tournament-ranking");
   await expect(ranking).toBeVisible();
-  await expect(ranking.getByTestId("tournament-ranking-final-help")).toContainText("Finaliste");
+  await expect(ranking.getByTestId("tournament-ranking-final-help")).toContainText("Finale jouée");
   await expect(ranking.getByTestId("tournament-ranking-players-help")).toBeVisible(); // nombre de joueurs inconnu
 
   const rankingOps = () =>
@@ -85,7 +85,7 @@ test("la carte « Tournoi en cours » ouvre la saisie préremplie, puis le class
   await ranking.getByTestId("tournament-ranking-place").fill("6");
   await ranking.getByTestId("tournament-ranking-players").fill("27");
   await ranking.getByTestId("tournament-ranking-submit").click();
-  await expect(ranking.getByTestId("tournament-ranking-error")).toContainText("Finaliste : votre place va de 1 à 5.");
+  await expect(ranking.getByTestId("tournament-ranking-error")).toContainText("Finale jouée : votre place va de 1 à 5.");
   await expect(ranking.getByTestId("tournament-ranking-error")).toBeFocused();
   await expect(ranking.getByTestId("tournament-ranking-saved")).toHaveCount(0);
 

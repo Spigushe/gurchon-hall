@@ -229,7 +229,7 @@ export default {
   savedOfflineIn: { one: "{card} ({language}) : {count} exemplaire enregistré dans « {storage} » sur cet appareil, à synchroniser au retour du réseau.", other: "{card} ({language}) : {count} exemplaires enregistrés dans « {storage} » sur cet appareil, à synchroniser au retour du réseau." },
   cardLabel: "Carte :",
   ownedCopies: "Exemplaires possédés",
-  proxyHint: "Non possédée : enregistrée sous sa dernière édition, pour être jouée en proxy si le deck l'autorise.",
+  proxyHint: "Non possédée : enregistrée sous sa dernière extension, pour être jouée en proxy si le deck l'autorise.",
   savedLocally: "Enregistré sur cet appareil, envoyé au prochain réseau",
   blockLabel: "Rangement {name}",
   moveFrom: "Ranger depuis {name}",

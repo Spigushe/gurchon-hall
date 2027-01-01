@@ -546,7 +546,7 @@ export async function borrowedLeavesDeck(f: Fixtures, nav: Lot14Nav): Promise<vo
   await expect(page.getByTestId("deck-card-borrowed-hint")).toBeVisible();
 
   // D23 : le « − » d'une ligne toute empruntée (2, 0) échange une carte contre un proxy, (2, 1), l'avis le dit sur la ligne.
-  await page.getByRole("button", { name: /^Remplacer par un proxy une carte empruntée de/ }).click();
+  await page.getByRole("button", { name: /^Remplacer par un proxy un exemplaire emprunté de/ }).click();
   await expect(cardRow(page, awe.id)).toHaveAttribute("data-quantity", "2");
   await expect(detailLine(page, awe.id)).toHaveAttribute("data-proxy-quantity", "1");
   await expect(page.getByTestId("deck-card-borrowed-leaving")).toContainText("1 carte empruntée quitte le deck, remplacée par un proxy");
@@ -590,7 +590,7 @@ const remainingOf = (loan: LoanRead, deckId?: number | null) =>
     .filter((line) => deckId === undefined || line.deck_id === deckId)
     .reduce((total, line) => total + line.quantity - line.returned_quantity, 0);
 
-const swapButton = (page: Page) => page.getByRole("button", { name: /^Remplacer par un proxy une carte empruntée de/ });
+const swapButton = (page: Page) => page.getByRole("button", { name: /^Remplacer par un proxy un exemplaire emprunté de/ });
 
 // --- 7b. Q6 : le « − » à 1 sur une ligne empruntée échange d'abord, puis retire la ligne ----------
 

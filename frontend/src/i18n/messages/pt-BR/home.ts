@@ -36,7 +36,7 @@ export default {
   newGame: "Nova partida",
   currentTournament: "Agora · torneio em andamento",
   tournamentProgress: "Andamento do torneio",
-  enterRanking: "Registrar a classificação",
+  enterRanking: "Informar a classificação",
   stepStockTitle: "Preencha sua coleção",
   stepStockText: "Adicione suas cartas uma a uma ou inclua um produto inteiro.",
   stepStockAction: "Adicionar uma carta",
@@ -77,5 +77,5 @@ export default {
   outOfGames: { one: "em {count} partida", other: "em {count} partidas" },
   shortcutDeck: "Novo deck",
   shortcutStock: "Adicionar uma carta",
-  shortcutBundle: "Incluir um produto",
+  shortcutBundle: "Adicionar um produto",
 } satisfies Translation<typeof en>;

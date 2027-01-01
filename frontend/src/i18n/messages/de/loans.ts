@@ -62,7 +62,7 @@ export default {
   deleteInQuestion: "Diese Ausleihe löschen? Die noch nicht zurückgegebenen Karten verlassen die Sammlung.",
   deleteClosedQuestion: "Diese zurückgegebene Leihe löschen? Ihr Verlauf geht verloren.",
   confirmLoanDeletion: "Löschen der Leihe bestätigen",
-  confirmRemoval: "Löschung bestätigen",
+  confirmRemoval: "Löschen bestätigen",
   keep: "Behalten",
   returnedOn: "Zurückgegeben am {day}",
   pendingSync: "Synchronisierung ausstehend",

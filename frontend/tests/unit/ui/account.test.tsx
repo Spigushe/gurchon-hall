@@ -76,9 +76,9 @@ describe("écran Compte : en-tête, sessions, versions", () => {
     expect(await screen.findByTestId("account-page")).toBeInTheDocument();
   });
 
-  it("un compte admin porte l'étiquette « Administrateur »", async () => {
+  it("un compte admin porte l'étiquette « Administration »", async () => {
     await openAccount({ account: { ...ACCOUNT, role: "admin" } });
-    expect(await screen.findByTestId("account-role")).toHaveTextContent("Administrateur");
+    expect(await screen.findByTestId("account-role")).toHaveTextContent("Administration");
   });
 
   it("le nom de la barre mène au compte, surligné sur cet écran, sans onglet actif", async () => {

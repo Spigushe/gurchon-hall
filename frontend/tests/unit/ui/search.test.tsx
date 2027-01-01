@@ -366,7 +366,7 @@ describe("page Chercher, mobile", () => {
 describe("page Chercher, bureau", () => {
   beforeEach(() => setViewportWidth(1440));
 
-  it("sans résultat : « Effacer le champ » et « Toutes catégories » reviennent à la liste", async () => {
+  it("sans résultat : « Vider le champ » et « Toutes catégories » reviennent à la liste", async () => {
     await renderSeeded("#/chercher");
     await screen.findAllByTestId("search-row");
     fireEvent.click(screen.getByTestId("search-category-crypt"));

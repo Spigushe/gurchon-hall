@@ -26,7 +26,7 @@ L'accueil propose quatre étapes tant qu'elles ne sont pas faites : remplir sa c
 
 1. Ajoutez quelques cartes à votre collection.
 2. Créez un deck, ou importez-en un depuis VDB.
-3. Notez une partie : deck, nombre de joueurs, vos VP.
+3. Notez une partie : deck, nombre de personnes, vos VP.
 4. Notez un prêt ou un emprunt. Voir [Prêts et emprunts](#/aide/prets-et-emprunts).
 
 ## Le tour guidé

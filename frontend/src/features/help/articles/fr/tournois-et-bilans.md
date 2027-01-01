@@ -15,7 +15,7 @@ Un tournoi regroupe des parties consécutives. L'onglet **Tournois** de la rubri
 - le **niveau** de l'événement ;
 - le choix **Mono-deck** (le même deck à toutes les rondes) ou **Multi-deck** ; la règle du deck de finale s'applique en multi-deck ;
 - le **format**, construit ou draft ;
-- facultativement, le nombre de rondes prévues, le nombre de joueurs et des notes.
+- facultativement, le nombre de rondes prévues, le nombre de personnes et des notes.
 
 Le multi-deck n'est pas possible pour les niveaux où le règlement l'interdit.
 
@@ -25,7 +25,7 @@ Quand un tournoi est en cours, l'accueil affiche une carte avec la dernière ron
 
 ## Le classement final
 
-Un tournoi reste « en cours » tant que votre place n'est pas enregistrée. Une fois les rondes jouées, **Saisir le classement**, en haut de la page du tournoi, mène à **Classement final**, où vous donnez votre place et le nombre de joueurs. Il est contrôlé : de 1 à 5 si vous avez joué la finale, et 1 si vous y avez gagné.
+Un tournoi reste « en cours » tant que votre place n'est pas enregistrée. Une fois les rondes jouées, **Saisir le classement**, en haut de la page du tournoi, mène à **Classement final**, où vous donnez votre place et le nombre de personnes. Il est contrôlé : de 1 à 5 si vous avez joué la finale, et 1 si vous y avez gagné.
 
 ## Le bilan
 

@@ -8,6 +8,18 @@ import fr from "../../../src/i18n/messages/fr";
 import ptBR from "../../../src/i18n/messages/pt-BR";
 
 const SETS: Record<string, MessageSet> = { en, fr, es, de, "pt-BR": ptBR };
+const ARTICLES = import.meta.glob<string>("../../../src/features/help/articles/*/*.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+/** Gendered words for a person, which the interface words another way (`src/i18n/README.md`, Tone). */
+const GENDERED: [string, RegExp][] = [
+  ["fr", /joueu[rs]|organisateur|finaliste|utilisateur|administrateur|prêteur|emprunteur|propriétaire|\bauteur/i],
+  ["es", /jugador|organizador|finalista|usuario|administrador|prestamista|prestatario|propietario|\bautor\b/i],
+  ["de", /spieler|veranstalter|finalist|benutzer|administrator|verleiher|entleiher|besitzer|gegner(?!isch)|\bautor\b/i],
+  ["pt-BR", /jogador|organizador|finalista|usuário|administrador|adversári|proprietário|\bautor\b/i],
+];
 const formsOf = (message: Message) => (typeof message === "string" ? [message] : Object.values(message));
 const tokensOf = (text: string) => new Set([...text.matchAll(/\{\w+\}|<\w+>|<\/\w+>/g)].map(([token]) => token));
 const allTokens = (message: Message) => [...new Set(formsOf(message).flatMap((form) => [...tokensOf(form)]))].sort();
@@ -41,13 +53,14 @@ describe("message catalogues", () => {
     expect(texts.filter((text) => /\p{L}\(\p{Ll}{1,3}\)/u.test(text))).toEqual([]);
   });
 
-  it.each([
-    ["fr", /joueu[rs]/i],
-    ["es", /jugador/i],
-    ["de", /spieler/i],
-    ["pt-BR", /jogador/i],
-  ])("%s says “person” rather than a gendered word for player", (locale, gendered) => {
+  it.each(GENDERED)("%s names nobody with a gendered word", (locale, gendered) => {
     const texts = Object.values(SETS[locale]!).flatMap((catalog) => Object.values(catalog).flatMap(formsOf));
     expect(texts.filter((text) => gendered.test(text))).toEqual([]);
+  });
+
+  it.each(GENDERED)("%s help articles do not either", (locale, gendered) => {
+    const articles = Object.entries(ARTICLES).filter(([path]) => path.includes(`/${locale}/`));
+    expect(articles).not.toHaveLength(0);
+    expect(articles.filter(([, text]) => gendered.test(text)).map(([path]) => path)).toEqual([]);
   });
 });

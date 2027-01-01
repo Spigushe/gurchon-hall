@@ -56,7 +56,8 @@ Portuguese: *você*. Quotes: “en”, « fr », «es», „de“, “pt”. In 
 space before `:` `?` `!`.
 
 “Player” is a neutral “person” in the languages that mark gender, singular and plural: *personne*,
-*persona*, *Person*, *pessoa*. No “(s)” endings: use plural forms. `tests/unit/i18n/catalogs.test.ts` checks both.
+*persona*, *Person*, *pessoa*. The same goes for every word that names a person (organiser,
+finalist, username, owner…): name the function, the event or the thing instead. No “(s)” endings: use plural forms. `tests/unit/i18n/catalogs.test.ts` checks both.
 
 ## Glossary
 
@@ -90,15 +91,21 @@ space before `:` `?` `!`.
 | Game Win (GW) | Game Win (GW) | Game Win (GW) | Game Win (GW) | Game Win (GW) |
 | victory point (VP) | point de victoire (VP) | punto de victoria (VP) | Siegpunkt (VP) | ponto de vitória (VP) |
 | tournament / round / final | tournoi / ronde / finale | torneo / ronda / final | Turnier / Runde / Finale | torneio / rodada / final |
-| standings | classement | clasificación | Rangliste | classificação |
+| single deck / multi-deck | mono-deck / multi-deck | mazo único / multimazo | Ein-Deck / Multi-Deck | deck único / multideck |
+| standings | classement | clasificación | Platzierung | classificação |
 | tournament report | compte-rendu | crónica | Turnierbericht | relatório |
 | player | personne | persona | Person | pessoa |
-| opponent | adversaire | oponente | Gegner | adversário |
+| opponent | adversaire, personne | oponente, persona | gegnerische Person | oponente, pessoa |
+| author (label) | liste de, écrit par | lista de, escrita por | Liste von, verfasst von | lista de, escrito por |
 | venue | lieu | lugar | Ort | local |
 | address book (opponents, venues) | carnet | agenda | Adressbuch | agenda |
 | statistics page (Bilan) | bilan | balance | Bilanz | balanço |
 | loan / to lend / to borrow | prêt / prêter / emprunter | préstamo / prestar / tomar prestado | Leihe / verleihen / ausleihen | empréstimo / emprestar / pegar emprestado |
-| lender / borrower | prêteur / emprunteur | prestamista / prestatario | Verleiher / Entleiher | quem emprestou / quem pegou |
+| lender / borrower | qui prête / qui emprunte | quien presta / quien toma prestado | wer verleiht / wer ausleiht | quem emprestou / quem pegou |
+| username | identifiant | nombre de cuenta | Kontoname | nome de conta |
+| organiser (tournament) | organisation | organización | Turnierleitung | organização |
+| finalist (badge) | finale jouée | final jugada | Finale gespielt | final jogada |
+| administrator (badge) | administration | administración | Administration | administração |
 | share link | lien de partage | enlace para compartir | Freigabelink | link de compartilhamento |
 | sync / pending | synchronisation / en attente | sincronización / pendiente | Synchronisierung / ausstehend | sincronização / pendente |
 | offline | hors ligne | sin conexión | offline | offline |

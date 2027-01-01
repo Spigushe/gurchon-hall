@@ -175,7 +175,7 @@ export default {
   checkAll: "Alle markieren",
   uncheckAll: "Alle abwählen",
   keptLines: { one: "{count} Zeile kann nicht entfernt werden: Alle Exemplare stecken in einem Deck. Nimm sie zuerst aus dem Deck.", other: "{count} Zeilen können nicht entfernt werden: Alle Exemplare stecken in Decks. Nimm sie zuerst aus den Decks." },
-  confirmRemoval: "Löschung bestätigen",
+  confirmRemoval: "Löschen bestätigen",
   removeWarning: "{selection} aus der Sammlung entfernen? Das lässt sich nicht rückgängig machen.",
   removeSelectionIdle: "Auswahl entfernen",
   removeSelectionCount: "{selection} entfernen…",

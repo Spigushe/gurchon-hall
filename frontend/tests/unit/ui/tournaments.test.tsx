@@ -185,7 +185,7 @@ describe("règles des tournois (fonctions pures)", () => {
     expect(rankingProblem(0, null, { played: false, gameWin: null })).toBe("La place va de 1 au nombre de personnes.");
     expect(rankingProblem(2, 27, { played: true, gameWin: true })).toBe("Un Game Win en finale donne la première place.");
     expect(rankingProblem(1, 27, { played: true, gameWin: true })).toBeNull();
-    expect(rankingProblem(6, 27, { played: true, gameWin: false })).toBe("Finaliste : votre place va de 1 à 5.");
+    expect(rankingProblem(6, 27, { played: true, gameWin: false })).toBe("Finale jouée : votre place va de 1 à 5.");
     expect(rankingProblem(5, 27, { played: true, gameWin: false })).toBeNull();
     // Sans finale jouée, 6e place sur 27 est une place de préliminaires, pas une erreur.
     expect(rankingProblem(6, 27, { played: false, gameWin: null })).toBeNull();
@@ -201,7 +201,7 @@ describe("règles des tournois (fonctions pures)", () => {
           summary: { preliminaryGameWins: 1, preliminaryVictoryPoints: 3, roundsPlayed: 1, finalVictoryPoints: 2, finalGameWin: false },
         }),
       ),
-    ).toBe("1 GW · 3 VP · 1 ronde · finaliste");
+    ).toBe("1 GW · 3 VP · 1 ronde · finale jouée");
     const now = new Date(2026, 9, 25);
     expect(formatTournamentDates("2026-10-24", null, now)).toBe("24 oct.");
     expect(formatTournamentDates("2026-10-10", "2026-10-11", now)).toBe("10–11 oct.");
@@ -263,7 +263,7 @@ describe("règles du Carnet (fonctions pures)", () => {
     expect(venueUsageLabel({ games: 7, tournaments: 1 })).toBe("7 parties · 1 tournoi");
     expect(venueUsageLabel({ games: 0, tournaments: 0 })).toBe("aucune partie");
     expect(playerDeleteRefusal("Marc F.", 6)).toBe(
-      "Marc F. figure à 6 tables : retirez-le d'abord de ces parties pour le supprimer.",
+      "Marc F. figure à 6 tables : retirez d'abord cette personne de ces parties pour la supprimer.",
     );
     expect(playerDeleteRefusal("Yann B.", 0)).toBeNull();
     expect(venueDeleteRefusal("Le Bar à Dés", { games: 7, tournaments: 1 })).toBe(
@@ -956,11 +956,11 @@ describe("classement final", () => {
 
   it("dit « votre place va de 1 à 5 » à un finaliste, et refuse une place au-delà du nombre de joueurs", async () => {
     await openWithFinal(false);
-    expect(screen.getByTestId("tournament-ranking-final-help")).toHaveTextContent("Finaliste : votre place va de 1 à 5.");
+    expect(screen.getByTestId("tournament-ranking-final-help")).toHaveTextContent("Finale jouée : votre place va de 1 à 5.");
     expect(screen.getByTestId("tournament-ranking-place")).toHaveValue(null);
     expect(screen.getByTestId("tournament-ranking-submit")).toBeDisabled();
     fireEvent.change(screen.getByTestId("tournament-ranking-place"), { target: { value: "7" } });
-    expect(await screen.findByTestId("tournament-ranking-error")).toHaveTextContent("Finaliste : votre place va de 1 à 5.");
+    expect(await screen.findByTestId("tournament-ranking-error")).toHaveTextContent("Finale jouée : votre place va de 1 à 5.");
     fireEvent.change(screen.getByTestId("tournament-ranking-players"), { target: { value: "6" } });
     expect(screen.getByTestId("tournament-ranking-error")).toHaveTextContent("Au plus 6e sur 6 personnes.");
     fireEvent.change(screen.getByTestId("tournament-ranking-place"), { target: { value: "2" } });
@@ -1071,7 +1071,7 @@ describe("Carnet", () => {
     fireEvent.change(input, { target: { value: "  MOI " } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(await screen.findByTestId("notebook-player-rename-error")).toHaveTextContent(
-      "Un adversaire porte déjà ce nom.",
+      "Une personne porte déjà ce nom.",
     );
     fireEvent.change(input, { target: { value: "   " } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -1102,7 +1102,7 @@ describe("Carnet", () => {
     await screen.findByTestId("notebook-player-list");
     fireEvent.click(within(screen.getAllByTestId("notebook-player")[1]).getByTestId("notebook-player-delete"));
     const refusal = await screen.findByTestId("notebook-player-refused");
-    expect(refusal).toHaveTextContent("Marc F. figure à 1 table : retirez-le d'abord de cette partie pour le supprimer.");
+    expect(refusal).toHaveTextContent("Marc F. figure à 1 table : retirez d'abord cette personne de cette partie pour la supprimer.");
     expect(refusal).toHaveAttribute("role", "alert");
     expect(screen.queryByTestId("notebook-player-confirmation")).not.toBeInTheDocument();
 

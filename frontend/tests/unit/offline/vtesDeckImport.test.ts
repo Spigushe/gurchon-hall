@@ -60,7 +60,7 @@ const proxyLine = (cardId: number, quantity: number, languageCode = "EN") => ({
 const importInput = {
   deck: {
     name: "Banu Princes",
-    notes: "Auteur : Martin",
+    notes: "Liste de : Martin",
     archetype: "vote" as const,
     proxyAllowed: true,
     vdbDeckId: "4fc0ee5e9",

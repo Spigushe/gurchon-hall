@@ -36,7 +36,7 @@ export default {
   newGame: "Neue Partie",
   currentTournament: "Jetzt · laufendes Turnier",
   tournamentProgress: "Turnierfortschritt",
-  enterRanking: "Platzierung erfassen",
+  enterRanking: "Platzierung eintragen",
   stepStockTitle: "Deine Sammlung füllen",
   stepStockText: "Füge deine Karten einzeln hinzu oder buche ein ganzes Produkt ein.",
   stepStockAction: "Karte hinzufügen",

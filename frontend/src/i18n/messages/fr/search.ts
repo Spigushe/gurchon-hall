@@ -93,7 +93,7 @@ export default {
   recapFilters: { one: "avec {count} filtre", other: "avec {count} filtres" },
   recapCategory: "en {category}",
   noResultTitle: "Aucune carte ne correspond",
-  noResultClear: "Effacer le champ",
+  noResultClear: "Vider le champ",
   noResultReset: { one: "Retirer le filtre", other: "Retirer les {count} filtres" },
   allCategories: "Toutes catégories",
   factCapacity: "Capacité",

@@ -48,7 +48,7 @@ export default {
   },
   storageMissing: "This storage does not exist on this device.",
   notEnoughAvailable: "Not enough available copies: {wanted} to lend, {free} available in this storage place.",
-  borrowedHasNoStorage: "A borrowed card does not go into any storage: it can only serve a deck.",
+  borrowedHasNoStorage: "A borrowed card does not go into any storage place: it can only serve a deck.",
   borrowingDeckGone: "This deck is not on this device (deleted?): it cannot receive a borrowed card.",
   borrowingDeckArchived: "Deck {name} is archived: unarchive it before putting a borrowed card in it.",
   notEnoughProxies: {

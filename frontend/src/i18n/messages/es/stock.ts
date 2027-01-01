@@ -229,7 +229,7 @@ export default {
   savedOfflineIn: { one: "{card} ({language}): {count} copia guardada en «{storage}» en este dispositivo, se sincronizará al recuperar la conexión.", other: "{card} ({language}): {count} copias guardadas en «{storage}» en este dispositivo, se sincronizarán al recuperar la conexión." },
   cardLabel: "Carta:",
   ownedCopies: "Copias en propiedad",
-  proxyHint: "No la tienes: se guarda en su última edición, para jugarla como proxy si el mazo lo permite.",
+  proxyHint: "No la tienes: se guarda en su última expansión, para jugarla como proxy si el mazo lo permite.",
   savedLocally: "Guardado en este dispositivo, se enviará cuando haya conexión",
   blockLabel: "Ubicación {name}",
   moveFrom: "Mover desde {name}",

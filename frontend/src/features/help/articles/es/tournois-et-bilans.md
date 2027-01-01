@@ -15,7 +15,7 @@ Un torneo agrupa partidas consecutivas. La pestaña **Torneos** de la sección P
 - el **nivel** del evento;
 - la elección entre **Mazo único** (el mismo mazo en todas las rondas) y **Multimazo**; la regla del mazo de la final se aplica en multimazo;
 - el **formato**, construido o draft;
-- opcionalmente, el número de rondas previstas, el número de jugadores y notas.
+- opcionalmente, el número de rondas previstas, el número de personas y notas.
 
 El multimazo no es posible en los niveles en que el reglamento lo prohíbe.
 
@@ -25,7 +25,7 @@ Cuando hay un torneo en curso, el inicio muestra una tarjeta con la última rond
 
 ## La clasificación final
 
-Un torneo sigue «en curso» mientras no se guarde tu puesto. Jugadas las rondas, **Indicar la clasificación**, arriba en la página del torneo, lleva a **Clasificación final**, donde indicas tu puesto y el número de jugadores. Se comprueba: de 1 a 5 si jugaste la final, y 1 si la ganaste.
+Un torneo sigue «en curso» mientras no se guarde tu puesto. Jugadas las rondas, **Indicar la clasificación**, arriba en la página del torneo, lleva a **Clasificación final**, donde indicas tu puesto y el número de personas. Se comprueba: de 1 a 5 si jugaste la final, y 1 si la ganaste.
 
 ## El balance
 

@@ -4,11 +4,11 @@ import type en from "../en/analysis";
 export default {
   axisDecks: "Decks",
   axisPosition: "Posição",
-  axisOpponents: "Adversários",
+  axisOpponents: "Oponentes",
   axisVenues: "Locais",
   axisMonths: "Meses",
   deck: "Deck",
-  opponent: "Adversário",
+  opponent: "Oponente",
   venue: "Local",
   month: "Mês",
   myPrey: "Minha presa",

@@ -34,9 +34,9 @@ describe("cas limites des règles de tournoi (QA D2)", () => {
     // Finale jouée sans GW : 1 reste permis, 5 aussi, 6 non.
     expect(rankingProblem(1, 27, { played: true, gameWin: false })).toBeNull();
     expect(rankingProblem(5, 27, { played: true, gameWin: null })).toBeNull();
-    expect(rankingProblem(6, 27, { played: true, gameWin: null })).toBe("Finaliste : votre place va de 1 à 5.");
+    expect(rankingProblem(6, 27, { played: true, gameWin: null })).toBe("Finale jouée : votre place va de 1 à 5.");
     // Nombre de joueurs inconnu : seule la règle de finale s'applique.
-    expect(rankingProblem(6, null, { played: true, gameWin: false })).toBe("Finaliste : votre place va de 1 à 5.");
+    expect(rankingProblem(6, null, { played: true, gameWin: false })).toBe("Finale jouée : votre place va de 1 à 5.");
     expect(rankingProblem(40, null, { played: false, gameWin: null })).toBeNull();
   });
 

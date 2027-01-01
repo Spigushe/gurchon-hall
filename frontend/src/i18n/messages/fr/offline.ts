@@ -120,7 +120,7 @@ export default {
   // Refresh and sync failures
   noNetwork: "hors ligne",
   refreshStepError: "{step} : {error}",
-  settledDuringRead: "un rejeu a tranché des opérations pendant la lecture",
+  settledDuringRead: "une synchronisation a tranché des opérations pendant la lecture",
   refreshTimeout: "rafraîchissement sans réponse après {ms} ms",
   catalogTimeout: "catalogue sans réponse après {ms} ms",
   readAuthRequired: "{request} : authentification requise",

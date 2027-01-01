@@ -19,7 +19,7 @@ export default {
   account: "Cuenta",
   application: "Aplicación",
   journalTitle: "Historial de versiones",
-  journalLoading: "Leyendo el historial…",
+  journalLoading: "Cargando el historial…",
   journalCurrent: "Versión de este dispositivo",
   quoted: "«{name}»",
   reasonWithMessage: "{reason}: {message}",

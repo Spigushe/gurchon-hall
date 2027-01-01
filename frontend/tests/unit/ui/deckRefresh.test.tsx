@@ -298,7 +298,7 @@ describe("notes de VDB (v2.7.1)", () => {
     };
     return { sheet, apply };
   };
-  const VDB_NOTES = "Auteur : Martin\n\nPlan de jeu";
+  const VDB_NOTES = "Liste de : Martin\n\nPlan de jeu";
 
   it("notes différentes, même liste : montrées, gardées par défaut, remplacées si on le choisit", async () => {
     const { sheet, apply } = await open({ notes: "Mes notes" });

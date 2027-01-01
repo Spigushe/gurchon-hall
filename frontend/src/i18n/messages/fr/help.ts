@@ -32,5 +32,5 @@ export default {
   backToHelp: "Retour à l'aide →",
   tocLabel: "Sommaire de l'aide",
   allTopics: "Toutes les rubriques",
-  articleCount: { one: "{count} article · lisible sans réseau", other: "{count} articles · lisibles sans réseau" },
+  articleCount: { one: "{count} article · lisible hors ligne", other: "{count} articles · lisibles hors ligne" },
 } satisfies Translation<typeof en>;

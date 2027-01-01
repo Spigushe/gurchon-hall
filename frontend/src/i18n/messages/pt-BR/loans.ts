@@ -65,7 +65,7 @@ export default {
   confirmRemoval: "Confirmar a exclusão",
   keep: "Manter",
   returnedOn: "Devolvido em {day}",
-  pendingSync: "Aguardando sincronização",
+  pendingSync: "Sincronização pendente",
   journalTitle: "Histórico de empréstimos",
   journalTitleCount: "Histórico de empréstimos ({count})",
   journalReading: "Carregando o histórico…",

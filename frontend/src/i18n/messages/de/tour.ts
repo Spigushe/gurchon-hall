@@ -24,7 +24,7 @@ export default {
   decksText: "Deine Decks und ihr Inhalt: Legalität, Proxies, Import aus VDB.",
   decksTarget: "der Tab „Decks“",
   gamesTitle: "Partien",
-  gamesText: "Deine Partien, deine Turniere, das Adressbuch mit Gegnern und Orten und die Bilanz.",
+  gamesText: "Deine Partien, deine Turniere, das Adressbuch mit Personen und Orten und die Bilanz.",
   gamesTarget: "der Tab „Partien“",
   searchTitle: "Suchen",
   searchText: "Eine Suche im Kartenkatalog: Text, Disziplinen, Clans, Typen. Am Desktop öffnet das Feld in der oberen Leiste dieselbe Suche.",

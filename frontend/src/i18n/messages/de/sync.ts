@@ -19,7 +19,7 @@ export default {
   account: "Konto",
   application: "App",
   journalTitle: "Versionsverlauf",
-  journalLoading: "Versionsverlauf wird gelesen…",
+  journalLoading: "Versionsverlauf wird geladen…",
   journalCurrent: "Version auf diesem Gerät",
   quoted: "„{name}“",
   reasonWithMessage: "{reason}: {message}",

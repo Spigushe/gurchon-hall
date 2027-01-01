@@ -7,7 +7,7 @@ export default {
   imageReason: "{name} : {reason}",
   capacity: "capacité {capacity}",
   inCollection: "en collection : {count}",
-  notInCollection: "absente",
+  notInCollection: "non possédée",
   searchCard: "Rechercher une carte",
   searchPlaceholder: "Nom de la carte (2 lettres au moins)",
   noCatalogSearch: "Catalogue absent : téléchargez-le (bouton « Mettre à jour le catalogue ») pour chercher une carte.",

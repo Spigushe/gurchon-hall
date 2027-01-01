@@ -147,7 +147,7 @@ describe("règles de la saisie (fonctions pures)", () => {
     expect(gameWinAdvice(5, 1.5, true, false, true)).toEqual({
       locked: false,
       checked: true,
-      help: "En finale, à égalité de VP, la victoire va au mieux classé à l'issue des rondes.",
+      help: "En finale, à égalité de VP, la victoire va à la personne la mieux classée à l'issue des rondes.",
       error: null,
     });
     expect(gameWinAdvice(5, 0, true, false, true).error).toBe("Un Game Win demande au moins 0,5 VP.");

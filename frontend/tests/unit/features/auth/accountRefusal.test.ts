@@ -26,7 +26,7 @@ const refusing = (...detail: object[]) =>
 describe("describeAccountRefusal", () => {
   it("states the rule of each refused field, once", () => {
     expect(describeAccountRefusal({ detail: [email, username, username] }, SIGN_UP_RULES)).toBe(
-      "Cette adresse e-mail n'est pas valide. Nom d'utilisateur : De 3 à 32 caractères : lettres non accentuées, chiffres, tiret ou tiret bas.",
+      "Cette adresse e-mail n'est pas valide. Identifiant : De 3 à 32 caractères : lettres non accentuées, chiffres, tiret ou tiret bas.",
     );
   });
 

@@ -15,7 +15,7 @@ Algumas ações precisam de rede: ler um deck no VDB, criar um link de compartil
 
 ## O envio
 
-Quando a conexão volta, a fila é enviada sozinha, na ordem. O indicador **Online** ou **Offline**, no alto da tela, mostra a situação. Um lançamento ainda em espera traz a indicação “Aguardando sincronização”.
+Quando a conexão volta, a fila é enviada sozinha, na ordem. O indicador **Online** ou **Offline**, no alto da tela, mostra a situação. Um lançamento ainda em espera traz a indicação “Sincronização pendente”.
 
 A página **Sincronização**, aberta pela conta, mostra os lançamentos pendentes e oferece **Sincronizar agora**. O início também oferece isso em “A fazer” quando há algo esperando.
 

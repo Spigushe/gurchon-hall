@@ -19,12 +19,12 @@ L'action est grisée tant que le deck n'est pas synchronisé, ou s'il est vide. 
 ## Récupérer le résultat
 
 1. À la fin de la partie, ouvrez **Plus** dans le jeu, puis choisissez **Envoyer à Gurchon**.
-2. Gurchon Hall ouvre une nouvelle partie avec la date, le nombre de joueurs, votre deck, votre siège, vos VP et le Game Win. Le lieu proposé est « Master of the Night ».
+2. Gurchon Hall ouvre une nouvelle partie avec la date, le nombre de personnes, votre deck, votre siège, vos VP et le Game Win. Le lieu proposé est « Master of the Night ».
 3. Vérifiez, complétez si besoin, puis enregistrez. Rien n'est gardé avant.
 
 ![Menu Plus de Master of the Night, à la fin d'une partie : Envoyer à Gurchon, Copier le lien, Exporter le journal](../../images/master-of-the-night-envoyer.png)
 
-Les adversaires ne sont pas envoyés : vous pouvez les nommer ensuite, depuis la page de la partie. Une partie déjà enregistrée n'est pas ajoutée une seconde fois.
+Les noms des adversaires ne sont pas envoyés : vous pouvez les ajouter ensuite, depuis la page de la partie. Une partie déjà enregistrée n'est pas ajoutée une seconde fois.
 
 ## Si Gurchon Hall ne s'ouvre pas
 
