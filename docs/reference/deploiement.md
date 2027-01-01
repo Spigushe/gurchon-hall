@@ -232,7 +232,9 @@ clone, `uv sync`, Python 3.14 via uv, `alembic upgrade head`, systemd unit and
 restart, API vhost, backup timer, front-end certificate,
 front-end clone and build, front-end vhost; then the database is set back to `0600` and
 the krcg catalogue is imported or updated (`scripts/import_catalog.py`, can be replayed
-with no effect when nothing has changed).
+with no effect when nothing has changed). Since v2.9.0, the import writes the version of the
+catalogue: each device compares it with its own when it opens online, and downloads the new catalogue
+by itself if they differ (about 500 KB).
 
 The API refuses to start against a database that is not at the head of the
 migrations (`app/db/schema_check.py`). As the migration precedes the
@@ -684,10 +686,11 @@ is lost, see “Restoring a copy”), then redeploy `-e gurchon_release_tag=v2.7
 `account.*` operation still queued on a device is refused with 422 by v2.7 and isolated by
 the bisection: choose the language again after upgrading.
 
-Rollback from v2.9.0: v2.9 brings R25 (`c4e8b2f71a35`), which v2.8 does not know. First downgrade, on
-the VPS, from the v2.9 code: `uv run alembic downgrade a7d3c1e94b60`. The downgrade is refused,
-before any change, as soon as a scan, a study photo, a `tester` account, an answer about sharing or a
+Rollback from v2.9.0: v2.9 brings R25 (`c4e8b2f71a35`) and R26 (`f1d6a93b7c28`), which v2.8 does not know. First downgrade, on
+the VPS, from the v2.9 code: `uv run alembic downgrade a7d3c1e94b60`. R26 comes off without loss.
+That of R25 is refused, as soon as a scan, a study photo, a `tester` account, an answer about sharing or a
 scan operation in the journal exists: in practice, from the first sign-in, and from the import of the
-study set. After that, restore the copy taken before the deployment, then redeploy
+study set. The database then stays at R25: run `uv run alembic upgrade head` to start v2.9 again. To go
+back to v2.8 all the same, restore the copy taken before the deployment, then redeploy
 `-e gurchon_release_tag=v2.8.0`. v2.8 does not know the photo folder and deletes nothing there: empty
 `~/data/gurchon-scans/pending` by hand.

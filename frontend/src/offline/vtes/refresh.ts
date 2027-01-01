@@ -36,6 +36,7 @@ import {
   isTutorialOperation,
   isVenueOperation,
 } from "./families";
+import { readCatalogState } from "./reads";
 import { mirrorScans, type ScansDb } from "./scans";
 import type { ApiClient } from "./types";
 
@@ -413,6 +414,25 @@ export function cardDetailRowOf(card: CardSearchItem): CardDetailRow {
   };
 }
 
+const CATALOG_VERSION_META_KEY = "catalogVersion";
+
+async function readServerCatalogVersion(client: ApiClient): Promise<string | null> {
+  // i18n-ignore: API path
+  const response = await client.GET("/cartes/version");
+  // i18n-ignore: request name
+  return unwrap(response, "GET /cartes/version").version;
+}
+
+/**
+ * Does the server have another catalogue than this device (Lot 22)? False for a catalogue that is
+ * missing or incomplete, which `CatalogProvider` downloads, and for a server without a version.
+ */
+export async function isCatalogOutdated(client: ApiClient, db: VtesOfflineDb): Promise<boolean> {
+  if (!(await readCatalogState(db)).complete) return false;
+  const version = await readServerCatalogVersion(client);
+  return version !== null && version !== (await db.meta.get(CATALOG_VERSION_META_KEY))?.value;
+}
+
 /**
  * Catalogue complet (environ 4 200 cartes), pour chercher et saisir hors ligne.
  *
@@ -422,8 +442,14 @@ export function cardDetailRowOf(card: CardSearchItem): CardDetailRow {
  * transaction : une lecture interrompue ne touche à aucun des deux. Face à un
  * serveur qui ne rend pas les champs nouveaux, `cards` est relu comme avant et
  * `cardDetails` n'est pas écrit : le miroir reste incomplet (`readCatalogState`).
+ *
+ * Lot 22: the version of the catalogue is read **before** the cards and written with them. An
+ * import that lands between two pages therefore leaves an old version, and the next comparison
+ * downloads the catalogue again.
  */
 export async function refreshCatalog(client: ApiClient, db: VtesOfflineDb): Promise<number> {
+  // A server without the route, or a failure: no version kept, the catalogue is read all the same.
+  const version = await readServerCatalogVersion(client).catch(() => null);
   const cards = await pages(async (offset) =>
     unwrap(
       // i18n-ignore: API path
@@ -434,7 +460,8 @@ export async function refreshCatalog(client: ApiClient, db: VtesOfflineDb): Prom
   );
   const rows = cards.map(cardRowOf);
   const details = cards.length > 0 && cards.every(hasDetails) ? cards.map(cardDetailRowOf) : null;
-  await db.transaction("rw", db.cards, db.cardDetails, async () => {
+  await db.transaction("rw", db.cards, db.cardDetails, db.meta, async () => {
+    await db.meta.put({ key: CATALOG_VERSION_META_KEY, value: version });
     await db.cards.clear();
     await db.cards.bulkPut(rows);
     if (details) {

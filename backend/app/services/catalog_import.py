@@ -30,7 +30,9 @@ publishes something new (translations, reprints, recent cards).
 * a card absent from the source is **not** deleted, since copies or decks may reference
   it;
 * everything is done in a single transaction: a corrupt file does not leave a
-  half-imported catalogue.
+  half-imported catalogue;
+* the version of the catalogue is written in that same transaction (Lot 22): devices
+  compare it with theirs to know whether to download the catalogue again.
 
 The date of legality (`legal` in krcg) feeds `Card.legal_from`, updated on replay. The
 krcg list appears after the commercial release: the rule applies as is (card not yet
@@ -94,6 +96,7 @@ from app.models import (
     PrintOccurrence,
     Sect,
 )
+from app.services.catalog import record_version
 from app.services.catalog_promos import PROMO_SET_CODE
 from app.services.vtes_rules import crypt_sect
 
@@ -764,6 +767,10 @@ def import_catalog(
             _sync_translations(card, raw, refs, report)
         if library_meta is not None:
             _sync_library_requirements(existing, library_meta, report)
+        db.flush()
+        # The version is read back from the database, not from the objects just edited.
+        db.expire_all()
+        record_version(db)
         db.commit()
     except Exception:
         db.rollback()

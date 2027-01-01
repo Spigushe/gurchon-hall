@@ -286,6 +286,7 @@ def test_public_routes_need_no_session_at_all(api):
     any session (§7, P5).
     """
     assert api.get("/cartes").status_code == 200
+    assert api.get("/cartes/version").status_code == 200
     assert api.get("/extensions").status_code == 200
     assert api.get("/bundles").status_code == 200
     assert api.get("/langues").status_code == 200

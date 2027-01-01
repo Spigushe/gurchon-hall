@@ -31,8 +31,8 @@ remains to be delivered, Lot 15b moving to v3 (V26 of
 37 tables and twenty-four Alembic revisions, all applied in production (the
 last one, R24 `a7d3c1e94b60`, carries the account languages and the details of
 refusals); the contract, 88 operations on 56 paths, and `/sync`, 32 types.
-In progress, not in production: Lot 22 (v2.9.0), card scan, with R25 `c4e8b2f71a35`, 39 tables,
-102 operations on 67 paths and 35 `/sync` types
+In progress, not in production: Lot 22 (v2.9.0), card scan, with R25 `c4e8b2f71a35` and R26 `f1d6a93b7c28`,
+40 tables, 103 operations on 68 paths and 35 `/sync` types
 ([`docs/lots/22-card-scan/decisions.md`](docs/lots/22-card-scan/decisions.md)).
 
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
@@ -135,7 +135,7 @@ same time: the code on `main` reads `card_set.is_placeholder` (added by
 `scripts/import_catalog.py`. Remedy: empty the three tables (or start again from a new
 database), then `upgrade head` before rerunning the import.
 
-**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0), 102 on 67 with Lot 22,
+**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0), 103 on 68 with Lot 22,
 tracked one by one in
 [`docs/reference/routes.md`](docs/reference/routes.md). A business UI
 for viewing and entering data exists for the collection and its storage places
@@ -302,8 +302,8 @@ These rules fall to the **architecte-contrat** agent (`regles-vtes` skill).
 ## 6. Data model (relational)
 
 Tables, invariants and revisions: [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-In short: SQLAlchemy 2.0 (`backend/app/models/`), 39 tables, twenty-five
-Alembic revisions from `a59a3613de12` to `c4e8b2f71a35` (R25, Lot 22, not yet in
+In short: SQLAlchemy 2.0 (`backend/app/models/`), 40 tables, twenty-six
+Alembic revisions from `a59a3613de12` to `f1d6a93b7c28` (R26, Lot 22, not yet in
 production, where the head is R24 `a7d3c1e94b60`), SQLite with `PRAGMA foreign_keys = ON`
 on each connection. Each private piece of data carries a `user_id`; the catalogue and the
 reference tables (except `venue`) are shared. Dates in UTC, closed enums as named
@@ -324,7 +324,7 @@ through the **architecte-contrat** agent before implementation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md): role of each
   route, authentication, errors, contract conventions;
 - [`docs/reference/routes.md`](docs/reference/routes.md): access, codes and lot of
-  origin of each of the 102 operations;
+  origin of each of the 103 operations;
 - [`docs/reference/sync.md`](docs/reference/sync.md): `POST /sync`, maintained at each
   release.
 

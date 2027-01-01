@@ -279,6 +279,14 @@ class CardSearchItem(CardListItem):
     )
 
 
+class CatalogVersionRead(ReadModel):
+    """`GET /cartes/version` (Lot 22): compared, never interpreted."""
+
+    version: str | None = Field(
+        description="Opaque; null as long as no import has written it."
+    )
+
+
 class CardRead(CardListItem):
     """Full sheet of a catalogue card."""
 

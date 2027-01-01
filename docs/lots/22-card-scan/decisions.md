@@ -30,6 +30,12 @@ measurements and the trials set aside are in the study.
 - **D16, a guided tour, “Scan cards”**, started from the help, next to the article of the same name. It takes no
   photo and saves nothing.
 
+**Catalogue**
+
+- **D17, a new catalogue reaches devices by itself.** After an import that changes something, each device
+  downloads the whole catalogue again in the background, at its next refresh. The old copy serves
+  until then.
+
 **Photos waiting for an answer**
 
 - **D8, they are on the server, tied to the account**, and visible from its other devices. They are
@@ -75,6 +81,11 @@ measurements and the trials set aside are in the study.
 - **A7, when no card stands out, the title is read again** with more contrast (Mister Schwartz, missed on
   a sharp photo).
 
+- **A8, the version of the catalogue is the fingerprint of what devices download** (`GET /cartes/version`,
+  R26). Replaying the same import keeps it; a changed card, or a new field in the route, changes it. The
+  device keeps the version read before the cards: an import that lands during a download leads to one more.
+  After a failure, it waits 15 minutes before trying again, without a message.
+
 ## Measurements
 
 On a PC, with the 180 study photos: the right card comes first 171 times and is among the first three 174
@@ -96,8 +107,6 @@ the beta.
 - Sharing on by default has not been reviewed by a lawyer.
 - Labels that come from users are not reread: a validation made too fast becomes a wrong label. An
   administrator can correct it.
-- A device only sees new sets and promos after a forced update of the catalogue. The automatic
-  download is planned in this lot and not started ([roadmap-v2.md](../../roadmap-v2.md), point 31).
 - The Spanish, German and Brazilian texts have not been read by a native speaker.
 
 ## Acceptance, before merging
@@ -118,10 +127,12 @@ On `gurchon-staging.spigushe.com` with a phone, never in production:
 9. Correct a reading whose card, language and set are all wrong until the question comes up, and accept: the
    name and address show on that photo only.
 10. Turn sharing off, answer several readings: nothing new in `#/etude`.
-11. Start the guided tour from the help, on the phone: each step shows the right button.
+11. Import a catalogue that differs, then reopen the application: the new card appears without pressing
+    “Update”.
+12. Start the guided tour from the help, on the phone: each step shows the right button.
 
 Also before production:
 
-- try R25 on a copy of the production database (`scripts/compare_db.py`);
+- try R25 and R26 on a copy of the production database (`scripts/compare_db.py`);
 - get Black Chantry's agreement to host copies of its promo images;
 - run the new tasks of the playbook (photo folder, promo images) on staging.

@@ -221,7 +221,7 @@ The other reads (`useLocalStock`, `useLocalDecks`, `useLocalDeckCards`,
 `useLocalCardSearch`) return `undefined` as long as the first read has not
 completed, then always a list (empty if nothing).
 
-The full catalogue (about 4,200 cards) is only loaded on request:
+The full catalogue (about 4,200 cards) is loaded on request, or when its version has changed on the server:
 `runtime.refresh({ catalog: true })`. Without it, offline entry cannot
 offer a card unknown to the snapshot. Since the Search lot, it fills two
 stores (`cards` and `cardDetails`): see "Enriched catalogue and Search".
@@ -861,6 +861,13 @@ reading of the catalogue once, online, when it is empty **or incomplete**
 (`CatalogState.detailsComplete`); it is not repeated if the server still does not return
 the details, the “Update” button remaining there. A return of the network allows a
 new attempt.
+
+**Followed by its version (Lot 22).** `refreshCatalog` keeps in `meta` (`catalogVersion`) the version
+given by `GET /cartes/version`, read before the cards and written with them. After each
+automatic `refresh`, `followCatalog` (`runtime.ts`) compares it with the server's and, if they
+differ, downloads the catalogue again without making `refresh` wait. One download at a time:
+“Update” joins the one in progress. A failure is silent and tries again after 15 minutes; a
+server without the route changes nothing.
 
 **Memory read.** `runtime.catalog` (`CatalogMemory`) reads `cards` and `cardDetails` in
 one transaction, joins them and indexes them (`buildSearchCatalog`: name without punctuation,

@@ -298,3 +298,17 @@ class CardTranslation(Base):
 
     card: Mapped[Card] = relationship(back_populates="translations")
     language: Mapped[Language] = relationship()
+
+
+class CatalogVersion(Base):
+    """Fingerprint of the catalogue as devices download it (Lot 22, R26).
+
+    A single row, written by the import: a device whose copy carries another value
+    downloads the catalogue again. No row: nothing was imported since R26.
+    """
+
+    __tablename__ = "catalog_version"
+    __table_args__ = (CheckConstraint("id = 1", name="single_row"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version: Mapped[str] = mapped_column(String(64))

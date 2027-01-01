@@ -219,6 +219,8 @@ export interface FakeServer {
     depositsApplied: number;
     /** Catalogue servi par `GET /cartes`, dans la forme du contrat. */
     catalog: CardSearchItem[];
+    /** `GET /cartes/version` (Lot 22); null, as on a server without an import since R26. */
+    catalogVersion: string | null;
     /** Vrai : `GET /cartes` rend la forme d'avant le lot Chercher (ancien serveur). */
     legacyCatalog: boolean;
   };
@@ -297,6 +299,7 @@ export function createFakeServer(): FakeServer {
     requests: [],
     depositsApplied: 0,
     catalog: CARDS.map((card) => searchItem({ ...card, cardSetIds: [CARD_SET_ID] })),
+    catalogVersion: null,
     legacyCatalog: false,
   };
   const next: FakeServer["next"] = {
@@ -1163,6 +1166,7 @@ export function createFakeServer(): FakeServer {
       if (url.pathname === "/moi/tutoriels") {
         return json([...state.tutorials.values()].sort((a, b) => a.tutorial_key.localeCompare(b.tutorial_key)));
       }
+      if (url.pathname === "/cartes/version") return json({ version: state.catalogVersion });
       if (url.pathname === "/cartes") {
         if (next.catalogGate) await next.catalogGate;
         return json(page(state.legacyCatalog ? state.catalog.map(legacyListItem) : state.catalog));

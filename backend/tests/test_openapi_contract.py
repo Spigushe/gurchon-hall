@@ -90,6 +90,7 @@ EXPECTED_OPERATIONS = {
     # v1.2.2 (A10): display name in the reports.
     ("patch", "/moi"): "updateCurrentUser",
     ("get", "/cartes"): "listCards",
+    ("get", "/cartes/version"): "getCatalogVersion",
     ("get", "/cartes/{card_id}"): "getCard",
     ("get", "/cartes/promos/{file_name}"): "getPromoImage",
     ("get", "/bundles"): "listBundles",

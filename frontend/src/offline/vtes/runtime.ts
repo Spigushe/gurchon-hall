@@ -99,6 +99,7 @@ import {
   type VenuePatch,
 } from "./operations";
 import {
+  isCatalogOutdated,
   refreshCardSets,
   refreshCatalog,
   refreshDecksAndLoans,
@@ -498,7 +499,10 @@ export interface VtesOfflineOptions {
   dbName?: string;
   /** Options du moteur (backoff, taille de lot, verrou, connectivité injectée…). */
   engine?: Partial<Omit<SyncEngineOptions<VtesOperation>, "outbox" | "transport">>;
-  /** Rafraîchir les miroirs au démarrage, au retour du réseau et après chaque rejeu (défaut : oui). */
+  /**
+   * Rafraîchir les miroirs au démarrage, au retour du réseau et après chaque rejeu (défaut : oui),
+   * et relire le catalogue quand celui du serveur a changé (Lot 22).
+   */
   autoRefresh?: boolean;
   clock?: OperationClock;
   /** Délai au-delà duquel un rafraîchissement des miroirs est déclaré perdu (défaut : 60 s). */
@@ -513,6 +517,8 @@ export interface VtesOfflineOptions {
 
 const DEFAULT_REFRESH_TIMEOUT_MS = 60_000;
 const DEFAULT_CATALOG_TIMEOUT_MS = 180_000;
+/** After a background download of the catalogue that failed, the time before the next try. */
+const CATALOG_RETRY_MS = 15 * 60_000;
 
 /**
  * Édition de la table d'une partie dont la table est inconnue sur cet appareil
@@ -726,7 +732,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
    * et **sans** relecture si un verdict de sync tombe en route — il ne dépend
    * pas de la file, un rejeu ne le rend pas périmé.
    */
-  const runCatalog = async (): Promise<RefreshReport> => {
+  const readCatalog = async (): Promise<RefreshReport> => {
     try {
       await refreshCatalog(client, db);
       return { complete: true, refreshed: ["catalog"], errors: [], authRequired: false };
@@ -741,6 +747,36 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     }
   };
 
+  // One download at a time: “Update” pressed during a background download joins it.
+  let catalogRun: Promise<RefreshReport> | null = null;
+  const runCatalog = (): Promise<RefreshReport> => {
+    catalogRun ??= guarded(readCatalog(), catalogTimeoutMs, "offline.catalogTimeout").finally(() => {
+      catalogRun = null;
+    });
+    return catalogRun;
+  };
+
+  /**
+   * Downloads the catalogue again when the server has another version (Lot 22): new sets and promos
+   * arrive by themselves. Outside `refresh`, which does not wait for it: the old copy serves until
+   * the new one replaces it, in one transaction. A failure stays silent and tries again later.
+   */
+  let followingCatalog = false;
+  let catalogRetryAt = 0;
+  const followCatalog = async (): Promise<void> => {
+    if (followingCatalog || catalogRun || Date.now() < catalogRetryAt) return;
+    followingCatalog = true;
+    try {
+      if ((await isCatalogOutdated(client, db)) && !(await runCatalog()).complete) {
+        catalogRetryAt = Date.now() + CATALOG_RETRY_MS;
+      }
+    } catch {
+      // No network, older server or closed database: the next refresh compares again.
+    } finally {
+      followingCatalog = false;
+    }
+  };
+
   const merge = (a: RefreshReport, b: RefreshReport): RefreshReport => ({
     complete: a.complete && b.complete,
     refreshed: [...a.refreshed, ...b.refreshed],
@@ -750,8 +786,10 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
 
   const runRefresh = async (opts: RefreshOptions): Promise<RefreshReport> => {
     const mirrors = await guarded(runMirrors());
-    if (!opts.catalog || !isOnline()) return mirrors;
-    return merge(mirrors, await guarded(runCatalog(), catalogTimeoutMs, "offline.catalogTimeout"));
+    if (!isOnline()) return mirrors;
+    if (opts.catalog) return merge(mirrors, await runCatalog());
+    if (autoRefresh) void followCatalog();
+    return mirrors;
   };
 
   // Coalescence : un rafraîchissement en cours, et au plus un derrière lui.

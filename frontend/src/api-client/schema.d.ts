@@ -269,6 +269,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cartes/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version of the catalogue
+         * @description Fingerprint of everything `GET /cartes` returns, written by the catalogue import. It changes if, and only if, a card, a printing or a field of the list changes: a device whose copy carries another version downloads the catalogue again. Null as long as no import has written it (Lot 22).
+         */
+        get: operations["getCatalogVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cartes/{card_id}": {
         parameters: {
             query?: never;
@@ -2254,6 +2274,17 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /**
+         * CatalogVersionRead
+         * @description `GET /cartes/version` (Lot 22): compared, never interpreted.
+         */
+        CatalogVersionRead: {
+            /**
+             * Version
+             * @description Opaque; null as long as no import has written it.
+             */
+            version: string | null;
         };
         /**
          * ClanRead
@@ -7929,6 +7960,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getCatalogVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogVersionRead"];
                 };
             };
         };
