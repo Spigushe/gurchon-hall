@@ -9,9 +9,15 @@ route would have refused” and the tests.
 The six routes have been in the contract since step A1 and served since step B1. Step A2
 (D19) adds no route: a borrowed card goes into a deck through `createLoan` or
 `updateLoan`, and is returned from its deck line through `returnLoan`.
+
+`/prets/preparations` (Lot 23): the loans being prepared while their cards are scanned.
+Declared before `/prets/{loan_id}`, which would otherwise take the word for a number.
 """
 
-from fastapi import APIRouter, Response
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Path, Response
 
 from app.routers.common import (
     CONFLICT,
@@ -23,10 +29,19 @@ from app.routers.common import (
     PathId,
     no_content,
 )
-from app.schemas.loan import LoanCreate, LoanRead, LoanReturnCreate, LoanUpdate
-from app.services import loans
+from app.schemas.loan import (
+    LoanCreate,
+    LoanDraftRead,
+    LoanDraftWrite,
+    LoanRead,
+    LoanReturnCreate,
+    LoanUpdate,
+)
+from app.services import loan_drafts, loans, scans
 
 router = APIRouter(prefix="/prets", tags=["prets"], responses=UNAUTHENTICATED)
+
+DraftId = Annotated[UUID, Path(description="Identifier chosen by the client (UUID).")]
 
 
 @router.get(
@@ -69,6 +84,66 @@ def list_loans(db: DbSession, user: CurrentUser):
 )
 def create_loan(payload: LoanCreate, db: DbSession, user: CurrentUser):
     return loans.create_loan(db, user.id, payload)
+
+
+# --------------------------------------------------------------------------
+# Loans being prepared (Lot 23)
+# --------------------------------------------------------------------------
+
+
+@router.get(
+    "/preparations",
+    response_model=list[LoanDraftRead],
+    operation_id="listLoanDrafts",
+    summary="Loans being prepared",
+    description=(
+        "The loans whose cards are being scanned and none of which was confirmed yet, "
+        "whatever the device, the most recent first. Their cards are the scans whose "
+        "target they are (`GET /scans?scope=all`)."
+    ),
+)
+def list_loan_drafts(db: DbSession, user: CurrentUser):
+    return loan_drafts.list_drafts(db, user.id)
+
+
+@router.put(
+    "/preparations/{draft_id}",
+    response_model=LoanDraftRead,
+    operation_id="saveLoanDraft",
+    summary="Prepare a loan",
+    description=(
+        "Creates or rewrites a loan being prepared: who, which way and when. It "
+        "becomes a loan when its first scan is confirmed (`confirmScanForLoan`), and "
+        "is deleted after 7 days otherwise. 404 if the person does not exist; 409 if "
+        'the loan already exists; 422 for "Moi" or an expected date before the loan. '
+        "Offline equivalent: `loan_draft.save`."
+    ),
+    responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
+)
+def save_loan_draft(
+    draft_id: DraftId, payload: LoanDraftWrite, db: DbSession, user: CurrentUser
+):
+    return loan_drafts.save_draft(db, user.id, str(draft_id), payload)
+
+
+@router.delete(
+    "/preparations/{draft_id}",
+    status_code=204,
+    response_class=Response,
+    operation_id="deleteLoanDraft",
+    summary="Give up a loan being prepared",
+    description=(
+        "Deletes it with its waiting scans and their photos. Idempotent, and without "
+        "effect on the loan it became. Offline equivalent: `loan_draft.delete`."
+    ),
+    responses=FORBIDDEN_ORIGIN,
+)
+def delete_loan_draft(
+    draft_id: DraftId, response: Response, db: DbSession, user: CurrentUser
+):
+    loan_drafts.delete_draft(db, user.id, str(draft_id))
+    scans.sweep(db, user.id)
+    return no_content(response)
 
 
 @router.get(

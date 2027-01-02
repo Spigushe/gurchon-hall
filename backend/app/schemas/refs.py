@@ -192,7 +192,11 @@ class LoanRef(WriteModel):
 
     loan_id: int | None = Field(default=None, ge=1, le=MAX_DB_INT)
     client_ref: ClientRef | None = Field(
-        default=None, description=_CLIENT_REF_DESCRIPTION
+        default=None,
+        description=(
+            _CLIENT_REF_DESCRIPTION + " For a loan prepared by scanning (Lot 23), the "
+            "identifier of the prepared loan: it still designates the loan it became."
+        ),
     )
 
     @model_validator(mode="after")

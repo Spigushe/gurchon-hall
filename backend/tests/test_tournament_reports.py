@@ -774,12 +774,12 @@ def test_the_contract_counts_its_operations_and_paths():
     Lot 18 (A1), plus six operations on three paths for loans at Lot 14b (A1), plus
     two operations on two paths under `/moi/tutoriels` at Lot 19, two under `/moi` for
     the languages at Lot 21, and fifteen on twelve paths at Lot 22 (card scan,
-    and the version of the catalogue).
+    and the version of the catalogue), then six on five paths at Lot 23 (A1).
     """
     paths = app.openapi()["paths"]
     methods = {"get", "post", "put", "patch", "delete"}
     count = sum(1 for item in paths.values() for method in item if method in methods)
-    assert (count, len(paths)) == (103, 68)
+    assert (count, len(paths)) == (109, 73)
 
 
 # --------------------------------------------------------------------------

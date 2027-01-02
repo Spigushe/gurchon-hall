@@ -341,12 +341,12 @@ def test_every_index_has_a_name():
             assert index.name, f"{table.name}: index anonyme"
 
 
-def test_model_registry_covers_forty_tables():
-    """Net: the model describes 40 tables, no more no less (Lot 6: +2, Lot 8: +3, Lot
+def test_model_registry_covers_forty_one_tables():
+    """Net: the model describes 41 tables, no more no less (Lot 6: +2, Lot 8: +3, Lot
     13: +2, tournament report lot: +2, Lot 14: +1, Lot 14b: +3, Lot 19: +1,
-    Lot 22: +3).
+    Lot 22: +3, Lot 23: +1).
     """
-    assert len(Base.metadata.tables) == 40
+    assert len(Base.metadata.tables) == 41
     assert set(Base.metadata.tables) == {
         "language",
         "clan",
@@ -365,6 +365,7 @@ def test_model_registry_covers_forty_tables():
         "catalog_version",
         "inventory",
         "loan",
+        "loan_draft",
         "loan_line",
         "loan_return",
         "card_copy",

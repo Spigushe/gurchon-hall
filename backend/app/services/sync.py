@@ -80,12 +80,17 @@ from app.schemas.sync import (
     InventoryUpdateOperation,
     LoanCreateOperation,
     LoanDeleteOperation,
+    LoanDraftDeleteOperation,
+    LoanDraftSaveOperation,
     LoanReturnOperation,
     LoanUpdateOperation,
     PlayerCreateOperation,
     PlayerDeleteOperation,
     PlayerUpdateOperation,
+    ScanConfirmDeckOperation,
+    ScanConfirmLoanOperation,
     ScanConfirmOperation,
+    ScanConfirmReturnOperation,
     ScanDeleteOperation,
     StockDeleteOperation,
     StockTransferOperation,
@@ -111,6 +116,7 @@ from app.services import (
     decks,
     games,
     inventories,
+    loan_drafts,
     loans,
     players,
     refs,
@@ -576,9 +582,10 @@ def _execute_account(db: Session, user_id: int, operation: AnySyncOperation) -> 
 
 
 def _execute_scan(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
-    """The two scan operations (Lot 22). The verdict names neither the scan nor the
-    card: kept next to a date, they would link the photos of the study set to the
-    account. The router deletes the photos once the batch is committed.
+    """The scan operations (Lots 22 and 23). The verdict names neither the scan, nor
+    the card, nor the deck or the loan it went to: kept next to a date, they would link
+    the photos of the study set to the account. The router deletes the photos once the
+    batch is committed.
     """
     match operation:
         case ScanConfirmOperation(scan_id=scan_id, data=data):
@@ -589,6 +596,28 @@ def _execute_scan(db: Session, user_id: int, operation: AnySyncOperation) -> Tou
         case ScanDeleteOperation(scan_id=scan_id):
             scans.discard(db, user_id, str(scan_id))
             return Touched(SyncResourceKind.SCAN)
+
+        case ScanConfirmDeckOperation(scan_id=scan_id, data=data):
+            scans.confirm_for_deck(db, user_id, str(scan_id), data)
+            return Touched(SyncResourceKind.SCAN)
+
+        case ScanConfirmLoanOperation(scan_id=scan_id, data=data):
+            scans.confirm_for_loan(db, user_id, str(scan_id), data)
+            return Touched(SyncResourceKind.SCAN)
+
+        case ScanConfirmReturnOperation(scan_id=scan_id, data=data):
+            scans.confirm_return(db, user_id, str(scan_id), data)
+            return Touched(SyncResourceKind.SCAN)
+
+        case LoanDraftSaveOperation(draft_id=draft_id, data=data):
+            loan_drafts.save_draft(
+                db, user_id, str(draft_id), data, allow_client_ref=True
+            )
+            return Touched(SyncResourceKind.LOAN_DRAFT)
+
+        case LoanDraftDeleteOperation(draft_id=draft_id):
+            loan_drafts.delete_draft(db, user_id, str(draft_id))
+            return Touched(SyncResourceKind.LOAN_DRAFT)
 
     raise AssertionError(f"Unhandled operation type: {operation.type!r}")
 

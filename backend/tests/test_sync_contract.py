@@ -435,8 +435,14 @@ def test_the_batch_is_a_discriminated_union_usable_from_typescript():
         "scan.confirm",
         "scan.delete",
         "account.set_scan_sharing",
+        # Lot 23 (step A1)
+        "scan.confirm_deck",
+        "scan.confirm_loan",
+        "scan.confirm_return",
+        "loan_draft.save",
+        "loan_draft.delete",
     }
-    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 35
+    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 40
 
 
 def test_the_batch_reuses_the_payloads_of_the_online_routes():

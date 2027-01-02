@@ -131,7 +131,12 @@ from app.schemas.errors import (
     ErrorParams,
 )
 from app.schemas.inventory import InventoryCreate, InventoryUpdate
-from app.schemas.loan import LoanCreate, LoanReturnCreate, LoanUpdate
+from app.schemas.loan import (
+    LoanCreate,
+    LoanDraftWrite,
+    LoanReturnCreate,
+    LoanUpdate,
+)
 from app.schemas.play import (
     GameCreate,
     GameTableReplace,
@@ -155,7 +160,12 @@ from app.schemas.refs import (
     TournamentRef,
     VenueRef,
 )
-from app.schemas.scan import ScanValidation
+from app.schemas.scan import (
+    ScanDeckValidation,
+    ScanLoanValidation,
+    ScanReturnValidation,
+    ScanValidation,
+)
 from app.schemas.tutorial import TutorialKey, TutorialProgressWrite
 
 MAX_SYNC_OPERATIONS = 200
@@ -750,6 +760,90 @@ class AccountSetScanSharingOperation(SyncOperationBase):
     data: ScanSharingWrite
 
 
+# --------------------------------------------------------------------------
+# Lot 23: card scan for decks and loans
+# --------------------------------------------------------------------------
+#
+# Three answers next to `scan.confirm`, which keeps its shape: the queues of v2.9.0
+# replay unchanged. Each one closes its scan and writes in one savepoint; a refusal
+# leaves the scan waiting.
+
+
+class ScanConfirmDeckOperation(SyncOperationBase):
+    """Puts the card of a scan in a deck.
+
+    Equivalent of `POST /scans/{scan_id}/validation/deck` (`confirmScanForDeck`). A
+    delta where `deck_card.upsert` is a state: two devices that answer the scans of one
+    deck do not overwrite each other, and a scan is only handled once (`conflict`,
+    `scan_already_handled`). The journal keeps the kind `scan` only, neither the deck
+    nor the card.
+    """
+
+    type: Literal["scan.confirm_deck"]
+    scan_id: UUID
+    data: ScanDeckValidation
+
+
+class ScanConfirmLoanOperation(SyncOperationBase):
+    """Lends or borrows the card of a scan.
+
+    Equivalent of `POST /scans/{scan_id}/validation/pret` (`confirmScanForLoan`). The
+    first one of a prepared loan creates the loan, whatever the device; the following
+    ones join it. Later operations designate that loan by `client_ref`, the identifier
+    of the prepared loan. Same journal as `scan.confirm_deck`.
+    """
+
+    type: Literal["scan.confirm_loan"]
+    scan_id: UUID
+    data: ScanLoanValidation
+
+
+class ScanConfirmReturnOperation(SyncOperationBase):
+    """Records the return of the card of a scan, one copy.
+
+    Equivalent of `POST /scans/{scan_id}/validation/retour` (`confirmScanReturn`). Same
+    journal as `scan.confirm_deck`.
+    """
+
+    type: Literal["scan.confirm_return"]
+    scan_id: UUID
+    data: ScanReturnValidation
+
+
+class LoanDraftSaveOperation(SyncOperationBase):
+    """Creates or rewrites a loan being prepared.
+
+    Equivalent of `PUT /prets/preparations/{draft_id}` (`saveLoanDraft`). A state: the
+    last one received wins. `conflict` if the loan already exists: it is then changed by
+    `loan.update`.
+    """
+
+    type: Literal["loan_draft.save"]
+    draft_id: UUID
+    data: LoanDraftWrite
+
+
+class LoanDraftDeleteOperation(SyncOperationBase):
+    """Gives up a loan being prepared, with its waiting scans and their photos (D25).
+
+    Equivalent of `DELETE /prets/preparations/{draft_id}` (`deleteLoanDraft`). Never
+    rejected; without effect on the loan it became.
+    """
+
+    type: Literal["loan_draft.delete"]
+    draft_id: UUID
+
+
+LOT23_SYNC_OPERATIONS = (
+    ScanConfirmDeckOperation,
+    ScanConfirmLoanOperation,
+    ScanConfirmReturnOperation,
+    LoanDraftSaveOperation,
+    LoanDraftDeleteOperation,
+)
+"""The five types of Lot 23, joined to `AnySyncOperation` from step A1."""
+
+
 LOT14_SYNC_OPERATIONS = (
     InventoryCreateOperation,
     InventoryUpdateOperation,
@@ -811,7 +905,12 @@ AnySyncOperation = Annotated[
     | AccountSetCardLanguageOperation
     | ScanConfirmOperation
     | ScanDeleteOperation
-    | AccountSetScanSharingOperation,
+    | AccountSetScanSharingOperation
+    | ScanConfirmDeckOperation
+    | ScanConfirmLoanOperation
+    | ScanConfirmReturnOperation
+    | LoanDraftSaveOperation
+    | LoanDraftDeleteOperation,
     Field(discriminator="type"),
 ]
 """Union discriminated by `type`.

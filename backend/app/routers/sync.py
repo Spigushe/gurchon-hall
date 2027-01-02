@@ -30,6 +30,9 @@ from app.services.errors import UnavailableError
 
 router = APIRouter(tags=["sync"])
 
+_MAY_CLOSE_SCANS = ("scan.", "loan_draft.delete", "loan.delete", "deck.delete")
+"""Deleting a deck or a loan deletes its waiting scans (D25 of Lot 23)."""
+
 
 @router.post(
     "/sync",
@@ -74,7 +77,8 @@ def sync_operations(
             code="write_in_progress",
             headers={"Retry-After": str(RETRY_AFTER_SECONDS)},
         ) from error
-    if any(operation.type.startswith("scan.") for operation in payload.operations):
+    types = (operation.type for operation in payload.operations)
+    if any(type_.startswith(_MAY_CLOSE_SCANS) for type_ in types):
         # After the batch is committed: a photo is only deleted once its scan is closed.
         scans.sweep(db, user.id)
     return result

@@ -141,6 +141,12 @@ MINIMAL_CREATE = {
         "card_set_id": 1,
         "quantity": 1,
     },
+    # Lot 23 (A1): a loan being prepared.
+    loan.LoanDraftWrite: {
+        "direction": "out",
+        "player": {"player_id": 2},
+        "lent_on": date(2027, 1, 2),
+    },
 }
 
 UPDATE_SCHEMAS = [

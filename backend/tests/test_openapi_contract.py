@@ -203,6 +203,13 @@ EXPECTED_OPERATIONS = {
     ("delete", "/scans/{scan_id}"): "deleteScan",
     ("get", "/scans/{scan_id}/image"): "readScanImage",
     ("post", "/scans/{scan_id}/validation"): "confirmScan",
+    # Lot 23, step A1: scan for decks and loans.
+    ("post", "/scans/{scan_id}/validation/deck"): "confirmScanForDeck",
+    ("post", "/scans/{scan_id}/validation/pret"): "confirmScanForLoan",
+    ("post", "/scans/{scan_id}/validation/retour"): "confirmScanReturn",
+    ("get", "/prets/preparations"): "listLoanDrafts",
+    ("put", "/prets/preparations/{draft_id}"): "saveLoanDraft",
+    ("delete", "/prets/preparations/{draft_id}"): "deleteLoanDraft",
     ("get", "/etude/photos"): "listStudyPhotos",
     ("put", "/etude/photos/{photo_id}"): "addStudyPhoto",
     ("patch", "/etude/photos/{photo_id}"): "updateStudyPhoto",

@@ -192,6 +192,12 @@ def test_twelve_operations_one_per_new_type():
         "scan.confirm",
         "scan.delete",
         "account.set_scan_sharing",
+        # Lot 23 (A1): covered by `test_lot23_scan_targets`.
+        "scan.confirm_deck",
+        "scan.confirm_loan",
+        "scan.confirm_return",
+        "loan_draft.save",
+        "loan_draft.delete",
         # Lot 18 (A1): covered by `test_lot18_reprint`.
         "deck_card.reprint",
         # Lot 14b (A1): covered by `test_lot14b_loans`.

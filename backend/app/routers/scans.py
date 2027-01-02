@@ -23,9 +23,14 @@ from app.routers.common import (
     no_content,
     require_role,
 )
-from app.schemas.collection import CardCopyRead
+from app.schemas.collection import CardCopyRead, DeckCardRead
+from app.schemas.loan import LoanRead
 from app.schemas.scan import (
+    ScanDeckValidation,
+    ScanLoanValidation,
     ScanRead,
+    ScanReturnValidation,
+    ScanScope,
     ScanValidation,
     ScanWrite,
     StudyBenchLabelRead,
@@ -72,13 +77,17 @@ def _jpeg(image: bytes) -> Response:
     operation_id="listScans",
     summary="Scans waiting for validation",
     description=(
-        "The scans of the account that nobody has validated or discarded, whatever the "
-        "device that sent them, the oldest first. A scan is deleted 7 days after the "
-        "photo was taken."
+        "The scans of the account that nobody has validated or discarded, whatever "
+        "the device that sent them, the oldest first. A scan is deleted 7 days after "
+        "the photo was taken. Without `scope=all`, only the scans of the Collection "
+        "come back: a device that does not know the targets would add the cards of a "
+        "deck or a loan to the Collection."
     ),
 )
-def list_scans(db: DbSession, user: CurrentUser):
-    return scans.list_scans(db, user)
+def list_scans(
+    db: DbSession, user: CurrentUser, scope: ScanScope = ScanScope.COLLECTION
+):
+    return scans.list_scans(db, user, scope)
 
 
 @router.put(
@@ -91,9 +100,17 @@ def list_scans(db: DbSession, user: CurrentUser):
         "changes nothing. 409 if the scan was already handled, if it is more than 7 "
         "days old or if the identifier designates another photo: sending it again is "
         "pointless. 507 if 200 scans are waiting or if the server has no room left: "
-        "the device keeps the photo and sends it later."
+        "the device keeps the photo and sends it later. `target` names the deck or "
+        "the loan the card is for, also by client reference; 404 or 409 if it does "
+        "not exist or was deleted, its scans being deleted with it. An archived deck "
+        "or a returned loan still receives the scans taken before."
     ),
-    responses={**CONFLICT, **FORBIDDEN_ORIGIN, **INSUFFICIENT_STORAGE},
+    responses={
+        **NOT_FOUND,
+        **CONFLICT,
+        **FORBIDDEN_ORIGIN,
+        **INSUFFICIENT_STORAGE,
+    },
 )
 def send_scan(scan_id: ScanId, payload: ScanWrite, db: DbSession, user: CurrentUser):
     return scans.receive(db, user, str(scan_id), payload)
@@ -133,6 +150,75 @@ def confirm_scan(
     copy = scans.confirm(db, user.id, str(scan_id), inventory_id, payload)
     scans.sweep(db, user.id)
     return copy
+
+
+@router.post(
+    "/{scan_id}/validation/deck",
+    response_model=DeckCardRead,
+    operation_id="confirmScanForDeck",
+    summary="Put the card of a scan in a deck",
+    description=(
+        "Replaces a proxy of the same card, even of another printing, or adds the "
+        "card if none is left; returns the line of the scanned printing. With "
+        "`in_place_of`, replaces a real copy, or closes the scan without any change "
+        "if the card is the copy already in the deck. The copy "
+        "comes from the collection, or joins it if none is free. 409 if the deck is "
+        "archived or deleted, or if several storages have a free copy and none is "
+        "given. One copy per scan, a delta: 409 if the scan was already handled. A "
+        "refusal leaves it waiting. Offline equivalent: `scan.confirm_deck`."
+    ),
+    responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
+)
+def confirm_scan_for_deck(
+    scan_id: ScanId, payload: ScanDeckValidation, db: DbSession, user: CurrentUser
+):
+    line = scans.confirm_for_deck(db, user.id, str(scan_id), payload)
+    scans.sweep(db, user.id)
+    return line
+
+
+@router.post(
+    "/{scan_id}/validation/pret",
+    response_model=LoanRead,
+    operation_id="confirmScanForLoan",
+    summary="Lend or borrow the card of a scan",
+    description=(
+        "Adds the card to a running loan, or creates the loan being prepared with its "
+        "first card. 409 if all the cards of the loan are back, if several sources "
+        "have a free copy and none is given, or for a refusal of `updateLoan` "
+        "(championship, deck served). One copy per scan, a delta: 409 if the scan was "
+        "already handled. A refusal leaves it waiting. Offline equivalent: "
+        "`scan.confirm_loan`."
+    ),
+    responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
+)
+def confirm_scan_for_loan(
+    scan_id: ScanId, payload: ScanLoanValidation, db: DbSession, user: CurrentUser
+):
+    loan = scans.confirm_for_loan(db, user.id, str(scan_id), payload)
+    scans.sweep(db, user.id)
+    return loan
+
+
+@router.post(
+    "/{scan_id}/validation/retour",
+    response_model=LoanRead,
+    operation_id="confirmScanReturn",
+    summary="Record the return of the card of a scan",
+    description=(
+        "Returns one copy of a line of the loan, designated as in `returnLoan`, with "
+        "the same refusals. One copy per scan, a delta: 409 if the scan was already "
+        "handled. A refusal leaves it waiting. Offline equivalent: "
+        "`scan.confirm_return`."
+    ),
+    responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
+)
+def confirm_scan_return(
+    scan_id: ScanId, payload: ScanReturnValidation, db: DbSession, user: CurrentUser
+):
+    loan = scans.confirm_return(db, user.id, str(scan_id), payload)
+    scans.sweep(db, user.id)
+    return loan
 
 
 @router.delete(

@@ -31,6 +31,10 @@ beyond `quantity` on a deck line). The entered dates (a return or an expected da
 before the loan) are service rules, verdict `invalid` (422 online), like the dates of
 a tournament; the rest too (`app.services.loans`): free copies, deck line, proxies of
 the deck served by a borrowing, "Moi", accounts, D12.
+
+Since Lot 23, a loan can be **prepared** (`LoanDraftWrite`, `/prets/preparations`):
+who, which way and when, while its cards are scanned. It has no line, so it is not a
+loan yet; the first scan confirmed in it creates the loan (`app.schemas.scan`).
 """
 
 import json
@@ -412,5 +416,60 @@ class LoanRead(ReadModel):
     due_on: date | None = None
     notes: str | None = None
     lines: list[LoanLineRead] = []
+    draft_id: str | None = Field(
+        default=None,
+        description=(
+            "The prepared loan it comes from (Lot 23), by which an operation still in "
+            "the queue of a device may designate it; null for a loan entered by hand."
+        ),
+    )
+    created_at: datetime
+    updated_at: datetime
+
+
+# --------------------------------------------------------------------------
+# Loans being prepared (Lot 23)
+# --------------------------------------------------------------------------
+
+
+class LoanDraftWrite(WriteModel):
+    """Who, which way and when, before the first card (D15 of Lot 23).
+
+    The complete state, sent again as a whole when it changes. The dates are checked by
+    the service, like those of a loan.
+    """
+
+    direction: LoanDirection = Field(
+        description=(
+            "`out`, I lend; `in`, cards are lent to me. Can still change while the "
+            "loan is being prepared."
+        )
+    )
+    player: PlayerRef = Field(
+        description=(
+            "The person of the address book: by identifier, or by client reference "
+            "through `/sync` only (422 online)."
+        )
+    )
+    lent_on: date = Field(description="Day of the loan.")
+    due_on: date | None = Field(default=None, description="Expected return day.")
+    notes: str | None = None
+
+
+class LoanDraftRead(ReadModel):
+    """A loan being prepared. Its cards are the scans whose target it is."""
+
+    id: str
+    direction: LoanDirection
+    player_id: int
+    lent_on: date
+    due_on: date | None = None
+    notes: str | None = None
+    expires_at: datetime = Field(
+        description=(
+            "When it is deleted if no card was confirmed: 7 days after its creation, "
+            "or when its last waiting scan expires if that is later."
+        )
+    )
     created_at: datetime
     updated_at: datetime

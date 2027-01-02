@@ -6,8 +6,24 @@ export type ApiClient = Client<paths>;
 
 type Schemas = components["schemas"];
 
+/**
+ * The five `/sync` types of Lot 23, in the contract since step A1 but not written by the
+ * queue yet: the service comes with step B1 and the offline layer with step C1. Leaving
+ * them out of the union keeps its exhaustiveness checks as they are; **C1 deletes this
+ * exclusion**, and `tsc` then points at each place to complete (as in Lots 14 and 14b).
+ */
+type NotYetQueuedOperationType =
+  | "scan.confirm_deck"
+  | "scan.confirm_loan"
+  | "scan.confirm_return"
+  | "loan_draft.save"
+  | "loan_draft.delete";
+
 /** Une opération du contrat `POST /sync`, union discriminée par `type`. */
-export type VtesOperation = Schemas["SyncRequest"]["operations"][number];
+export type VtesOperation = Exclude<
+  Schemas["SyncRequest"]["operations"][number],
+  { type: NotYetQueuedOperationType }
+>;
 export type VtesOperationType = VtesOperation["type"];
 export type OperationOf<T extends VtesOperationType> = Extract<VtesOperation, { type: T }>;
 

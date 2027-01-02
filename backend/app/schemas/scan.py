@@ -4,13 +4,18 @@ A photo travels in the JSON body, in base64: one format for the whole contract,
 validated by Pydantic and typed on the client side.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import Base64Bytes, Field, StringConstraints
+from pydantic import Base64Bytes, Field, StringConstraints, model_validator
 
-from app.models.enums import CaptureMode, ScanOutcome, StudyPhotoSource
+from app.models.enums import (
+    CaptureMode,
+    ScanOutcome,
+    ScanTargetKind,
+    StudyPhotoSource,
+)
 from app.models.scan import DEVICE_MAX_LENGTH, STUDY_NOTE_MAX_LENGTH
 from app.schemas.base import (
     MAX_DB_INT,
@@ -20,7 +25,7 @@ from app.schemas.base import (
     RequiredText,
     WriteModel,
 )
-from app.schemas.refs import InventoryRef
+from app.schemas.refs import DeckRef, InventoryRef, LoanRef
 
 MAX_PHOTO_BASE64 = 8 * 1024 * 1024
 """Encoded photo: 8 MiB, that is 6 MiB of image. nginx refuses a body above 10 MB; the
@@ -63,6 +68,55 @@ class Shot(WriteModel):
 # --------------------------------------------------------------------------
 
 
+class ScanScope(StrEnum):
+    """Which waiting scans `GET /scans` returns."""
+
+    COLLECTION = "collection"
+    ALL = "all"
+
+
+class ScanTarget(WriteModel):
+    """The deck or the loan whose cards are scanned (Lot 23, D1).
+
+    A client reference is accepted here, unlike on the other online routes: the photo
+    travels outside the queue, for a deck or a loan the device may have just created.
+    """
+
+    kind: ScanTargetKind = Field(
+        description=(
+            "`deck`: cards to put in a deck. `checklist`: cards checked against a "
+            "deck, most of them already in it. `loan`: cards lent or borrowed, for a "
+            "loan that runs or is being prepared. `return`: cards that come back."
+        )
+    )
+    deck: DeckRef | None = None
+    loan: LoanRef | None = Field(
+        default=None,
+        description=(
+            "The loan; a loan being prepared is designated by its identifier, as "
+            "`client_ref`."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _the_one_its_kind_calls_for(self) -> Self:
+        for_deck = self.kind in (ScanTargetKind.DECK, ScanTargetKind.CHECKLIST)
+        if (self.deck is not None) != for_deck or (self.loan is not None) == for_deck:
+            raise ValueError(
+                "a `deck` or `checklist` target takes `deck`, the others take `loan`."
+            )
+        return self
+
+
+class ScanTargetRead(ReadModel):
+    """Exactly one identifier: the prepared loan turns into the loan it became."""
+
+    kind: ScanTargetKind
+    deck_id: int | None = None
+    loan_id: int | None = None
+    loan_draft_id: str | None = None
+
+
 class ScanWrite(Shot):
     """A scan and what the device read on it."""
 
@@ -88,6 +142,16 @@ class ScanWrite(Shot):
     read_ms: Annotated[int, Field(ge=0, le=MAX_DB_INT)] | None = Field(
         default=None, description="Duration of the reading on the device, in ms."
     )
+    sure: bool = Field(
+        default=False,
+        description=(
+            "True if the name, the set and the language are all sure (Lot 23, D27): "
+            "the scans of a deck or a loan that may be answered together."
+        ),
+    )
+    target: ScanTarget | None = Field(
+        default=None, description="Null: the Collection, as before Lot 23."
+    )
 
 
 class ScanRead(ReadModel):
@@ -108,6 +172,10 @@ class ScanRead(ReadModel):
             "case where asking for `contact` makes sense."
         )
     )
+    sure: bool = False
+    target: ScanTargetRead | None = Field(
+        default=None, description="Null: the Collection."
+    )
 
 
 class ScanValidation(WriteModel):
@@ -127,6 +195,125 @@ class ScanValidation(WriteModel):
             "corrects the reading and the photo joins the study set."
         ),
     )
+
+
+class _CardInHand(WriteModel):
+    """The printing the person has in hand, one copy."""
+
+    card_id: DbId
+    card_set_id: DbId
+    language_code: LanguageCode
+
+
+_CONTACT = Field(default=False, description="As in `ScanValidation`.")
+
+
+class ReplacedPrinting(WriteModel):
+    """A printing of the same card, in the deck."""
+
+    card_set_id: DbId
+    language_code: LanguageCode
+
+
+class ScanDeckValidation(_CardInHand):
+    """One card of a scan for a deck (Lot 23, D8 to D11). A delta.
+
+    The card replaces a proxy of the same card, even of another printing, or is added
+    if none is left. Its copy comes from the collection: the storage given, or the one
+    the rule finds. Without a free copy, or with `new_copy`, one copy joins the
+    collection. `in_place_of` is for a card checked against the deck (D29).
+    """
+
+    deck: DeckRef
+    new_copy: bool = Field(
+        default=False,
+        description='True for "new cards": the copy joins the collection in any case.',
+    )
+    inventory: InventoryRef | None = Field(
+        default=None,
+        description=(
+            'Storage that gives the copy. Null: "Non rangé" if it has one, otherwise '
+            "the only storage that has one (409 if there are several). Never with "
+            "`new_copy` (422)."
+        ),
+    )
+    in_place_of: ReplacedPrinting | None = Field(
+        default=None,
+        description=(
+            "Real copy of the deck that the card takes the place of, instead of a "
+            'proxy: the replaced copy goes back to "Non rangé". With the printing of '
+            "the card itself, the card is the copy already in the deck: the scan is "
+            "closed, the deck and the collection do not change, and `new_copy` and "
+            "`inventory` are ignored. 404 if the deck has no such line, 409 if the "
+            "line only has proxies."
+        ),
+    )
+    contact: bool = _CONTACT
+
+    @model_validator(mode="after")
+    def _a_new_copy_has_no_source(self) -> Self:
+        if self.new_copy and self.inventory is not None:
+            raise ValueError("`new_copy` and `inventory` exclude each other.")
+        return self
+
+
+class ScanLoanValidation(_CardInHand):
+    """One card of a scan for a loan, running or being prepared (Lot 23, D15 to D18).
+
+    A delta: one copy more on the line of the same printing and source, created if
+    missing. The first card of a prepared loan creates the loan.
+    """
+
+    loan: LoanRef
+    inventory: InventoryRef | None = Field(
+        default=None,
+        description=(
+            "Lent card: the storage it leaves from. Null along with `deck`: the only "
+            "source that has a free copy (409 if there are several); without any, one "
+            'copy joins "Non rangé" and is lent from there. Forbidden on a borrowing.'
+        ),
+    )
+    deck: DeckRef | None = Field(
+        default=None,
+        description=(
+            "Lent card: the deck it leaves from. Borrowed card: the deck it serves, in "
+            "place of a proxy of the same card."
+        ),
+    )
+    contact: bool = _CONTACT
+
+    @model_validator(mode="after")
+    def _one_source(self) -> Self:
+        if self.inventory is not None and self.deck is not None:
+            raise ValueError("`inventory` and `deck` exclude each other.")
+        return self
+
+
+class ScanReturnValidation(WriteModel):
+    """One card of a scan that comes back: the line of the loan it settles (D19, D20).
+
+    Printing and source are those **of the line**. When they differ from what was read
+    on the card, the answer is a correction, as in `ScanValidation`.
+    """
+
+    loan: LoanRef
+    card_id: DbId
+    card_set_id: DbId
+    language_code: LanguageCode
+    inventory: InventoryRef | None = Field(
+        default=None, description="Source of the line, as in `LoanReturnLine`."
+    )
+    deck: DeckRef | None = Field(
+        default=None, description="Source or served deck, as in `LoanReturnLine`."
+    )
+    returned_on: date = Field(description="Day of the return.")
+    contact: bool = _CONTACT
+
+    @model_validator(mode="after")
+    def _one_source(self) -> Self:
+        if self.inventory is not None and self.deck is not None:
+            raise ValueError("`inventory` and `deck` exclude each other.")
+        return self
 
 
 # --------------------------------------------------------------------------

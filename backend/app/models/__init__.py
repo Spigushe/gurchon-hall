@@ -58,6 +58,7 @@ from app.models.enums import (
     PrintOccurrence,
     RoundType,
     ScanOutcome,
+    ScanTargetKind,
     StudyPhotoSource,
     SyncErrorCode,
     SyncOperationStatus,
@@ -68,7 +69,7 @@ from app.models.enums import (
     UserRole,
 )
 from app.models.inventory import Inventory
-from app.models.loan import Loan, LoanLine, LoanReturn
+from app.models.loan import Loan, LoanDraft, LoanLine, LoanReturn
 from app.models.play import (
     Game,
     Participation,
@@ -133,6 +134,7 @@ __all__ = [
     "Language",
     "Loan",
     "LoanDirection",
+    "LoanDraft",
     "LoanLine",
     "LoanReturn",
     "Locale",
@@ -142,6 +144,7 @@ __all__ = [
     "RoundType",
     "Scan",
     "ScanOutcome",
+    "ScanTargetKind",
     "Sect",
     "StudyPhoto",
     "StudyPhotoSource",

@@ -22,6 +22,10 @@ on 56 paths, with `PUT /moi/langue` and `PUT /moi/langue-cartes`. Errors gain a 
 **Card scan, Lot 22 (v2.9.0), in production since 2027-01-01 (R25, R26).** The contract has 103 operations on 68 paths,
 with `/scans`, `/etude`, `PUT /moi/partage-scans` and `GET /cartes/version`. Every change is additive.
 
+**Card scan for decks and loans, Lot 23 (v2.10.0), in preparation (R27).** The contract has 109 operations
+on 73 paths: three answers to a scan and the loans being prepared. Every change is additive; the
+services of the six new routes come with step B1.
+
 ## Routes
 
 Access, declared status codes and originating lot of each operation: [routes.md](routes.md).
@@ -70,6 +74,9 @@ The role of each:
 | `GET/DELETE /moi/partages` (`listMyShares`, `purgeShares`) | Lot 13. All the account's links, deleted decks included; purge, **the only way to revoke**: `scope` `selected` (with `share_id` repeated, deleted decks included, refused as a whole for an unknown link or one of another account, 404), `deleted_decks` or `all`; 200 `{"revoked": n}` |
 | `GET /scans`, `PUT /scans/{scan_id}`, `GET /scans/{scan_id}/image` (`listScans`, `sendScan`, `readScanImage`) | Lot 22. The scans the account has not answered, from any of its devices, the oldest first. A device sends the photo (JPEG in base64, 6 MiB at most) with what it read (`ScanWrite`); the server strips the metadata. Sending the same scan again changes nothing; 409 if it is already handled, over 7 days old, or if the identifier designates another photo; **507** beyond 200 waiting scans, or 5 GiB for all accounts: the device keeps the photo and sends it later. `kept_if_corrected` says that a correction would join the study set, the only case where asking for `contact` makes sense |
 | `POST /scans/{scan_id}/validation` (`confirmScan`) | Lot 22. Adds one copy of the card named in the body, closes the scan, deletes its photo and returns the collection entry. If the account shares its scans, the server gives the photo to the study set for one correction in two and one validation in three, without a link to the account unless the person corrected the reading and set `contact`. 409 `scan_already_handled` if another device answered: nothing is added twice. An expired or unknown scan still adds its card |
+| `GET /scans?scope=all`, `target` and `sure` of `PUT /scans/{scan_id}` | Lot 23. A scan may be for a deck, its checklist, a loan or a return (`ScanTarget`), designated by identifier or, on this route too, by client reference: the photo travels outside the queue. Without `scope=all`, `GET /scans` keeps to the Collection, so that a device on v2.9.0 does not add the cards of a deck to it. 404 or 409 for a target that does not exist or was deleted; an archived deck or a returned loan still receives the scans taken before |
+| `POST /scans/{scan_id}/validation/deck` (`confirmScanForDeck`), `…/pret` (`confirmScanForLoan`), `…/retour` (`confirmScanReturn`) | Lot 23. One copy for a deck, for a loan, or back from one. For a card of the checklist, `in_place_of` names the real copy of the deck it stands for or replaces. The study set follows the rules of `confirmScan` in the three cases. The server applies the rules of D9 to D11, D16 and D17 on the state it finds, unless the answer names the source; 409 `scan_source_ambiguous` if several are possible and none is given. Closing the scan and writing are one transaction: a refusal leaves the scan waiting. Return the line of the deck, or the loan |
+| `GET /prets/preparations`, `PUT/DELETE /prets/preparations/{draft_id}` (`listLoanDrafts`, `saveLoanDraft`, `deleteLoanDraft`) | Lot 23. The loans being prepared: who, which way and when, without a card. The first scan confirmed in one creates the loan, whose `draft_id` keeps the identifier: `LoanRef.client_ref` designates either |
 | `DELETE /scans/{scan_id}` (`deleteScan`) | Lot 22. Discards the scan and its photo, which never joins the study set; 204, idempotent |
 | `GET/PUT/PATCH/DELETE /etude/photos…` (`listStudyPhotos`, `addStudyPhoto`, `updateStudyPhoto`, `deleteStudyPhoto`, `readStudyPhotoImage`) | Lot 22. The labelled photos of the study set, for the `tester` role (their own) and `admin` (all). Never touches a collection |
 | `GET /etude/bancs` (`listStudyBenches`), `GET /etude/bancs/{name}/etiquettes` (`listStudyBenchLabels`) | Lot 22. The measurement benches and their progress; the labels of one of them, for `admin` only, which `npm run corpus:pull` of `card-scan/` reads |
@@ -96,7 +103,7 @@ archiving goes through the `PATCH`, the only entry point for modifying a deck.
   `GET /comptes-rendus/{token}` and `GET /comptes-rendus/{token}/versions/{number}`,
   `POST /inscription` and `POST /connexion`. `POST /deconnexion` accepts a session
   without requiring it (always 204).
-- Under session: all the others, that is 64 operations since Lot 14 (58 before), 65 since Lot 18 and 71 at Lot 14b (six under `/prets`), 73 with Lot 19, 75 with `PUT /moi/langue` and `PUT /moi/langue-cartes`, 88 with the card scan (Lot 22), all in the authorisation
+- Under session: all the others, that is 64 operations since Lot 14 (58 before), 65 since Lot 18 and 71 at Lot 14b (six under `/prets`), 73 with Lot 19, 75 with `PUT /moi/langue` and `PUT /moi/langue-cartes`, 88 with the card scan (Lot 22), 94 with Lot 23, all in the authorisation
   matrix (`backend/tests/test_lot6_authorization_matrix.py`,
   `_PROTECTED_ROUTES`).
 - `HttpOnly`, `Secure`, `SameSite=Lax` cookie (`__Host-gurchon_session`;

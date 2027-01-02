@@ -1,6 +1,6 @@
 """Card loans (Lot 14b, v2.5, `docs/lots/14b-prets/plan.md`, A1).
 
-Three tables, all private:
+Four tables, all private:
 
 1. `Loan`: a loan: its direction (`out`, I lend; `in`, someone lends to me), the
    person in the address book (`player`, D3), the loan date, the expected return date
@@ -13,6 +13,10 @@ Three tables, all private:
 3. `LoanReturn`: a return of a line: a date and a quantity (D6). A line has as many
    as there are days on which it was partly returned, so that what remained on loan
    is known at any past date (C4 of the plan, for D12).
+4. `LoanDraft`: a loan being prepared (Lot 23, D15), before its first card is
+   confirmed: a loan always has at least one line, so it cannot wait in `loan`. The
+   client draws its identifier, which the loan keeps in `draft_id`: the draft is
+   deleted when it becomes a loan, and what still designates it leads to the loan.
 
 **What the database guarantees.** A line belongs to the account of its loan and
 copies its direction, through a composite foreign key (`loan_id`, `user_id`,
@@ -80,6 +84,10 @@ class Loan(Base, TimestampMixin):
         ForeignKeyConstraint(["player_id", "user_id"], ["player.id", "player.user_id"]),
         # Target of the composite key of `loan_line`, which copies its direction.
         UniqueConstraint("id", "user_id", "direction"),
+        # Target of the composite key of `scan` (Lot 23).
+        Index("ux_loan_id_user_id", "id", "user_id", unique=True),
+        # A prepared loan becomes one loan, whichever device confirms first.
+        Index("ux_loan_user_id_draft_id", "user_id", "draft_id", unique=True),
         CheckConstraint(
             "due_on IS NULL OR due_on >= lent_on",
             name="due_on_not_before_lent_on",
@@ -99,6 +107,8 @@ class Loan(Base, TimestampMixin):
     lent_on: Mapped[date] = mapped_column()
     due_on: Mapped[date | None] = mapped_column()
     notes: Mapped[str | None] = mapped_column(Text())
+    # The prepared loan it comes from (Lot 23); null for a loan entered by hand.
+    draft_id: Mapped[str | None] = mapped_column(String(36))
 
     lines: Mapped[list[LoanLine]] = relationship(
         back_populates="loan",
@@ -224,3 +234,33 @@ class LoanReturn(Base):
     quantity: Mapped[int] = mapped_column()
 
     line: Mapped[LoanLine] = relationship(back_populates="returns")
+
+
+class LoanDraft(Base, TimestampMixin):
+    """A loan being prepared: who, which way and when, while its cards are scanned.
+
+    Key (`user_id`, `id`), as for `scan`: the identifier is a UUID of the client, and
+    that of another account reveals nothing. Deleted once it has become a loan, or
+    after 7 days without a waiting scan (D26); its waiting scans go with it (D25).
+    """
+
+    __tablename__ = "loan_draft"
+    __table_args__ = (
+        ForeignKeyConstraint(["player_id", "user_id"], ["player.id", "player.user_id"]),
+        CheckConstraint(
+            "due_on IS NULL OR due_on >= lent_on",
+            name="due_on_not_before_lent_on",
+        ),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user_account.id"), primary_key=True
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    direction: Mapped[LoanDirection] = mapped_column(
+        enum_column(LoanDirection, "loan_direction")
+    )
+    player_id: Mapped[int] = mapped_column()
+    lent_on: Mapped[date] = mapped_column()
+    due_on: Mapped[date | None] = mapped_column()
+    notes: Mapped[str | None] = mapped_column(Text())

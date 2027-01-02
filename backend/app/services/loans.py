@@ -1321,6 +1321,7 @@ def _read(loan: Loan) -> LoanRead:
         due_on=loan.due_on,
         notes=loan.notes,
         lines=[_read_line(line) for line in loan.lines],
+        draft_id=loan.draft_id,
         created_at=loan.created_at,
         updated_at=loan.updated_at,
     )

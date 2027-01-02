@@ -254,6 +254,13 @@ _PROTECTED_ROUTES = [
     ("DELETE", f"/scans/{_SCAN_ID}", None),
     ("GET", f"/scans/{_SCAN_ID}/image", None),
     ("POST", f"/scans/{_SCAN_ID}/validation", {}),
+    # Lot 23, step A1: scan for decks and loans, loans being prepared.
+    ("POST", f"/scans/{_SCAN_ID}/validation/deck", {}),
+    ("POST", f"/scans/{_SCAN_ID}/validation/pret", {}),
+    ("POST", f"/scans/{_SCAN_ID}/validation/retour", {}),
+    ("GET", "/prets/preparations", None),
+    ("PUT", f"/prets/preparations/{_SCAN_ID}", {}),
+    ("DELETE", f"/prets/preparations/{_SCAN_ID}", None),
     ("GET", "/etude/photos", None),
     ("PUT", f"/etude/photos/{_SCAN_ID}", {}),
     ("PATCH", f"/etude/photos/{_SCAN_ID}", {}),

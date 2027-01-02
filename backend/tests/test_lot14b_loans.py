@@ -287,7 +287,7 @@ def test_the_four_types_are_in_the_enum_the_union_and_the_contract():
     assert "client_ref" in schemas["LoanCreateOperation"]["required"]
 
 
-def test_the_six_routes_live_under_prets():
+def test_the_loan_routes_live_under_prets():
     paths = app.openapi()["paths"]
     assert {
         (verb, path, operation["operationId"])
@@ -297,6 +297,10 @@ def test_the_six_routes_live_under_prets():
     } == {
         ("get", "/prets", "listLoans"),
         ("post", "/prets", "createLoan"),
+        # Loans being prepared (Lot 23).
+        ("get", "/prets/preparations", "listLoanDrafts"),
+        ("put", "/prets/preparations/{draft_id}", "saveLoanDraft"),
+        ("delete", "/prets/preparations/{draft_id}", "deleteLoanDraft"),
         ("get", "/prets/{loan_id}", "getLoan"),
         ("patch", "/prets/{loan_id}", "updateLoan"),
         ("delete", "/prets/{loan_id}", "deleteLoan"),

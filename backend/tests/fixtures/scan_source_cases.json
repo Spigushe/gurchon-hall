@@ -1,0 +1,31 @@
+{
+  "description": "Case table of the scan for decks and loans (docs/lots/23-scan-decks-prets/plan.md): deck_source, loan_source and replaced_proxy (Python, backend/app/services/scan_rules.py) and their TypeScript twins (frontend/src/offline/vtes/, step C1). Sections \"deck\" and \"loan\": `free` as [source, free copies of the scanned printing]; `verdict` is take, new (one copy joins the collection) or ask (the person chooses), `source` the one taken. In \"deck\", the sources are storages and \"unsorted\" is the reserved one; in \"loan\", storages or decks. Section \"proxy\": `lines` as [language, set id, proxies], all of the scanned card, `scanned` as [language, set id], `expected` the [language, set id] of the line that gives up a proxy, null if the card is added. Both tests read this file: a change of the rule is made here and in both implementations.",
+  "deck": [
+    { "name": "no copy anywhere", "free": [], "verdict": "new", "source": null },
+    { "name": "copies all in use", "free": [["unsorted", 0], ["binder", 0]], "verdict": "new", "source": null },
+    { "name": "Unsorted only", "free": [["unsorted", 2]], "verdict": "take", "source": "unsorted" },
+    { "name": "Unsorted comes before a storage that has more", "free": [["binder", 4], ["unsorted", 1]], "verdict": "take", "source": "unsorted" },
+    { "name": "one storage", "free": [["unsorted", 0], ["binder", 1]], "verdict": "take", "source": "binder" },
+    { "name": "two storages", "free": [["binder", 1], ["box", 1]], "verdict": "ask", "source": null },
+    { "name": "two storages and Unsorted", "free": [["binder", 1], ["unsorted", 1], ["box", 1]], "verdict": "take", "source": "unsorted" }
+  ],
+  "loan": [
+    { "name": "no copy anywhere", "free": [], "verdict": "new", "source": null },
+    { "name": "copies all in use", "free": [["unsorted", 0], ["deck", 0]], "verdict": "new", "source": null },
+    { "name": "Unsorted only", "free": [["unsorted", 1]], "verdict": "take", "source": "unsorted" },
+    { "name": "a deck only", "free": [["unsorted", 0], ["deck", 1]], "verdict": "take", "source": "deck" },
+    { "name": "Unsorted has no privilege", "free": [["unsorted", 1], ["binder", 1]], "verdict": "ask", "source": null },
+    { "name": "a storage and a deck", "free": [["binder", 1], ["deck", 1]], "verdict": "ask", "source": null }
+  ],
+  "proxy": [
+    { "name": "card not in the deck", "scanned": ["EN", 10], "lines": [], "expected": null },
+    { "name": "no proxy left", "scanned": ["EN", 10], "lines": [["EN", 10, 0]], "expected": null },
+    { "name": "line of the scanned printing", "scanned": ["EN", 10], "lines": [["EN", 20, 3], ["EN", 10, 1]], "expected": ["EN", 10] },
+    { "name": "another set", "scanned": ["EN", 10], "lines": [["EN", 20, 1]], "expected": ["EN", 20] },
+    { "name": "another language", "scanned": ["FR", 10], "lines": [["EN", 10, 1]], "expected": ["EN", 10] },
+    { "name": "same language before more proxies", "scanned": ["FR", 10], "lines": [["EN", 10, 3], ["FR", 20, 1]], "expected": ["FR", 20] },
+    { "name": "most proxies", "scanned": ["EN", 10], "lines": [["EN", 20, 1], ["EN", 30, 2]], "expected": ["EN", 30] },
+    { "name": "smallest set on a tie", "scanned": ["EN", 10], "lines": [["EN", 30, 1], ["EN", 20, 1]], "expected": ["EN", 20] },
+    { "name": "then the language", "scanned": ["EN", 10], "lines": [["FR", 20, 1], ["ES", 20, 1]], "expected": ["ES", 20] }
+  ]
+}

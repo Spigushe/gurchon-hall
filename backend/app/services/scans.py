@@ -10,6 +10,10 @@ and the other gets `scan_already_handled`. A scan the server does not know (neve
 or expired) is closed too, and its card is added all the same: the person holds the
 card, the photo no longer matters.
 
+**Targets (Lot 23, step A1).** A scan may wait for a deck or a loan. What writes them is
+still a stub (`PENDING_B1`): receiving a target, and the three answers
+`confirm_for_deck`, `confirm_for_loan` and `confirm_return`.
+
 **Study set.** The draw is made here, on reception: one correction in two and one
 validation in three join it, if the account shares its scans when it answers.
 
@@ -37,9 +41,21 @@ from app.models import (
     UserAccount,
 )
 from app.models.base import utcnow
-from app.schemas.scan import ScanRead, ScanValidation, ScanWrite
+from app.schemas.collection import DeckCardRead
+from app.schemas.loan import LoanRead
+from app.schemas.scan import (
+    ScanDeckValidation,
+    ScanLoanValidation,
+    ScanRead,
+    ScanReturnValidation,
+    ScanScope,
+    ScanTargetRead,
+    ScanValidation,
+    ScanWrite,
+)
 from app.services import scan_storage, stock, study
 from app.services.errors import ConflictError, NotFoundError, StorageFullError
+from app.services.loan_drafts import PENDING_B1
 from app.services.persistence import commit_or_conflict, integrity_as_conflict
 
 logger = logging.getLogger("app.scans")
@@ -85,6 +101,17 @@ def _open_scans(user_id: int):
     )
 
 
+def _read_target(scan: Scan) -> ScanTargetRead | None:
+    if scan.target is None:
+        return None
+    return ScanTargetRead(
+        kind=scan.target,
+        deck_id=scan.deck_id,
+        loan_id=scan.loan_id,
+        loan_draft_id=scan.loan_draft_id,
+    )
+
+
 def _read(scan: Scan, user: UserAccount) -> ScanRead:
     # Read back from the database, `taken_at` is naive: `ScanRead` makes it UTC.
     return ScanRead(
@@ -96,12 +123,19 @@ def _read(scan: Scan, user: UserAccount) -> ScanRead:
         set_sure=scan.set_sure,
         language_code=scan.language_code,
         kept_if_corrected=bool(user.scan_sharing) and scan.draw < KEPT_CORRECTIONS,
+        sure=scan.sure,
+        target=_read_target(scan),
     )
 
 
-def list_scans(db: Session, user: UserAccount) -> list[ScanRead]:
+def list_scans(
+    db: Session, user: UserAccount, scope: ScanScope = ScanScope.COLLECTION
+) -> list[ScanRead]:
     """The scans waiting for validation, the oldest first."""
-    rows = db.scalars(_open_scans(user.id).order_by(Scan.taken_at, Scan.id))
+    waiting = _open_scans(user.id).order_by(Scan.taken_at, Scan.id)
+    if scope is ScanScope.COLLECTION:
+        waiting = waiting.where(Scan.target.is_(None))
+    rows = db.scalars(waiting)
     return [_read(row, user) for row in rows]
 
 
@@ -123,6 +157,8 @@ def receive(
     db: Session, user: UserAccount, scan_id: str, payload: ScanWrite
 ) -> ScanRead:
     """Files a scan; sending it again changes nothing, but restores a missing file."""
+    if payload.target is not None:
+        raise NotImplementedError(PENDING_B1)
     image, sha256 = study.clean_photo(payload.photo)
     scan = db.get(Scan, (user.id, scan_id))
     if scan is None:
@@ -170,6 +206,7 @@ def _create(
         card_ids=[card_id for card_id in payload.card_ids if card_id in known],
         card_set_id=_known(db, CardSet, payload.card_set_id),
         set_sure=payload.set_sure,
+        sure=payload.sure,
         language_code=_known(db, Language, payload.language_code),
         sha256=sha256,
         bytes=size,
@@ -204,7 +241,12 @@ def _close(db: Session, user_id: int, scan_id: str) -> bool:
             card_ids=[],
             card_set_id=None,
             set_sure=False,
+            sure=False,
             language_code=None,
+            target=None,
+            deck_id=None,
+            loan_id=None,
+            loan_draft_id=None,
             sha256=None,
             bytes=0,
             **dict.fromkeys(study.SHOT_FIELDS),
@@ -281,6 +323,60 @@ def confirm(
         copy.language_code,
         copy.card_set_id,
     )
+
+
+def confirm_for_deck(
+    db: Session, user_id: int, scan_id: str, answer: ScanDeckValidation
+) -> DeckCardRead:
+    """Puts the card of a scan in a deck (D8 to D11), in one transaction. In order:
+
+    1. closes the scan (`_close`): 409, `scan_already_handled`;
+    2. the deck of the account, neither archived nor deleted (D28): 404, 409;
+    3. the printing and its language: 404;
+    4. the line that gives up a copy: the real copy of `in_place_of` (404, or 409
+       `deck_line_real_copies_insufficient`), the owned ones first, which goes back to
+       "Non rangé"; otherwise a proxy (`scan_rules.replaced_proxy`), or the addition.
+       With `in_place_of` the printing of the card itself, go to 7: the card is the
+       copy already in the deck (D29);
+    5. the copy: `new_copy` or no free copy adds one to the storage the deck draws from;
+       otherwise it leaves the storage given, or the one of `scan_rules.deck_source`
+       (409, `scan_source_ambiguous`), for the storage the deck draws from;
+    6. the line of the scanned printing, one real copy more, then the rules of every
+       deck write (`deck.updated_at`, proxies withdrawn from a completed deck);
+    7. the study set, as `confirm` does.
+    """
+    raise NotImplementedError(PENDING_B1)
+
+
+def confirm_for_loan(
+    db: Session, user_id: int, scan_id: str, answer: ScanLoanValidation
+) -> LoanRead:
+    """Lends or borrows the card of a scan (D15 to D18), in one transaction. In order:
+
+    1. closes the scan;
+    2. the loan: `loan_id`, or a client reference, looked up in the journal, then in
+       `loan.draft_id`, then among the prepared loans; 404 otherwise. A loan whose
+       cards are all back is locked (D28): 409, `loan_returned_locked`;
+    3. the printing and its language: 404;
+    4. a lent card: the source given, or the one of `scan_rules.loan_source` (409,
+       `scan_source_ambiguous`); without a free copy, one joins "Non rangé" first (D17);
+    5. a borrowed card that serves a deck takes the place of a proxy of the same card,
+       whose line takes the scanned printing, or is added if the deck allows proxies;
+    6. the checks of `loans.update_loan` on the final state, then one copy more on the
+       line of this printing and source. The first card of a prepared loan creates the
+       loan, moves the other waiting scans to it and deletes the draft;
+    7. the study set, as `confirm` does.
+    """
+    raise NotImplementedError(PENDING_B1)
+
+
+def confirm_return(
+    db: Session, user_id: int, scan_id: str, answer: ScanReturnValidation
+) -> LoanRead:
+    """Records the return of one copy (D19, D20): closes the scan, then
+    `loans.return_loan` with its refusals, then the study set, as `confirm` does, in one
+    transaction."""
+    raise NotImplementedError(PENDING_B1)
 
 
 def discard(db: Session, user_id: int, scan_id: str) -> None:

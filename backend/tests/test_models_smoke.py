@@ -58,6 +58,7 @@ from app.models import (
     Language,
     Loan,
     LoanDirection,
+    LoanDraft,
     LoanLine,
     LoanReturn,
     Participation,
@@ -393,6 +394,16 @@ def seeded(session):
             draw=0.5,
             sha256="a" * 64,
             bytes=1,
+        )
+    )
+    # A loan being prepared (Lot 23).
+    session.add(
+        LoanDraft(
+            user_id=user_id,
+            id="0f8f8b8e-1111-4222-8333-666666666666",
+            direction=LoanDirection.OUT,
+            player_id=player.id,
+            lent_on=date(2027, 1, 2),
         )
     )
     session.add(CatalogVersion(id=1, version="0" * 64))

@@ -65,6 +65,7 @@ does not touch `/sync` adds nothing.
 | v2.7.0, in production since 2026-12-31 | Lot 20 | no type changed; an optional field, `played_decklist`, in `game.create`: the list played with the deck of my row | “Lot 20” |
 | v2.8.0, in production since 2026-12-31 | Lot 21 | two more types, `account.set_locale` and `account.set_card_language`, thirty-two in all, and one kind, `account`; a refusal gains `reason`, `params` and `causes`, all optional and stored in the journal (R24); no existing form changed | "Account language", "Details of a refusal" |
 | v2.9.0, in production since 2027-01-01 | Lot 22 | three more types, `scan.confirm`, `scan.delete` and `account.set_scan_sharing`, thirty-five in all, and one kind, `scan`; no existing form changed; journal CHECKs widened by R25 | "Card scan" |
+| v2.10.0, in preparation | Lot 23 | five more types, `scan.confirm_deck`, `scan.confirm_loan`, `scan.confirm_return`, `loan_draft.save` and `loan_draft.delete`, forty in all, and one kind, `loan_draft`; no existing form changed; journal CHECKs widened by R27 | "Card scan for decks and loans" |
 
 Lots 3 to 8 were delivered before the first release (v1.0.0, 2026-11-17).
 
@@ -1652,6 +1653,59 @@ account. The photos of the handled scans are deleted once the batch is committed
 **Deployment.** An older server answers 422 to the batch: deploy the backend first, or both together.
 
 Tests: `backend/tests/test_lot22_scans.py`, `backend/tests/test_migrations.py` (R25).
+
+## Card scan for decks and loans
+
+Lot 23, in preparation: the contract is laid down (step A1), the services come with step B1 and the
+queue writes these types from step C1. Five types, forty in all, and one kind, `loan_draft`, added to
+the CHECKs of the journal by R27 (`b6e2d84f0c19`).
+
+| Type | Payload | Online equivalent |
+| --- | --- | --- |
+| `scan.confirm_deck` | `scan_id`, `data: ScanDeckValidation` (`deck`, card, set, language, `new_copy`, optional `inventory` and `in_place_of`, `contact`) | `POST /scans/{scan_id}/validation/deck` (`confirmScanForDeck`) |
+| `scan.confirm_loan` | `scan_id`, `data: ScanLoanValidation` (`loan`, card, set, language, optional `inventory` or `deck`, `contact`) | `POST /scans/{scan_id}/validation/pret` (`confirmScanForLoan`) |
+| `scan.confirm_return` | `scan_id`, `data: ScanReturnValidation` (`loan`, the line by printing and source, `returned_on`, `contact`) | `POST /scans/{scan_id}/validation/retour` (`confirmScanReturn`) |
+| `loan_draft.save` | `draft_id`, `data: LoanDraftWrite` (`direction`, `player`, `lent_on`, `due_on`, `notes`) | `PUT /prets/preparations/{draft_id}` (`saveLoanDraft`) |
+| `loan_draft.delete` | `draft_id` | `DELETE /prets/preparations/{draft_id}` (`deleteLoanDraft`) |
+
+**The three answers are deltas of one copy**, safe for the reason `scan.confirm` is: a scan is handled
+only once. `deck_card.upsert` and `loan.update` carry a state, and two devices answering the scans of
+one deck would overwrite each other. `scan.confirm` does not change: a queue written by v2.9.0 replays
+as it is.
+
+**A source left out is looked for by the server**, on the state it finds when the operation arrives:
+"Unsorted" or the only storage place for a deck, the only source for a loan, and a copy that joins the
+Collection when none is free. Several possible sources give `conflict`, `scan_source_ambiguous`. A source
+the operation names is the only one tried.
+
+**A card checked against a deck** (`checklist` target) is answered by `scan.confirm_deck` too. `in_place_of` names a real
+copy of the deck: of the same printing, the card is that copy, and only the scan is closed; of another, it
+takes its place, and the replaced copy is free again in "Unsorted". `not_found` if the line no longer exists,
+`conflict`, `deck_line_real_copies_insufficient`, if it only has proxies.
+
+**A prepared loan is designated by its identifier, as a client reference.** `LoanRef.client_ref` is looked
+up in the journal (`loan.create`), then in `loan.draft_id`, then among the prepared loans. The first
+`scan.confirm_loan` creates the loan; those of other devices, and a `loan.update` that follows in the
+queue, find it by the same reference. `loan_draft.save` is a state, the last one wins; once the loan
+exists, it gives `conflict`, `loan_draft_confirmed`.
+
+**A refusal leaves the scan waiting**, since the scan is closed in the same savepoint. An archived deck
+gives `conflict`, `deck_archived`, and a loan whose cards are all back `loan_returned_locked`.
+
+**Scans deleted with their target.** `deck.delete`, `loan.delete` and `loan_draft.delete` delete the waiting
+scans of what they delete, and their photos once the batch is committed.
+
+**The verdict.** `resource.kind` is `scan` or `loan_draft`, all identifiers null, for the reason given in
+"Card scan". The device reads the loan again to learn its identifier (`LoanRead.draft_id`).
+
+**Outside the queue**: the photo, sent by `PUT /scans/{scan_id}` with its target. The device sends it after
+the operation that created the deck or prepared the loan; a 404 or a 409 about the target means it was
+deleted, and the reading goes with it.
+
+**Deployment.** An older server answers 422 to the batch: deploy the backend first, or both together.
+
+Tests: `backend/tests/test_lot23_scan_targets.py` (cases expected to fail until B1),
+`backend/tests/test_migrations.py` (R27).
 
 ## Details of a refusal
 

@@ -36,6 +36,10 @@ paths**, 88 behind a session, with `/scans`, `/etude`, `PUT /moi/partage-scans` 
 `GET /cartes/promos/{file_name}` and `GET /cartes/version`. There is no
 scan without an account.
 
+With the card scan for decks and loans (Lot 23, v2.10.0, R27, in preparation): **109 operations on 73
+paths**, 94 behind a session, with three answers under `/scans/{scan_id}/validation` and
+`/prets/preparations`.
+
 Columns:
 
 - **Access**: “public” is read without session or cookie; “session” gives 401
@@ -131,6 +135,9 @@ returns 200 with what it moved into “Unsorted”, not 204.
 | PATCH | `/prets/{loan_id}` | `updateLoan` | session | 200, 401, 403, 404, 409, 422 | Lot 14b |
 | DELETE | `/prets/{loan_id}` | `deleteLoan` | session | 204, 401, 403, 404, 422 | Lot 14b |
 | POST | `/prets/{loan_id}/retours` | `returnLoan` | session | 200, 401, 403, 404, 409, 422 | Lot 14b |
+| GET | `/prets/preparations` | `listLoanDrafts` | session | 200, 401 | Lot 23 |
+| PUT | `/prets/preparations/{draft_id}` | `saveLoanDraft` | session | 200, 401, 403, 404, 409, 422 | Lot 23 |
+| DELETE | `/prets/preparations/{draft_id}` | `deleteLoanDraft` | session | 204, 401, 403, 422 | Lot 23 |
 
 Contract laid down at step A1 of Lot 14b (2026-12-17), service delivered at step B1
 (`backend/app/services/loans.py`). `DELETE` declares no 409:
@@ -190,11 +197,14 @@ Changes: opposing deck fields, played versions and `refreeze_decklists` since Lo
 
 | Method | Path | `operationId` | Access | Codes | Since |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/scans` | `listScans` | session | 200, 401 | Lot 22 |
-| PUT | `/scans/{scan_id}` | `sendScan` | session | 200, 401, 403, 409, 422, 507 | Lot 22 |
+| GET | `/scans` | `listScans` | session | 200, 401, 422 | Lot 22 (`scope`: Lot 23) |
+| PUT | `/scans/{scan_id}` | `sendScan` | session | 200, 401, 403, 404, 409, 422, 507 | Lot 22 (`target`, `sure`, 404: Lot 23) |
 | DELETE | `/scans/{scan_id}` | `deleteScan` | session | 204, 401, 403, 422 | Lot 22 |
 | GET | `/scans/{scan_id}/image` | `readScanImage` | session | 200, 401, 404, 422 | Lot 22 |
 | POST | `/scans/{scan_id}/validation` | `confirmScan` | session | 200, 401, 403, 404, 409, 422 | Lot 22 |
+| POST | `/scans/{scan_id}/validation/deck` | `confirmScanForDeck` | session | 200, 401, 403, 404, 409, 422 | Lot 23 |
+| POST | `/scans/{scan_id}/validation/pret` | `confirmScanForLoan` | session | 200, 401, 403, 404, 409, 422 | Lot 23 |
+| POST | `/scans/{scan_id}/validation/retour` | `confirmScanReturn` | session | 200, 401, 403, 404, 409, 422 | Lot 23 |
 
 Offline, a scan is validated or discarded by `scan.confirm` and `scan.delete` ([sync.md](sync.md), "Card scan"). The photo itself is sent by `PUT /scans/{scan_id}`, outside the queue.
 
@@ -229,6 +239,8 @@ step A2.
 Lot 19: `tutorial.record`, 30 in all ([sync.md](sync.md), “Lot 19”).
 R24: `account.set_locale` and `account.set_card_language`, 32 in all ([sync.md](sync.md), "Account language").
 Lot 22: `scan.confirm`, `scan.delete` and `account.set_scan_sharing`, 35 in all ([sync.md](sync.md), "Card scan").
+Lot 23 (A1, in preparation): `scan.confirm_deck`, `scan.confirm_loan`, `scan.confirm_return`, `loan_draft.save` and
+`loan_draft.delete`, 40 in all ([sync.md](sync.md), "Card scan for decks and loans").
 
 ## VDB
 

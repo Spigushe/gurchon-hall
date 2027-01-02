@@ -366,6 +366,18 @@ class ScanOutcome(StrEnum):
     CORRECTED = "corrected"
 
 
+class ScanTargetKind(StrEnum):
+    """What the cards of a scan are for (Lot 23, D1). No value: the Collection."""
+
+    DECK = "deck"
+    """Cards to put in a deck."""
+    CHECKLIST = "checklist"
+    """Cards checked against a deck: most of them are already in it (D29)."""
+    LOAN = "loan"
+    """Lent or borrowed cards, by the direction of the loan, running or prepared."""
+    RETURN = "return"
+
+
 class CaptureMode(StrEnum):
     """How a photo was taken (Lot 22, same codes as `card-scan`)."""
 
@@ -466,6 +478,13 @@ class SyncOperationType(StrEnum):
     SCAN_CONFIRM = "scan.confirm"
     SCAN_DELETE = "scan.delete"
     ACCOUNT_SET_SCAN_SHARING = "account.set_scan_sharing"
+    # Lot 23 (R27, `b6e2d84f0c19`): a scan answered from a deck or a loan, and the loan
+    # prepared before its first card. `scan.confirm` keeps its meaning and its shape.
+    SCAN_CONFIRM_DECK = "scan.confirm_deck"
+    SCAN_CONFIRM_LOAN = "scan.confirm_loan"
+    SCAN_CONFIRM_RETURN = "scan.confirm_return"
+    LOAN_DRAFT_SAVE = "loan_draft.save"
+    LOAN_DRAFT_DELETE = "loan_draft.delete"
 
 
 class SyncOperationStatus(StrEnum):
@@ -519,3 +538,5 @@ class SyncResourceKind(StrEnum):
     # Lot 22 (R25): `scan.*`. No identifier column: the client sent it, and the
     # journal does not say which card the scan became.
     SCAN = "scan"
+    # Lot 23 (R27): `loan_draft.*`. No identifier column either: the client chose it.
+    LOAN_DRAFT = "loan_draft"

@@ -74,6 +74,8 @@ EXCLUDED_TABLES = {
     # study set has no account (`docs/reference/modele-donnees.md`).
     "scan",
     "study_photo",
+    # Lot 23: a loan being prepared has no card yet and lasts a few days.
+    "loan_draft",
 }
 # Private tables without `user_id`, read through their deck (or their link, Lot 13).
 EXPORTED_THROUGH_DECK = {

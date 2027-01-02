@@ -312,12 +312,12 @@ changing with it; the following lots give v2.x versions.
     - **common base**: a reading keeps its target, a deck or a loan, on every device of the
       account; the sure readings of a target are confirmed together, the others one by one;
     - **scan to a deck**: fill a deck, create one, replace its proxies with the scanned cards, or
-      tick its assembly checklist, whose boxes are now kept on the device;
+      tick its assembly checklist, whose boxes are now kept on the device and update the deck;
     - **scan of loans and borrowings**: lend, borrow, add cards to a running loan, record a
       return.
 
-    Before the interface is coded, the user approves a mock-up. The scan stays in beta. One
-    Alembic revision is expected (R27). Rules D1 to D28 in
+    The user approved the mock-up on 2 January 2027, before any interface code. The scan stays in beta. One
+    Alembic revision is expected (R27). Rules D1 to D34 in
     [lots/23-scan-decks-prets/decisions.md](lots/23-scan-decks-prets/decisions.md), steps in
     [plan.md](lots/23-scan-decks-prets/plan.md).
 

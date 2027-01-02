@@ -5,8 +5,8 @@
 > See also: [plan.md](plan.md), [Lot 22](../22-card-scan/decisions.md), [Lot 14b](../14b-prets/decisions.md), [Lot 17](../17-manques-assemblage/decisions.md), [../../roadmap-v2.md](../../roadmap-v2.md)
 
 Since v2.9.0, a scanned card can only join the Collection. This lot lets it go to a deck or to a
-loan. The user settled D1 to D26 on 1 January 2027, then D27 and D28 the next day, in answer to
-questions asked before any code.
+loan. The user settled D1 to D26 on 1 January 2027, then D27 to D34 the next day, in answer to
+questions asked before any interface code.
 
 ## Readings
 
@@ -19,8 +19,8 @@ questions asked before any code.
 - **D4, the target follows the account.** A deck scanned on the phone can be confirmed on the
   computer, so the server keeps the target with the reading.
 - **D5, the study takes these photos under the rules of Lot 22** (same draw, same setting), without
-  any mention of the deck or the loan. Photos taken to tick a checklist are left out: nobody answers
-  them. They stay on the device and are deleted once read.
+  any mention of the deck or the loan. On 2 January 2027, the user confirmed it for **all** photos, returns and
+  checklist included: one correction in two, one validation in three.
 - **D25, readings whose target is deleted are deleted too**, photos included, on the whole account.
 - **D27, a reading is sure when its name, set and language all are** (rule chosen by the user among
   three that were measured, 2 January 2027):
@@ -51,10 +51,24 @@ questions asked before any code.
 - **D11, a scanned card replaces a proxy of the same card first**, even of another set or language,
   and the deck takes the printing that was scanned. Once no proxy is left, the card is added.
 - **D12, a box of the checklist is ticked as soon as the card is read**, whatever its language and
-  set. Cards that are not in the deck, or not recognised, are listed apart. The deck and the
-  Collection do not change.
+  set. Cards that are not in the deck, or not recognised, are listed apart. What the ticks change in the
+  deck is in D29, which replaces the first version of this rule (“the deck and the Collection do not
+  change”).
 - **D13, ticks are kept on the device, per deck**, made by hand or by the scan, with an “Untick all”
-  button. Until now they were lost on leaving the page. Nothing goes to the server.
+  button. Until now they were lost on leaving the page. The ticks stay on the device; the readings behind them
+  follow the account (D4).
+- **D29, the boxes ticked by the scan update the deck** with the set and the language that were read (2 January
+  2027, at the user's request). The box is ticked as soon as the card is read; one button, “Update the deck”,
+  applies the sure readings, and the others are answered one by one. A box ticked by hand carries no
+  printing and changes nothing.
+- **D30, a card already in the deck in another set or language asks for a confirmation**, even if the reading is
+  sure. The card read takes the place of the recorded copy, which goes back to “Unsorted”.
+- **D31, a card that is not in the deck, or read in excess, is set apart** with an “Add to the deck” button.
+- **D32, a card put in a deck leaves its storage place, and goes back to “Unsorted” when it leaves the deck.** The
+  user recalled this existing rule; a card scanned for a deck follows it.
+- **D34, the ticks are only visual, the scanned cards prevail** (2 January 2027). Unticking a box, or “Untick all”,
+  leaves its reading waiting and changes nothing in what “Update the deck” applies. Deleting a reading unticks
+  its box.
 
 ## Loans
 
@@ -71,6 +85,11 @@ questions asked before any code.
 - **D20, a returned card read in another set or language is proposed for the line of the same card**,
   and needs an answer. Confirming it returns the printing recorded in the loan.
 - **D26, a loan prepared and never confirmed is deleted after 7 days**, like the photos.
+- **D33, confirmed on the mock-up** (2 January 2027): the scan opens from a round button next to “Add cards” on a
+  deck, and from a button in the forms of a loan and of a return; a prepared loan lasts 7 days or until its
+  last photo expires, and its person cannot be deleted meanwhile; without a proxy to replace, a borrowed card
+  joins a deck only if the deck allows proxies; the day of a return is today and can be changed above the
+  list; two lines of a loan with the same printing and different sources make the return wait for a choice.
 
 ## Delivery
 

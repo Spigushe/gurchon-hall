@@ -10,6 +10,10 @@ for 7 days at most.
   upload makes no duplicate, and an identifier of another account reveals nothing.
 * **A handled scan keeps its row**, emptied, with `closed_at`: the same scan validated
   on a second device must not add the card twice. An expired scan leaves nothing.
+* **`target`** (Lot 23): the deck or the loan whose list the scan waits in, null for
+  the Collection. Like the rest of the reading, it is emptied once the scan is handled.
+  Deleting a loan, prepared or not, deletes its waiting scans; a deck is only deleted
+  logically, its service does it (D25).
 * **`draw`** is the random draw, made on reception, that says whether the photo may
   join the study set. Never returned as is.
 
@@ -26,13 +30,27 @@ for 7 days at most.
 
 from datetime import datetime
 
-from sqlalchemy import JSON, CheckConstraint, Float, ForeignKey, Index, String
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    Float,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.account import UserAccount
 from app.models.base import Base, TimestampMixin
 from app.models.catalog import Card
-from app.models.enums import CaptureMode, ScanOutcome, StudyPhotoSource, enum_column
+from app.models.enums import (
+    CaptureMode,
+    ScanOutcome,
+    ScanTargetKind,
+    StudyPhotoSource,
+    enum_column,
+)
 from app.models.reference import CardSet
 from app.models.types import UtcDateTime
 
@@ -47,6 +65,37 @@ class Scan(Base, TimestampMixin):
     __table_args__ = (
         CheckConstraint("(closed_at IS NULL) = (bytes > 0)", name="bytes_iff_open"),
         CheckConstraint("draw >= 0 AND draw < 1", name="draw_range"),
+        CheckConstraint(
+            "closed_at IS NULL OR target IS NULL", name="target_only_when_open"
+        ),
+        CheckConstraint(
+            "(target IS NOT NULL AND target IN ('deck', 'checklist'))"
+            " = (deck_id IS NOT NULL)",
+            name="deck_iff_deck_target",
+        ),
+        CheckConstraint(
+            "(target IS NOT NULL AND target NOT IN ('deck', 'checklist'))"
+            " = (loan_id IS NOT NULL OR loan_draft_id IS NOT NULL)",
+            name="loan_iff_loan_target",
+        ),
+        CheckConstraint(
+            "loan_draft_id IS NULL OR (loan_id IS NULL AND target = 'loan')",
+            name="draft_only_for_a_loan",
+        ),
+        ForeignKeyConstraint(["deck_id", "user_id"], ["deck.id", "deck.user_id"]),
+        ForeignKeyConstraint(
+            ["loan_id", "user_id"],
+            ["loan.id", "loan.user_id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["user_id", "loan_draft_id"],
+            ["loan_draft.user_id", "loan_draft.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_scan_deck_id", "deck_id"),
+        Index("ix_scan_loan_id", "loan_id"),
+        Index("ix_scan_user_id_loan_draft_id", "user_id", "loan_draft_id"),
         Index("ix_scan_taken_at", "taken_at"),
     )
 
@@ -63,8 +112,17 @@ class Scan(Base, TimestampMixin):
     foreign keys: a proposal that leaves the catalogue is simply not shown."""
     card_set_id: Mapped[int | None] = mapped_column(ForeignKey("card_set.id"))
     set_sure: Mapped[bool] = mapped_column(default=False)
+    sure: Mapped[bool] = mapped_column(default=False)
+    """Name, set and language all sure (Lot 23, D27), as the device judged them."""
     language_code: Mapped[str | None] = mapped_column(ForeignKey("language.code"))
     read_ms: Mapped[int | None] = mapped_column()
+
+    target: Mapped[ScanTargetKind | None] = mapped_column(
+        enum_column(ScanTargetKind, "scan_target")
+    )
+    deck_id: Mapped[int | None] = mapped_column()
+    loan_id: Mapped[int | None] = mapped_column()
+    loan_draft_id: Mapped[str | None] = mapped_column(String(36))
 
     capture: Mapped[CaptureMode | None] = mapped_column(
         enum_column(CaptureMode, "capture_mode")

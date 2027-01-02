@@ -63,7 +63,8 @@ TUTORIALS_REVISION = "e5c9a1f37b24"  # tutorial progress (Lot 19, R23)
 LOCALE_REVISION = "a7d3c1e94b60"  # account language, error details (R24)
 SCAN_REVISION = "c4e8b2f71a35"  # card scan, sharing choice, tester role (Lot 22, R25)
 CATALOG_VERSION_REVISION = "f1d6a93b7c28"  # version of the catalogue (Lot 22, R26)
-HEAD_REVISION = CATALOG_VERSION_REVISION
+SCAN_TARGETS_REVISION = "b6e2d84f0c19"  # scan for decks and loans (Lot 23, R27)
+HEAD_REVISION = SCAN_TARGETS_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -91,6 +92,7 @@ REVISIONS = [
     LOCALE_REVISION,
     SCAN_REVISION,
     CATALOG_VERSION_REVISION,
+    SCAN_TARGETS_REVISION,
 ]
 
 # Legacy account created by `ACCOUNTS_REVISION` (Lot 6, D6): owner of every row inserted
@@ -124,6 +126,7 @@ EXPECTED_TABLES = {
     "inventory",
     "language",
     "loan",
+    "loan_draft",
     "loan_line",
     "loan_return",
     "participation",
@@ -151,7 +154,8 @@ REPORT_TABLES = {"tournament_report", "tournament_report_version"}
 LOT14B_TABLES = {"loan", "loan_line", "loan_return"}
 # The two Lot 22 tables (R25).
 LOT22_TABLES = {"scan", "study_photo"}
-TABLES_AT_R25 = EXPECTED_TABLES - {"catalog_version"}
+TABLES_AT_R26 = EXPECTED_TABLES - {"loan_draft"}  # Lot 23 (R27)
+TABLES_AT_R25 = TABLES_AT_R26 - {"catalog_version"}
 TABLES_AT_R24 = TABLES_AT_R25 - LOT22_TABLES
 TABLES_AT_R22 = TABLES_AT_R24 - {"tutorial_progress"}
 TABLES_AT_R21 = TABLES_AT_R22 - LOT14B_TABLES
@@ -318,11 +322,11 @@ def test_history_has_a_single_head_and_a_single_root():
 # --------------------------------------------------------------------------
 
 
-def test_upgrade_head_creates_the_forty_tables(empty_db):
+def test_upgrade_head_creates_the_forty_one_tables(empty_db):
     assert not empty_db.exists()
     alembic(empty_db, "upgrade", "head")
     assert table_names(empty_db) == EXPECTED_TABLES
-    assert len(table_names(empty_db) - {"alembic_version"}) == 40
+    assert len(table_names(empty_db) - {"alembic_version"}) == 41
 
 
 def test_upgrade_head_stamps_the_revision(migrated):
@@ -446,7 +450,7 @@ def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
     assert [fk[0] for fk in accounts["fks"]] == [None]
     accounts["fks"] = [(name, *fk[1:]) for fk in accounts["fks"]]
 
-    assert len(from_models) == 40
+    assert len(from_models) == 41
     assert set(from_migration) == set(from_models)
     for table in from_models:
         assert from_migration[table] == from_models[table], table
@@ -6218,7 +6222,10 @@ def test_head_keeps_the_rules_of_the_rebuilt_account(migrated):
     ],
 )
 def test_head_scan_checks_are_named(migrated, closed, draw, size, constraint):
+    # R27 makes `sure` mandatory, and the insert dates from R25.
     statement = SCAN_INSERT.format(closed=closed, draw=draw, size=size)
+    statement = statement.replace("set_sure,", "set_sure, sure,")
+    statement = statement.replace("'[]', 0,", "'[]', 0, 0,")
     assert constraint in refusal(migrated, statement)
 
 
@@ -6356,4 +6363,184 @@ def test_the_catalogue_version_revision_renders_offline_both_ways(empty_db):
     assert "CREATE TABLE catalog_version" in up.stdout
     down = alembic(empty_db, "downgrade", ":".join(span[::-1]), "--sql")
     assert "DROP TABLE catalog_version" in down.stdout
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R27: scan for decks and loans (Lot 23)
+# --------------------------------------------------------------------------
+
+TARGET_SCAN_INSERT = (
+    "INSERT INTO scan (user_id, id, taken_at, closed_at, draw, card_ids, set_sure,"
+    " sure, bytes, target, deck_id, loan_id, loan_draft_id)"
+    " VALUES (1, 's2', '2027-01-02', {closed}, 0, '[]', 0, 1, {size}, {target})"
+)
+R27_TYPES = (
+    "scan.confirm_deck",
+    "scan.confirm_loan",
+    "scan.confirm_return",
+    "loan_draft.save",
+    "loan_draft.delete",
+)
+
+
+def _target_scan(target: str, closed: str = "NULL", size: int = 10) -> str:
+    return TARGET_SCAN_INSERT.format(target=target, closed=closed, size=size)
+
+
+def _add_a_friend(db_path: Path) -> None:
+    execute(
+        db_path,
+        "INSERT INTO player (id, user_id, name, is_me)"
+        " VALUES (90, 1, 'Lea', 0)",
+    )
+
+
+def _prepare_a_loan(db_path: Path) -> None:
+    _add_a_friend(db_path)
+    execute(
+        db_path,
+        "INSERT INTO loan_draft (user_id, id, direction, player_id, lent_on)"
+        " VALUES (1, 'd1', 'out', 90, '2027-01-02')",
+    )
+
+
+def _lend_from_a_prepared_loan(db_path: Path, draft_id: str = "'d1'") -> None:
+    _add_a_friend(db_path)
+    execute(
+        db_path,
+        "INSERT INTO loan (id, user_id, direction, player_id, lent_on, draft_id)"
+        f" VALUES (80, 1, 'out', 90, '2027-01-02', {draft_id})",
+    )
+
+
+def _scan_for_a_loan(db_path: Path) -> None:
+    _lend_from_a_prepared_loan(db_path, "NULL")
+    execute(db_path, _target_scan("'return', NULL, 80, NULL"))
+
+
+def _journal_a_deck_scan(db_path: Path) -> None:
+    for index, name in enumerate(R27_TYPES):
+        insert_sync_row(
+            db_path,
+            **applied_row(
+                operation_id=f"op-r27-{index}",
+                operation_type=name,
+                resource_kind="loan_draft",
+                deck_id=None,
+            ),
+        )
+
+
+def test_head_journal_accepts_the_types_of_lot_23(migrated):
+    _journal_a_deck_scan(migrated)
+    assert scalar(migrated, "SELECT COUNT(*) FROM sync_operation") == 5
+
+
+@pytest.mark.parametrize(
+    ("target", "constraint"),
+    [
+        ("'binder', NULL, NULL, NULL", "ck_scan_"),
+        ("'deck', NULL, NULL, NULL", "ck_scan_deck_iff_deck_target"),
+        ("'checklist', NULL, NULL, NULL", "ck_scan_deck_iff_deck_target"),
+        ("'checklist', 999, 80, NULL", "ck_scan_loan_iff_loan_target"),
+        ("NULL, 1, NULL, NULL", "ck_scan_deck_iff_deck_target"),
+        ("'loan', NULL, NULL, NULL", "ck_scan_loan_iff_loan_target"),
+        ("NULL, NULL, 80, NULL", "ck_scan_loan_iff_loan_target"),
+        ("'return', NULL, NULL, 'd1'", "ck_scan_draft_only_for_a_loan"),
+        ("'loan', NULL, 80, 'd1'", "ck_scan_draft_only_for_a_loan"),
+        ("'deck', 999, NULL, NULL", "FOREIGN KEY"),
+        ("'checklist', 999, NULL, NULL", "FOREIGN KEY"),
+        ("'loan', NULL, 999, NULL", "FOREIGN KEY"),
+        ("'loan', NULL, NULL, 'x'", "FOREIGN KEY"),
+    ],
+)
+def test_head_scan_target_checks_are_named(migrated, target, constraint):
+    assert constraint in refusal(migrated, _target_scan(target))
+
+
+def test_head_handled_scan_has_no_target(migrated):
+    _prepare_a_loan(migrated)
+    statement = _target_scan("'loan', NULL, NULL, 'd1'", "'2027-01-03'", 0)
+    assert "ck_scan_target_only_when_open" in refusal(migrated, statement)
+
+
+@pytest.mark.parametrize(
+    ("seed", "target", "deletion"),
+    [
+        (_prepare_a_loan, "'loan', NULL, NULL, 'd1'", "DELETE FROM loan_draft"),
+        (_lend_from_a_prepared_loan, "'loan', NULL, 80, NULL", "DELETE FROM loan"),
+    ],
+)
+def test_head_deletes_the_waiting_scans_of_a_loan(migrated, seed, target, deletion):
+    seed(migrated)
+    execute(migrated, _target_scan(target))
+    execute(migrated, deletion)
+    assert scalar(migrated, "SELECT COUNT(*) FROM scan") == 0
+
+
+def test_the_scan_targets_revision_keeps_every_row_and_restores_r26(empty_db):
+    populated_at_r23(empty_db)
+    alembic(empty_db, "upgrade", CATALOG_VERSION_REVISION)
+    execute(empty_db, SCAN_INSERT.format(closed="NULL", draw=0.5, size=10))
+    _journal_a_scan(empty_db)
+    ddl_r26 = _unquoted(schema_text(empty_db))
+    rows_r26 = every_row(empty_db)
+
+    alembic(empty_db, "upgrade", SCAN_TARGETS_REVISION)
+    ddl_r27 = schema_text(empty_db)
+    assert table_names(empty_db) == EXPECTED_TABLES
+    rows_r27 = every_row(empty_db)
+    assert rows_r27.pop("loan_draft") == []
+    changed = {"scan", "loan"}
+    assert {t: r for t, r in rows_r27.items() if t not in changed} == {
+        t: r for t, r in rows_r26.items() if t not in changed
+    }
+    # `draft_id`, last column of `loan`, is null on the loans that were there.
+    assert [row[:-1] for row in rows_r27["loan"]] == rows_r26["loan"]
+    assert {row[-1] for row in rows_r27["loan"]} <= {None}
+    kept = rows(empty_db, "SELECT id, draw, bytes, sure, target FROM scan")
+    assert kept == [("s1", 0.5, 10, 0, None)]
+    assert foreign_key_violations(empty_db) == []
+
+    alembic(empty_db, "downgrade", CATALOG_VERSION_REVISION)
+    assert table_names(empty_db) == TABLES_AT_R26
+    assert _unquoted(schema_text(empty_db)) == ddl_r26
+    assert every_row(empty_db) == rows_r26
+
+    alembic(empty_db, "upgrade", SCAN_TARGETS_REVISION)
+    assert schema_text(empty_db) == ddl_r27
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+@pytest.mark.parametrize(
+    ("seed", "label"),
+    [
+        (_prepare_a_loan, "prepared loan(s): 1"),
+        (_lend_from_a_prepared_loan, "loan(s) that come from a prepared one: 1"),
+        (_scan_for_a_loan, "scan(s) for a deck or a loan: 1"),
+        (_journal_a_deck_scan, "operation(s) of Lot 23 in the journal: 5"),
+    ],
+)
+def test_the_scan_targets_downgrade_refuses_to_lose_data(migrated, seed, label):
+    seed(migrated)
+    ddl_before = schema_text(migrated)
+    data_before = every_row(migrated)
+
+    result = alembic(migrated, "downgrade", CATALOG_VERSION_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "stopped before any change" in output
+    assert label in output
+    assert schema_text(migrated) == ddl_before
+    assert every_row(migrated) == data_before
+
+
+def test_the_scan_targets_revision_renders_offline_upwards_only(empty_db):
+    span = (CATALOG_VERSION_REVISION, SCAN_TARGETS_REVISION)
+    up = alembic(empty_db, "upgrade", ":".join(span), "--sql")
+    assert "CREATE TABLE loan_draft" in up.stdout
+    down = alembic(empty_db, "downgrade", ":".join(span[::-1]), "--sql", check=False)
+    assert "does not render offline" in down.stdout + down.stderr
     assert not empty_db.exists()

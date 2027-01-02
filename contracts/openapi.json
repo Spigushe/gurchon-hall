@@ -2671,6 +2671,210 @@
         ]
       }
     },
+    "/prets/preparations": {
+      "get": {
+        "tags": [
+          "prets"
+        ],
+        "summary": "Loans being prepared",
+        "description": "The loans whose cards are being scanned and none of which was confirmed yet, whatever the device, the most recent first. Their cards are the scans whose target they are (`GET /scans?scope=all`).",
+        "operationId": "listLoanDrafts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoanDraftRead"
+                  },
+                  "type": "array",
+                  "title": "Response Listloandrafts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/prets/preparations/{draft_id}": {
+      "put": {
+        "tags": [
+          "prets"
+        ],
+        "summary": "Prepare a loan",
+        "description": "Creates or rewrites a loan being prepared: who, which way and when. It becomes a loan when its first scan is confirmed (`confirmScanForLoan`), and is deleted after 7 days otherwise. 404 if the person does not exist; 409 if the loan already exists; 422 for \"Moi\" or an expected date before the loan. Offline equivalent: `loan_draft.save`.",
+        "operationId": "saveLoanDraft",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier chosen by the client (UUID).",
+              "title": "Draft Id"
+            },
+            "description": "Identifier chosen by the client (UUID)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanDraftWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanDraftRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the state of the data (duplicate, stock, rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "prets"
+        ],
+        "summary": "Give up a loan being prepared",
+        "description": "Deletes it with its waiting scans and their photos. Idempotent, and without effect on the loan it became. Offline equivalent: `loan_draft.delete`.",
+        "operationId": "deleteLoanDraft",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier chosen by the client (UUID).",
+              "title": "Draft Id"
+            },
+            "description": "Identifier chosen by the client (UUID)."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/prets/{loan_id}": {
       "get": {
         "tags": [
@@ -7385,18 +7589,34 @@
           "scans"
         ],
         "summary": "Scans waiting for validation",
-        "description": "The scans of the account that nobody has validated or discarded, whatever the device that sent them, the oldest first. A scan is deleted 7 days after the photo was taken.",
+        "description": "The scans of the account that nobody has validated or discarded, whatever the device that sent them, the oldest first. A scan is deleted 7 days after the photo was taken. Without `scope=all`, only the scans of the Collection come back: a device that does not know the targets would add the cards of a deck or a loan to the Collection.",
         "operationId": "listScans",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ScanScope",
+              "default": "collection"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ScanRead"
                   },
-                  "type": "array",
                   "title": "Response Listscans"
                 }
               }
@@ -7411,13 +7631,18 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ]
+        }
       }
     },
     "/scans/{scan_id}": {
@@ -7426,7 +7651,7 @@
           "scans"
         ],
         "summary": "Send a scan",
-        "description": "Files a photo and what the device read on it. Sending the same scan again changes nothing. 409 if the scan was already handled, if it is more than 7 days old or if the identifier designates another photo: sending it again is pointless. 507 if 200 scans are waiting or if the server has no room left: the device keeps the photo and sends it later.",
+        "description": "Files a photo and what the device read on it. Sending the same scan again changes nothing. 409 if the scan was already handled, if it is more than 7 days old or if the identifier designates another photo: sending it again is pointless. 507 if 200 scans are waiting or if the server has no room left: the device keeps the photo and sends it later. `target` names the deck or the loan the card is for, also by client reference; 404 or 409 if it does not exist or was deleted, its scans being deleted with it. An archived deck or a returned loan still receives the scans taken before.",
         "operationId": "sendScan",
         "security": [
           {
@@ -7470,6 +7695,16 @@
           },
           "401": {
             "description": "Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7693,6 +7928,309 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CardCopyRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the state of the data (duplicate, stock, rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scans/{scan_id}/validation/deck": {
+      "post": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Put the card of a scan in a deck",
+        "description": "Replaces a proxy of the same card, even of another printing, or adds the card if none is left; returns the line of the scanned printing. With `in_place_of`, replaces a real copy, or closes the scan without any change if the card is the copy already in the deck. The copy comes from the collection, or joins it if none is free. 409 if the deck is archived or deleted, or if several storages have a free copy and none is given. One copy per scan, a delta: 409 if the scan was already handled. A refusal leaves it waiting. Offline equivalent: `scan.confirm_deck`.",
+        "operationId": "confirmScanForDeck",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier chosen by the client (UUID).",
+              "title": "Scan Id"
+            },
+            "description": "Identifier chosen by the client (UUID)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanDeckValidation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckCardRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the state of the data (duplicate, stock, rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scans/{scan_id}/validation/pret": {
+      "post": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Lend or borrow the card of a scan",
+        "description": "Adds the card to a running loan, or creates the loan being prepared with its first card. 409 if all the cards of the loan are back, if several sources have a free copy and none is given, or for a refusal of `updateLoan` (championship, deck served). One copy per scan, a delta: 409 if the scan was already handled. A refusal leaves it waiting. Offline equivalent: `scan.confirm_loan`.",
+        "operationId": "confirmScanForLoan",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier chosen by the client (UUID).",
+              "title": "Scan Id"
+            },
+            "description": "Identifier chosen by the client (UUID)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanLoanValidation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required: no session, or an unknown, expired or revoked session. Checked before everything else: without a session, nothing is learnt about whether a resource exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the state of the data (duplicate, stock, rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Write refused: the `Origin` header is not one of the allowed origins. Concerns no resource; data of another account always returns 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scans/{scan_id}/validation/retour": {
+      "post": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Record the return of the card of a scan",
+        "description": "Returns one copy of a line of the loan, designated as in `returnLoan`, with the same refusals. One copy per scan, a delta: 409 if the scan was already handled. A refusal leaves it waiting. Offline equivalent: `scan.confirm_return`.",
+        "operationId": "confirmScanReturn",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier chosen by the client (UUID).",
+              "title": "Scan Id"
+            },
+            "description": "Identifier chosen by the client (UUID)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanReturnValidation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
                 }
               }
             }
@@ -14167,6 +14705,206 @@
         "title": "LoanDirection",
         "description": "Direction of a card loan (Lot 14b, v2.5, C1 of step A1).\n\n`OUT`: I lend cards of my collection, taken from a storage or from a deck (D4);\nthey temporarily leave the collection and enter \"My loans\" until their return\n(D2). `IN`: cards are lent to me; they enter \"My loans\" without entering the\ncollection (D5), and may take the place of a proxy in a deck until their return\n(D19). The direction of a loan never changes: it is copied onto each of its\nlines, whose source it decides (`loan_line`, CHECK `source_by_direction`)."
       },
+      "LoanDraftDeleteOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id",
+            "description": "Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules."
+          },
+          "type": {
+            "type": "string",
+            "const": "loan_draft.delete",
+            "title": "Type"
+          },
+          "draft_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Draft Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "recorded_at",
+          "type",
+          "draft_id"
+        ],
+        "title": "LoanDraftDeleteOperation",
+        "description": "Gives up a loan being prepared, with its waiting scans and their photos (D25).\n\nEquivalent of `DELETE /prets/preparations/{draft_id}` (`deleteLoanDraft`). Never\nrejected; without effect on the loan it became."
+      },
+      "LoanDraftRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/LoanDirection"
+          },
+          "player_id": {
+            "type": "integer",
+            "title": "Player Id"
+          },
+          "lent_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Lent On"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "When it is deleted if no card was confirmed: 7 days after its creation, or when its last waiting scan expires if that is later."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "direction",
+          "player_id",
+          "lent_on",
+          "due_on",
+          "notes",
+          "expires_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LoanDraftRead",
+        "description": "A loan being prepared. Its cards are the scans whose target it is."
+      },
+      "LoanDraftSaveOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id",
+            "description": "Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules."
+          },
+          "type": {
+            "type": "string",
+            "const": "loan_draft.save",
+            "title": "Type"
+          },
+          "draft_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Draft Id"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LoanDraftWrite"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "recorded_at",
+          "type",
+          "draft_id",
+          "data"
+        ],
+        "title": "LoanDraftSaveOperation",
+        "description": "Creates or rewrites a loan being prepared.\n\nEquivalent of `PUT /prets/preparations/{draft_id}` (`saveLoanDraft`). A state: the\nlast one received wins. `conflict` if the loan already exists: it is then changed by\n`loan.update`."
+      },
+      "LoanDraftWrite": {
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/LoanDirection",
+            "description": "`out`, I lend; `in`, cards are lent to me. Can still change while the loan is being prepared."
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef",
+            "description": "The person of the address book: by identifier, or by client reference through `/sync` only (422 online)."
+          },
+          "lent_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Lent On",
+            "description": "Day of the loan."
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On",
+            "description": "Expected return day."
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "direction",
+          "player",
+          "lent_on"
+        ],
+        "title": "LoanDraftWrite",
+        "description": "Who, which way and when, before the first card (D15 of Lot 23).\n\nThe complete state, sent again as a whole when it changes. The dates are checked by\nthe service, like those of a loan."
+      },
       "LoanLineRead": {
         "properties": {
           "card_id": {
@@ -14371,6 +15109,18 @@
             "title": "Lines",
             "default": []
           },
+          "draft_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id",
+            "description": "The prepared loan it comes from (Lot 23), by which an operation still in the queue of a device may designate it; null for a loan entered by hand."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -14391,6 +15141,7 @@
           "due_on",
           "notes",
           "lines",
+          "draft_id",
           "created_at",
           "updated_at"
         ],
@@ -14424,7 +15175,7 @@
               }
             ],
             "title": "Client Ref",
-            "description": "Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one."
+            "description": "Reference given by the client to the resource when creating it offline. Resolved by the server, in this batch or an earlier one. For a loan prepared by scanning (Lot 23), the identifier of the prepared loan: it still designates the loan it became."
           }
         },
         "additionalProperties": false,
@@ -15519,6 +16270,30 @@
         "title": "PublicTournamentReportRead",
         "description": "A version of a report read through its link, without a session (P8, P9).\n\n`versions` lists the versions readable through the link: all of them if the owner\nallows it, otherwise the last only. `cards` carries the facts of the cards of the\nplayed lists, in the shape of `GET /cartes`."
       },
+      "ReplacedPrinting": {
+        "properties": {
+          "card_set_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Language Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_set_id",
+          "language_code"
+        ],
+        "title": "ReplacedPrinting",
+        "description": "A printing of the same card, in the deck."
+      },
       "ReportDeck": {
         "properties": {
           "deck_id": {
@@ -16023,6 +16798,86 @@
         "title": "RoundType",
         "description": "Nature of a game in a tournament (or outside one)."
       },
+      "ScanConfirmDeckOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id",
+            "description": "Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules."
+          },
+          "type": {
+            "type": "string",
+            "const": "scan.confirm_deck",
+            "title": "Type"
+          },
+          "scan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scan Id"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ScanDeckValidation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "recorded_at",
+          "type",
+          "scan_id",
+          "data"
+        ],
+        "title": "ScanConfirmDeckOperation",
+        "description": "Puts the card of a scan in a deck.\n\nEquivalent of `POST /scans/{scan_id}/validation/deck` (`confirmScanForDeck`). A\ndelta where `deck_card.upsert` is a state: two devices that answer the scans of one\ndeck do not overwrite each other, and a scan is only handled once (`conflict`,\n`scan_already_handled`). The journal keeps the kind `scan` only, neither the deck\nnor the card."
+      },
+      "ScanConfirmLoanOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id",
+            "description": "Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules."
+          },
+          "type": {
+            "type": "string",
+            "const": "scan.confirm_loan",
+            "title": "Type"
+          },
+          "scan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scan Id"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ScanLoanValidation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "recorded_at",
+          "type",
+          "scan_id",
+          "data"
+        ],
+        "title": "ScanConfirmLoanOperation",
+        "description": "Lends or borrows the card of a scan.\n\nEquivalent of `POST /scans/{scan_id}/validation/pret` (`confirmScanForLoan`). The\nfirst one of a prepared loan creates the loan, whatever the device; the following\nones join it. Later operations designate that loan by `client_ref`, the identifier\nof the prepared loan. Same journal as `scan.confirm_deck`."
+      },
       "ScanConfirmOperation": {
         "properties": {
           "operation_id": {
@@ -16063,6 +16918,115 @@
         "title": "ScanConfirmOperation",
         "description": "Validates or corrects a scan: one more copy in the collection.\n\nEquivalent of `POST /scans/{scan_id}/validation` (`confirmScan`), body taken as is\nin `data`; the storage may be designated by client reference. A delta, unlike\n`stock.upsert`: what makes it safe is that a scan is only handled once. `conflict`\nwith the reason `scan_already_handled` if another device did it: nothing is added,\nand the device forgets the scan. A scan that expired or was never sent still adds\nits card. The journal keeps the kind `scan` only, never the card."
       },
+      "ScanConfirmReturnOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id",
+            "description": "Idempotency key drawn by the client (UUID), set at entry and never reused. Replaying the same identifier returns the original verdict without applying anything again."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "Instant of the entry on the client's clock, time zone required, normalised to UTC. Journalled; no effect on business rules."
+          },
+          "type": {
+            "type": "string",
+            "const": "scan.confirm_return",
+            "title": "Type"
+          },
+          "scan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scan Id"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ScanReturnValidation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "recorded_at",
+          "type",
+          "scan_id",
+          "data"
+        ],
+        "title": "ScanConfirmReturnOperation",
+        "description": "Records the return of the card of a scan, one copy.\n\nEquivalent of `POST /scans/{scan_id}/validation/retour` (`confirmScanReturn`). Same\njournal as `scan.confirm_deck`."
+      },
+      "ScanDeckValidation": {
+        "properties": {
+          "card_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Id"
+          },
+          "card_set_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Language Code"
+          },
+          "deck": {
+            "$ref": "#/components/schemas/DeckRef"
+          },
+          "new_copy": {
+            "type": "boolean",
+            "title": "New Copy",
+            "description": "True for \"new cards\": the copy joins the collection in any case.",
+            "default": false
+          },
+          "inventory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Storage that gives the copy. Null: \"Non rangé\" if it has one, otherwise the only storage that has one (409 if there are several). Never with `new_copy` (422)."
+          },
+          "in_place_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReplacedPrinting"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Real copy of the deck that the card takes the place of, instead of a proxy: the replaced copy goes back to \"Non rangé\". With the printing of the card itself, the card is the copy already in the deck: the scan is closed, the deck and the collection do not change, and `new_copy` and `inventory` are ignored. 404 if the deck has no such line, 409 if the line only has proxies."
+          },
+          "contact": {
+            "type": "boolean",
+            "title": "Contact",
+            "description": "As in `ScanValidation`.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_id",
+          "card_set_id",
+          "language_code",
+          "deck"
+        ],
+        "title": "ScanDeckValidation",
+        "description": "One card of a scan for a deck (Lot 23, D8 to D11). A delta.\n\nThe card replaces a proxy of the same card, even of another printing, or is added\nif none is left. Its copy comes from the collection: the storage given, or the one\nthe rule finds. Without a free copy, or with `new_copy`, one copy joins the\ncollection. `in_place_of` is for a card checked against the deck (D29)."
+      },
       "ScanDeleteOperation": {
         "properties": {
           "operation_id": {
@@ -16098,6 +17062,69 @@
         ],
         "title": "ScanDeleteOperation",
         "description": "Discards a scan. Equivalent of `DELETE /scans/{scan_id}` (`deleteScan`); never\nrejected."
+      },
+      "ScanLoanValidation": {
+        "properties": {
+          "card_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Id"
+          },
+          "card_set_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Language Code"
+          },
+          "loan": {
+            "$ref": "#/components/schemas/LoanRef"
+          },
+          "inventory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lent card: the storage it leaves from. Null along with `deck`: the only source that has a free copy (409 if there are several); without any, one copy joins \"Non rangé\" and is lent from there. Forbidden on a borrowing."
+          },
+          "deck": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeckRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lent card: the deck it leaves from. Borrowed card: the deck it serves, in place of a proxy of the same card."
+          },
+          "contact": {
+            "type": "boolean",
+            "title": "Contact",
+            "description": "As in `ScanValidation`.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_id",
+          "card_set_id",
+          "language_code",
+          "loan"
+        ],
+        "title": "ScanLoanValidation",
+        "description": "One card of a scan for a loan, running or being prepared (Lot 23, D15 to D18).\n\nA delta: one copy more on the line of the same printing and source, created if\nmissing. The first card of a prepared loan creates the loan."
       },
       "ScanOutcome": {
         "type": "string",
@@ -16162,6 +17189,22 @@
             "type": "boolean",
             "title": "Kept If Corrected",
             "description": "True if the photo joins the study set in case of a correction: the only case where asking for `contact` makes sense."
+          },
+          "sure": {
+            "type": "boolean",
+            "title": "Sure",
+            "default": false
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanTargetRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: the Collection."
           }
         },
         "type": "object",
@@ -16173,10 +17216,91 @@
           "card_set_id",
           "set_sure",
           "language_code",
-          "kept_if_corrected"
+          "kept_if_corrected",
+          "sure",
+          "target"
         ],
         "title": "ScanRead",
         "description": "A scan waiting for validation."
+      },
+      "ScanReturnValidation": {
+        "properties": {
+          "loan": {
+            "$ref": "#/components/schemas/LoanRef"
+          },
+          "card_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Id"
+          },
+          "card_set_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Language Code"
+          },
+          "inventory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Source of the line, as in `LoanReturnLine`."
+          },
+          "deck": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeckRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Source or served deck, as in `LoanReturnLine`."
+          },
+          "returned_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Returned On",
+            "description": "Day of the return."
+          },
+          "contact": {
+            "type": "boolean",
+            "title": "Contact",
+            "description": "As in `ScanValidation`.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "loan",
+          "card_id",
+          "card_set_id",
+          "language_code",
+          "returned_on"
+        ],
+        "title": "ScanReturnValidation",
+        "description": "One card of a scan that comes back: the line of the loan it settles (D19, D20).\n\nPrinting and source are those **of the line**. When they differ from what was read\non the card, the answer is a correction, as in `ScanValidation`."
+      },
+      "ScanScope": {
+        "type": "string",
+        "enum": [
+          "collection",
+          "all"
+        ],
+        "title": "ScanScope",
+        "description": "Which waiting scans `GET /scans` returns."
       },
       "ScanSharingWrite": {
         "properties": {
@@ -16193,6 +17317,102 @@
         ],
         "title": "ScanSharingWrite",
         "description": "Body of `PUT /moi/partage-scans`, and `data` of the `account.set_scan_sharing`\nsync operation."
+      },
+      "ScanTarget": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ScanTargetKind",
+            "description": "`deck`: cards to put in a deck. `checklist`: cards checked against a deck, most of them already in it. `loan`: cards lent or borrowed, for a loan that runs or is being prepared. `return`: cards that come back."
+          },
+          "deck": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeckRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "loan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The loan; a loan being prepared is designated by its identifier, as `client_ref`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ScanTarget",
+        "description": "The deck or the loan whose cards are scanned (Lot 23, D1).\n\nA client reference is accepted here, unlike on the other online routes: the photo\ntravels outside the queue, for a deck or a loan the device may have just created."
+      },
+      "ScanTargetKind": {
+        "type": "string",
+        "enum": [
+          "deck",
+          "checklist",
+          "loan",
+          "return"
+        ],
+        "title": "ScanTargetKind",
+        "description": "What the cards of a scan are for (Lot 23, D1). No value: the Collection."
+      },
+      "ScanTargetRead": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ScanTargetKind"
+          },
+          "deck_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deck Id"
+          },
+          "loan_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loan Id"
+          },
+          "loan_draft_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loan Draft Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "deck_id",
+          "loan_id",
+          "loan_draft_id"
+        ],
+        "title": "ScanTargetRead",
+        "description": "Exactly one identifier: the prepared loan turns into the loan it became."
       },
       "ScanValidation": {
         "properties": {
@@ -16378,6 +17598,23 @@
             ],
             "title": "Read Ms",
             "description": "Duration of the reading on the device, in ms."
+          },
+          "sure": {
+            "type": "boolean",
+            "title": "Sure",
+            "description": "True if the name, the set and the language are all sure (Lot 23, D27): the scans of a deck or a loan that may be answered together.",
+            "default": false
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanTarget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: the Collection, as before Lot 23."
           }
         },
         "additionalProperties": false,
@@ -17753,7 +18990,12 @@
           "account.set_card_language",
           "scan.confirm",
           "scan.delete",
-          "account.set_scan_sharing"
+          "account.set_scan_sharing",
+          "scan.confirm_deck",
+          "scan.confirm_loan",
+          "scan.confirm_return",
+          "loan_draft.save",
+          "loan_draft.delete"
         ],
         "title": "SyncOperationType",
         "description": "Writes that an offline queue can replay through `POST /sync` (Lot 3).\n\nOne value per user intention: collection, decks, composition, adding a product,\nand since Lot 7 players, venues, tournaments and games. The catalogue stays\nread-only (it only moves through the import,\n`docs/lots/00-02-socle/decisions.md`). The twelve values of Lot 7 entered the\ndatabase constraint with revision R10, before `/sync` could apply them: widening\nthis CHECK forces recreating the journal, and that is done only once. A\nparticipation has no operation of its own: the table of a game is replaced as a\nblock with the game (`game.create`, `game.update`).\n\nLanguages are not in it either: `POST /langues` stays an online write. An offline\nentry in a language unknown to the server must fall back to \"XX\" (other), see the\nopen point of the lot report.\n\nTwo vocabulary nuances compared with the REST routes:\n\n* `stock.upsert` and `deck_card.upsert` create **or** replace the entry, where\n  REST distinguishes `POST` and `PATCH`. A replayed queue has no guarantee about\n  what the server already holds; the upsert makes the order of operations\n  irrelevant and the payload carries the complete desired state.\n* there is no archive operation: archiving is `deck.update` with `archived`,\n  exactly like `PATCH /decks/{id}`."
@@ -17877,6 +19119,21 @@
                 },
                 {
                   "$ref": "#/components/schemas/AccountSetScanSharingOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/ScanConfirmDeckOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/ScanConfirmLoanOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/ScanConfirmReturnOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/LoanDraftSaveOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/LoanDraftDeleteOperation"
                 }
               ],
               "discriminator": {
@@ -17902,10 +19159,15 @@
                   "loan.delete": "#/components/schemas/LoanDeleteOperation",
                   "loan.return": "#/components/schemas/LoanReturnOperation",
                   "loan.update": "#/components/schemas/LoanUpdateOperation",
+                  "loan_draft.delete": "#/components/schemas/LoanDraftDeleteOperation",
+                  "loan_draft.save": "#/components/schemas/LoanDraftSaveOperation",
                   "player.create": "#/components/schemas/PlayerCreateOperation",
                   "player.delete": "#/components/schemas/PlayerDeleteOperation",
                   "player.update": "#/components/schemas/PlayerUpdateOperation",
                   "scan.confirm": "#/components/schemas/ScanConfirmOperation",
+                  "scan.confirm_deck": "#/components/schemas/ScanConfirmDeckOperation",
+                  "scan.confirm_loan": "#/components/schemas/ScanConfirmLoanOperation",
+                  "scan.confirm_return": "#/components/schemas/ScanConfirmReturnOperation",
                   "scan.delete": "#/components/schemas/ScanDeleteOperation",
                   "stock.delete": "#/components/schemas/StockDeleteOperation",
                   "stock.transfer": "#/components/schemas/StockTransferOperation",
@@ -17950,7 +19212,8 @@
           "loan",
           "tutorial",
           "account",
-          "scan"
+          "scan",
+          "loan_draft"
         ],
         "title": "SyncResourceKind",
         "description": "Nature of the resource touched by a sync operation."
